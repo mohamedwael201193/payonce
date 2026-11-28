@@ -78,5 +78,21 @@
   "check_payee_verdict": "UNVERIFIED",
   "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VeriFlow\".",
   "evidence_hash": "d187cc628b3962789987900808699c54c9e63f680eba6b0e7656401e7b4f59a9"
+ },
+ {
+  "endpoint": "https://x402-doctor.fizzl.eu/api/v1/fix",
+  "network": "mainnet",
+  "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
+  "amount": "20000000",
+  "asset": "CCD",
+  "registry_agents_for_payTo": "5120",
+  "payTo_is_registry_owner_or_wallet": true,
+  "owner_ne_payTo": false,
+  "payTo_idp": "Notabene",
+  "payTo_business_id": false,
+  "invoice_name_used": "x402 Doctor",
+  "check_payee_verdict": "UNVERIFIED",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 1) and has presented no name proof, so nothing stands behind \"x402 Doctor\".",
+  "evidence_hash": "8ca03f80ae1086d13ef96782855a230ed2d82f1e2caf489c2fca61959c71563b"
  }
 ]
