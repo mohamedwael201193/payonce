@@ -540,6 +540,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3RVKKrXFsrfXAfLfUR4C1ySvB1bjcHKKnUNLmdCaoqEcbsiHC7",
+  "agents": 1,
+  "invoice_name_used": "ERC-8004 agent 10961 on Base Sepolia",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"ERC-8004 agent 10961 on Base Sepolia\".",
+  "evidence_hash": "2a44902ae7299f8dc9b8f91abf00b6aa82e79cd0d9e220c1f549058151f6d33c"
+ },
+ {
+  "network": "testnet",
   "payee": "3SAsvRbEJrDZ1NGLUTGkyhM4c4uTE6xXucqDqw1BxpXZsxHY8s",
   "agents": 1,
   "invoice_name_used": "EventScope buyer agent for 3s58Yx\u2026",
@@ -2121,6 +2132,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Trace12\".",
   "evidence_hash": "253745f6a8413196be5c3b274f17e9f94e53a2d4713ac5147baafb9c18b05d60"
+ },
+ {
+  "network": "testnet",
+  "payee": "4NmiXhDnSanFmuXfdgPKKuwHnYCMMXY25cEznJnF6TjEbTFFFe",
+  "agents": 1,
+  "invoice_name_used": "Penny Testnet Buyer",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Penny Testnet Buyer\".",
+  "evidence_hash": "0b2aadc3fd04446c0f75494ddad9c0f6b573cc540ba834ad93d25ea0d980c440"
  },
  {
   "network": "testnet",
