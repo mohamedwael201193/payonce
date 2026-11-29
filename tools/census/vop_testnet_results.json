@@ -1332,6 +1332,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3vnoVgNk65yhpMM811gwXf7AMzY8xF3CQqENK9j7k74doKALYJ",
+  "agents": 1,
+  "invoice_name_used": "Accountable Listings Desk",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Accountable Listings Desk\".",
+  "evidence_hash": "bcfe09d537f05f2756232850db82f5fcd9ad38f26c2f8ccfdd3f77d4c4a30072"
+ },
+ {
+  "network": "testnet",
   "payee": "3w5rLHPY2NXQxAYvvd6c9uQF6kBa3LeqM5szS4LGPVWtCGNhEU",
   "agents": 2,
   "invoice_name_used": "Triage Agent",
