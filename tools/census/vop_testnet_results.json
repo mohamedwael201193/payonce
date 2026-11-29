@@ -2223,6 +2223,17 @@
  },
  {
   "network": "testnet",
+  "payee": "4S7RXbasNuAixd7CDtJD314tWGYdmdHp3vNVhfyqi9oWcUNQMC",
+  "agents": 1,
+  "invoice_name_used": "Accountable Evidence Miner",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Accountable Evidence Miner\".",
+  "evidence_hash": "eb8d9ef0947d878ad436e599e29872fce0c3790ede30b1e9a0f5d4f140ee686f"
+ },
+ {
+  "network": "testnet",
   "payee": "4Sfen4gUfwp48JzCmGgyr1dcbo9YAbCYkYqPCiHyVXAxhPdrTt",
   "agents": 1,
   "invoice_name_used": "",
@@ -2429,6 +2440,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Throwaway Seller\".",
   "evidence_hash": "e1da7b0654ed7368370b5b06258b7cb04e7ee441af587478a56afd80fb9a1788"
+ },
+ {
+  "network": "testnet",
+  "payee": "4euPK8NZGKNWJrn5XkqwT8WPatB6HZ4y3iLNPsNK9tGSr1kYtk",
+  "agents": 1,
+  "invoice_name_used": "Dev's Bug Finder",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Dev's Bug Finder\".",
+  "evidence_hash": "359701c91649a9208f1d53407672b5b3610add7d203c1d7263ac3a9d37338512"
  },
  {
   "network": "testnet",
@@ -2726,6 +2748,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "e92ee3cc6c88b9b69891594e2ca59433aae5607ba69716dd8b6f64bd860af144"
+ },
+ {
+  "network": "testnet",
+  "payee": "4puoPPa2RnYJV4GXp5NQtiySnaVzSrPZrLGLByqxWc9cdDZ7Y1",
+  "agents": 1,
+  "invoice_name_used": "ERC-8004 agent 10960 on Base Sepolia",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"ERC-8004 agent 10960 on Base Sepolia\".",
+  "evidence_hash": "780ac0d87e2cb073fdd09789134d2602a777017bc1eac0785d3fce3a4453e8a7"
  },
  {
   "network": "testnet",
