@@ -188,6 +188,17 @@
  },
  {
   "network": "testnet",
+  "payee": "36kPRW68sAnUx9HV949dTWNydj3dZSnMeE3aFZgFw54LQGGRUh",
+  "agents": 1,
+  "invoice_name_used": "Lavra M0 test agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Lavra M0 test agent\".",
+  "evidence_hash": "c9367e49f4c9e6919e429b37eb080e7f341feaa2b1f37eb08ff6136ac2eeaf7e"
+ },
+ {
+  "network": "testnet",
   "payee": "36ywcyfH1J9hRJJnqSakg2euZ2r5YssGDvB6CT2dZW5r8ec25c",
   "agents": 1,
   "invoice_name_used": "",
@@ -1747,6 +1758,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"PhysID Encode\".",
   "evidence_hash": "9b9ce5b49864ab01ce69883107427e8f6adad14f278b514c81f22499f81f0394"
+ },
+ {
+  "network": "testnet",
+  "payee": "4AyviNdwpaUvdaRNVenfK1kEFk1vm2oWcZSqyrE6LRbMBBdg9v",
+  "agents": 1,
+  "invoice_name_used": "byline-good-agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"byline-good-agent\".",
+  "evidence_hash": "93ed001fa91dfa2ae08d50ebeffa51ad70818019bbb9ebd7eb4d31b0ddb7ea29"
  },
  {
   "network": "testnet",
