@@ -938,12 +938,12 @@
   "network": "testnet",
   "payee": "3gT8k6wHtpHUn6bE3bh7LTSecTLUvn456Fg9kv7xkT7F3mzELP",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "MandateMart Seller",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "a3699f7a5879327709d31f1352a5476617448b9cba9e7e50ef67313bf3a4dd8f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"MandateMart Seller\".",
+  "evidence_hash": "fea49d6265aafb3875396561ca5c3a178ffba24a3a1cebbdda849f7e1bd61675"
  },
  {
   "network": "testnet",
@@ -971,12 +971,12 @@
   "network": "testnet",
   "payee": "3gq3EeXKaKWeLqMsxVhXitkz1AuBy6iN96QEbRNQ6Mtz4FzZr7",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "AgentPasar Client",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "071e1de96223211979df60a6cd4720ab1861eac31df88d6ab685b443df44517e"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"AgentPasar Client\".",
+  "evidence_hash": "5c9ca6df2b2d5e6b93d863229202859b9df67e7f7358b985a52f1c8a8fcc0555"
  },
  {
   "network": "testnet",
@@ -1719,12 +1719,12 @@
   "network": "testnet",
   "payee": "47rTdQXdTQkWiL4fbHqdkxdtdpmWVGRTy7kXxXgxNJuirVV3pk",
   "agents": 2,
-  "invoice_name_used": "JaraWork Proof Validator",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"JaraWork Proof Validator\".",
-  "evidence_hash": "4d7e83e5662c573989233f45fe8f248dbcc9ea1b15ecddd6c81922a4b1b8fd1f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "6fd57ff20dfd3c585f0801198db970940fd1271df63952948358113a5cb4f9c3"
  },
  {
   "network": "testnet",
@@ -1978,6 +1978,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Verified Buyer (Concordium demo)\".",
   "evidence_hash": "e1213e0486bea163a91c9acad46715e278014cfa5f911f4f9b27e19cee183c22"
+ },
+ {
+  "network": "testnet",
+  "payee": "4GCZnKJdkynC32vss97B2qA3m1mQRrw7gDXKZ574gc5NWZyGMy",
+  "agents": 1,
+  "invoice_name_used": "QuickScan AI Auditor",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"QuickScan AI Auditor\".",
+  "evidence_hash": "4828c64c277cdf34d3bb66d49061bac77142351d82a7582cad467d364bf2bf39"
  },
  {
   "network": "testnet",
