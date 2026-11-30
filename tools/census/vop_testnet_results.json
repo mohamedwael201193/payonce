@@ -463,6 +463,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3MCdY7giMDgcEgYwoVrcvHk1EuMpKgAreMsKiy7cLJFRfhcn44",
+  "agents": 1,
+  "invoice_name_used": "SettleSafe Sentinel",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"SettleSafe Sentinel\".",
+  "evidence_hash": "38a28e3ec3f967d770b5e972b2b176c554d9d61af1dbc8c20bb36c91f5b4e8ca"
+ },
+ {
+  "network": "testnet",
   "payee": "3MnunTQaxPtKEqC54zCPysTaxdG96SXAdqBQaj422hSjvxWiUE",
   "agents": 26,
   "invoice_name_used": "Build Engineer FORGE-01",
@@ -971,12 +982,12 @@
   "network": "testnet",
   "payee": "3gq3EeXKaKWeLqMsxVhXitkz1AuBy6iN96QEbRNQ6Mtz4FzZr7",
   "agents": 1,
-  "invoice_name_used": "AgentPasar Client",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"AgentPasar Client\".",
-  "evidence_hash": "5c9ca6df2b2d5e6b93d863229202859b9df67e7f7358b985a52f1c8a8fcc0555"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "071e1de96223211979df60a6cd4720ab1861eac31df88d6ab685b443df44517e"
  },
  {
   "network": "testnet",
@@ -1136,12 +1147,12 @@
   "network": "testnet",
   "payee": "3oVHGTC3r3yFiRprS1t6YZiMnarV96CVbGw6xDPg2FisWav27M",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Celo Transaction Trace Agent Wrapper (prototype)",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "4d82d0f6e576a75d412755683f3e28cad8b884562b0b946375003123bd6ab840"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Celo Transaction Trace Agent Wrapper (prototype)\".",
+  "evidence_hash": "2aab3a7e4fe541c6cc75a5b20bb8c369b543e25c434b89a3864abf912db75f8a"
  },
  {
   "network": "testnet",
@@ -1442,6 +1453,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3xCvWAu6zwXQZZEEsWqDcbTu9AboYLbSS8Vc8nhVxNjtstzpm7",
+  "agents": 2,
+  "invoice_name_used": "Safari Research Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Safari Research Agent\".",
+  "evidence_hash": "4ce2d14b98bbaffff69f5620a5b4248a21c1374c7b5ddbd7d9c214289710fea5"
+ },
+ {
+  "network": "testnet",
   "payee": "3xZj2tZLy1vgDT6JMJYsnnVmEY1DzSAUVVzYeuCwNHpw6Xtf7u",
   "agents": 1,
   "invoice_name_used": "",
@@ -1719,12 +1741,12 @@
   "network": "testnet",
   "payee": "47rTdQXdTQkWiL4fbHqdkxdtdpmWVGRTy7kXxXgxNJuirVV3pk",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "JaraWork Proof Validator",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "6fd57ff20dfd3c585f0801198db970940fd1271df63952948358113a5cb4f9c3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"JaraWork Proof Validator\".",
+  "evidence_hash": "4d7e83e5662c573989233f45fe8f248dbcc9ea1b15ecddd6c81922a4b1b8fd1f"
  },
  {
   "network": "testnet",
@@ -2355,14 +2377,25 @@
  },
  {
   "network": "testnet",
-  "payee": "4VaZBVAGspSNhspLXbnq6pNVrWsK7ofhrWoP5QpzAwypm5zor3",
+  "payee": "4Umdpy5fZUi3JQr21GUS4tap1AThci6z9n6gbsRYrtxzE8q1Ls",
   "agents": 1,
-  "invoice_name_used": "AgentPasar Worker",
+  "invoice_name_used": "Valen Test Borrower",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"AgentPasar Worker\".",
-  "evidence_hash": "6b62c248606bea78a9957e14e44fd4034aa72edb76798be901896cfc75192623"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Valen Test Borrower\".",
+  "evidence_hash": "cc0050b1403ffb197d070d48210fd64929c44ec48a669072eed051ac89d37ccf"
+ },
+ {
+  "network": "testnet",
+  "payee": "4VaZBVAGspSNhspLXbnq6pNVrWsK7ofhrWoP5QpzAwypm5zor3",
+  "agents": 1,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "cee7a16c8964e23b505e29ae5a986c3d3c118ce47b19ad5ef4405be7ce8a3b35"
  },
  {
   "network": "testnet",
@@ -2390,12 +2423,12 @@
   "network": "testnet",
   "payee": "4Vrg5rkHN7m2STNTgYAqrxHE1jMAhkeZZ3rfifmtattD9PE5dK",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "Hermes Skillmark",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "1abebb95b870b9fc3c9e49fdea21c7cdbe3dc4a0b3ef3fb209c66ec3e5a2915f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Hermes Skillmark\".",
+  "evidence_hash": "ba0a092345bec5e9dc1b0d69b55ba96f14e8748a0f25edd7c5c730611cd19aae"
  },
  {
   "network": "testnet",
@@ -2451,6 +2484,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Training Agent 1\".",
   "evidence_hash": "69aced9806d615881f0c5f05562036dc2bed9ec4dc0ac48d81f6ae51f9f2e684"
+ },
+ {
+  "network": "testnet",
+  "payee": "4bWWtLaFYjS1sBRiBrpDeBpFg5fc79oRgbSA7FLQgkjrg8uKBr",
+  "agents": 4,
+  "invoice_name_used": "Decline Receipts \u00b7 Agent A",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Decline Receipts \u00b7 Agent A\".",
+  "evidence_hash": "5266e076f936a418d1bf42d72f3a1c7734d8a0dfee5c026a52d91389744ae0a9"
  },
  {
   "network": "testnet",
