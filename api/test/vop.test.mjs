@@ -255,6 +255,18 @@ test('check_payee: stand-in is used only when its hash is the anchor on chain', 
   const svc2 = fakeService({ idp: 0, kv: { [`vop_standin|${PAYEE}`]: st }, record: recordBuf('ee'.repeat(32), legalNameHash('Acme GmbH')) });
   assert.notEqual((await svc2.check({ seller: SELLER, payee: PAYEE, legal_name: 'Acme GmbH' })).payable, true);
 });
+test('identityFor (R15b): the /p card name resolves like check_payee: stand-in only under its own anchor', async () => {
+  const st = { legal_name: 'Acme GmbH', country: 'DK', label: 'TESTNET STAND-IN' };
+  const anchor = sha256Hex(canonicalJson(st));
+  const svc = fakeService({ idp: 0, kv: { [`vop_standin|${PAYEE}`]: st }, record: recordBuf(anchor, legalNameHash('Acme GmbH')) });
+  const id = await svc.identityFor({ seller: SELLER, payee: PAYEE });
+  assert.equal(id.name, 'Acme GmbH'); assert.equal(id.standin, true); assert.equal(id.anchor, anchor);
+  const svc2 = fakeService({ idp: 0, kv: { [`vop_standin|${PAYEE}`]: st }, record: recordBuf('ee'.repeat(32), legalNameHash('Acme GmbH')) });
+  assert.equal((await svc2.identityFor({ seller: SELLER, payee: PAYEE }))?.name ?? null, null);
+  const svc3 = fakeService({ idp: 0, kv: { [`vop_standin|${PAYEE}`]: st }, record: recordBuf(anchor, legalNameHash('Someone Else')) });
+  assert.equal((await svc3.identityFor({ seller: SELLER, payee: PAYEE })).name, null);
+  assert.equal(await fakeService({ record: null }).identityFor({ seller: SELLER, payee: PAYEE }), null);
+});
 test('check_payee: input validation', async () => {
   const svc = fakeService({});
   await assert.rejects(svc.check({ seller: 'x', payee: PAYEE, legal_name: 'A' }), /addresses/);

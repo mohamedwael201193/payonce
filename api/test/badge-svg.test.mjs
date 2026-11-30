@@ -25,3 +25,10 @@ describe('badge svg', () => {
     assert.match(badgeSvg('CLOSE_MATCH'), /close to the verified name, not the same\./);
   });
 });
+
+it('R15b: a named stand-in (no check name) is the neutral "Stand-in name" badge, never green', async () => {
+  const { badgeKind, badgeSvg } = await import('../src/badge-svg.mjs');
+  assert.equal(badgeKind({ named: true, standin: true }), 'STANDIN');
+  const svg = badgeSvg('STANDIN');
+  assert.match(svg, /Stand-in name/); assert.doesNotMatch(svg, /#0e7a4c/);
+});

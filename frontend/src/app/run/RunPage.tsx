@@ -334,7 +334,7 @@ function RunFlow() {
               <VerdictMark kind="paid" />
               <div>
                 <p className="rn-verdict__word">Paid once</p>
-                <p className="rn-p">{inv.amount} went to {inv.name}, <Mono>{short(inv.payee)}</Mono>, the payee the check matched. {mine ? <>PayOnce’s sponsor paid the network fee, {PAID_INVOICE_FEE_TEXT}.</> : <>Network fee: {PAID_INVOICE_FEE_TEXT}.</>}</p>
+                <p className="rn-p">{inv.amount} went to {inv.name}, <Mono>{short(inv.payee)}</Mono>, the payee the check matched{inv.name === RUN_NAME ? ' (its name is a labelled testnet stand-in, bound on chain by the account’s own signature)' : ''}. {mine ? <>PayOnce’s sponsor paid the network fee, {PAID_INVOICE_FEE_TEXT}.</> : <>Network fee: {PAID_INVOICE_FEE_TEXT}.</>}</p>
               </div>
             </div>
             <Legs legs={pay.v.legs} />

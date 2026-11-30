@@ -5,7 +5,7 @@ import type { Verdict } from './contracts'
 export const BADGE_API = 'https://payonce-api-n98a.onrender.com'
 export const BADGE_PAGE = 'https://payonce-tau.vercel.app'
 
-export const BADGE_WORD: Record<Verdict | 'NOT_BOUND' | 'PROVEN' | 'UNPROVEN', string> = {
+export const BADGE_WORD: Record<Verdict | 'NOT_BOUND' | 'PROVEN' | 'UNPROVEN' | 'STANDIN', string> = {
   MATCH: 'Match',
   CLOSE_MATCH: 'Close match',
   NO_MATCH: 'No match',
@@ -13,6 +13,7 @@ export const BADGE_WORD: Record<Verdict | 'NOT_BOUND' | 'PROVEN' | 'UNPROVEN', s
   NOT_BOUND: 'Not bound',
   PROVEN: 'Name proven',
   UNPROVEN: 'Unverified payee',
+  STANDIN: 'Stand-in name',
 }
 
 const COLOR: Record<string, { fg: string; bg: string; ink: string }> = {
@@ -23,6 +24,7 @@ const COLOR: Record<string, { fg: string; bg: string; ink: string }> = {
   NOT_BOUND: { fg: '#9a5b00', bg: '#fff4e0', ink: '#9a5b00' },
   PROVEN: { fg: '#0e1219', bg: '#eef0f3', ink: '#0e1219' },
   UNPROVEN: { fg: '#5b6472', bg: '#eef0f3', ink: '#3d4450' },
+  STANDIN: { fg: '#0e1219', bg: '#eef0f3', ink: '#0e1219' },
 }
 
 export type BadgeKind = keyof typeof BADGE_WORD
@@ -32,11 +34,12 @@ export function badgeColors(kind: BadgeKind) {
   return COLOR[kind] ?? COLOR.UNVERIFIED
 }
 
-export function badgeKind(input: { verdict?: Verdict | null; payable?: boolean; verified?: boolean; named?: boolean }): BadgeKind {
+export function badgeKind(input: { verdict?: Verdict | null; payable?: boolean; verified?: boolean; named?: boolean; standin?: boolean }): BadgeKind {
   if (input.verdict === 'MATCH' && input.payable) return 'MATCH'
   if (input.verdict === 'MATCH') return 'NOT_BOUND'
   if (input.verdict) return input.verdict
   if (input.named && input.verified) return 'PROVEN'
+  if (input.named && input.standin) return 'STANDIN'
   return 'UNPROVEN'
 }
 
@@ -52,6 +55,7 @@ export function badgeSvg(kind: BadgeKind, { width }: { width?: number } = {}): s
     NOT_BOUND: 'The name matches, but this account is not a payee yet.',
     PROVEN: 'This account has proven a name.',
     UNPROVEN: 'This account has not proven a name.',
+    STANDIN: 'This account is bound to a testnet stand-in name declared by PayOnce, not a proven identity.',
   };
   const label = `PayOnce: ${word}. ${statements[kind] ?? statements.UNVERIFIED} Testnet.`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="28" role="img" aria-label="${esc(label)}">

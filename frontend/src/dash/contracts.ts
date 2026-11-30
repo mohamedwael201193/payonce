@@ -181,7 +181,11 @@ export interface PayeeCard {
   name: string | null
   kind: 'person' | 'business' | null
   proof: { version: string; verified_at: string; issuer: string | null; vra_tx: string | null; vaa_tx: string | null } | null
-  bound: { status: string; seller?: string; hold_over?: boolean; version?: number; book?: string; tx_hash?: string | null } | null
+  bound: { status: string; seller?: string; hold_over?: boolean; version?: number; book?: string; tx_hash?: string | null; proof_anchor?: string | null; book_label?: string | null } | null
+  /** Where `name` comes from: a re-verified proof, the wallet name-proof store, or PayOnce's labelled testnet stand-in. */
+  name_source?: 'vop_proof' | 'wallet_name_proof' | 'standin' | null
+  standin?: boolean
+  standin_note?: string
   label: string
   testnet_note: string
   links: { page: string; check_payee: string; card_json: string; pay_with_wallet: string }

@@ -234,6 +234,7 @@ export const cards = createPayeeCards({
   readBook: (seller, payee) => getPayeeRecord(retryingReads(vClient()), seller, payee),
   readAccount: async (a) => { const id = await accountIdentity(retryingReads(vClient()), a); return { exists: !!id?.exists }; },
   bookSellers: BOOK_SELLERS,
+  primaryLabel: v3Label(V3),
   // visitors bind on the 90 s demo book from the dashboard: /p reads it too when the live book has no Bound record
   extraBooks: [{ label: v3Label(DEMO_V3), book: DEMO_V3, bookSellers: BOOK_SELLERS, vop: vopDemo, readBook: (seller, payee) => getPayeeRecord(retryingReads(vClient()), seller, payee, DEMO_V3) }],
   findBindTx,
@@ -319,7 +320,7 @@ async function badgeFor(account, q) {
     return badgeSvg(badgeKind({ verdict: r.verdict, payable: r.payable }));
   }
   const c = await cards.card(account);
-  return badgeSvg(badgeKind({ verified: c.verified, named: Boolean(c.name) }));
+  return badgeSvg(badgeKind({ verified: c.verified, named: Boolean(c.name), standin: c.standin }));
 }
 
 export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }) {

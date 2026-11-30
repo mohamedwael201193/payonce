@@ -91,3 +91,50 @@ test('a bound payee includes the accept_payee hash from findBindTx', async () =>
   const c = await cards.card(ACC);
   assert.equal(c.bound.tx_hash, HASH);
 });
+
+// R15b: /p said "Unverified payee" while check_payee answered MATCH (stand-in bound under the book's proof_anchor).
+// The card must resolve the name exactly the way check_payee does, through vop.identityFor.
+test('a bound payee whose anchor is the labelled stand-in shows that name, marked as a stand-in, not as verified', async () => {
+  const asked = [];
+  const cards = createPayeeCards({
+    kv: { get: async () => null },
+    vop: {
+      check: async () => ({ verdict: 'MATCH', payable: true, standin: true, reasons: [] }),
+      identityFor: async (i) => { asked.push(i); return { source: 'standin', standin: true, name: 'PayOnce Labs', kind: 'business', anchor: 'ab'.repeat(32) }; },
+    },
+    readBook: async () => ({ status: 'Bound', version: 1, mature_at_ms: 1, identity: { kind: 1, idp_index: 0, proof_anchor: 'ab'.repeat(32) } }),
+    readAccount: async () => ({ exists: true }), bookSellers: [BOOK], primaryLabel: '<13172,0>', now: () => NOW,
+  });
+  const c = await cards.card(ACC);
+  assert.equal(c.name, 'PayOnce Labs');
+  assert.equal(c.verified, false);
+  assert.equal(c.standin, true);
+  assert.equal(c.name_source, 'standin');
+  assert.match(c.standin_note, /not proven by a business identity/);
+  assert.ok(c.label.startsWith('Testnet stand-in payee: PayOnce Labs'));
+  assert.equal(c.bound.book_label, '<13172,0>');
+  assert.equal(asked[0].seller, BOOK); assert.equal(asked[0].rec.status, 'Bound');
+});
+
+test('a bound payee with a re-verified proof behind its anchor is Verified with that name', async () => {
+  const cards = createPayeeCards({
+    kv: { get: async () => null },
+    vop: { check: async () => ({ verdict: 'MATCH' }), identityFor: async () => ({ source: 'vop_proof', standin: false, name: 'Acme ApS', kind: 'business', anchor: 'cd'.repeat(32), valid: true, version: 'v1' }) },
+    readBook: async () => ({ status: 'Bound', version: 1, mature_at_ms: 1, identity: { kind: 1, proof_anchor: 'cd'.repeat(32) } }),
+    readAccount: async () => ({ exists: true }), bookSellers: [BOOK], now: () => NOW,
+  });
+  const c = await cards.card(ACC);
+  assert.equal(c.verified, true); assert.equal(c.name, 'Acme ApS'); assert.equal(c.standin, false);
+  assert.equal(c.proof.anchor, 'cd'.repeat(32));
+});
+
+test('an identity the node could not re-verify gives no name (Unverified), never a guessed one', async () => {
+  const cards = createPayeeCards({
+    kv: { get: async () => null },
+    vop: { check: async () => ({}), identityFor: async () => ({ source: 'vop_proof', name: null, note: 'busy' }) },
+    readBook: async () => ({ status: 'Bound', version: 1, mature_at_ms: 1, identity: { kind: 1, proof_anchor: 'cd'.repeat(32) } }),
+    readAccount: async () => ({ exists: true }), bookSellers: [BOOK], now: () => NOW,
+  });
+  const c = await cards.card(ACC);
+  assert.equal(c.name, null); assert.ok(c.label.startsWith('Unverified payee'));
+});

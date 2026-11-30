@@ -87,6 +87,28 @@ describe('/p/<account>', () => {
     expect(screen.queryByRole('link', { name: 'Pay with wallet' })).toBeNull()
   })
 
+  it('R15b: a stand-in bound payee shows its bound name, labelled stand-in, prefilled and checked (no "Unverified payee")', async () => {
+    const TX = 'ab'.repeat(32)
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      if (u.includes('/api/payee/')) return json({ account: A, seller: A, status: 'Bound', version: 1, hold_secs: 90, hold_ends_at: null, link: '' })
+      if (/\/api\/p\/[^/]+$/.test(u)) return json({ account: A, exists: true, verified: false, name: 'PayOnce Labs', kind: 'business', name_source: 'standin', standin: true, standin_note: 'Declared by PayOnce; not proven by a business identity.', proof: null, bound: { status: 'Bound', seller: A, version: 1, hold_over: true, tx_hash: TX, proof_anchor: 'cd'.repeat(32), book_label: '<13172,0>' }, label: 'Testnet stand-in payee: PayOnce Labs', testnet_note: '', links: {} })
+      return json({ verdict: 'MATCH', payable: true, verified_name: 'PayOnce Labs', identity_kind: 'person', standin: true, reasons: ['TESTNET STAND-IN'],
+        checks: [{ id: 'payee_book_bound', ok: true, detail: '' }], subject: { contract: '<13172,0>', seller: A, payee: A, invoice_name: 'PayOnce Labs', book: { status: 'Bound' }, proof_anchor: 'cd'.repeat(32) }, evidence_hash: 'e', checked_at: '' })
+    }))
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`/p/${A}`]}><Routes><Route path="/p/:account" element={<PayeePage />} /></Routes></MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByTestId('verdict')).toHaveAttribute('data-verdict', 'MATCH')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PayOnce Labs')
+    expect(screen.getByTestId('payee-standin')).toHaveTextContent(/stand-in/i)
+    expect(screen.getByLabelText('Name on your invoice')).toHaveValue('PayOnce Labs')
+    expect(screen.getByText(/Stand-in declared by PayOnce/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /abababab/ })).toHaveAttribute('href', expect.stringContaining(TX))
+    expect(screen.queryByText('Unverified payee')).toBeNull()
+  })
+
   it('does not show a green Match stamp when the payee book is NotBound', async () => {
     vi.stubGlobal('fetch', vi.fn(async (u: string) => {
       if (u.includes('/api/payee/')) return json({ account: A, seller: S, status: 'NotBound', version: 0, hold_secs: 90, hold_ends_at: null, link: '' })

@@ -1,6 +1,6 @@
 // /p/<account>: a payee's public page. Real today: the stored name proof and a live check_payee.
 // "Pay with wallet" needs GET /api/p/:account/pay-tx (PLANNED) and sits behind the dashboard flag.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { midTruncate } from '../app/Address'
@@ -20,9 +20,10 @@ export function PayeePage() {
   const cardQ = useQuery({ queryKey: ['payee-card', account], enabled: ok, queryFn: () => dashApi.payeeCard(account) })
   const bookQ = useQuery({ queryKey: ['payee-book', account], enabled: ok, queryFn: () => dashApi.payeeStatus(account) })
   const card = cardQ.data ?? null
-  const proof = card?.verified ? card : null
   const [name, setName] = useState('')
   const [draft, setDraft] = useState('')
+  // Prefill the check with the name this account is bound under, so the first thing shown is that name's live check.
+  useEffect(() => { if (card?.name) setDraft((d) => d || card.name!) }, [card?.name])
   const asked = name.trim() || card?.name || ''
   const checkQ = useQuery({
     queryKey: ['check-payee', account, asked],
@@ -38,14 +39,18 @@ export function PayeePage() {
     <div className="po-app ds ds--page" data-testid="payee-page">
       <header className="ds-hero ds-hero--slim">
         <p className="ds-crumb"><Link to="/">PayOnce</Link> · Payee</p>
-        <h1 className="ds-h1">{proof?.name ?? 'Unverified payee'}</h1>
+        <h1 className="ds-h1" data-testid="payee-name">{cardQ.isLoading ? 'Looking up payee…' : card?.name ?? 'Unverified payee'}</h1>
         <p className="ds-lead"><code>{account}</code></p>
+        {card?.standin ? <p className="ds-note" data-testid="payee-standin"><b>Testnet stand-in name.</b> {card.standin_note}</p> : null}
       </header>
       <div className="ds-body">
         <section className="ds-card">
           <div className="ds-kv">
-            <span>Name proof</span><b>{cardQ.isLoading ? '…' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : 'None'}</b>
-            <span>Payee book</span><b>{c?.subject.book.status ?? card?.bound?.status ?? bookQ.data?.status ?? (bookQ.isLoading || cardQ.isLoading ? 'Looking up…' : 'NotBound')}</b>
+            <span>Name proof</span><b>{cardQ.isLoading ? '…' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : card?.standin ? 'Stand-in declared by PayOnce (not a proven identity)' : 'None'}</b>
+            {card?.name ? <><span>Bound name</span><b>{card.name}</b></> : null}
+            <span>Payee book</span><b>{c?.subject.book.status ?? card?.bound?.status ?? bookQ.data?.status ?? (bookQ.isLoading || cardQ.isLoading ? 'Looking up…' : 'NotBound')}{card?.bound?.book_label ? ` · book ${card.bound.book_label}` : ''}</b>
+            {card?.bound?.tx_hash ? <><span>Bind transaction</span><b><a href={`https://ccdexplorer.io/testnet/transaction/${card.bound.tx_hash}`} target="_blank" rel="noreferrer"><code>{card.bound.tx_hash.slice(0, 10)}…</code></a></b></> : null}
+            {card?.bound?.proof_anchor ? <><span>Proof anchor</span><b><code>{card.bound.proof_anchor.slice(0, 10)}…</code></b></> : null}
           </div>
           <form className="ds-form" onSubmit={(e) => { e.preventDefault(); setName(draft) }}>
             <label className="ds-field"><span>Name on your invoice</span><input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={card?.name ?? 'The name you were told to pay'} /></label>

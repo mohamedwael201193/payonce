@@ -111,6 +111,11 @@ describe('badge svg', () => {
       expect(badgeSvg(k)).toContain(k === 'CLOSE_MATCH' ? 'Close match' : k === 'NO_MATCH' ? 'No match' : k === 'UNVERIFIED' ? 'Not possible' : k === 'PROVEN' ? 'Name proven' : 'Unverified payee')
     }
   })
+  it('R15b: a named stand-in badge is neutral "Stand-in name", never green', () => {
+    expect(badgeKind({ named: true, standin: true })).toBe('STANDIN')
+    expect(badgeColors('STANDIN').bg).not.toBe('#e8f6ee')
+    expect(badgeSvg('STANDIN')).toContain('Stand-in name')
+  })
   it('a name-proven badge is never labelled Match, and the snippet points at /p/', () => {
     expect(badgeKind({ verified: true, named: true })).toBe('PROVEN')
     expect(badgeSvg('PROVEN')).not.toContain('>Match<')

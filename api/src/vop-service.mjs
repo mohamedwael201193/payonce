@@ -83,6 +83,32 @@ export function createVopService(deps) {
     return null;
   }
 
+  /**
+   * The name this account is bound under in this book, resolved exactly the way check() resolves it (the book's
+   * proof_anchor -> stored presentation, re-verified; or the labelled stand-in whose sha256 is the anchor). For the
+   * payee card and badge, so /p never disagrees with check_payee. Never throws on a busy node: name null + note.
+   */
+  async function identityFor({ seller, payee, rec: given }) {
+    if (!ADDR.test(String(payee ?? '')) || !ADDR.test(String(seller ?? ''))) return null;
+    const rec = given ?? await getPayeeRecord(await deps.grpc(), seller, payee, B);
+    const anchorOnChain = rec?.identity?.proof_anchor ?? null;
+    if (!rec || !anchorOnChain) return null;
+    const found = await proofFor(payee, anchorOnChain);
+    if (!found) return { source: null, name: null, anchor: anchorOnChain, note: 'The payee book points at a proof PayOnce does not hold.' };
+    if (found.source === 'standin') {
+      const st = found.standin;
+      const agrees = rec.identity?.legal_name_hash ? rec.identity.legal_name_hash === legalNameHash(st.legal_name) : true;
+      return { source: 'standin', standin: true, name: agrees ? st.legal_name : null, country: st.country ?? null, kind: rec.identity?.kind === 1 ? 'business' : 'person', anchor: anchorOnChain, label: st.label ?? null, name_hash_agrees: agrees };
+    }
+    let v;
+    try { v = await reverify(found.anchor, found.version ?? 'v1', found.presentation); } catch { return { source: found.source, name: null, anchor: anchorOnChain, note: 'The node was busy re-verifying the proof; reload.' }; }
+    const facts = factsFromPresentation(found.presentation);
+    const business = facts.idpIndexes.length > 0 && facts.idpIndexes.every((i) => (BUSINESS_IDPS[network] ?? []).includes(i));
+    const name = business ? facts.revealed.legalName ?? null : [facts.revealed.firstName, facts.revealed.lastName].filter(Boolean).join(' ') || null;
+    const ok = v.ok && found.anchor === anchorOnChain;
+    return { source: found.source, standin: false, name: ok ? name : null, country: (business ? facts.revealed.legalCountry : facts.revealed.nationality) ?? null, kind: business ? 'business' : 'person', anchor: anchorOnChain, valid: ok, version: found.version ?? 'v1' };
+  }
+
   async function check(input) {
     const payee = String(input?.payee ?? ''); const seller = String(input?.seller || payee);
     const legalName = String(input?.legal_name ?? input?.name ?? '').trim();
@@ -218,5 +244,5 @@ export function createVopService(deps) {
     return { anchor, recomputed_anchor: presentationAnchor(rec.presentation), ...rec };
   }
 
-  return { check, submitProof, getProof, diagnose };
+  return { check, identityFor, submitProof, getProof, diagnose };
 }
