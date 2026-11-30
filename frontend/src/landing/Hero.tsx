@@ -40,22 +40,13 @@ function Atmosphere() {
 /** The hero: one idea, two actions, and the product itself in a frame that sinks into the page. Painted complete on
     the first frame (no entrance from opacity 0, no scroll-linked motion), so nothing waits for a scroll. */
 export function Hero(_props: { data: LandingData }) {
-  // index.html painted this hero as plain HTML before any script (same geometry). Once mounted, fade it away.
+  // index.html painted this hero as plain HTML before any script (same geometry). Once React's hero has painted
+  // underneath, drop the shell in one frame: a cross-fade would show both copies of the text at once.
   useEffect(() => {
     const boot = document.getElementById('po-boot')
     if (!boot) return
-    let t = 0
-    const r = requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        boot.style.opacity = '0'
-        boot.style.pointerEvents = 'none'
-        t = window.setTimeout(() => boot.remove(), 400)
-      }),
-    )
-    return () => {
-      cancelAnimationFrame(r)
-      window.clearTimeout(t)
-    }
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => boot.remove()))
+    return () => cancelAnimationFrame(r)
   }, [])
   return (
     <section className="po-hero" id="top" aria-labelledby="po-h1">
