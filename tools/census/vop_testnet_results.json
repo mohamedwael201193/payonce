@@ -254,6 +254,17 @@
  },
  {
   "network": "testnet",
+  "payee": "37ugqB4prHXGtRY5YGJYd89nk8b8i5mAtLBmJcwv1qVJCgiDJJ",
+  "agents": 1,
+  "invoice_name_used": "IBITI Risk Oracle",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"IBITI Risk Oracle\".",
+  "evidence_hash": "c95f506cc080306527d58e4e4a4d8b3c7a88656dc8373ed601997941ca6fca7b"
+ },
+ {
+  "network": "testnet",
   "payee": "38Rr1whUjEyV6gcMzdgt3VcMW4555ZeaFDAH1uYy1vtiaEQVgH",
   "agents": 1,
   "invoice_name_used": "",
@@ -922,6 +933,28 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "81b4087b2c63ae2c3d4b079b6d0c26059f7ee9b76f29beba06dbfdbbcce1207d"
+ },
+ {
+  "network": "testnet",
+  "payee": "3gT8k6wHtpHUn6bE3bh7LTSecTLUvn456Fg9kv7xkT7F3mzELP",
+  "agents": 2,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "a3699f7a5879327709d31f1352a5476617448b9cba9e7e50ef67313bf3a4dd8f"
+ },
+ {
+  "network": "testnet",
+  "payee": "3ge8aTavLmgrzsnpszX92mEGx8ycwkaGSjuondrJM26Pu8acWp",
+  "agents": 1,
+  "invoice_name_used": "IBITI Guardian Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"IBITI Guardian Agent\".",
+  "evidence_hash": "4ef3ffd7838d76ea97e6f3d29128ebf6805d53d35a2e2f2cd5b7328760bc52d6"
  },
  {
   "network": "testnet",
@@ -1686,12 +1719,12 @@
   "network": "testnet",
   "payee": "47rTdQXdTQkWiL4fbHqdkxdtdpmWVGRTy7kXxXgxNJuirVV3pk",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "JaraWork Proof Validator",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "6fd57ff20dfd3c585f0801198db970940fd1271df63952948358113a5cb4f9c3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"JaraWork Proof Validator\".",
+  "evidence_hash": "4d7e83e5662c573989233f45fe8f248dbcc9ea1b15ecddd6c81922a4b1b8fd1f"
  },
  {
   "network": "testnet",
@@ -2022,6 +2055,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "99dcbc13b8ccebd4d4b899e656364f56d6618a1df3fa15ad30366ab3b4b960ef"
+ },
+ {
+  "network": "testnet",
+  "payee": "4JbM64hsmyB6nZMWXxT6b5QJu1j564wH5u66WS4zU5P38Pe5Nh",
+  "agents": 1,
+  "invoice_name_used": "Lavra Hermes (VPS monitor, public profile)",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Lavra Hermes (VPS monitor, public profile)\".",
+  "evidence_hash": "232b5457b33892d4848b23906cbd739bae7053c6f0e4c3cb26a0427b8e691625"
  },
  {
   "network": "testnet",
