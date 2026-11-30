@@ -112,7 +112,10 @@ export interface GetPaidJob {
   txs?: { ack: string | null; register: string | null; pay: string | null }
   /** set when the chain refused the payment itself (-28..-36) */
   refusal?: { code: number; name: string; tx_hash: string } | null
+  again?: AgainResult | null
 }
+
+export interface AgainResult { refused: boolean; tx_hash: string | null; code: number | null; name: string | null; note: string }
 
 /** LIVE (WS1): POST /api/getpaid/:job/redirect { to } -> the agent is told to pay another account. */
 export interface RedirectResult {
@@ -234,8 +237,10 @@ export interface AgeVerified { verified: boolean; vaa_tx: string | null; valid_f
     cannot record an acknowledgment for it, so the payment would be refused -36. CLOSE_MATCH without approved=1 -> 409 needs_approval. */
 export interface PayLinkTx {
   rail: 'ccd' | 'eudemo'
-  /** CCD rail only: the wallet Update (pay_ccd) the visitor signs. */
+  /** CCD rail only: the wallet Update (pay_ccd), kept for wallets without sponsored transactions. Not used by the app. */
   transaction?: import('../wallet/types').UpdateTx
+  /** CCD rail: the same pay_ccd on the v3 book, sponsored (POST /api/relay/prepare + sendSponsoredTransaction). The app's only pay path. */
+  sponsored?: { entrypoint: 'pay_ccd'; parameter: string; amount_micro_ccd: string; book: 'demo' }
   check: CheckPayee
   /** not null = the payer has not acknowledged this payee version yet: first
       dashApi.prepare(payer, 'acknowledge_payee', acknowledge.parameter) + sendSponsored (PayOnce pays the fee). */
@@ -342,6 +347,9 @@ export const dashApi = {
   getPaidJob: (job: string) => walletApi<GetPaidJob>(`/api/getpaid/${q(job)}`),
   redirect: (job: string, to: string) =>
     walletApi<RedirectResult>(`/api/getpaid/${q(job)}/redirect`, { method: 'POST', body: { to } }),
+  /** LIVE: the reference payer agent pays the same paid invoice once more; the contract refuses on chain. Once per run. */
+  payAgain: (job: string) =>
+    walletApi<AgainResult>(`/api/getpaid/${q(job)}/again`, { method: 'POST', body: {} }),
   // EXISTS (WS3)
   x402Sellers: () => walletApi<X402SellersResponse>('/api/x402/sellers'),
   x402Probe: (s: X402Seller) =>

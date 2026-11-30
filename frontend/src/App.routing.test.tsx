@@ -91,6 +91,7 @@ const CHECKS = (mode: string) => ({
 })
 
 let calls: Array<{ url: string; method: string; body?: string }>
+const JOB = 'a'.repeat(24)
 
 function mockApi() {
   calls = []
@@ -109,6 +110,13 @@ function mockApi() {
       else if (u.pathname === '/api/health') body = HEALTH
       else if (u.pathname === '/api/judges/files') body = { files: [] }
       else if (u.pathname === '/api/age-proof/health') return { ok: false, status: 503, json: async () => ({ error: { code: 'prover_unavailable', layer: 'server', message: 'not provisioned', retryable: false } }) }
+      else if (u.pathname === '/api/check-payee') {
+        const payee = u.searchParams.get('payee')
+        const good = payee === S1
+        body = { verdict: good ? 'MATCH' : 'UNVERIFIED', payable: good, verified_name: good ? 'PayOnce Labs' : null, identity_kind: good ? 'business' : null, standin: true, reasons: [good ? 'The account belongs to PayOnce Labs.' : 'Verification not possible.'], checks: [], subject: { contract: '<13173,0>', seller, payee, invoice_name: 'PayOnce Labs', book: { status: good ? 'Bound' : 'NotBound' }, proof_anchor: null }, evidence_hash: 'e'.repeat(64), checked_at: '2026-11-30T00:00:00Z' }
+      } else if (u.pathname === '/api/getpaid' && method === 'POST') body = { job_id: JOB }
+      else if (u.pathname === `/api/getpaid/${JOB}`) body = { job_id: JOB, stage: 'paid', check: null, hold_ends_at: null, pay_tx: 'p'.repeat(64).replace(/p/g, 'a'), amount_display: '1 CCD', payer_label: 'reference payer run by PayOnce', error: null, payable_id: 150, txs: { ack: null, register: 'b'.repeat(64), pay: 'a'.repeat(64) } }
+      else if (u.pathname === `/api/getpaid/${JOB}/again` && method === 'POST') body = { refused: true, tx_hash: 'c'.repeat(64), code: -5, name: 'WrongStatus', note: 'refused' }
       else if (u.pathname === '/api/cosigner/dry-run') body = { decision: 'REFUSE', reason: 'wrong-recipient', plain: 'The policy gate would refuse this transfer. Nothing was sent.', tx_sent: false }
       else if (m && m[2] === '/verify') body = CHECKS(JSON.parse(init!.body as string).mode)
       else if (m && m[2] === '/pay') body = { job_id: 'job1', payable_id: Number(m[1]), rail: 'ccd', steps: ['check_status', 'submit'] }
@@ -127,7 +135,7 @@ function mockApi() {
           payment_tx_source: 'chain',
         }
       if (!body) return { ok: false, status: 404, json: async () => ({}) }
-      return { ok: true, status: 200, json: async () => body }
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }
     }),
   )
 }
@@ -256,17 +264,17 @@ describe('shell', () => {
 })
 
 describe('run it: the one guided flow', () => {
-  it('payer -> invoice -> check (Match) -> review sheet (modal, Escape closes) -> pay posts with the seller', async () => {
+  it('payer -> invoice -> v3 check (Match) -> review sheet (modal, Escape closes) -> the buyer agent pays on v3 -> paid once -> second payment refused -5', async () => {
     const user = userEvent.setup()
     renderAt('/app')
     await user.click(await screen.findByRole('button', { name: 'Use the testnet buyer agent' }))
     await user.click(await screen.findByRole('button', { name: 'Get an invoice' }))
-    // createPayable is not mocked (404), so the flow falls back to an open demo invoice from the list
     await user.click(await screen.findByRole('button', { name: 'Let the agent check it' }))
     const verdict = await screen.findByTestId('run-verdict')
     expect(verdict).toHaveTextContent('Match')
-    const v = calls.find((c) => c.url.includes('/verify'))!
-    expect(v.url).toContain(`seller=${S1}`)
+    const v = calls.find((c) => c.url.includes('/api/check-payee'))!
+    expect(v.url).toContain('book=demo')
+    expect(v.url).toContain(`payee=${S1}`)
     await user.click(screen.getByRole('button', { name: 'Approve and pay' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
@@ -274,7 +282,23 @@ describe('run it: the one guided flow', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Approve and pay' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Approve and pay' }))
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.includes(`/api/payables/2/pay?seller=${S1}`))).toBe(true))
+    await screen.findByText('Paid once', { selector: '.rn-verdict__word' })
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/getpaid'))).toBe(true)
+    expect(calls.some((c) => /\/api\/payables\/\d+\/pay/.test(c.url)), 'no v2 pay call').toBe(false)
+    expect(screen.getByRole('link', { name: /register_payable/ })).toHaveAttribute('href', expect.stringContaining('b'.repeat(64)))
+    await user.click(screen.getByRole('button', { name: 'Send a second payment' }))
+    expect(await screen.findByText(/WrongStatus, code -5/)).toBeInTheDocument()
+  })
+
+  it('the fake (a lookalike account with the same name) is not payable: nothing to approve', async () => {
+    const user = userEvent.setup()
+    renderAt('/app')
+    await user.click(await screen.findByRole('button', { name: 'Use the testnet buyer agent' }))
+    await user.click(await screen.findByRole('button', { name: 'Get an invoice' }))
+    await user.click(await screen.findByLabelText(/A fake/))
+    await user.click(screen.getByRole('button', { name: 'Let the agent check it' }))
+    expect(await screen.findByTestId('run-verdict')).toHaveTextContent('Not possible')
+    expect(screen.queryByRole('button', { name: 'Approve and pay' })).toBeNull()
   })
 })
 

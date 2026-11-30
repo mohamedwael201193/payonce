@@ -321,3 +321,43 @@ test('pay-tx approval rules: No match never; Close match only with approved=1; N
   await assert.rejects(d.payTx(OTHER, { payer: PAYER, amount_micro: '1000', approved: '1' }, 'ip'), (e) => e.code === 'not_payable');
   await assert.rejects(d.payTx(SELLER, { payer: PAYER, amount_micro: '1000', approved: '1' }, 'ip'), (e) => e.code === 'not_payable' && /-36/.test(e.message));
 });
+
+test('pay-tx (ccd): returns the sponsored pay_ccd (PayKey parameter + amount, demo book) and a tight wallet energy', async () => {
+  const { d, chain } = setup();
+  chain.payees.set(ME, { status: 'Bound', version: 1, identity: { proof_anchor: 'c'.repeat(64) }, mature_at_ms: Date.now() - 1 });
+  const t = await d.payTx(ME, { payer: OTHER, amount_micro: '1000000' }, 'ip');
+  assert.equal(t.rail, 'ccd');
+  assert.deepEqual(Object.keys(t.sponsored).sort(), ['amount_micro_ccd', 'book', 'entrypoint', 'parameter']);
+  assert.equal(t.sponsored.entrypoint, 'pay_ccd');
+  assert.equal(t.sponsored.amount_micro_ccd, '1000000');
+  assert.equal(t.sponsored.book, 'demo');
+  const { serPayableKey } = await import('../src/vop-chain.mjs');
+  assert.equal(t.sponsored.parameter, serPayableKey({ seller: SELLER, payable_id: t.invoice.payable_id }).toString('hex'));
+  assert.equal(t.transaction.contract.index, 13173);
+  assert.ok(t.transaction.max_energy <= 4000, 'wallet fallback no longer asks for 6000 NRG');
+});
+
+test('getpaid again: a paid run pays once more, the chain refuses, the hash is kept and never resent', async () => {
+  const effect = (c, x) => {
+    if (x.entrypoint === 'pay_ccd') { c.pays = (c.pays ?? 0) + 1; return c.pays > 1 ? { ok: false, reject: -5 } : { ok: true, reject: null }; }
+    return defaultEffect(c, x);
+  };
+  const kv = memKv(); const chain = fakeChain({ effect }); const vop = fakeVop(chain);
+  const d = createDashboard({
+    kv, chain, vop, seller: SELLER, payer: PAYER, agentToken: 1476n, bookLabel: '<13173,0>', book: { index: 13173n, subindex: 0n, name: 'payable_registry_v3' },
+    payCcdSchema: 'FAACAAAABgAAAHNlbGxlcgsKAAAAcGF5YWJsZV9pZAU=', sleep: async () => {}, appBase: 'https://app.test',
+    hitWindow: async () => ({ allowed: true }), policy: DASH_POLICY,
+  });
+  // the demo payee is the seller's own bound record
+  chain.payees.set(SELLER, { status: 'Bound', version: 1, identity: { proof_anchor: 'c'.repeat(64) }, mature_at_ms: Date.now() - 1 });
+  const { job_id } = await d.startGetPaid({ payee: SELLER, invoice: { payee_name: 'PayOnce Labs', account: SELLER, amount_ccd: '1', reference: null } }, 'ip');
+  await assert.rejects(d.payAgain(job_id, 'ip'), (e) => e.code === 'not_paid' || e.code === 'not_found');
+  const j = await until(async () => { const x = await d.getJob(job_id); return ['paid', 'failed', 'refused'].includes(x.stage) && x; });
+  assert.equal(j.stage, 'paid', j.error);
+  const r = await d.payAgain(job_id, 'ip');
+  assert.equal(r.refused, true); assert.equal(r.code, -5); assert.equal(r.name, 'WrongStatus'); assert.match(r.tx_hash, /^[0-9a-f]{64}$/);
+  const r2 = await d.payAgain(job_id, 'ip');
+  assert.deepEqual(r2, r);
+  assert.equal(chain.sent.filter((s) => s.entrypoint === 'pay_ccd').length, 2, 'one payment, one refused attempt, nothing resent');
+  assert.deepEqual((await d.getJob(job_id)).again, r);
+});

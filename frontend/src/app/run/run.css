@@ -102,3 +102,8 @@
 .rn-ok { color: var(--po-ok); font-weight: 600; }
 .rn-stepnow { display: none; margin: -12px 0 0; font-size: 15px; color: var(--po-grey); }
 @media (max-width: 640px) { .rn-stepnow { display: block; } }
+
+/* The v3 transactions of a payment, listed as soon as each one exists (acknowledge first). */
+.rn-legs { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rn-legs li a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--po-line); background: var(--po-surface); font-size: 13px; text-decoration: none; }
+.rn-legs li a:hover { border-color: currentColor; }

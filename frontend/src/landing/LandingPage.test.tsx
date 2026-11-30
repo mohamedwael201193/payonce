@@ -23,11 +23,15 @@ afterEach(() => vi.unstubAllGlobals())
 const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
 
 describe('landing', () => {
-  it('renders the hero, the sections and the agent inbox panel', () => {
+  it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
     mount()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Your AI agent checks who it’s paying.')
-    for (const id of ['how', 'tamper', 'proof', 'judges', 'faq']) expect(document.getElementById(id)).not.toBeNull()
+    for (const id of ['how', 'tamper', 'proof', 'judges', 'faq', 'inbox']) expect(document.getElementById(id)).not.toBeNull()
     expect(screen.getByTestId('hero-inbox')).toBeInTheDocument()
+    const dash = screen.getByTestId('hero-dashboard')
+    for (const w of ['Match', 'Close match', 'No match', 'Not possible', 'Paid once']) expect(within(dash).getAllByText(w).length).toBeGreaterThan(0)
+    expect(within(dash).getAllByText(/€0\.05/).length).toBeGreaterThan(0)
+    expect(dash.querySelectorAll('a[href^="https://ccdexplorer.io/testnet/transaction/"]').length).toBeGreaterThanOrEqual(2)
   })
 
   it('offline, the inbox falls back to the bundled run, labelled recorded, refusals first', async () => {

@@ -15,7 +15,6 @@ import type {
   JobSnapshot,
   JudgeFile,
   PayableFacts,
-  PayJob,
   Receipt,
   RecordedRun,
   Stats,
@@ -626,24 +625,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ mode, ...(doc_sha256 ? { doc_sha256 } : {}) }),
     }),
-  createPayable: (asset: 'ccd' | 'eudemo', seller?: string) =>
-    request<{ payable_id: number; tx_hash: string; explorer_url: string; fee_testnet_ccd: string; due: string }>(
-      '/api/payables',
-      z.object({
-        payable_id: z.number(),
-        tx_hash: z.string(),
-        explorer_url: z.string(),
-        fee_testnet_ccd: z.string(),
-        due: z.string(),
-      }),
-      { method: 'POST', body: JSON.stringify({ asset, ...(seller ? { seller } : {}) }) },
-    ),
-  pay: (id: number, rail: 'ccd' | 'eudemo', doc_sha256?: string, seller?: string) =>
-    request<PayJob>(
-      `/api/payables/${id}/pay${sellerQuery(seller)}`,
-      z.object({ job_id: z.string(), payable_id: z.number(), rail: z.enum(['ccd', 'eudemo']), steps: z.array(z.string()) }),
-      { method: 'POST', body: JSON.stringify({ rail, ...(doc_sha256 ? { doc_sha256 } : {}) }) },
-    ),
+  // v2 pay paths (POST /api/payables, POST /api/payables/:id/pay) were removed from the app: every payment is a v3 one
+  // (wallet: wallet/payV3.ts, sponsored; buyer agent: POST /api/getpaid).
   getJob: (jobId: string) => request<JobSnapshot>(`/api/jobs/${jobId}`, jobSchema),
   getTxStatus: (hash: string) =>
     request<{ tx_hash: string; status: string; reject?: unknown; fee_testnet_ccd: string; explorer_url: string }>(

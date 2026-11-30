@@ -10,21 +10,29 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>PayOnce: your AI agent checks who it’s paying (Concordium testnet)</title>
     <style>
-      /* First-paint hero: plain HTML + CSS, painted before any script runs. The
-         landing replaces it with the same words as soon as it has mounted. */
-      #po-boot{position:absolute;top:0;left:0;right:0;z-index:50;min-height:100vh;min-height:100svh;overflow:hidden;color:#fff;font-family:'Inter Tight','Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(180deg,#cc2000,#e82a00 30%,#f75a0a 52%,#fa8d37 74%,#f5a56e);transition:opacity .35s ease}
+      /* First-paint hero: plain HTML + CSS, painted before any script runs, with the same geometry as the landing
+         hero (copy, actions and the product frame), so the swap to the live page moves nothing. */
+      /* Metric-matched fallbacks (Arial resized to Inter / Inter Tight widths): the text keeps its line breaks when the web
+         fonts arrive, so the swap shifts nothing. Used by this first-paint hero and by the landing's font stacks. */
+      @font-face{font-family:'Inter Tight Fallback';src:local('Arial'),local('Liberation Sans'),local('Helvetica');size-adjust:95.9%;ascent-override:101%;descent-override:25.2%;line-gap-override:0%}
+      @font-face{font-family:'Inter Fallback';src:local('Arial'),local('Liberation Sans'),local('Helvetica');size-adjust:106.6%;ascent-override:90.9%;descent-override:22.7%;line-gap-override:0%}
+      #po-boot{position:absolute;top:0;left:0;right:0;z-index:50;height:100vh;height:100svh;overflow:hidden;color:#fff;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif;background:linear-gradient(180deg,#cc2000 0%,#e82a00 22%,#f75a0a 40%,#fa8d37 56%,#f7b585 68%,#f3d8c6 80%,#f1f3f8 92%);transition:opacity .35s ease;--gut:clamp(20px,4vw,56px)}
       #po-boot[hidden]{display:none}
-      #po-boot .b-nav{display:flex;align-items:center;justify-content:space-between;padding:20px clamp(20px,4vw,56px)}
-      #po-boot .b-brand{color:#fff;font-weight:600;font-size:20px;text-decoration:none}
-      #po-boot .b-open{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#0e1219;font-weight:500;font-size:16px;text-decoration:none}
-      #po-boot .b-copy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(48px,9vw,92px) clamp(20px,4vw,56px) 0}
-      #po-boot h1{margin:0;font-weight:500;font-size:clamp(40px,5.6vw,76px);line-height:1.02;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(110,20,0,.18)}
-      #po-boot p{margin:24px 0 0;max-width:40ch;font-size:clamp(17px,1.5vw,20px);line-height:1.45;text-shadow:0 1px 16px rgba(110,20,0,.3)}
-      #po-boot .b-cta{margin-top:32px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-      #po-boot .b-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:500;font-size:16px;text-decoration:none;border:1px solid transparent}
+      #po-boot .b-nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px var(--gut)}
+      #po-boot .b-brand{color:#fff;font-weight:600;font-size:20px;text-decoration:none;line-height:44px}
+      #po-boot .b-open{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#0e1219;font-weight:600;font-size:15px;text-decoration:none}
+      #po-boot .b-copy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(108px,9.5vw,128px) var(--gut) 0}
+      #po-boot .b-eye{display:inline-flex;align-items:center;gap:10px;min-height:32px;padding:0 14px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(70,14,0,.18);font-size:13px;font-weight:500;margin:0}
+      #po-boot .b-eye i{width:7px;height:7px;border-radius:50%;background:#fff}
+      #po-boot h1{margin:22px 0 0;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:1.02;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(110,20,0,.18)}
+      #po-boot .b-lead{margin:20px 0 0;max-width:62ch;font-size:clamp(16px,1.3vw,18px);line-height:1.5;text-shadow:0 1px 16px rgba(110,20,0,.3)}
+      #po-boot .b-cta{margin-top:28px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+      #po-boot .b-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;font-weight:600;font-size:16px;line-height:1;text-decoration:none;border:1px solid transparent;white-space:nowrap}
       #po-boot .b-btn1{background:#fff;color:#0e1219}
-      #po-boot .b-how{align-self:center;color:#fff;font-weight:500;font-size:15px;text-underline-offset:4px}
       #po-boot .b-btn2{background:rgba(40,10,0,.3);border-color:rgba(255,255,255,.42);color:#fff}
+      #po-boot .b-frame{width:min(1180px,calc(100% - 2 * var(--gut)));margin:clamp(40px,4.6vw,60px) auto 0;height:clamp(540px,50vw,680px);padding:8px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.22));border:1px solid rgba(255,255,255,.55);box-sizing:border-box}
+      #po-boot .b-frame i{display:block;height:100%;border-radius:15px;background:linear-gradient(90deg,#f7f8fb 212px,#fff 212px)}@media (max-width:760px){#po-boot .b-frame i{background:#fff}}
+      @media (max-width:760px){#po-boot .b-copy{padding-top:104px}#po-boot .b-eye{font-size:12px}#po-boot .b-net{display:none}#po-boot h1{margin-top:18px}#po-boot .b-lead{margin-top:16px}#po-boot .b-cta{margin-top:24px;width:100%;max-width:360px;flex-direction:column;align-items:stretch}#po-boot .b-frame{width:calc(100% - 24px);margin-top:32px;height:520px;padding:6px;border-radius:18px}}
     </style>
   </head>
   <body>
@@ -41,10 +49,12 @@
     <div id="po-boot" hidden>
       <div class="b-nav"><a class="b-brand" href="/">PayOnce</a><a class="b-open" href="/app">Open the app</a></div>
       <div class="b-copy">
+        <p class="b-eye"><i></i> Verification of Payee for AI agents<span class="b-net"> · Concordium testnet</span></p>
         <h1>Your AI agent checks<br />who it’s paying.</h1>
-        <p>Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once. On no match, nothing is sent.</p>
-        <div class="b-cta"><a class="b-btn b-btn1" href="/app">Run it on a real invoice</a><a class="b-btn b-btn2" href="/app/proof/agent">Watch the agent check</a><a class="b-how" href="#how">See how it works</a></div>
+        <p class="b-lead">Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once.</p>
+        <div class="b-cta"><a class="b-btn b-btn1" href="/demo">Watch it run in 60 seconds</a><a class="b-btn b-btn2" href="/app">Run it on a real invoice</a></div>
       </div>
+      <div class="b-frame"><i></i></div>
     </div>
     <script>var b=document.getElementById('po-boot');if(location.pathname==='/'){b.hidden=false}else{b.remove()}</script>
     <div id="root"></div>

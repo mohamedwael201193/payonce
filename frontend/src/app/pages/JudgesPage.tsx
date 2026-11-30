@@ -323,7 +323,7 @@ export function JudgesPage() {
 cd api && npm run test:unit
 cd backend && node --test test/*.test.mjs
 node --test contracts/cosigner/test/decide.test.mjs
-cd contracts/payable_registry_v2_1 && cargo concordium test`}</pre>
+cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Section>
 
       <Section id="files" title="Downloads">

@@ -11,8 +11,9 @@ import { midTruncate } from '../Address'
 
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 const EXPLORER_ACCOUNT = 'https://ccdexplorer.io/testnet/account/'
-/** Enough for a 0.5 CCD invoice and the testnet fees of the payment (~21 CCD) and a refused second try (~6 CCD). */
-export const MIN_CCD = 40
+/** Enough for the 1 CCD invoice with room to spare. PayOnce's sponsor pays the network fees (acknowledge_payee, pay_ccd),
+    and the second try is refused in a dry run, so the visitor's account only sends the invoice amount. */
+export const MIN_CCD = 3
 
 function Qr({ text }: { text: string }) {
   const [src, setSrc] = useState<string | null>(null)

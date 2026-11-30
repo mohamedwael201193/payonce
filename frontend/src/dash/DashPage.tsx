@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { WalletProvider, useWallet } from '../wallet/WalletContext'
 import { walletApi, waitForTx, WalletApiError } from '../wallet/api'
 import { WalletTooOld, walletErrorText } from '../wallet/types'
+import { ChainRefused, payCcdV3 } from '../wallet/payV3'
 import { useAccountInfo } from '../wallet/WalletUI'
 import { RunConnect } from '../app/run/RunWallet'
 import { FAKE_PAYEE } from '../app/run/flow'
@@ -38,6 +39,13 @@ const amountLabel = (rail: PayRail) => (rail === 'eudemo' ? '0.01 EUDemo' : '1 C
 const EUDEMO_REPLAY_TX = '5fac785d9174277ef182a427242c3fb6fc8fadfaa0e8d68799f075d48c012fbd'
 const EUDEMO_EVIDENCE = '/evidence/eudemo-vop-run-2026-11-28.json'
 
+const CCD_STAGE = {
+  ack: 'First, acknowledge this payee in your wallet. PayOnce pays the fee.',
+  'ack-wait': 'Acknowledged. Waiting for the chain to finalise it (about 10 seconds).',
+  pay: 'Approve the payment in your wallet: 1 CCD to the payee. PayOnce pays the network fee.',
+  'pay-wait': 'Sent. The chain takes about 10 seconds to finalise it.',
+} as const
+
 function rejectOf(e: unknown): { code: number; name?: string } | null {
   const msg = e instanceof Error ? e.message : String(e)
   const m = /reject(?: code)?\s+(-?\d+)/i.exec(msg)
@@ -64,7 +72,7 @@ export function PayLegs({ legs }: { legs: Pick<OutLegs, 'reserve' | 'confirm'> }
 export function CcdRailNote() {
   return (
     <>
-      <p className="ds-note">1 CCD, once, paid from your wallet. The network fee is {PAID_INVOICE_FEE_TEXT}; your wallet shows who pays it before you sign.</p>
+      <p className="ds-note">1 CCD, once, paid from your wallet. The network fee is {PAID_INVOICE_FEE_TEXT}, and PayOnce’s sponsor pays it: your wallet shows the sponsor before you sign.</p>
       <FeeEurSource />
     </>
   )
@@ -83,7 +91,7 @@ type Async<T> = { s: 'idle' } | { s: 'busy'; note: string } | { s: 'done'; v: T 
 
 function errOf(e: unknown): Async<never> {
   if (e instanceof NotShipped) return { s: 'pending', route: e.route }
-  if (e instanceof WalletTooOld) return { s: 'error', msg: e.message }
+  if (e instanceof WalletTooOld || e instanceof ChainRefused) return { s: 'error', msg: e.message }
   if (e instanceof WalletApiError) return { s: 'error', msg: e.message }
   return { s: 'error', msg: walletErrorText(e) }
 }
@@ -451,6 +459,16 @@ function Flow() {
       setOutPay({ s: 'busy', note: 'Building the payment…' })
       setOutLegs({})
       const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, undefined, payRail)
+      const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
+      if (ccd) {
+        // Contract v3, sponsored: acknowledge (when needed), then pay_ccd. The payer sends only 1 CCD; PayOnce pays the fee.
+        await payCcdV3(w.session, acct, t, (st) => setOutPay({ s: 'busy', note: CCD_STAGE[st] }), (l) => {
+          if (l.ack) setOutLegs((x) => ({ ...x, ack: l.ack }))
+          if (l.pay) { setOutAt(Date.now()); setOutTx(l.pay) }
+        })
+        setOutPay({ s: 'done', v: true })
+        return
+      }
       if (t.acknowledge?.parameter) {
         if (!w.session.sendSponsored) throw new WalletTooOld()
         setOutPay({ s: 'busy', note: 'First, acknowledge this payee in your wallet. PayOnce pays the fee.' })
@@ -489,11 +507,6 @@ function Flow() {
         setOutPay({ s: 'done', v: true })
         return
       }
-      if (!t.transaction) throw new Error('The API did not return a CCD payment to sign.')
-      setOutPay({ s: 'busy', note: 'Approve the payment in your wallet.' })
-      setOutAt(Date.now())
-      setOutTx(await w.session.sendUpdate(t.transaction))
-      setOutPay({ s: 'done', v: true })
     } catch (e) { setOutPay(errOf(e)) }
   }
 

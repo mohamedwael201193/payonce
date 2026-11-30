@@ -1,7 +1,7 @@
 // /demo data: one run, six screens. The page never invents values: it shows
 // whatever a DemoRun holds. Source order: (1) GET /api/demo/run, a live run
 // (under an hour old), (2) the last real run from the API, named by its age,
-// (3) the bundled RECORDED_RUN, a real earlier run on registry v2, only when
+// (3) the bundled RECORDED_RUN, a real earlier run on contract v3, only when
 // the API cannot answer. Whichever one is on screen is labelled.
 import { timedFetch, API_BASE } from '../lib/api'
 
@@ -35,27 +35,29 @@ export interface DemoRun {
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 export const txUrl = (h: string) => `${EXPLORER}${h}`
 
-/** A real run on registry v2 <13150,0>: payable 10 was paid once, a second payment was refused on chain.
-    The impostor check is the same app-layer check the Run-it page runs on a forged invoice (no transaction). */
+/** A real run on contract v3, demo book <13173,0>, 30 Nov 2026 (payable 148): the buyer agent checked "PayOnce Labs"
+    (Match), paid once (sponsored), and a second payment was refused on chain (-5 WrongStatus). The lookalike account
+    claimed the same name: Verification not possible, and its forced payment was refused on chain (-29 PayeeNotMature). */
 export const RECORDED_RUN: DemoRun = {
   live: false,
   source: 'replay',
-  label: 'Replay of a recorded run on registry v2, 24 Nov 2026. Testnet.',
-  invoice: { amount: '0.5 CCD', due: '2026-12-26' },
+  label: 'Replay of a recorded run on contract v3, demo book <13173,0>, 30 Nov 2026. Testnet. "PayOnce Labs" is a labelled testnet stand-in name.',
+  feeCcd: 23.582489,
+  invoice: { amount: '0.5 CCD', due: '2026-12-07' },
   good: {
-    account: '4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin',
-    ticks: ['Invoice matches the one on chain', 'Payee fixed by the seller on chain', 'Not paid yet'],
+    account: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB',
+    ticks: ['Match: PayOnce Labs (testnet stand-in)', 'Payee bound on chain, v1', 'Cooling-off over', 'Acknowledged on chain by the buyer agent'],
   },
-  paid: { hash: '7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197' },
+  paid: { hash: '605bbf2c1289f92d8205c316f3887620787c03130048ecf9f65e2ac3236ec641' },
   impostor: {
-    account: '3kBx2h5Y8v3TfqmRZ3BmvNwKUX4ZRVJcVLRsC9cBRwLX9pYgyR',
-    headline: 'This account is not the one registered. Nothing sent.',
-    refusal: null,
+    account: '4HE6cWRBPrrriCq3eu23xDTM5qCe6ginJUYA3Vrz7yQCxwRjNB',
+    headline: 'Verification not possible: a lookalike account (same first 1 and last 4 characters as the real payee, 0 CCD) claims "PayOnce Labs". Nothing sent.',
+    refusal: { code: -29, name: 'PayeeNotMature', hash: '0604e5db6f949131b74142712dbe62e1b8b56b41fb47d1f18572dd58fc8bf6c5' },
   },
   again: {
     code: -5,
     name: 'WrongStatus',
-    hash: 'a5ec5e4027523c564d81960cb0ec48b546c270ec5f43256f15cf5d34f98d6848',
+    hash: '1ea2c3b4c2c87b471540a639f286a0f2d5ab7dc0e53fe2b2e923c18075953ba9',
   },
 }
 

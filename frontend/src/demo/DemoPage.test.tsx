@@ -71,7 +71,7 @@ describe('impostorHeadline', () => {
     expect(t).not.toMatch(/same first|last 4|first 1/i)
     expect(t).toContain('a different account (0 CCD, brand-new) claims "PayOnce Labs"')
   })
-  it('leaves other headlines alone', () => expect(impostorHeadline(RECORDED_RUN.impostor.headline)).toBe(RECORDED_RUN.impostor.headline))
+  it('leaves other headlines alone', () => expect(impostorHeadline('This account is not the one registered. Nothing sent.')).toBe('This account is not the one registered. Nothing sent.'))
 })
 
 const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })

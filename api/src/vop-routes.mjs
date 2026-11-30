@@ -16,7 +16,7 @@
 //   POST /api/approvals/request {payer, payee, name, amount_micro}  -> message for the wallet's signMessage; POST /api/approvals/:id/verify {signature}; GET /api/approvals/:id
 //   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1)
 //   POST /api/payee/propose {account}      GET /api/payee/:account     (dashboard, demo book <13173,0>; dash.mjs)
-//   POST /api/getpaid {payee, invoice}     GET /api/getpaid/:job       POST /api/getpaid/:job/redirect {to}
+//   POST /api/getpaid {payee, invoice}     GET /api/getpaid/:job       POST /api/getpaid/:job/redirect {to}   POST /api/getpaid/:job/again
 //   GET  /api/badge/:account.svg?name=     embeddable payee-check badge (Match is the only green)
 //   GET  /api/p/:account/pay-tx?payer=&amount_micro=[&name=][&asset=eudemo]
 //   POST /api/p/:account/plt-confirm { payable_id, tx_hash }          GET /api/record/:account
@@ -476,6 +476,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/getpaid$/, wrap(async (req) => { await limited('dash:getpaid', 6)(req); return (await dashboard()).startGetPaid(await readBody(req, 16 * 1024), clientIp(req)); })],
     ['GET', /^\/api\/getpaid\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('dash:job', 90)(req); return (await dashboard()).getJob(m[1]); })],
     ['POST', /^\/api\/getpaid\/([0-9a-f]{24})\/redirect$/, wrap(async (req, res, m) => { await limited('dash:redirect', 6)(req); return (await dashboard()).redirect(m[1], await readBody(req, 4096), clientIp(req)); })],
+    ['POST', /^\/api\/getpaid\/([0-9a-f]{24})\/again$/, wrap(async (req, res, m) => { await limited('dash:again', 6)(req); return (await dashboard()).payAgain(m[1], clientIp(req)); })],
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/pay-tx$/, wrap(async (req, res, m) => { await limited('dash:paytx', 12)(req); return (await dashboard()).payTx(m[1], qs(req), clientIp(req)); })],
     ['POST', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/plt-confirm$/, wrap(async (req, res, m) => { await limited('dash:paytx', 12)(req); return (await dashboard()).pltConfirm(m[1], await readBody(req, 4096)); })],
     ['GET', /^\/api\/record\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('dash:record', 30)(req); return (await dashboard()).record(m[1]); })],

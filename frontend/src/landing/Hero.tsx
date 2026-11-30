@@ -1,15 +1,13 @@
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Clouds } from './Clouds'
-import { EASE, Magnetic, Rise } from './bits'
+import { Magnetic } from './bits'
 import type { LandingData } from './data'
-import { goTo } from './scroll'
-import { HeroIdentity } from './HeroIdentity'
-import { AgentInboxPanel } from './AgentInbox'
+import { HeroDashboard } from './HeroDashboard'
 
 export const HERO_H1 = 'Your AI agent checks\nwho it’s paying.'
-export const HERO_LEAD = 'Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once. On no match, nothing is sent.'
+export const HERO_LEAD = 'Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once.'
+export const HERO_EYEBROW = 'Verification of Payee for AI agents'
+export const HERO_EYEBROW_NET = ' · Concordium testnet'
 
 function Arrow() {
   return (
@@ -19,15 +17,30 @@ function Arrow() {
   )
 }
 
-/** The hero: the one idea, two actions, and the agent's last run as an inbox. */
+/** The atmosphere: the brand's red-orange sky, a soft light behind the headline, faint verification rings
+    centred on the product, and a grain. CSS and one inline SVG: painted on the first frame, no WebGL, no scroll work. */
+function Atmosphere() {
+  return (
+    <div className="po-hero__atmo" aria-hidden>
+      <div className="po-hero__glow" />
+      <svg className="po-hero__rings" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="currentColor">
+          <circle cx="600" cy="600" r="250" strokeOpacity="0.16" />
+          <circle cx="600" cy="600" r="370" strokeOpacity="0.12" />
+          <circle cx="600" cy="600" r="490" strokeOpacity="0.09" />
+          <circle cx="600" cy="600" r="610" strokeOpacity="0.06" />
+          <circle className="po-hero__orbit" cx="600" cy="600" r="370" strokeOpacity="0.38" strokeDasharray="2 14" strokeLinecap="round" strokeWidth="2" />
+        </g>
+      </svg>
+      <div className="po-hero__grain" />
+    </div>
+  )
+}
+
+/** The hero: one idea, two actions, and the product itself in a frame that sinks into the page. Painted complete on
+    the first frame (no entrance from opacity 0, no scroll-linked motion), so nothing waits for a scroll. */
 export function Hero(_props: { data: LandingData }) {
-  const { scrollY } = useScroll()
-  const sink = useTransform(scrollY, [0, 700], [0, 56])
-  const reduced = useReducedMotion()
-  // The page shell already painted this hero as plain HTML (index.html). Mount
-  // in the final state so nothing jumps, then fade the shell away.
-  const [booted] = useState(() => typeof document !== 'undefined' && !!document.getElementById('po-boot'))
-  const still = reduced || booted
+  // index.html painted this hero as plain HTML before any script (same geometry). Once mounted, fade it away.
   useEffect(() => {
     const boot = document.getElementById('po-boot')
     if (!boot) return
@@ -46,57 +59,30 @@ export function Hero(_props: { data: LandingData }) {
   }, [])
   return (
     <section className="po-hero" id="top" aria-labelledby="po-h1">
-      <div className="po-hero__sky">
-        <Clouds mode="back" bank={470} className="po-hero__cv" />
-      </div>
+      <Atmosphere />
       <div className="po-hero__copy">
-        <Rise as="h1" text={HERO_H1} className="po-h1" onLoad instant={booted} delay={0.15} />
-        <motion.p
-          className="po-lead"
-          initial={still ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: EASE, delay: 0.55 }}
-        >
-          {HERO_LEAD}
-        </motion.p>
-        <motion.div
-          className="po-cta-row"
-          initial={still ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: EASE, delay: 0.7 }}
-        >
+        <p className="po-hero__eyebrow"><i aria-hidden /> {HERO_EYEBROW}<span className="po-hero__eyebrow-net">{HERO_EYEBROW_NET}</span></p>
+        <h1 className="po-h1" id="po-h1" aria-label={HERO_H1.replace('\n', ' ')}>
+          {HERO_H1.split('\n').map((l) => <span key={l} className="po-h1__line">{l}</span>)}
+        </h1>
+        <p className="po-lead">{HERO_LEAD}</p>
+        <div className="po-cta-row">
           <Magnetic>
             <Link to="/demo" className="po-btn po-btn--light">
               Watch it run in 60 seconds
               <Arrow />
             </Link>
           </Magnetic>
-          <Link to="/app/proof/agent" className="po-btn po-btn--ghost">
-            Watch the agent check
+          <Link to="/app" className="po-btn po-btn--ghost">
+            Run it on a real invoice
           </Link>
-          <a
-            href="#how"
-            className="po-hero__how"
-            onClick={(e) => {
-              if (goTo('#how')) e.preventDefault()
-            }}
-          >
-            See how it works
-          </a>
-        </motion.div>
+        </div>
       </div>
-      <motion.div className="po-hero__panel po-hero__panel--inbox" style={{ y: still ? 0 : sink }}>
-        <motion.div
-          initial={still ? false : { opacity: 0, y: 48 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.1, ease: EASE, delay: 0.55 }}
-        >
-          <AgentInboxPanel />
-          <HeroIdentity />
-        </motion.div>
-      </motion.div>
-      <div className="po-hero__front" aria-hidden>
-        <Clouds mode="front" bank={280} className="po-hero__cv" />
+      <div className="po-hero__stage">
+        <div className="po-hero__frame">
+          <HeroDashboard />
+        </div>
+        <div className="po-hero__mist" aria-hidden />
       </div>
     </section>
   )

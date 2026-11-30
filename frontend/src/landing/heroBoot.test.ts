@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { HERO_H1, HERO_LEAD } from './Hero'
+import { HERO_EYEBROW, HERO_H1, HERO_LEAD } from './Hero'
 
 const root = join(__dirname, '..', '..')
 const html = readFileSync(join(root, 'index.html'), 'utf8')
@@ -12,9 +12,9 @@ describe('hero is visible without scroll or script', () => {
     const boot = html.slice(html.indexOf('id="po-boot"'), html.indexOf('<div id="root">'))
     for (const line of HERO_H1.split('\n')) expect(boot).toContain(line)
     expect(boot).toContain(HERO_LEAD)
-    expect(boot).toContain('href="/app/proof/agent"')
+    expect(boot).toContain('href="/demo"')
     expect(boot).toContain('href="/app"')
-    expect(boot).toContain('href="#how"')
+    expect(boot).toContain(HERO_EYEBROW)
   })
 
   it('paints a CSS gradient sky with no image, WebGL or opacity-0 start', () => {
@@ -29,9 +29,9 @@ describe('hero is visible without scroll or script', () => {
     expect(html).toMatch(/id="po-boot" hidden/)
   })
 
-  it('the landing hero rises on mount, never on scroll, and the chunk loads eagerly', () => {
-    const hero = readFileSync(join(__dirname, 'Hero.tsx'), 'utf8')
-    expect(hero).toMatch(/<Rise as="h1"[^>]*\bonLoad\b/)
+  it('the landing hero paints complete: no opacity-0 entrance, no scroll-linked motion, no WebGL; the chunk loads eagerly', () => {
+    const hero = readFileSync(join(__dirname, 'Hero.tsx'), 'utf8') + readFileSync(join(__dirname, 'HeroDashboard.tsx'), 'utf8')
+    expect(hero).not.toMatch(/opacity:\s*0|useScroll|whileInView|Clouds|getContext\(/)
     const main = readFileSync(join(root, 'src', 'main.tsx'), 'utf8')
     expect(main).toContain("import('./landing/LandingPage')")
   })

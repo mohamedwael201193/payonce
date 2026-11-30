@@ -9,6 +9,7 @@ import { Proof } from './Proof'
 import { Story } from './Story'
 import { Tamper } from './Tamper'
 import { TrySection } from './TryCheck'
+import { InboxSection } from './InboxSection'
 import { warmDemoRun } from '../demo/demoData'
 import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
@@ -45,6 +46,7 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
         <main id="main">
           <Hero data={data} />
           <TrySection />
+          <InboxSection />
           <Story snapshot={data.snapshot} />
           <Tamper snapshot={data.snapshot} />
           <Proof snapshot={data.snapshot} />

@@ -18,11 +18,11 @@ import { factsFromPresentation } from './vop-service.mjs';
 
 export const DASH_POLICY = Object.freeze({
   proposePerIpPerHour: 6, proposePerAccountPerDay: 4, proposePerDay: 150,
-  getpaidPerIpPerHour: 4, getpaidPerPayeePerDay: 3, getpaidPerDay: 60,
+  getpaidPerIpPerHour: 4, getpaidPerPayeePerDay: 3, getpaidDemoPayeePerDay: 40, getpaidPerDay: 60, againPerIpPerHour: 6,
   redirectPerIpPerHour: 6, redirectPerDay: 60,
   payTxPerIpPerHour: 6, payTxPerPayerPerDay: 5, payTxPerDay: 60,
   getpaidMicro: 1_000_000n, payTxMaxMicro: 5_000_000n, payTxMaxEudemoMicro: 100_000n, payerFloorMicro: 100_000_000n,
-  waitMs: 90_000, staleJobMs: 180_000, maxHoldMs: 30 * 60_000, payEnergy: 6000n, refusedEnergy: 6000n,
+  waitMs: 90_000, staleJobMs: 180_000, maxHoldMs: 30 * 60_000, payEnergy: 6000n, refusedEnergy: 6000n, walletPayEnergy: 4000n,
 });
 export const PAYER_LABEL = 'reference payer run by PayOnce';
 export const ERR_NAMES = { '-5': 'WrongStatus', ...V3_ERRORS };
@@ -191,6 +191,7 @@ export function createDashboard(deps) {
       payee: j.payee, invoice_name: j.name, payer: payer, book: deps.bookLabel, payable_id: j.payable_id ?? null,
       txs: { ack: j.ack_tx ?? null, register: j.register_tx ?? null, pay: j.pay_tx ?? j.pay_tx_pending ?? null }, refusal: j.refusal ?? null,
       redirect: j.redirect ? { to: j.redirect.to, at: j.redirect.at } : null,
+      again: j.again ?? null,
     };
   }
   async function save(j, patch) { Object.assign(j, patch, { updated_at: iso(now()) }); await kv.put('dash_job', j.job_id, j); return j; }
@@ -209,7 +210,9 @@ export function createDashboard(deps) {
     const rec = await chain.getPayee(payee);
     if (!rec || rec.status !== 'Bound') throw new DashError(409, 'not_bound', 'Become a payee first: the demo book has no bound record for this account.');
     await budget(`dash:getpaid:ip:${ip}`, HOUR, policy.getpaidPerIpPerHour, 'Too many payment runs from here; try again later.');
-    await budget(`dash:getpaid:payee:${payee}`, DAY, policy.getpaidPerPayeePerDay, 'This payee was paid several times today; try again tomorrow.');
+    // The demo payee (the seller's own bound record, "PayOnce Labs") is what the /app Run-it flow pays: a larger daily budget.
+    const perPayee = payee === seller ? policy.getpaidDemoPayeePerDay ?? policy.getpaidPerPayeePerDay : policy.getpaidPerPayeePerDay;
+    await budget(`dash:getpaid:payee:${payee}`, DAY, perPayee, 'This payee was paid several times today; try again tomorrow.');
     await budget('dash:getpaid:day', DAY, policy.getpaidPerDay, 'The reference payer reached its daily number of payments; try again tomorrow.');
     if ((await chain.balance(payer)) < policy.payerFloorMicro) throw new DashError(503, 'payer_low', 'The reference payer is low on testnet CCD; payments are paused.');
     const proof = await kv.get('payee_proof', payee);
@@ -340,6 +343,22 @@ export function createDashboard(deps) {
     return result;
   }
 
+  // ---------------- R3c: the agent pays the same invoice a second time; the contract refuses ----------------
+  // Once per paid run. The refused transaction is real (its hash is on chain); the op ledger never resends it.
+  async function payAgain(id, ip) {
+    const j = await loadJob(id);
+    if (j.stage !== 'paid' || j.payable_id == null) throw new DashError(409, 'not_paid', 'Only a paid run can be paid again.');
+    if (j.again) return j.again;
+    await budget(`dash:again:ip:${ip}`, HOUR, policy.againPerIpPerHour ?? 6, 'Too many second payments from here; try again later.');
+    const key = serPayableKey({ seller, payable_id: j.payable_id }).toString('hex');
+    const r = await op(`again:${j.job_id}`, 'payer', () => chain.sign('payer', 'pay_ccd', key, BigInt(j.amount_micro), policy.refusedEnergy));
+    const result = r.ok
+      ? { refused: false, tx_hash: r.hash, code: null, name: null, note: 'The chain accepted a second payment. This should never happen; please report it.' }
+      : { refused: true, tx_hash: r.hash, code: Number(r.reject), name: ERR_NAMES[String(r.reject)] ?? 'Rejected', note: 'The contract refused the second payment: this invoice is already paid. Nothing moved.' };
+    await save(j, { again: result });
+    return result;
+  }
+
   // ---------------- R4: you pay someone (your wallet signs) ----------------
   async function payTx(payeeIn, q, ip) {
     const payee = addr(payeeIn, 'payee');
@@ -413,8 +432,11 @@ export function createDashboard(deps) {
       rail: 'ccd',
       transaction: {
         type: 'Update', contract: { index: Number(deps.book.index), subindex: Number(deps.book.subindex) }, receive_name: `${deps.book.name}.pay_ccd`,
-        amount_micro: amount.toString(), parameter_json: { seller, payable_id: link.payable_id }, schema: { type: 'parameter', value: deps.payCcdSchema }, max_energy: Number(policy.payEnergy),
+        amount_micro: amount.toString(), parameter_json: { seller, payable_id: link.payable_id }, schema: { type: 'parameter', value: deps.payCcdSchema }, max_energy: Number(policy.walletPayEnergy ?? policy.payEnergy),
       },
+      // The default path: the same pay_ccd, sponsored. POST /api/relay/prepare {sender: payer, entrypoint, parameter, amount_micro_ccd, book}
+      // then sendSponsoredTransaction: the payer sends only the amount, PayOnce's sponsor pays the network fee.
+      sponsored: { entrypoint: 'pay_ccd', parameter: serPayableKey({ seller, payable_id: link.payable_id }).toString('hex'), amount_micro_ccd: amount.toString(), book: 'demo' },
       check,
       acknowledge,
       invoice,
@@ -455,5 +477,5 @@ export function createDashboard(deps) {
     return { account: a, book: deps.bookLabel, items };
   }
 
-  return { propose, payeeStatus, startGetPaid, getJob, redirect, payTx, pltConfirm, record, _op: op, _running: running };
+  return { propose, payeeStatus, startGetPaid, getJob, redirect, payAgain, payTx, pltConfirm, record, _op: op, _running: running };
 }
