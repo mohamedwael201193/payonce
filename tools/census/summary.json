@@ -2,17 +2,17 @@
  "mainnet": {
   "agents_total": 5599,
   "active": 5590,
-  "card_fetch_200": 4923,
-  "card_hash_matches": 4863,
+  "card_fetch_200": 4927,
+  "card_hash_matches": 4867,
   "badge_present": 4250,
-  "badge_valid_official": 1304,
+  "badge_valid_official": 1293,
   "agent_wallet_set": 4473,
   "card_mentions_x402": 323,
-  "card_mentions_payment": 872,
-  "valid_badge_and_wallet": 1140,
+  "card_mentions_payment": 873,
+  "valid_badge_and_wallet": 1161,
   "owner_business_id": 6,
   "payee_business_id": 6,
-  "vop_pass_today": 2,
+  "vop_pass_today": 0,
   "distinct_owners": 115,
   "distinct_owners_business_id": 1,
   "owner_idp_breakdown_by_owner": {
@@ -28,14 +28,14 @@
   "card_fetch_200": 1011,
   "card_hash_matches": 984,
   "badge_present": 918,
-  "badge_valid_official": 201,
+  "badge_valid_official": 205,
   "agent_wallet_set": 1399,
   "card_mentions_x402": 168,
   "card_mentions_payment": 176,
-  "valid_badge_and_wallet": 175,
+  "valid_badge_and_wallet": 179,
   "owner_business_id": 47,
   "payee_business_id": 29,
-  "vop_pass_today": 3,
+  "vop_pass_today": 0,
   "distinct_owners": 262,
   "distinct_owners_business_id": 10,
   "owner_idp_breakdown_by_owner": {
@@ -45,5 +45,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-11-30T18:45:45Z"
+ "generated_at_utc": "2026-12-01T01:16:15Z"
 }
