@@ -89,6 +89,17 @@
  },
  {
   "network": "testnet",
+  "payee": "324szVRjD7zunrDtAsFdtpUcGqKm1YBHRFdb7HtT9XrZEV3qii",
+  "agents": 1,
+  "invoice_name_used": "Fuselock Demo Buyer",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Fuselock Demo Buyer\".",
+  "evidence_hash": "20300960b0292485eba2e5b15cf528f4a2bfd398318121a22c18b2ce83893ca7"
+ },
+ {
+  "network": "testnet",
   "payee": "32xHrys6KAnqEAUjqrfPUpfnpq8mL28DnvJYzrH24TctvTzUD6",
   "agents": 1,
   "invoice_name_used": "",
@@ -331,6 +342,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3CceRVEXWycz7hrCcNGVJdKwknvknxgg3Q665xQHFWtf4eu4Hk",
+  "agents": 1,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "251919f91e9e3c932b0f8ebd6d6ee1b776a2bd83b0768496778b3fe435bb82c3"
+ },
+ {
+  "network": "testnet",
   "payee": "3FCRLpYrYdBNkbaBkrK2kmcnrdNqa4wSDYWGAWGZvG6Xi9eWtp",
   "agents": 247,
   "invoice_name_used": "DOTDOTDOT arena",
@@ -339,6 +361,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"DOTDOTDOT arena\".",
   "evidence_hash": "5b942cd3546a85d0ac1da171b13811bba1d87ea0deb59ecc1a95746a12da1e6f"
+ },
+ {
+  "network": "testnet",
+  "payee": "3GUqA3j4c4Vc84FX1AaSmcSYyNK5nUT3undwMJqFrbkbGE6K6y",
+  "agents": 1,
+  "invoice_name_used": "Decline Receipts \u00b7 Seller agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Decline Receipts \u00b7 Seller agent\".",
+  "evidence_hash": "c4af278756028a3c4c91a645911bcd3441789bd9ebb61c486b112302f0122b96"
  },
  {
   "network": "testnet",
@@ -515,6 +548,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "8ad1ce20d01ba8d0eefedd4658bd1c9e1abffbff58137b554ce8afed5ea043f3"
+ },
+ {
+  "network": "testnet",
+  "payee": "3Pay2SgxCZnhoZtNvB8dLh9pAi8LR9ukiauodYenLdkUa6MMpK",
+  "agents": 1,
+  "invoice_name_used": "ResearchBot",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"ResearchBot\".",
+  "evidence_hash": "1f1c756b1475e65f8144d8a164166b940a8d1d9400be9d9d7dab990964cc7bc6"
  },
  {
   "network": "testnet",
@@ -933,6 +977,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Playdeck demo persona\".",
   "evidence_hash": "f448b7c24331f1f7690b54777decb885ab590e5f520a6f2a179d4e0116daa5c2"
+ },
+ {
+  "network": "testnet",
+  "payee": "3fdv3t29R7kdQdbJk98Ch6uPEipUE3xVipe3i4ufzgp1nZfFQa",
+  "agents": 1,
+  "invoice_name_used": "Fuselock Demo Seller",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Fuselock Demo Seller\".",
+  "evidence_hash": "fc43ca53648dbbb53e432229b9538b46c72cefd0d5aec4ea8047f4f01cafe615"
  },
  {
   "network": "testnet",
@@ -1992,6 +2047,17 @@
  },
  {
   "network": "testnet",
+  "payee": "4Fbg5bsnqkUyVNJYv6sod47SPB3tQMec4nG7LwYFAav9bwRxvj",
+  "agents": 1,
+  "invoice_name_used": "Toast",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Toast\".",
+  "evidence_hash": "56582079389bb4e64e66de0160fe463de3f7ca72253ca9435688c8ed40eb157b"
+ },
+ {
+  "network": "testnet",
   "payee": "4FoWbP7qANwED5SkWgiEt7UEYgGuBTomNBePZ25YQ2oJTqXpTY",
   "agents": 6,
   "invoice_name_used": "Tool Offer Agent",
@@ -2506,6 +2572,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Training Agent 1\".",
   "evidence_hash": "69aced9806d615881f0c5f05562036dc2bed9ec4dc0ac48d81f6ae51f9f2e684"
+ },
+ {
+  "network": "testnet",
+  "payee": "4b3zDkJZMjBbfaUSD4VSbGJDjqtpA1WXU4oUfMCxNRPki85VUT",
+  "agents": 1,
+  "invoice_name_used": "Lumen opind-verifier",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Lumen opind-verifier\".",
+  "evidence_hash": "910ea22f6b1f51eb396169ce2d5259ae762fbaaddeb538fe5333fef345f6b60e"
  },
  {
   "network": "testnet",
