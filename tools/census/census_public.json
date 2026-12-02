@@ -1,18 +1,18 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-02T07:18:31Z",
+ "generated_at_utc": "2026-12-02T13:16:24Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (Global FinReg)",
  "networks": {
   "mainnet": {
-   "agents_total": 5630,
-   "active": 5621,
-   "badge_valid_official": 1253,
+   "agents_total": 5664,
+   "active": 5655,
+   "badge_valid_official": 1287,
    "agents_that_pass_vop_today": 0,
    "pct_pass_vop_today": 0.0,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1253,
-   "payee_equals_owner_default": 4502,
-   "payee_not_set": 1127,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1287,
+   "payee_equals_owner_default": 4534,
+   "payee_not_set": 1129,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
    "distinct_owners": 115,
@@ -25,30 +25,30 @@
    }
   },
   "testnet": {
-   "agents_total": 1627,
-   "active": 1330,
-   "badge_valid_official": 199,
+   "agents_total": 1647,
+   "active": 1339,
+   "badge_valid_official": 203,
    "agents_that_pass_vop_today": 7,
    "pct_pass_vop_today": 0.43,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 192,
-   "payee_equals_owner_default": 1397,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 196,
+   "payee_equals_owner_default": 1413,
    "payee_not_set": 187,
-   "owner_ne_payee": 43,
+   "owner_ne_payee": 47,
    "owner_business_but_payee_personal": 3,
-   "distinct_owners": 283,
+   "distinct_owners": 290,
    "distinct_owners_with_business_id": 10,
-   "cards_mentioning_x402_text": 187,
+   "cards_mentioning_x402_text": 188,
    "owner_identity_provider_breakdown": {
-    "Concordium testnet IP": 264,
+    "Concordium testnet IP": 271,
     "Global FinReg Testnet": 10,
     "Digital Trust Solutions TestNet": 9
    }
   }
  },
  "check_payee_live_on_testnet_payees": {
-  "accounts_checked": 292,
+  "accounts_checked": 300,
   "verdicts": {
-   "UNVERIFIED": 291,
+   "UNVERIFIED": 299,
    "NO_MATCH": 1
   },
   "note": "invoice name used = the agent card name; UNVERIFIED means no name proof exists yet for the account; a MATCH needs a name proof plus a payee-signed binding, which no account outside PayOnce has published yet"
@@ -56,7 +56,7 @@
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
   "accounts_checked": 116,
-  "agents_covered": 5630,
+  "agents_covered": 5664,
   "verdicts": {
    "UNVERIFIED": 116
   },
@@ -162,16 +162,16 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-02T01:33:58Z",
+  "previous_generated_at_utc": "2026-12-02T07:18:31Z",
   "networks": {
    "mainnet": {
-    "new_agents": 0,
+    "new_agents": 34,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 4,
+    "new_agents": 20,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -181,9 +181,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-02T07:18:31.125Z",
+  "verified_at_utc": "2026-12-02T13:16:24.191Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-02T07:18:23Z",
+  "census_generated_at_utc": "2026-12-02T13:16:14Z",
   "all_agree": true,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -199,7 +199,7 @@
     "agreement_rate": 1
    },
    "testnet": {
-    "accounts_in_census": 321,
+    "accounts_in_census": 332,
     "business_accounts_in_census": 10,
     "business_accounts_checked": 10,
     "sample_size": 35,
@@ -213,7 +213,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "At most 0 of 5,630 agents in the Concordium mainnet registry (0.0%) meet the preconditions of a Verification-of-Payee check today; on testnet, 7 of 1,627.",
+  "headline": "At most 0 of 5,664 agents in the Concordium mainnet registry (0.0%) meet the preconditions of a Verification-of-Payee check today; on testnet, 7 of 1,647.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity from Global FinReg). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",

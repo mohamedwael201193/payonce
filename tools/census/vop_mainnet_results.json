@@ -98,7 +98,7 @@
  {
   "network": "mainnet",
   "payee": "38F4QH75Z2ajJ4e5jPuHRwBDfpreowyWwNnU62fGo7s8jUqUBw",
-  "agents": 350,
+  "agents": 358,
   "invoice_name_used": "Lead Engineer FATHOM-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -387,13 +387,13 @@
   "network": "mainnet",
   "payee": "3etZ3G6BDmicgaQEK9i11obfNYEMpvJqhPxbJsyuZNms3dsN5p",
   "agents": 542,
-  "invoice_name_used": "Modern Miracle registered agent 2422",
+  "invoice_name_used": "Modern Miracle registered agent 2426",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "payable": false,
   "source": "node",
   "idps": "Digital Trust Solutions",
-  "evidence_hash": "c6678e1957687b67535d219b8348987beb8a0ddb200bdb766469625f9a4e8d7c"
+  "evidence_hash": "f2ce6cfd1dc665327218966415a6a8ca5486e20ba65323665953a349a9149fa4"
  },
  {
   "network": "mainnet",
@@ -422,7 +422,7 @@
  {
   "network": "mainnet",
   "payee": "3g5kKY8etFR94fs2WNSoB9pwLzwfd14K7AYkXr5DAdkg46v644",
-  "agents": 1356,
+  "agents": 1368,
   "invoice_name_used": "Facilitator GAVEL-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -434,7 +434,7 @@
  {
   "network": "mainnet",
   "payee": "3jcmDVwowgmtykJdEfGqRzjhybGecEQQXmr4URYm32Zeqd38Fr",
-  "agents": 1588,
+  "agents": 1600,
   "invoice_name_used": "Ochlos Fetch.ai 001",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -1298,7 +1298,7 @@
  {
   "network": "mainnet",
   "payee": "4osfct4dEZ9gqwe53yVPZrWstXbJisCZiWmLjKYXAQfgZomPYC",
-  "agents": 58,
+  "agents": 60,
   "invoice_name_used": "Build Engineer FORGE-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
