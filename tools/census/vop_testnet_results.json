@@ -234,12 +234,12 @@
   "network": "testnet",
   "payee": "37Gfryi4WhamyUVWJKHD9f6RuQoKgaYPjbdxqG894ttMJpeRBZ",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Xorv Lumen",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "b7d6834853e008e85fbb697fb914704d7d035ea5d27b85b176487dbb2a24e2db"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Xorv Lumen\".",
+  "evidence_hash": "06478cee7dd151790642022dc396139bc499052ce923e0d2a185959775f00705"
  },
  {
   "network": "testnet",
@@ -295,6 +295,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "3ef7fbd6a2083de33d1790be0c337241fd4eb54cf9c0c522f736a4544500de8f"
+ },
+ {
+  "network": "testnet",
+  "payee": "39EdqFduh27wpJrrBXAmF8PkqXiBCaM1TvbQfUjqGmaGz4xxfU",
+  "agents": 1,
+  "invoice_name_used": "Concordify verifier A",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Concordify verifier A\".",
+  "evidence_hash": "9317205b6042a0a4633f5c5a1388a4305c97df46837a2fe365970a4150cc5a0c"
  },
  {
   "network": "testnet",
@@ -938,12 +949,23 @@
   "network": "testnet",
   "payee": "3c6JpwnTM9q3mebSM3TDUC6rSEv595YPxB1mFrcRniWeSbZJ5s",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Xorv Scout",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "b7342b6076a67fd33a299b123d02f4ced11e5b6266d159fb1a4c4e7a9a6a9f97"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Xorv Scout\".",
+  "evidence_hash": "94ba96e2621f714704b0499fb99701162900d3a197de0e7d35e51edc7c66d028"
+ },
+ {
+  "network": "testnet",
+  "payee": "3cSto8r2rmJgxujaZvaxXiksezDk3ekk9uT4nK27y97t2oDtfb",
+  "agents": 1,
+  "invoice_name_used": "Recourse Gatekeeper",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Recourse Gatekeeper\".",
+  "evidence_hash": "3fbc8fc24bdf53c2c4271c1746398ed2dabfb900fb4fad1ccc6b2161083beb1f"
  },
  {
   "network": "testnet",
@@ -1145,14 +1167,25 @@
  },
  {
   "network": "testnet",
-  "payee": "3jbHtRuU8d6DczRSokXuVnsWGMKxv8xnXM33fwrLXUGNNUrPaN",
+  "payee": "3ioQRXuK1gWQkwZHKvoRAR5J6upFwfY4kwnP5JnWKdMCsguj8r",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Concordify demo requester",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "30f93cbe1c7887ee14e648350e9526d236e2b1600f434eb19adc7f506bc2b2c3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Concordify demo requester\".",
+  "evidence_hash": "449083f4aa30010b6f05885dfe64d5644f14cd04310bf8fe05efa604d8eccbb3"
+ },
+ {
+  "network": "testnet",
+  "payee": "3jbHtRuU8d6DczRSokXuVnsWGMKxv8xnXM33fwrLXUGNNUrPaN",
+  "agents": 1,
+  "invoice_name_used": "Xorv Verso",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Xorv Verso\".",
+  "evidence_hash": "095860941706579a9ae66a7ce9d6e1883a80482a58f4070b940b795a160873ed"
  },
  {
   "network": "testnet",
@@ -1246,12 +1279,12 @@
   "network": "testnet",
   "payee": "3oVHGTC3r3yFiRprS1t6YZiMnarV96CVbGw6xDPg2FisWav27M",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Celo Transaction Trace Agent Wrapper (prototype)",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "4d82d0f6e576a75d412755683f3e28cad8b884562b0b946375003123bd6ab840"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Celo Transaction Trace Agent Wrapper (prototype)\".",
+  "evidence_hash": "2aab3a7e4fe541c6cc75a5b20bb8c369b543e25c434b89a3864abf912db75f8a"
  },
  {
   "network": "testnet",
@@ -2465,6 +2498,17 @@
  },
  {
   "network": "testnet",
+  "payee": "4Py6qPZ9TBS6fk6TrcbmXHLpsE9x6GsvbhjkSiE3j4KAowALLa",
+  "agents": 1,
+  "invoice_name_used": "Helper Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Helper Agent\".",
+  "evidence_hash": "aec81559d2029514dda4f1b8a10f0c27e0f449d64ca29438aededfb074a32948"
+ },
+ {
+  "network": "testnet",
   "payee": "4Qpfc7LiNCYQQUpVFmbRg6gaoCCfvuAQTqE4VC4XDE22moedYc",
   "agents": 1,
   "invoice_name_used": "",
@@ -2489,12 +2533,12 @@
   "network": "testnet",
   "payee": "4RTfcjivUyq4vUrLW4Xk6aBkxmKdo2bPsc941otmt4EbGvsGti",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Xorv Critic",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "e2733f651c023141dcb6c742877828bfb53e633492f007d61d76d501de7d2548"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Xorv Critic\".",
+  "evidence_hash": "3de430c3dda2a78c0eb4888c754ee8d4fd8e42c878fb162ca1f6eedaa43d453f"
  },
  {
   "network": "testnet",
@@ -2599,12 +2643,12 @@
   "network": "testnet",
   "payee": "4Vrg5rkHN7m2STNTgYAqrxHE1jMAhkeZZ3rfifmtattD9PE5dK",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "Hermes Skillmark",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "1abebb95b870b9fc3c9e49fdea21c7cdbe3dc4a0b3ef3fb209c66ec3e5a2915f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Hermes Skillmark\".",
+  "evidence_hash": "ba0a092345bec5e9dc1b0d69b55ba96f14e8748a0f25edd7c5c730611cd19aae"
  },
  {
   "network": "testnet",
@@ -2984,12 +3028,12 @@
   "network": "testnet",
   "payee": "4mbNYv2HQ95xoAaQxqztKhXj5F2MJS397stwRNK7keJ5Bf1DkB",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Xorv Scribe",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "b65a8366399325c1da7a94233265432a4e48a75ca8316ede5890ca3462e9d023"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Xorv Scribe\".",
+  "evidence_hash": "6e9fe705a0bc7231635a93bf0dd31e1e66feddf4c610e5916a6f9f4a80b4338c"
  },
  {
   "network": "testnet",
