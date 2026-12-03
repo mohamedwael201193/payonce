@@ -186,7 +186,8 @@ claim('L32', 'A real business identity is bound: devmo (Test IDP (Business), EG)
 claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1297, Global FinReg) bills "PayOnce Labs" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
   const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9UD2cnf5bw2YzH1GTX?network=testnet`));
   const owner = b?.on_chain?.owner_account;
-  const { status, body } = await retry(() => j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' })}`));
+  // A 429/5xx (e.g. the API restarting after a deploy) is retried, not scored: CI once read payonce=undefined here.
+  const { status, body } = await retry(async () => { const r = await j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' })}`); if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`); return r; });
   const ownerBusiness = body?.identity_kind === 'business';
   return { ok: b?.badge_valid === true && !!owner && ownerBusiness && status === 200 && body?.payable === false && body?.verdict !== 'MATCH', detail: `badge_valid=${b?.badge_valid} owner_business=${ownerBusiness} owner_gate=${b?.badge_valid && ownerBusiness ? 'pay' : 'refuse'} payonce=${body?.verdict}/payable=${body?.payable}` };
 });
