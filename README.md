@@ -18,6 +18,7 @@ Others check that a payout address is the agent’s registered wallet (for examp
 | A company proves its legal name from its **own business identity** (testnet business providers: Test IDP (Business) #2, Global FinReg #4), signs the binding, and only then can an agent pay it | [/claim](https://payonce-tau.vercel.app/claim) (wallet) |
 | v3 contract is a **verifiable build** (CCDExplorer “Verified”) | [module `8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) |
 | Red team: 30/30 attacks refused with the expected chain code; 0 false MATCH in 1,011 impostor checks | [`/api/proof/attacks`](https://payonce-api-n98a.onrender.com/api/proof/attacks) · [`/api/proof/false-green`](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
+| Crypto-agile receipts: each anchored verdict-ledger head is also signed with **ML-DSA-65** (NIST FIPS 204), so the records stay attributable after Ed25519 falls. Payments themselves are not post-quantum; see [THREAT_MODEL.md](THREAT_MODEL.md#quantum-readiness-what-changes-after-a-large-quantum-computer-and-what-does-not) | `node api/scripts/verify-pq.mjs` · [`/api/pq/key`](https://payonce-api-n98a.onrender.com/api/pq/key) |
 | Every public claim, re-checked live (31 claims, HTTP only, no keys) | `node tools/census/check-live.mjs` |
 
 A judge path, hard questions and limits: [JUDGES.md](JUDGES.md). Threats and what the chain does *not* verify: [THREAT_MODEL.md](THREAT_MODEL.md). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).

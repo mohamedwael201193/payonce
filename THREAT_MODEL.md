@@ -49,7 +49,7 @@ What an attacker can try, what stops it, and what the system does *not* promise.
 | Part | Algorithm | After Q-day |
 | --- | --- | --- |
 | Verdict ledger, evidence hashes, `proof_anchor`, registerData anchors | SHA-256 | Holds (Grover leaves ~128-bit security). |
-| PayOnce's signature over a verdict-ledger head | **ML-DSA-65** (NIST FIPS 204), next to the chain anchor | Holds. `GET /api/vop/ledger/head` → `pq`; key at `GET /api/pq/key`; `node api/scripts/verify-pq.mjs`. |
+| PayOnce's signature over a verdict-ledger head | **ML-DSA-65** (NIST FIPS 204), next to the chain anchor | Holds. `GET /api/vop/ledger/head` → `pq`; key at `GET /api/pq/key`; `node api/scripts/verify-pq.mjs --pin f20389a34b261691…` (full pin in VERIFY.md). |
 | Concordium account signatures (payments, `accept_payee`) | Ed25519 | Breaks. Not ours to fix; Concordium's roadmap. |
 | Identity proofs (V&A, Web3 ID) | discrete-log ZK | Breaks for new forgeries; past anchored hashes still prove what was presented when. |
 

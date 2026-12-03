@@ -1,7 +1,7 @@
 // The 60-second judge path and the one-click check, right under the hero.
 // TryCheck calls the real API (GET /api/p/:account/check): no canned result, and an honest error when it cannot be reached.
 import { motion, useInView, useReducedMotion } from 'framer-motion'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dashApi, type CheckPayee, type Verdict } from '../dash/contracts'
 import { midTruncate } from '../app/Address'
@@ -11,11 +11,20 @@ import { EASE } from './bits'
 export const TRY_ACCOUNT = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB'
 const REGISTERED = 'PayOnce Labs'
 
-const EXAMPLES = [
-  { label: 'The registered name', name: REGISTERED },
-  { label: 'A near copy', name: 'PayOnce Lab' },
-  { label: 'A different company', name: 'Northwind Office Supplies' },
-] as const
+/** devmo: a real testnet business identity ("Verified by Test IDP (Business)", EG). Offered only once its company proof is bound on chain. */
+export const REAL_ACCOUNT = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue'
+const REAL_NAME = 'devmo'
+
+type Payee = { account: string; registered: string; real: boolean }
+const STANDIN: Payee = { account: TRY_ACCOUNT, registered: REGISTERED, real: false }
+const REAL: Payee = { account: REAL_ACCOUNT, registered: REAL_NAME, real: true }
+
+export const examplesFor = (p: Payee) => p.real
+  ? [{ label: 'The proven company name', name: REAL_NAME }, { label: 'A near copy', name: 'devm0' }, { label: 'A different company', name: 'Northwind Office Supplies' }]
+  : [{ label: 'The registered name', name: REGISTERED }, { label: 'A near copy', name: 'PayOnce Lab' }, { label: 'A different company', name: 'Northwind Office Supplies' }]
+
+/** True only when the chain says devmo is bound by a business-IDP proof (not a stand-in). */
+export const isRealBusiness = (r: Pick<CheckPayee, 'verdict' | 'identity_kind' | 'standin'>) => r.verdict === 'MATCH' && r.identity_kind === 'business' && !r.standin
 
 type Tone = 'ok' | 'warn' | 'bad'
 export function stampText(r: Pick<CheckPayee, 'verdict' | 'payable' | 'verified_name'>): { word: string; line: string; tone: Tone; glyph: 'tick' | 'cross' | 'near' | 'ask' } {
@@ -50,6 +59,16 @@ export function TryCheck() {
   const [name, setName] = useState(REGISTERED)
   const [st, setSt] = useState<State>({ s: 'idle' })
   const [slow, setSlow] = useState(false)
+  const [payee, setPayee] = useState<Payee>(STANDIN)
+  const [realReady, setRealReady] = useState(false)
+  useEffect(() => {
+    let live = true
+    dashApi.payeeCheck(REAL_ACCOUNT, REAL_NAME).then((r) => { if (live && r && isRealBusiness(r)) setRealReady(true) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  const pick = (p: Payee) => { setPayee(p); setName(p.registered); setSt({ s: 'idle' }) }
+  const ACC = payee.account
+  const EXAMPLES = examplesFor(payee)
   const run = async (n: string) => {
     const asked = n.trim()
     if (!asked) return
@@ -58,7 +77,7 @@ export function TryCheck() {
     setSlow(false)
     const t = window.setTimeout(() => setSlow(true), 3000)
     try {
-      const r = await dashApi.payeeCheck(TRY_ACCOUNT, asked)
+      const r = await dashApi.payeeCheck(ACC, asked)
       setSt({ s: 'done', name: asked, r })
     } catch {
       setSt({ s: 'error', name: asked })
@@ -76,7 +95,13 @@ export function TryCheck() {
           <small>Name on the invoice</small>
           <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void run(name) }} maxLength={80} spellCheck={false} aria-label="Name on the invoice" />
         </label>
-        <div className="po-try__pay"><small>Pay to</small><code>{midTruncate(TRY_ACCOUNT, 8, 6)}</code></div>
+        {realReady ? (
+          <div className="po-try__chips po-try__payees" role="group" aria-label="Payee">
+            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Demo payee · stand-in</button>
+            <button type="button" className={payee.real ? 'is-on' : ''} onClick={() => pick(REAL)}>A real business · devmo</button>
+          </div>
+        ) : null}
+        <div className="po-try__pay"><small>Pay to</small><code>{midTruncate(ACC, 8, 6)}</code></div>
         <div className="po-try__chips" role="group" aria-label="Examples">
           {EXAMPLES.map((e) => (
             <button key={e.name} type="button" className={name === e.name ? 'is-on' : ''} onClick={() => void run(e.name)}>{e.label}</button>
@@ -97,9 +122,10 @@ export function TryCheck() {
               <h3>{out.word}</h3>
               <p>{out.line}</p>
               <p className="po-try__fine">
-                A real check against <code>{midTruncate(TRY_ACCOUNT, 6, 4)}</code> on the test network.
-                {st.r.standin ? ' The registered name is a labelled testnet stand-in, not a proven business identity.' : ''}{' '}
-                <Link to={`/p/${TRY_ACCOUNT}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
+                A real check against <code>{midTruncate(ACC, 6, 4)}</code> on the test network.
+                {st.r.standin ? ' The registered name is a labelled testnet stand-in, not a proven business identity.' : ''}
+                {payee.real && !st.r.standin ? ' The name comes from a zero-knowledge proof issued by Test IDP (Business), anchored on chain.' : ''}{' '}
+                <Link to={`/p/${ACC}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
               </p>
             </div>
           </motion.div>

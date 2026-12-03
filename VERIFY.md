@@ -148,7 +148,7 @@ The number is parsed from the runners' own summaries (`node --test`, vitest, `ca
 # The same live scenarios through a naive agent, wallet binding, and PayOnce (decision only, nothing is paid)
 node api/scripts/baselines.mjs            # -> docs/proof/baselines-<date>.json and baselines-latest.json
 # PayOnce's ML-DSA-65 (FIPS 204) co-signature on the verdict-ledger head, and the registerData anchor it signs
-node api/scripts/verify-pq.mjs
+node api/scripts/verify-pq.mjs --pin f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985   # key pinned 3 Dec 2026
 ```
 
 ## What is NOT verified here
