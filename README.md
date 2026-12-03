@@ -2,12 +2,61 @@
 
 [![CI](https://github.com/mohamedwael201193/payonce/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mohamedwael201193/payonce/actions/workflows/ci.yml) [![live claims](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmohamedwael201193%2Fpayonce%2Fmain%2Fstatus%2Fcheck-live-badge.json)](status/check-live.json) [![status monitor](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml/badge.svg?branch=main)](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml) [![census](https://github.com/mohamedwael201193/payonce/actions/workflows/census.yml/badge.svg?branch=main)](https://github.com/mohamedwael201193/payonce/actions/workflows/census.yml) [![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmohamedwael201193%2Fpayonce%2Fmain%2Fstatus%2Ftests-badge.json&cacheSeconds=300)](https://github.com/mohamedwael201193/payonce/blob/main/status/tests.json)
 
-**An AI agent checks that the receiving account belongs to the name on the invoice, then pays exactly once.**
-The four outcomes are Match, Close match, No match, and Not possible — the same ones EU banks show (Reg 2024/886). Concordium testnet only. No mainnet payments, no real money. Built for the Encode Club × Concordium Trusted Agents Hackathon.
+**PayOnce is Verification of Payee for AI agents, plus the PayOnce PQ Bridge.**
 
-Others check that a payout address is the agent’s registered wallet (for example VeriFlow’s `payTo == agentWallet`, and x402-doctor’s payee check). We check a different thing: that the account belongs to the *name on the invoice*.
+1. **Before money moves**, the agent checks that the receiving account belongs to the name on the invoice. The answer is one of Match, Close match, No match or Not possible, the same four outcomes EU banks show (Reg 2024/886). On a Match it pays exactly once, and the contract refuses a second payment.
+2. **After it pays**, the PayOnce PQ Bridge keeps a post-quantum record of who was paid and why:
+   - signed with ML-DSA-65 (FIPS 204) and SLH-DSA (FIPS 205);
+   - pinned to the Concordium blocks it was read from;
+   - anchored on chain.
 
-**Live:** [60-second demo](https://payonce-tau.vercel.app/demo) · [app](https://payonce-tau.vercel.app/app) · [census](https://payonce-tau.vercel.app/app/proof/census) · [API](https://payonce-api-n98a.onrender.com/api/vop/config) · [CI](https://github.com/mohamedwael201193/payonce/actions/workflows/ci.yml)
+   This is an application-level PQC attestation layer that runs until Concordium's native PQC Attestation Layer ships (roadmap: Jan 2027). It does **not** replace Ed25519 transaction signatures or consensus, so payments are not quantum-safe. What it does: it makes the record of who was paid and why hard to rewrite after Q-day, and agents can refuse payees without a valid PQ attestation.
+
+Concordium testnet only. No mainnet payments, no real money. Built for the Encode Club × Concordium Trusted Agents Hackathon.
+
+| In numbers (live testnet, executed) | |
+| --- | --- |
+| Scenarios decided right, of 12 | **PayOnce 12/12**, business-owner gate 9/12, wallet binding 4/12, naive agent 2/12 |
+| Wrong-payee payments in 36 runs | **PayOnce 0**, business-owner gate 3, wallet binding 21, naive agent 30 |
+| PQ key fingerprints anchored on chain (PVOK1) | [`498da77f…3473d984`](https://ccdexplorer.io/testnet/transaction/498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984) |
+| A payee's own PQ key bound (devmo, PVOPB1: ML-DSA-65 + wallet signature) | [`ead9f582…6d2b9f19`](https://ccdexplorer.io/testnet/transaction/ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19) |
+| Payments with a PQ record (latest 25 listed) | [`/api/pq/receipts`](https://payonce-api-n98a.onrender.com/api/pq/receipts) |
+
+Others check that a payout address is the agent’s registered wallet (for example VeriFlow’s `payTo == agentWallet`, and x402-doctor’s payee check). PayOnce checks a different thing: that the account belongs to the *name on the invoice*.
+
+**Live:**
+- [60-second demo](https://payonce-tau.vercel.app/demo)
+- [app](https://payonce-tau.vercel.app/app)
+- [Q-day switch](https://payonce-tau.vercel.app/app/proof/quantum)
+- [census](https://payonce-tau.vercel.app/app/proof/census)
+- [API](https://payonce-api-n98a.onrender.com/api/vop/config)
+- [PQ_SPEC.md](PQ_SPEC.md)
+- [CI](https://github.com/mohamedwael201193/payonce/actions/workflows/ci.yml)
+
+## The PayOnce PQ Bridge
+
+| What | Format | Live |
+| --- | --- | --- |
+| Payment records | PVOPQ2: the record pins the `pay_ccd` block and the payee's own binding block; ML-DSA-65 + SLH-DSA | [`/api/pq/receipt/816f9d0c…`](https://payonce-api-n98a.onrender.com/api/pq/receipt/816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f) |
+| Ledger head | PVOPQ1, co-signed with both families | [`/api/vop/ledger/head`](https://payonce-api-n98a.onrender.com/api/vop/ledger/head) |
+| PayOnce's PQ keys | PVOK1 registerData = `PVOK1 ‖ sha256(ML-DSA pk) ‖ sha256(SLH-DSA pk)` | [`498da77f…`](https://ccdexplorer.io/testnet/transaction/498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984) |
+| Payee PQ key binding | PVOPB1: the payee's ML-DSA-65 key **and** its Concordium wallet sign one statement; its hash is anchored on chain | devmo [`ead9f582…`](https://ccdexplorer.io/testnet/transaction/ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19) · [`/api/pq/payee/3vfVq…`](https://payonce-api-n98a.onrender.com/api/pq/payee/3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue) |
+| Proof the payee holds the key now | PVOPC1 challenge-response with the bound key | `POST /api/pq/challenge` |
+| Agent-side enforcement | `require_pq=1` on any check: no PQ binding means not payable. MCP: `check_payee {require_pq: true}`, `verify_pq_binding`, `verify_pq_receipt` | [`/api/check-payee?…&require_pq=1`](https://payonce-api-n98a.onrender.com/api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo&require_pq=1) |
+| Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
+
+Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as `payonce-pq-verify@0.1.0`.
+
+```sh
+npx payonce-pq-verify receipt --tx 816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f   # 11/11
+npx payonce-pq-verify receipt --tx 816f9d0c… --q-day     # only SHA-256 + PQ rows remain; all pass
+npx payonce-pq-verify receipt --tx 816f9d0c… --tamper    # edited record: FAILS
+npx payonce-pq-verify binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue   # 6/6
+npx payonce-pq-verify head                                # 5/5: both head signatures + the key anchor
+# from the repo: node packages/payonce-pq-verify/bin/payonce-pq-verify.mjs …  ·  node api/scripts/verify-pq.mjs
+```
+
+Migration: once Concordium's validators attest blocks with PQ signatures, the verifier adds that attestation as a second, independent witness for every pinned block. Records and formats stay the same. See [PQ_SPEC.md](PQ_SPEC.md).
 
 ## Proof in 60 seconds
 
@@ -135,5 +184,5 @@ done
 ## Where things are
 
 `contracts/` Rust contracts (v2, v2.1, v3) · `api/` HTTP API, verifier, MCP · `agent/` the agent and its safety guard · `prover/` scoped age prover ·
-`frontend/` site and app · `qa/` end-to-end runs · [`docs/`](docs): [DETAILS](docs/DETAILS.md), [VERIFIABLE_BUILD](docs/VERIFIABLE_BUILD.md).
+`frontend/` site and app · `packages/` npm packages (check-payee, payonce-mcp, payonce-pq-verify) · `qa/` end-to-end runs · [`docs/`](docs): [DETAILS](docs/DETAILS.md), [VERIFIABLE_BUILD](docs/VERIFIABLE_BUILD.md).
 License: Apache-2.0.
