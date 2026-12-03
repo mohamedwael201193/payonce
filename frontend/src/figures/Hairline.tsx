@@ -30,7 +30,7 @@ export function FlowFigure({ active = -1, labels = true }: { active?: number; la
   const on = (i: number) => (i === active ? 'is-active' : i < active ? 'is-done' : '')
   const B = [0, 1, 2, 3, 4].map((i) => [i * 44, -i * 44] as const)
   const at = (i: number, dx: number, dy: number, z = 0): P3 => [B[i][0] + dx, B[i][1] + dy, z]
-  const L = [['Invoice', 'name + account'], ['Agent check', 'Match / No match'], ['Payee book', 'bound by its owner'], ['Concordium', 'paid exactly once'], ['PQ record', 'ML-DSA + SLH-DSA']]
+  const L = [['Invoice', 'name, account'], ['Agent check', 'match or not'], ['Payee book', 'owner-bound'], ['Concordium', 'paid once'], ['PQ record', '2 PQ sigs']]
   return (
     <svg className="hl-fig hl-fig--flow" viewBox="-40 -62 390 128" role="img" aria-label="Invoice, agent check, payee book, Concordium, post-quantum record">
       <Line a={at(0, 16, 16)} b={at(4, 16, 16)} className="hl-rail" />

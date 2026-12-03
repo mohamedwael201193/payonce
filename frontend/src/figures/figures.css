@@ -17,7 +17,7 @@
 .hl-fig g.is-active .hl-face--t { fill: var(--po-warn-bg, var(--po-paper)); }
 .hl-fig g.is-done .hl-face--t { fill: var(--po-ok-bg, var(--po-paper)); }
 .hl-label text { font-family: inherit; font-size: 10px; font-weight: 600; fill: var(--po-ink); letter-spacing: -0.01em; }
-.hl-label .hl-label__sub { font-family: var(--po-mono, ui-monospace, monospace); font-size: 7.5px; font-weight: 500; fill: var(--po-grey); letter-spacing: 0; }
+.hl-label .hl-label__sub { font-family: var(--po-mono, ui-monospace, monospace); font-size: 7px; font-weight: 500; fill: var(--po-grey); letter-spacing: 0; }
 @keyframes hl-dash { to { stroke-dashoffset: -24; } }
 @keyframes hl-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
 
