@@ -83,9 +83,9 @@
   "endpoint": "https://x402-doctor.fizzl.eu/api/v1/fix",
   "network": "mainnet",
   "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-  "amount": "19000000",
+  "amount": "22000000",
   "asset": "CCD",
-  "registry_agents_for_payTo": "5120",
+  "registry_agents_for_payTo": "5120,5695",
   "payTo_is_registry_owner_or_wallet": true,
   "owner_ne_payTo": false,
   "payTo_idp": "Notabene",
@@ -93,6 +93,6 @@
   "invoice_name_used": "x402 Doctor",
   "check_payee_verdict": "UNVERIFIED",
   "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 1) and has presented no name proof, so nothing stands behind \"x402 Doctor\".",
-  "evidence_hash": "8ca03f80ae1086d13ef96782855a230ed2d82f1e2caf489c2fca61959c71563b"
+  "evidence_hash": "a41e9f94263333bb7862af4a7e87c9b2dbfdecbdcc63a29bdeaea6d2f34586e1"
  }
 ]
