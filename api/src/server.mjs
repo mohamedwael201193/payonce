@@ -31,7 +31,7 @@ import {
 } from './docs.mjs';
 import {
   loadJobs, loadCounters, updateCounters,
-  hitWindow, leftInWindow, loadConsents, loadBuyerAgent, loadScan, saveScan,
+  hitWindow, leftInWindow, loadConsents, loadBuyerAgent, loadScan, saveScan, kvGet, kvPut,
 } from './store.mjs';
 import {
   buildConsentRecord, consentFor, consentForSeller, consentGateCheck, publicConsent, anchorConsentVra,
@@ -1764,7 +1764,7 @@ function agentApiLazy() {
     agentApiPromise = import('./agent-api.mjs').then(({ createAgentApi }) => createAgentApi({
       port: PORT,
       deps: {
-        sendJson, apiError, readBody, hitWindow, clientIp,
+        sendJson, apiError, readBody, hitWindow, clientIp, kvGet, kvPut,
         payerNeedsRefillQuiet: async () => {
           if (chainReaderOverride) return false;
           try {
