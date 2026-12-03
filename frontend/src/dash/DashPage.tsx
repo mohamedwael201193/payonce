@@ -21,7 +21,7 @@ import { NotShipped, dashApi, type CheckPayee, type GetPaidJob, type RedirectRes
 import { HumanGate } from './gates'
 import { Services } from './Services'
 import { lookalike } from './lookalike'
-import { acceptPayeeParamHex } from './params'
+import { acceptPayeeParamHex, isAccountAddress, NOT_AN_ADDRESS } from './params'
 import { ChainBar, CheckTicks, HoldRing, PayeeDiff, Stamp, useTxStatus } from './motion'
 import '../app/run/run.css'
 import './dash.css'
@@ -76,11 +76,14 @@ export function CcdRailNote() {
   )
 }
 
-/** One-click examples on "Your turn to pay": the real payee, a lookalike, another company. All pay to the PayOnce Labs demo account. */
+/** An account with no proven name and no payee binding: the check answers "Not possible". */
+export const UNPROVEN_ACCOUNT = '3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n'
+/** One-click examples on "Your turn to pay": one per verdict. `to` null = the PayOnce Labs demo account. */
 export const PAY_EXAMPLES = [
-  { label: 'The real payee', name: 'PayOnce Labs', expect: 'Match: you can pay' },
-  { label: 'Try a lookalike', name: 'PayOnce Lab', expect: 'Close match: you decide' },
-  { label: 'A different company', name: 'Acme Corp', expect: 'No match: nothing is paid' },
+  { label: 'The real payee', name: 'PayOnce Labs', to: null, expect: 'Match: you can pay' },
+  { label: 'Try a lookalike', name: 'PayOnce Lab', to: null, expect: 'Close match: you decide' },
+  { label: 'A different company', name: 'Acme Corp', to: null, expect: 'No match: nothing is paid' },
+  { label: 'An unproven account', name: 'PayOnce Labs', to: UNPROVEN_ACCOUNT, expect: 'Not possible: nothing stands behind it' },
 ] as const
 
 export const STEPS = [
@@ -117,16 +120,16 @@ function Tx({ hash, label }: { hash: string; label: string }) {
   return <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">{label} <code>{short(hash)}</code> ↗</a>
 }
 
-/** CCDScan testnet transaction page (QA R3c: the dashboard keeps the full hash and this link after Sent). */
-export const CCDSCAN_TX = 'https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash='
+/** The explorer page the full-hash link opens (QA R18: label and URL now both say CCDExplorer). */
+export const FULLTX_URL = EXPLORER_TX
 
-/** The full transaction hash, copyable text, with a CCDScan link. Never shortened. */
+/** The full transaction hash, copyable text, with a CCDExplorer link (QA: the label said CCDScan). Never shortened. */
 export function FullTx({ hash, label }: { hash: string; label: string }) {
   return (
     <div className="ds-fulltx">
       <small>{label}</small>
       <code className="ds-fulltx__hash">{hash}</code>
-      <a className="ds-tx" href={CCDSCAN_TX + hash} target="_blank" rel="noreferrer">Open in CCDScan ↗</a>
+      <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">Open in CCDExplorer ↗</a>
     </div>
   )
 }
@@ -140,6 +143,16 @@ export function recallBindTx(account: string): string | null {
     const h = localStorage.getItem(bindKey(account))
     return h && /^[0-9a-f]{64}$/i.test(h) ? h : null
   } catch { return null }
+}
+
+/** The new-payee hold in one line, with a "why?" (an outside user asked what it is and why they must wait). */
+export function HoldWhy({ secs = 90 }: { secs?: number }) {
+  return (
+    <details className="ds-holdwhy" data-testid="hold-why">
+      <summary>A new payee waits {secs >= 3600 ? `${Math.round(secs / 3600)} h` : `${secs} s`} before any agent pays it. Why?</summary>
+      <p>So a hijacked or mistaken binding can be spotted and cancelled before any money moves, like a bank’s cooling-off for a new beneficiary. It happens once per binding: later payments to you are instant. This demo waits 90 seconds; production waits 24 hours or more, set when the book is created.</p>
+    </details>
+  )
 }
 
 /** After Sent: follows the payee book itself (Bound, then the hold, then the real check) so the page shows what the chain did. */
@@ -176,8 +189,8 @@ export function BindProgress({ account, name, txHash }: { account: string; name:
         <p className="ds-note" role="status">{hash ? 'Sent. Waiting for the chain to record it (usually under a minute)…' : 'Looking up your payee record…'}</p>
       ) : holding ? (
         <>
-          <p className="ds-note">The hold has to finish before an agent will pay you.</p>
           <HoldRing endsAt={st!.hold_ends_at!} totalSecs={st!.hold_secs || 90} />
+          <HoldWhy secs={st!.hold_secs || 90} />
         </>
       ) : checkQ.data ? (
         <VerdictBlock check={checkQ.data} />
@@ -208,7 +221,8 @@ export function checksOf(c: CheckPayee) {
     proof_issuer: 'The proof is from an identity provider',
     book_name_matches_proof: 'The book name matches the proof',
   }
-  const rows: { ok: boolean; text: string }[] = []
+  const rows: { ok: boolean; text: string; wait?: boolean }[] = []
+  const bound = c.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
   const seen = new Map<string, number>()
   const push = (ok: boolean, text: string) => {
     const i = seen.get(text)
@@ -223,13 +237,14 @@ export function checksOf(c: CheckPayee) {
       nameOk = nameOk == null ? exact : nameOk && exact
       continue
     }
+    if (x.id === 'cooling_off_over' && !x.ok && bound) { rows.push({ ok: false, wait: true, text: 'Hold running: a new payee waits before agents pay' }); continue }
     push(x.ok, plain[x.id] ?? x.detail)
   }
   if (nameOk != null) {
     const i = rows.findIndex((r) => r.text === 'Name matches the invoice')
     const row = { ok: nameOk, text: 'Name matches the invoice' }
     if (i < 0) {
-      const after = rows.findIndex((r) => r.text === 'Hold finished')
+      const after = rows.findIndex((r) => r.text === 'Hold finished' || r.wait)
       if (after >= 0) rows.splice(after + 1, 0, row)
       else rows.push(row)
     } else rows[i].ok = rows[i].ok && nameOk
@@ -274,23 +289,28 @@ export function VerdictBlock({ check }: { check: CheckPayee }) {
         {why ? <p className="ds-note ds-verdict__why">{why}</p> : null}
       </div>
       <CheckTicks items={checksOf(check)} />
+      {checksOf(check).some((r) => r.wait) ? <HoldWhy /> : null}
     </div>
   )
 }
 
 function Rail({ step, done, go, canGo }: { step: number; done: boolean[]; go: (n: number) => void; canGo: (n: number) => boolean }) {
-  const still = useReducedMotion()
+  // QA: the active step showed ✓ (done) while its content was still on screen, and the active label blanked while a
+  // sliding highlight caught up. A step is ticked only once you have left it; the active pill is drawn in place.
   return (
     <ol className="ds-rail" aria-label="Progress">
-      {STEPS.map((s, i) => (
-        <li key={s.key} className={`${i === step ? 'is-now' : ''} ${done[i] ? 'is-done' : ''} ${i === 4 ? 'is-split' : ''}`}>
-          <button onClick={() => canGo(i) && go(i)} disabled={!canGo(i)} aria-current={i === step ? 'step' : undefined}>
-            <span className="ds-rail__dot">{done[i] ? '✓' : i}</span>
-            <span className="ds-rail__label">{s.label}</span>
-          </button>
-          {i === step && !still ? <motion.span layoutId="ds-rail-glow" className="ds-rail__glow" /> : null}
-        </li>
-      ))}
+      {STEPS.map((s, i) => {
+        const now = i === step
+        const ticked = done[i] && !now
+        return (
+          <li key={s.key} className={`${now ? 'is-now' : ''} ${ticked ? 'is-done' : ''} ${i === 4 ? 'is-split' : ''}`}>
+            <button onClick={() => canGo(i) && go(i)} disabled={!canGo(i)} aria-current={now ? 'step' : undefined}>
+              <span className="ds-rail__dot">{ticked ? '✓' : i}</span>
+              <span className="ds-rail__label">{s.label}</span>
+            </button>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -340,6 +360,9 @@ function Flow() {
   const [payRail, setPayRail] = useState<PayRail>('ccd')
   const [outLegs, setOutLegs] = useState<OutLegs>({})
   const [declined, setDeclined] = useState(false)
+  // Exactly once, shown without sending: the same pay_ccd previewed against the contract after it was paid.
+  const [lastPay, setLastPay] = useState<{ parameter: string; amount: string } | null>(null)
+  const [again, setAgain] = useState<Async<{ refused: boolean; text: string }>>({ s: 'idle' })
   const [record, setRecord] = useState<Async<RecordItem[]>>({ s: 'idle' })
   const alive = useRef(true)
   useEffect(() => () => { alive.current = false }, [])
@@ -444,6 +467,7 @@ function Flow() {
   async function checkOut(name = payName, to = payTo) {
     try {
       setDeclined(false)
+      if (!isAccountAddress(to.trim())) { setOutCheck({ s: 'error', msg: NOT_AN_ADDRESS }); return }
       setOutCheck({ s: 'busy', note: 'Checking who you are paying…' })
       setOutCheck({ s: 'done', v: await dashApi.checkPayee(DEMO_SELLER, to.trim(), name.trim()) })
     } catch (e) { setOutCheck(errOf(e)) }
@@ -473,6 +497,8 @@ function Flow() {
       const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
       if (ccd) {
         // Contract v3, sponsored: acknowledge (when needed), then pay_ccd. The payer sends only 1 CCD; PayOnce pays the fee.
+        if (t.sponsored) setLastPay({ parameter: t.sponsored.parameter, amount: t.sponsored.amount_micro_ccd })
+        setAgain({ s: 'idle' })
         await payCcdV3(w.session, acct, t, (st) => setOutPay({ s: 'busy', note: CCD_STAGE[st] }), (l) => {
           if (l.ack) setOutLegs((x) => ({ ...x, ack: l.ack }))
           if (l.pay) { setOutAt(Date.now()); setOutTx(l.pay) }
@@ -519,6 +545,21 @@ function Flow() {
         return
       }
     } catch (e) { setOutPay(errOf(e)) }
+  }
+
+  /** Dry run only: the relayer previews pay_ccd against the contract and refuses to co-sign a call the chain would
+      reject. Nothing is signed by the wallet and nothing is sent. */
+  async function payAgain() {
+    if (!acct || !lastPay) return
+    try {
+      setAgain({ s: 'busy', note: 'Asking the contract, as a dry run…' })
+      await dashApi.prepare(acct, 'pay_ccd', lastPay.parameter, lastPay.amount)
+      setAgain({ s: 'done', v: { refused: false, text: 'The preview did not refuse. Nothing was sent; please report this.' } })
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      const code = msg.match(/reject code (-?\d+)/)?.[1]
+      setAgain({ s: 'done', v: { refused: true, text: `Refused by the contract${code ? ` (reject code ${code})` : ''}: this invoice is already paid, so a second payment is impossible. Dry run: nothing was signed or sent.` } })
+    }
   }
 
   async function loadRecord() {
@@ -605,12 +646,13 @@ function Flow() {
               <label className="ds-field"><span>Your invoice</span><textarea rows={4} value={invoice} onChange={(e) => setInvoice(e.target.value)} /></label>
               <button className="ds-btn" disabled={!acct || job.s === 'busy'} onClick={() => void getPaid()}>Send it to the agent</button>
               <State a={job} />
+              <button className="ds-btn ds-btn--ghost" onClick={() => setStep(4)}>Skip: your turn to pay</button>
             </>
           ) : (
             <div className="ds-run">
               {j.check ? <VerdictBlock check={j.check} /> : null}
               {j.stage === 'hold' && j.hold_ends_at ? <HoldRing endsAt={j.hold_ends_at} totalSecs={90} /> : null}
-              {j.stage === 'hold' ? <p className="ds-note">Demo book: 90 s hold. Production: 24 h+, set at init.</p> : null}
+              {j.stage === 'hold' ? <HoldWhy secs={90} /> : null}
               {j.pay_tx ? <PayTx hash={j.pay_tx} /> : null}
               {j.stage === 'paid' ? <p className="ds-big">+{j.amount_display}<small>from {j.payer_label}</small></p> : null}
               {j.error ? <p className="ds-err">{j.error}</p> : null}
@@ -622,7 +664,8 @@ function Flow() {
                   {redir.v.refusal ? <Tx hash={redir.v.refusal.tx_hash} label={`Chain refused (${redir.v.refusal.code})`} /> : <p className="ds-note">Nothing sent.</p>}
                 </div>
               ) : <State a={redir} />}
-              {j.stage === 'paid' ? <button className="ds-btn" onClick={() => setStep(4)}>Your turn: pay as the agent</button> : null}
+              {j.stage === 'paid' ? <button className="ds-btn" onClick={() => setStep(4)}>Continue: your turn to pay</button> : null}
+              {j.stage === 'refused' || j.stage === 'failed' ? <button className="ds-btn ds-btn--ghost" onClick={() => setStep(4)}>Continue: your turn to pay</button> : null}
             </div>
           )}
         </Card>
@@ -657,10 +700,13 @@ function Flow() {
               <label className="ds-field"><span>Account you pay</span><input value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder="Paste a Concordium account" spellCheck={false} /></label>
               <label className="ds-field"><span>Name on the invoice</span><input value={payName} onChange={(e) => setPayName(e.target.value)} placeholder="PayOnce Labs" /></label>
               <div className="ds-examples" role="group" aria-label="Examples">
-                {PAY_EXAMPLES.map((x) => (
-                  <button key={x.name} type="button" className={`ds-chip ${payName === x.name && payTo === DEMO_SELLER ? 'is-on' : ''}`} title={x.expect} disabled={outCheck.s === 'busy'}
-                    onClick={() => { setPayTo(DEMO_SELLER); setPayName(x.name); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); void checkOut(x.name, DEMO_SELLER) }}>{x.label}</button>
-                ))}
+                {PAY_EXAMPLES.map((x) => {
+                  const to = x.to ?? DEMO_SELLER
+                  return (
+                    <button key={x.label} type="button" className={`ds-chip ${payName === x.name && payTo === to ? 'is-on' : ''}`} title={x.expect} disabled={outCheck.s === 'busy'}
+                      onClick={() => { setPayTo(to); setPayName(x.name); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); setAgain({ s: 'idle' }); void checkOut(x.name, to) }}>{x.label}</button>
+                  )
+                })}
               </div>
               <button className="ds-btn" disabled={!payTo.trim() || !payName.trim() || outCheck.s === 'busy'} onClick={() => void checkOut()}>Check payee</button>
               <State a={outCheck}>{(c) => (
@@ -695,7 +741,13 @@ function Flow() {
                   {payRail === 'eudemo' && outPay.s === 'done' && outLegs.replayCode !== -16 ? (
                     <p className="ds-note">The first completed run was refused on re-reserve (−16): <Tx hash={EUDEMO_REPLAY_TX} label="recorded refusal" />.</p>
                   ) : null}
-                  <State a={outPay} />
+                  {outTx && outPay.s === 'busy' ? null : <State a={outPay} />}
+                  {payRail === 'ccd' && outPay.s === 'done' && lastPay ? (
+                    <div className="ds-again" data-testid="pay-again">
+                      <button className="ds-btn ds-btn--ghost" disabled={again.s === 'busy'} onClick={() => void payAgain()}>Try paying this same invoice again</button>
+                      <State a={again}>{(r) => <p className={r.refused ? 'ds-note' : 'ds-err'} data-testid="pay-again-result">{r.text}</p>}</State>
+                    </div>
+                  ) : null}
                 </>
               )}</State>
             </div>

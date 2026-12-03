@@ -161,7 +161,7 @@ describe('/p/<account>', () => {
   })
 })
 
-import { BindProgress, FullTx, CCDSCAN_TX, recallBindTx, rememberBindTx, checksOf, AckLeg, PayLegs, CcdRailNote, DashPage } from './DashPage'
+import { BindProgress, FullTx, FULLTX_URL, recallBindTx, rememberBindTx, checksOf, HoldWhy, PAY_EXAMPLES, UNPROVEN_ACCOUNT, AckLeg, PayLegs, CcdRailNote, DashPage } from './DashPage'
 
 const TXH = 'c3a4ef722f4917b0b32e6b26106aed19ed7dec77c6c554702391bb4c008cf701'
 const ACC = '4ANkHiBERTZUsU3HHy99hrQQbzrGJLzqBdkoqmW9pXFtb89MEL'
@@ -178,7 +178,7 @@ describe('accept_payee progress (QA R3c)', () => {
   it('shows the full tx hash with a CCDScan link and remembers it per account', () => {
     render(<FullTx hash={TXH} label="accept_payee" />)
     expect(screen.getByText(TXH)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /CCDScan/ })).toHaveAttribute('href', CCDSCAN_TX + TXH)
+    expect(screen.getByRole('link', { name: /CCDExplorer/ })).toHaveAttribute('href', FULLTX_URL + TXH)
     rememberBindTx(ACC, TXH)
     expect(recallBindTx(ACC)).toBe(TXH)
     expect(recallBindTx(S)).toBeNull()
@@ -207,7 +207,7 @@ describe('accept_payee progress (QA R3c)', () => {
     })
     wrap(<BindProgress account={ACC} name="Elin Berglund" txHash={null} />)
     expect(await screen.findByText(TXH)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /CCDScan/ })).toHaveAttribute('href', CCDSCAN_TX + TXH)
+    expect(screen.getByRole('link', { name: /CCDExplorer/ })).toHaveAttribute('href', FULLTX_URL + TXH)
     expect(screen.getByTestId('bound-label')).toHaveTextContent(/Bound/)
   })
 
@@ -299,5 +299,37 @@ describe('dashboard connect step', () => {
     const line = screen.getByTestId('no-wallet')
     expect(within(line).getByRole('link', { name: 'Try a check' })).toHaveAttribute('href', '/#try')
     expect(within(line).getByRole('link', { name: 'watch the live run' })).toHaveAttribute('href', '/demo')
+  })
+})
+
+describe('address checksum (QA: a mistyped address was a 502)', () => {
+  it('accepts real addresses and refuses a one-character typo', async () => {
+    const { isAccountAddress } = await import('./params')
+    const ok = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue'
+    expect(isAccountAddress(ok)).toBe(true)
+    expect(isAccountAddress(`${ok.slice(0, -1)}f`)).toBe(false)
+    expect(isAccountAddress('nope')).toBe(false)
+  })
+})
+
+describe('QA R18: hold, examples, pay again', () => {
+  it('a running hold on a bound payee is an amber waiting row, not a red failure', () => {
+    const rows = checksOf({ ...baseCheck, verdict: 'MATCH', checks: [chk('payee_book_bound', true), chk('cooling_off_over', false)] })
+    const hold = rows.find((r) => r.wait)
+    expect(hold?.ok).toBe(false)
+    expect(hold?.text).toMatch(/Hold running/)
+    expect(rows.some((r) => r.text === 'Hold finished' && !r.ok)).toBe(false)
+  })
+  it('the hold explainer says why, once per binding, 90 s demo vs 24 h production', () => {
+    render(<HoldWhy secs={90} />)
+    const el = screen.getByTestId('hold-why')
+    expect(el.textContent).toMatch(/90 s before any agent pays/)
+    expect(el.textContent).toMatch(/cooling-off/)
+    expect(el.textContent).toMatch(/once per binding/)
+    expect(el.textContent).toMatch(/24 hours/)
+  })
+  it('the examples cover all four answers, Not possible on an unproven account', () => {
+    expect(PAY_EXAMPLES.map((x) => x.expect.split(':')[0])).toEqual(['Match', 'Close match', 'No match', 'Not possible'])
+    expect(PAY_EXAMPLES[3].to).toBe(UNPROVEN_ACCOUNT)
   })
 })

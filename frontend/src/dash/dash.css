@@ -33,7 +33,8 @@
 .ds-rail li.is-done .ds-rail__dot { background: #fff; color: var(--po-ok); border-color: #fff; }
 .ds-rail li.is-now button { color: var(--po-ink); }
 .ds-rail__glow { position: absolute; inset: 0; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(60, 20, 0, .25); }
-.ds-rail li.is-now:not(:has(.ds-rail__glow)) button { background: #fff; }
+.ds-rail li.is-now button { background: #fff; border-radius: 999px; box-shadow: 0 6px 20px rgba(60, 20, 0, .25); }
+.ds-rail button { transition: background-color .2s ease, color .2s ease; }
 .ds-rail button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .ds-body { position: relative; z-index: 2; margin: -56px auto 0; max-width: 880px; padding: 0 clamp(12px, 3vw, 24px) 48px; }
@@ -293,3 +294,18 @@
 .ds-chip:hover { border-color: var(--po-ink); }
 .ds-chip.is-on { background: var(--po-ink); border-color: var(--po-ink); color: #fff; }
 .ds-chip:disabled { opacity: .55; cursor: default; }
+
+/* A check that is not failing, just not yet true (the new-payee hold): amber, a clock, never a red X. */
+.ds-ticks li.is-wait svg { stroke: var(--po-warn, #b7791f); }
+.ds-ticks li.is-wait { color: var(--po-warn, #8a5a12); }
+/* The hold, explained in one line with a "why?" */
+.ds-holdwhy { margin: 6px 0 0; font-size: 14.5px; color: var(--po-grey); line-height: 1.5; }
+.ds-holdwhy summary { display: inline; cursor: pointer; color: var(--po-accent-ink); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.ds-holdwhy summary::-webkit-details-marker { display: none; }
+.ds-holdwhy[open] p { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--po-sunken); color: var(--po-ink); }
+/* The verdict area keeps its height while a stamp animates in, so text below does not jump. */
+.ds-stamp-slot { min-height: 96px; }
+.ds-again { display: grid; gap: 8px; margin-top: 12px; }
+@keyframes ds-stamp-in { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } 70% { transform: scale(.96) rotate(-5deg); opacity: 1; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
+.ds-stamp { transform: rotate(-6deg); }
+.ds-stamp--in { animation: ds-stamp-in .42s cubic-bezier(.2,.9,.3,1.2) .15s both; }

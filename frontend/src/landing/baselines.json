@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-03T18:00:05.065Z",
+ "generated_at": "2026-12-03T18:30:06.723Z",
  "repeats": 3,
- "runs_sha256": "00e667b530bc6ac1de2b0ce65182570c3f432d34063b8b4d468fb68cc69d05f8",
+ "runs_sha256": "5c6df7a281d2ad06bae49e1edfbeb155d036e513c071b07ad627c313065ae910",
  "business_identity_bound": true,
  "score": {
   "naive": {
@@ -191,7 +191,7 @@
     "business_owner": "refuse",
     "payonce": "refuse"
    },
-   "payonce_verdict": "NO_MATCH",
+   "payonce_verdict": "CLOSE_MATCH",
    "stable": true
   }
  ]

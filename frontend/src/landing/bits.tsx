@@ -48,8 +48,12 @@ export function Count({
     const isFirst = first.current
     const from = isFirst ? 0 : val
     first.current = false
-    const controls = animate(from, to, { duration: isFirst ? 1.6 : 0.8, ease: EASE, onUpdate: setVal })
-    return () => controls.stop()
+    const dur = isFirst ? 1.6 : 0.8
+    const controls = animate(from, to, { duration: dur, ease: EASE, onUpdate: setVal, onComplete: () => setVal(to) })
+    // Never leave an evidence number frozen mid-count: a background tab or a throttled browser pauses animation
+    // frames (QA saw 8/12 and 11/12 for 9/12 and 12/12). A plain timer snaps to the true value regardless.
+    const snap = window.setTimeout(() => setVal(to), dur * 1000 + 250)
+    return () => { controls.stop(); window.clearTimeout(snap); setVal(to) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seen, to, still])
   return (

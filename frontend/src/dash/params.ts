@@ -12,3 +12,10 @@ export function acceptPayeeParamHex(seller: string, version: number, proofAnchor
   new DataView(v.buffer).setUint32(0, version, true)
   return hex(AccountAddress.fromBase58(seller).decodedAddress) + hex(v) + proofAnchorHex.toLowerCase()
 }
+
+export const NOT_AN_ADDRESS = 'Not a valid Concordium address. Check it for a typo: the last characters are a checksum.'
+/** Shape AND checksum: a mistyped address is refused here, before any request. */
+export function isAccountAddress(a: string): boolean {
+  if (!/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(a)) return false
+  try { AccountAddress.fromBase58(a); return true } catch { return false }
+}

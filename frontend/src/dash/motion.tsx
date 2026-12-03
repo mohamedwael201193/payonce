@@ -14,38 +14,37 @@ export function Stamp({ verdict, sub, word, tone }: { verdict: Verdict; sub?: st
   const still = useReducedMotion()
   const v = VERDICT_TEXT[verdict]
   return (
-    <motion.div
-      className={`ds-stamp ds-stamp--${tone ?? v.tone}`}
+    // CSS animation, not rAF: a throttled tab left the framer-motion stamp at opacity 0 (QA R18 "blank stamp").
+    <div
+      key={`${verdict}-${word ?? v.word}-${sub ?? ''}`}
+      className={`ds-stamp ds-stamp--${tone ?? v.tone}${still ? '' : ' ds-stamp--in'}`}
       role="status"
-      initial={still ? false : { scale: 2.2, opacity: 0, rotate: -14 }}
-      animate={{ scale: 1, opacity: 1, rotate: -6 }}
-      transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 22, mass: 0.9, delay: 0.15 }}
     >
       <span className="ds-stamp__word">{word ?? v.word}</span>
       {sub ? <span className="ds-stamp__sub">{sub}</span> : null}
-    </motion.div>
+    </div>
   )
 }
 
-export function CheckTicks({ items, step = 0.06 }: { items: { ok: boolean; text: string }[]; step?: number }) {
+export function CheckTicks({ items, step = 0.06 }: { items: { ok: boolean; text: string; wait?: boolean }[]; step?: number }) {
   const still = useReducedMotion()
   return (
     <ul className="ds-ticks" style={{ minHeight: items.length * 30 }}>
       {items.map((c, i) => (
         <motion.li
           key={`${c.text}-${i}`}
-          className={c.ok ? 'is-ok' : 'is-bad'}
+          className={c.ok ? 'is-ok' : c.wait ? 'is-wait' : 'is-bad'}
         >
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden>
             <motion.circle cx="10" cy="10" r="9" fill="none" strokeWidth="1.6" pathLength={1} strokeDasharray="1 1" initial={still ? false : { strokeDashoffset: 1 }} animate={{ strokeDashoffset: 0 }} transition={{ delay: i * step, duration: 0.4 }} />
             <motion.path
-              d={c.ok ? 'M5.5 10.5l3 3 6-7' : 'M6.5 6.5l7 7M13.5 6.5l-7 7'}
+              d={c.ok ? 'M5.5 10.5l3 3 6-7' : c.wait ? 'M10 5.5v5l3 2' : 'M6.5 6.5l7 7M13.5 6.5l-7 7'}
               fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1"
               initial={still ? false : { strokeDashoffset: 1 }} animate={{ strokeDashoffset: 0 }} transition={{ delay: i * step + 0.2, duration: 0.3 }}
             />
           </svg>
           <span>{c.text}</span>
-          <span className="sr-only">{c.ok ? ' (passed)' : ' (failed)'}</span>
+          <span className="sr-only">{c.ok ? ' (passed)' : c.wait ? ' (waiting)' : ' (failed)'}</span>
         </motion.li>
       ))}
     </ul>
@@ -89,7 +88,7 @@ export function PayeeDiff({ real, asked, realLabel = 'On the invoice', askedLabe
 
 export type TxPhase = 'signing' | 'sent' | 'committed' | 'finalized' | 'refused' | 'unknown'
 const PHASES: TxPhase[] = ['signing', 'sent', 'committed', 'finalized']
-const PHASE_TEXT: Record<TxPhase, string> = { signing: 'Sign in your wallet', sent: 'Sent', committed: 'In a block', finalized: 'Final', refused: 'Refused by the chain', unknown: 'Waiting for the node' }
+const PHASE_TEXT: Record<TxPhase, string> = { signing: 'Sign in your wallet', sent: 'Sent', committed: 'In a block', finalized: 'Final on chain', refused: 'Refused by the chain', unknown: 'Waiting for the node' }
 
 /** Polls the real status of a transaction. */
 export function useTxStatus(hash: string | null): { phase: TxPhase; reject: { code: number; name: string } | null } {

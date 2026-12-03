@@ -1,6 +1,6 @@
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useRef } from 'react'
-import { CopyButton, Count, EASE, Rise } from './bits'
+import { CopyButton, EASE, Rise } from './bits'
 import data from './baselines.json'
 
 /** Executed baselines (docs/proof/baselines-latest.json): the same live scenarios through four payment policies. */
@@ -55,7 +55,7 @@ export function Baselines() {
           {MODES.map((m) => (
             <div key={m.key} role="listitem" className={`po-base__tile ${m.key === 'payonce' ? 'is-us' : ''}`}>
               <span>{m.label}</span>
-              <strong className="tabular"><Count to={score[m.key].scenarios_correct} />/{score[m.key].scenarios}</strong>
+              <strong className="tabular" data-testid={`score-${m.key}`}>{score[m.key].scenarios_correct}/{score[m.key].scenarios}</strong>
               <small>{score[m.key].paid_wrong_payee} payments to a wrong payee in {score[m.key].runs} runs</small>
               <i aria-hidden><motion.b initial={{ scaleX: 0 }} animate={{ scaleX: on ? score[m.key].scenarios_correct / score[m.key].scenarios : 0 }} transition={{ duration: 1.1, ease: EASE, delay: 0.2 }} /></i>
               <em>{m.note}</em>

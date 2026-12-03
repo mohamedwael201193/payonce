@@ -36,6 +36,10 @@ What an attacker can try, what stops it, and what the system does *not* promise.
 | T13 | Impersonate a seller agent (stolen card, wrong wallet) | Official badge check and, on our VoP path, the *payee account* still has to match the invoice name. This is complementary to VeriFlow’s `payTo == agentWallet`. | A copycat agent is paid under a familiar name. | Census; `check_payee` on live x402 `payTo`s (today: all Unverified) |
 | T14 | Use a mainnet check as if it were payable | Mainnet mode never returns Match or payable. The UI says so. | A mainnet payment is attempted from a testnet demo. | `/api/vop/check?network=mainnet`; census “identity-only” |
 
+## Personal names
+
+A payee check is anonymous: anyone can ask “is this account X?”. For a **person** (not a business), a non-Match answer does not reveal the proven name or nationality; `verified_name` and `verified_country` are null, `name_withheld` is `"person"`, and the reasons say “the verified name”. A Match only confirms the name the checker already typed. Business legal names are public-register data and are shown. Code: `redactPerson` in `api/src/vop.mjs`, tested in `api/test/vop.test.mjs`.
+
 ## Residual risk (accepted for this demo)
 
 - Human approval of a Close match is a click, not a wallet signature (G11 not live). A stolen browser session can tick the box.

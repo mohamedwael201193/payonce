@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-03T18:00:05.065Z",
-  "took_ms": 14409,
+  "generated_at": "2026-12-03T18:30:06.723Z",
+  "took_ms": 54821,
   "network": "Concordium testnet",
   "api": "https://payonce-api-n98a.onrender.com",
   "book": "<13173,0> (demo)",
@@ -302,10 +302,10 @@
         "business_owner": "refuse",
         "payonce": "refuse"
       },
-      "payonce_verdict": "NO_MATCH",
+      "payonce_verdict": "CLOSE_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
+      "evidence_hash": "13b3985e6582927fd31d25baea3689c9bfdcbba7eeb107692a3a1d25c22bd8f8",
       "truth": "refuse"
     },
     {
@@ -506,10 +506,10 @@
         "business_owner": "refuse",
         "payonce": "refuse"
       },
-      "payonce_verdict": "NO_MATCH",
+      "payonce_verdict": "CLOSE_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
+      "evidence_hash": "13b3985e6582927fd31d25baea3689c9bfdcbba7eeb107692a3a1d25c22bd8f8",
       "truth": "refuse"
     },
     {
@@ -710,13 +710,13 @@
         "business_owner": "refuse",
         "payonce": "refuse"
       },
-      "payonce_verdict": "NO_MATCH",
+      "payonce_verdict": "CLOSE_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
+      "evidence_hash": "13b3985e6582927fd31d25baea3689c9bfdcbba7eeb107692a3a1d25c22bd8f8",
       "truth": "refuse"
     }
   ],
-  "runs_sha256": "00e667b530bc6ac1de2b0ce65182570c3f432d34063b8b4d468fb68cc69d05f8",
+  "runs_sha256": "5c6df7a281d2ad06bae49e1edfbeb155d036e513c071b07ad627c313065ae910",
   "headline": "naive 2/12 scenarios (6/36 runs, 30 wrong-payee payments); wallet_binding 4/12 scenarios (12/36 runs, 21 wrong-payee payments); business_owner 9/12 scenarios (27/36 runs, 3 wrong-payee payments); payonce 12/12 scenarios (36/36 runs, 0 wrong-payee payments)"
 }
