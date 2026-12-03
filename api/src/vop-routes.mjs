@@ -47,6 +47,7 @@ import { createLedger } from './vop-ledger.mjs';
 import { createPqBind, PqBindError, bindAnchorHex, pqVerify } from './pq-bind.mjs';
 import { verifyReceipt as verifyPqReceipt } from './pq-verify.mjs';
 import { LEDGER_NS } from './vop-ledger.mjs';
+import { createXBind, XBindError, verifyForeign, xbindAnchorHex, evmAddress, b58encode } from './xchain-bind.mjs';
 import { verifyMessageSignature } from '@concordium/web-sdk';
 import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
@@ -218,6 +219,10 @@ function extraAttacks() {
       fn: async () => { const { ml_dsa65 } = await import('@noble/post-quantum/ml-dsa.js'); const c = await pqBind.challenge({ account: DEVMO_ACC }); const k = ml_dsa65.keygen(randomBytes(32)); try { await pqBind.answer(c.challenge_id, { signature_b64: Buffer.from(ml_dsa65.sign(new TextEncoder().encode(c.challenge), k.secretKey)).toString('base64') }); return { refused: false, code: 'answered' }; } catch (e) { return { refused: e.code === 'bad_pq_signature', code: codeOf(e) }; } } },
     { id: 'pq-bind-forged-wallet', layer: 'pq', method: 'PVOPB1 binding', title: 'Bind an attacker’s PQ key to devmo’s account without devmo’s wallet', expect: ['bad_wallet_signature'], plain: 'The account’s own wallet must co-sign the binding; keys are read from chain.',
       fn: async () => { const { ml_dsa65 } = await import('@noble/post-quantum/ml-dsa.js'); const k = ml_dsa65.keygen(randomBytes(32)); const r = await pqBind.request({ account: DEVMO_ACC, pq_public_key_b64: Buffer.from(k.publicKey).toString('base64') }); try { await pqBind.verify(r.request_id, { pq_signature_b64: Buffer.from(ml_dsa65.sign(new TextEncoder().encode(r.statement), k.secretKey)).toString('base64'), wallet_signature: { 0: { 0: randomBytes(64).toString('hex') } } }); return { refused: false, code: 'bound' }; } catch (e) { return { refused: e.code === 'bad_wallet_signature', code: codeOf(e) }; } } },
+    { id: 'xchain-foreign-key-forged', layer: 'pq', method: 'PVOXB1 cross-chain binding', title: 'Bind an attacker’s EVM address to devmo’s account with a signature from a different EVM key', expect: ['bad_foreign_signature'], plain: 'The EVM key that owns the address must sign the statement; a signature from another key is refused.',
+      fn: async () => { const { secp256k1 } = await import('@noble/curves/secp256k1.js'); const { keccak_256 } = await import('@noble/hashes/sha3.js'); const mkKey = () => { const sk = secp256k1.utils.randomSecretKey(); return { sk, address: evmAddress(Buffer.from(keccak_256(secp256k1.getPublicKey(sk, false).subarray(1))).subarray(12)) }; }; const a = mkKey(), o = mkKey(); const r = await xBind.request({ account: DEVMO_ACC, chain: 'evm', address: a.address }); const m = new TextEncoder().encode(r.statement); const d = keccak_256(Buffer.concat([Buffer.from(`\x19Ethereum Signed Message:\n${m.length}`), Buffer.from(m)])); const sg = secp256k1.sign(d, o.sk, { prehash: false, format: 'recovered' }); try { await xBind.verify(r.request_id, { foreign_signature: '0x' + Buffer.concat([sg.subarray(1), Buffer.from([sg[0] + 27])]).toString('hex'), wallet_signature: { 0: { 0: randomBytes(64).toString('hex') } } }); return { refused: false, code: 'bound' }; } catch (e) { return { refused: e.code === 'bad_foreign_signature', code: codeOf(e) }; } } },
+    { id: 'xchain-bind-forged-wallet', layer: 'pq', method: 'PVOXB1 cross-chain binding', title: 'Bind an attacker’s own Solana address to devmo’s account without devmo’s wallet', expect: ['bad_wallet_signature'], plain: 'Owning a foreign address is not enough: the Concordium account’s own wallet must co-sign.',
+      fn: async () => { const { ed25519 } = await import('@noble/curves/ed25519.js'); const sk = ed25519.utils.randomSecretKey(); const addr = b58encode(ed25519.getPublicKey(sk)); const r = await xBind.request({ account: DEVMO_ACC, chain: 'solana', address: addr }); try { await xBind.verify(r.request_id, { foreign_signature: b58encode(ed25519.sign(new TextEncoder().encode(r.statement), sk)), wallet_signature: { 0: { 0: randomBytes(64).toString('hex') } } }); return { refused: false, code: 'bound' }; } catch (e) { return { refused: e.code === 'bad_wallet_signature', code: codeOf(e) }; } } },
   ];
 }
 async function attackScorecard(fresh) {
@@ -260,19 +265,25 @@ export const pqBind = createPqBind({
   kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent }, ledger, send: sendRegisterData,
   verifyWallet: async (account, message, sig) => verifyMessageSignature(message, sig, await vClient().getAccountInfo(AccountAddressV.fromBase58(account))),
 });
+/** Optional cross-chain payee address binding (PVOXB1): an EVM or Solana address bound to the Concordium payee by BOTH keys, xchain-bind.mjs. */
+export const xBind = createXBind({
+  kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent }, ledger, send: sendRegisterData,
+  verifyWallet: async (account, message, sig) => verifyMessageSignature(message, sig, await vClient().getAccountInfo(AccountAddressV.fromBase58(account))),
+});
 /** PayOnce PQ Bridge: every check carries pq_bound. require_pq=1 is agent-side enforcement: no valid PQ binding -> not payable. */
 const truthy = (v) => v === true || v === 1 || ['1', 'true', 'yes'].includes(String(v ?? '').toLowerCase());
 const withPq = async (r, payee, requirePq = false) => {
   if (!r || typeof r !== 'object' || !payee) return r;
   const pq = await pqBind.status(payee).catch(() => ({ bound: false }));
-  const out = { ...r, pq_bound: !!pq.bound, pq };
+  const xc = await xBind.status(payee).catch(() => ({}));
+  const out = { ...r, pq_bound: !!pq.bound, pq, cross_chain: xc };
   if (truthy(requirePq)) {
     out.pq_enforcement = { required: true, satisfied: !!pq.bound, rule: 'PayOnce PQ Bridge: refuse payment unless the payee has a PVOPB1 binding (ML-DSA-65 + wallet, anchored on chain). For a live proof, also verify a PVOPC1 challenge answer.' };
     if (!pq.bound && out.payable) { out.payable = false; out.reasons = [...(out.reasons ?? []), 'require_pq: the payee has no post-quantum key binding, so this check is not payable.']; }
   }
   return out;
 };
-const pqErr = (e) => { if (e instanceof PqBindError || e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; };
+const pqErr = (e) => { if (e instanceof PqBindError || e instanceof PqAttestError || e instanceof XBindError) throw new DashError(e.status, e.code, e.message); throw e; };
 const dashDeps = {
   kv: { get: kvGet, put: kvPut, list: kvList },
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
@@ -616,6 +627,21 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       rows.push({ ok: s?.status === 'finalized' && String(s?.registeredData ?? '').toLowerCase() === bindAnchorHex(b.statement), label: 'Statement hash anchored on chain (registerData PVOPB1)', rests_on: ['sha256', 'concordium-history'], detail: b.anchor?.tx_hash ?? null });
       rows.push({ ok: true, label: 'Wallet signature verified against the account keys on chain at bind time', rests_on: ['ed25519'] });
       return { account: m[1], ok: rows.every((x) => x.ok), pk_sha256: b.pk_sha256, anchor_tx: b.anchor?.tx_hash ?? null, rows, trustless: 'npx payonce-pq-verify binding ' + m[1] };
+    })],
+    ['POST', /^\/api\/xchain\/bind\/request$/, wrap(async (req) => { await limited('xchain:req', 6)(req); return xBind.request(await readBody(req, 8 * 1024)).catch(pqErr); })],
+    ['POST', /^\/api\/xchain\/bind\/([0-9a-f]{24})\/verify$/, wrap(async (req, res, m) => { await limited('xchain:verify', 6)(req); return xBind.verify(m[1], await readBody(req, 32 * 1024)).catch(pqErr); })],
+    ['GET', /^\/api\/xchain\/payee\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('xchain:payee', 60)(req); const st = await xBind.status(m[1]); return { account: m[1], bound: Object.keys(st).length > 0, addresses: st, verify: Object.keys(st).map((c) => `/api/xchain/verify/${m[1]}/${c}`) }; })],
+    ['GET', /^\/api\/xchain\/bind-record\/([1-9A-HJ-NP-Za-km-z]{50})\/(evm|solana)$/, wrap(async (req, res, m) => { await limited('xchain:rec', 60)(req); return xBind.get(m[1], m[2]).catch(pqErr); })],
+    ['GET', /^\/api\/xchain\/verify\/([1-9A-HJ-NP-Za-km-z]{50})\/(evm|solana)$/, wrap(async (req, res, m) => {
+      await limited('xchain:verifyb', 20)(req);
+      const b = await xBind.get(m[1], m[2]).catch(pqErr); const rows = [];
+      const sha = (x) => createHash('sha256').update(x).digest('hex');
+      rows.push({ ok: sha(Buffer.from(b.statement)) === b.statement_sha256 && b.statement.includes(`account: ${b.account}`) && b.statement.includes(`address: ${b.address}`), label: 'Statement names this Concordium account and this foreign address', detail: b.address });
+      rows.push({ ok: verifyForeign(b.chain, b.address, b.statement, b.foreign_signature), label: `${b.chain === 'evm' ? 'EVM (secp256k1, EIP-191)' : 'Solana (ed25519)'} signature over the statement verifies for the foreign address`, rests_on: [b.chain === 'evm' ? 'secp256k1' : 'ed25519'] });
+      const s = b.anchor?.tx_hash ? await wpStatus(b.anchor.tx_hash).catch(() => null) : null;
+      rows.push({ ok: s?.status === 'finalized' && String(s?.registeredData ?? '').toLowerCase() === xbindAnchorHex(b.statement), label: 'Statement hash anchored on Concordium (registerData PVOXB1)', rests_on: ['sha256', 'concordium-history'], detail: b.anchor?.tx_hash ?? null });
+      rows.push({ ok: true, label: 'Concordium wallet signature verified against the account keys on chain at bind time', rests_on: ['ed25519'] });
+      return { account: m[1], chain: b.chain, address: b.address, ok: rows.every((x) => x.ok), anchor_tx: b.anchor?.tx_hash ?? null, rows, trustless: 'node api/scripts/verify-xchain.mjs ' + m[1] + ' ' + b.chain };
     })],
     ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); if (qs(req).sweep === '1') { await limited('pq:sweep', 2)(req); return { ...(await pqSweep.sweep()), ...(await pqAttest.latest()) }; } return pqAttest.latest(); })],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
