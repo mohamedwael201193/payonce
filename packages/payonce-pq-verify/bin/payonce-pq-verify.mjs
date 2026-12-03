@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// payonce-pq-verify: PayOnce PQ Bridge verifier CLI (Concordium testnet). All crypto runs locally.
+//   payonce-pq-verify receipt [--tx <payment tx>] [--q-day] [--tamper] [--json]
+//   payonce-pq-verify binding <account> [--json]
+//   payonce-pq-verify head [--json]
+//   --api URL (default https://payonce-api-n98a.onrender.com)
+import { checkReceipt, checkBinding, checkHead, DEFAULT_API } from '../src/index.mjs';
+
+const argv = process.argv.slice(2);
+const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
+const has = (k) => argv.includes(k);
+const api = arg('--api', DEFAULT_API);
+const cmd = argv[0];
+const print = (res, title) => {
+  if (has('--json')) { console.log(JSON.stringify(res, null, 2)); return; }
+  console.log(title + '\n');
+  for (const r of res.rows) {
+    const mark = has('--q-day') ? (r.survives_q_day ? (r.ok ? 'ok  ' : 'FAIL') : 'gone') : (r.ok ? 'ok  ' : 'FAIL');
+    console.log(`${mark}  ${r.label}  (${r.rests_on.join(' + ') || '-'})${r.detail ? `  [${r.detail}]` : ''}`);
+  }
+  if (has('--q-day')) { const k = res.rows.filter((r) => r.survives_q_day); console.log(`\nQ-DAY: ${k.length} of ${res.total} checks rest only on SHA-256 + ML-DSA + SLH-DSA; ${k.every((r) => r.ok) ? 'all of them pass' : 'SOME FAIL'}.`); }
+  else console.log(`\n${res.ok ? 'OK' : 'FAILED'} (${res.passed}/${res.total})`);
+};
+try {
+  if (cmd === 'receipt') { const r = await checkReceipt({ tx: arg('--tx', null), api, tamper: has('--tamper') }); print(r, `PVOPQ2 payee-proof receipt for payment ${r.tx}${has('--tamper') ? ' (TAMPERED: payee replaced)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
+  if (cmd === 'binding' && argv[1]) { const r = await checkBinding({ account: argv[1], api }); print(r, `PVOPB1 PQ payee binding for ${argv[1]}`); process.exit(r.ok ? 0 : 1); }
+  if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
+  console.log('usage: payonce-pq-verify receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head   [--json] [--api URL]');
+  process.exit(2);
+} catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

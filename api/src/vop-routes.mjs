@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // PayOnce API — Verification of Payee + sponsored relayer routes.
 //   GET  /api/vop/check?seller=&payee=&name=[&country=&buyer=]   check_payee (also POST with JSON)
 //   POST /api/vop/proofs        { payee, presentation, version }  keyless verify + store by anchor
@@ -43,7 +44,9 @@ import { createCcdscan, cachedBindTxFinder } from './ccdscan.mjs';
 import { createDashboard, DashError } from './dash.mjs';
 import { createDashChain } from './dash-chain.mjs';
 import { createLedger } from './vop-ledger.mjs';
-import { createPqBind, PqBindError } from './pq-bind.mjs';
+import { createPqBind, PqBindError, bindAnchorHex, pqVerify } from './pq-bind.mjs';
+import { verifyReceipt as verifyPqReceipt } from './pq-verify.mjs';
+import { LEDGER_NS } from './vop-ledger.mjs';
 import { verifyMessageSignature } from '@concordium/web-sdk';
 import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
@@ -230,7 +233,18 @@ export const pqBind = createPqBind({
   kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent }, ledger, send: sendRegisterData,
   verifyWallet: async (account, message, sig) => verifyMessageSignature(message, sig, await vClient().getAccountInfo(AccountAddressV.fromBase58(account))),
 });
-const withPq = async (r, payee) => { if (!r || typeof r !== 'object' || !payee) return r; const pq = await pqBind.status(payee).catch(() => ({ bound: false })); return { ...r, pq_bound: !!pq.bound, pq }; };
+/** PayOnce PQ Bridge: every check carries pq_bound. require_pq=1 is agent-side enforcement: no valid PQ binding -> not payable. */
+const truthy = (v) => v === true || v === 1 || ['1', 'true', 'yes'].includes(String(v ?? '').toLowerCase());
+const withPq = async (r, payee, requirePq = false) => {
+  if (!r || typeof r !== 'object' || !payee) return r;
+  const pq = await pqBind.status(payee).catch(() => ({ bound: false }));
+  const out = { ...r, pq_bound: !!pq.bound, pq };
+  if (truthy(requirePq)) {
+    out.pq_enforcement = { required: true, satisfied: !!pq.bound, rule: 'PayOnce PQ Bridge: refuse payment unless the payee has a PVOPB1 binding (ML-DSA-65 + wallet, anchored on chain). For a live proof, also verify a PVOPC1 challenge answer.' };
+    if (!pq.bound && out.payable) { out.payable = false; out.reasons = [...(out.reasons ?? []), 'require_pq: the payee has no post-quantum key binding, so this check is not payable.']; }
+  }
+  return out;
+};
 const pqErr = (e) => { if (e instanceof PqBindError || e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; };
 const dashDeps = {
   kv: { get: kvGet, put: kvPut, list: kvList },
@@ -334,7 +348,7 @@ async function demoRun() {
 
 /** network=mainnet -> identity-only mainnet mode; anything else -> the testnet v3 check. */
 const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
-const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee));
+const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
 
 const nodeProbe = (getClient) => async () => { const c = await getClient(); const s = await c.getConsensusStatus(); return { detail: `finalized height ${String(s.lastFinalizedBlockHeight)}` }; };
 const statusFn = createStatus({ loadCensus, testnetNode: nodeProbe(async () => vClient()), mainnetNode: nodeProbe(async () => mainnetGrpc()) });
@@ -445,10 +459,10 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       check: 'GET /api/vop/check?seller=<acct>&payee=<acct>&name=<invoice payee name>[&buyer=<acct>][&network=mainnet]',
       rule: 'An agent pays only when payable=true: verdict MATCH, payee bound by its own signature, cooling-off over, proof anchored and re-verified with the node.',
     }))],
-    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); return runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer }); })],
+    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); return runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }); })],
     // Alias for the interface the MCP / npm / GitHub Action packaging codes against (handoff V11): same service,
     // EPC lower-case vocabulary added as `epc_verdict`.
-    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); const r = await runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer }); return { ...r, epc_verdict: r.verdict.toLowerCase() }; })],
+    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); const r = await runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }); return { ...r, epc_verdict: r.verdict.toLowerCase() }; })],
     ['POST', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); return runCheck(await readBody(req)); })],
     ['POST', /^\/api\/vop\/proofs$/, wrap(async (req) => { await limited('vop:proof', 6)(req); return vop.submitProof(await readBody(req, 256 * 1024)); })],
     ['POST', /^\/api\/vop\/proofs\/diagnose$/, wrap(async (req) => { await limited('vop:diagnose', 6)(req); return vop.diagnose(await readBody(req, 256 * 1024)); })],
@@ -506,7 +520,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/invoices\/parse$/, wrap(async (req) => { await limited('invoice:parse', 30)(req); const b = await readBody(req, 64 * 1024); return parseInvoice(b?.text); })],
     // ---- payee links ----
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('p:card', 60)(req); return cards.card(m[1]); })],
-    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 30)(req); const q = qs(req); return withPq(await cards.check(m[1], q.name ?? q.legal_name, { country: q.country, buyer: q.buyer }), m[1]); })],
+    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 30)(req); const q = qs(req); return withPq(await cards.check(m[1], q.name ?? q.legal_name, { country: q.country, buyer: q.buyer }), m[1], q.require_pq); })],
     ['GET', /^\/api\/badge\/([1-9A-HJ-NP-Za-km-z]{50})(?:\.svg)?$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/badge\.svg$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/demo\/run$/, wrap(async (req) => { await limited('demo:run', 30)(req); return demoRun(); })],
@@ -557,6 +571,25 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { return await pqAttest.get(m[1]); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    // Server-side convenience verifiers (agents that want zero trust run `npx payonce-pq-verify` instead).
+    ['GET', /^\/api\/pq\/verify\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => {
+      await limited('pq:verify', 20)(req);
+      const receipt = await pqAttest.get(m[1]).catch(pqErr); const p = await pq();
+      const led = receipt?.ledger?.seq ? await kvGet(LEDGER_NS, `e:${String(receipt.ledger.seq).padStart(10, '0')}`).catch(() => null) : null;
+      const r = await verifyPqReceipt(receipt, { ml_b64: p.m.publicKeyInfo(p.keys).public_key_b64, slh_b64: p.slh ? p.m.slhPublicKeyInfo(p.slh).public_key_b64 : null }, { chain: wpStatus, ledgerEntry: led });
+      return { payment_tx: m[1].toLowerCase(), ok: r.ok, rows: r.q_day, trustless: 'npx payonce-pq-verify receipt --tx ' + m[1].toLowerCase() };
+    })],
+    ['GET', /^\/api\/pq\/verify-binding\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => {
+      await limited('pq:verifyb', 20)(req);
+      const b = await pqBind.get(m[1]).catch(pqErr); const rows = [];
+      const sha = (x) => createHash('sha256').update(x).digest('hex');
+      rows.push({ ok: sha(Buffer.from(b.pk_b64, 'base64')) === b.pk_sha256 && sha(Buffer.from(b.statement)) === b.statement_sha256, label: 'Key and statement hash to the bound fingerprints', rests_on: ['sha256'] });
+      rows.push({ ok: pqVerify(b.pq_signature_b64, b.statement, b.pk_b64), label: 'ML-DSA-65 proof of possession over the statement', rests_on: ['ml-dsa'] });
+      const s = b.anchor?.tx_hash ? await wpStatus(b.anchor.tx_hash).catch(() => null) : null;
+      rows.push({ ok: s?.status === 'finalized' && String(s?.registeredData ?? '').toLowerCase() === bindAnchorHex(b.statement), label: 'Statement hash anchored on chain (registerData PVOPB1)', rests_on: ['sha256', 'concordium-history'], detail: b.anchor?.tx_hash ?? null });
+      rows.push({ ok: true, label: 'Wallet signature verified against the account keys on chain at bind time', rests_on: ['ed25519'] });
+      return { account: m[1], ok: rows.every((x) => x.ok), pk_sha256: b.pk_sha256, anchor_tx: b.anchor?.tx_hash ?? null, rows, trustless: 'npx payonce-pq-verify binding ' + m[1] };
+    })],
     ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); if (qs(req).sweep === '1') { await limited('pq:sweep', 2)(req); return { ...(await pqSweep.sweep()), ...(await pqAttest.latest()) }; } return pqAttest.latest(); })],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
     ['GET', /^\/api\/vop\/ledger$/, wrap(async (req) => { await limited('ledger:list', 30)(req); const q = qs(req); return { entries: await ledger.entries({ from: q.from, limit: q.limit }) }; })],

@@ -319,10 +319,11 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
   tools.push({
     name: 'check_payee',
     description: 'Verification of Payee for an AI agent about to pay. Given the account the money would go to and the name the invoice or instruction gave, answers MATCH, CLOSE_MATCH, NO_MATCH or UNVERIFIED (verification not possible), from the account\'s on-chain identity and zero-knowledge name proof. Pay only on MATCH. A person decides on CLOSE_MATCH and UNVERIFIED. Never pay on NO_MATCH. Default Concordium testnet (testnet names are self-asserted mock identities). Set network=mainnet for a read-only identity check of a mainnet account: it names the identity provider but is never MATCH and never payable.',
-    inputSchema: { type: 'object', properties: { network: { type: 'string', enum: ['testnet', 'mainnet'], description: 'testnet (default): full check with payee book and name proof. mainnet: read-only identity check; never MATCH, never payable (no mainnet payee book yet)' }, payee: { type: 'string', description: 'Concordium account that would receive the payment' }, legal_name: { type: 'string', description: 'the payee name the invoice or the user gave' }, seller: { type: 'string', description: 'optional: whose payee book to read (default: the payee itself)' }, country: { type: 'string' } }, required: ['payee', 'legal_name'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { network: { type: 'string', enum: ['testnet', 'mainnet'], description: 'testnet (default): full check with payee book and name proof. mainnet: read-only identity check; never MATCH, never payable (no mainnet payee book yet)' }, payee: { type: 'string', description: 'Concordium account that would receive the payment' }, legal_name: { type: 'string', description: 'the payee name the invoice or the user gave' }, seller: { type: 'string', description: 'optional: whose payee book to read (default: the payee itself)' }, country: { type: 'string' }, require_pq: { type: 'boolean', description: 'PayOnce PQ Bridge enforcement: when true, the answer is not payable unless the payee bound a post-quantum (ML-DSA-65) key, anchored on chain' } }, required: ['payee', 'legal_name'], additionalProperties: false },
     async handler(args = {}) {
-      const r = (await client.request('GET', `/api/check-payee?${q({ network: args.network === 'mainnet' ? 'mainnet' : undefined, payee: args.payee, seller: args.seller ?? args.payee, legal_name: args.legal_name, country: args.country })}`)).body;
-      return { ...r, epc_verdict: String(r.verdict).toLowerCase(), agent_advice: adviceFor(r.verdict) };
+      const r = (await client.request('GET', `/api/check-payee?${q({ network: args.network === 'mainnet' ? 'mainnet' : undefined, payee: args.payee, seller: args.seller ?? args.payee, legal_name: args.legal_name, country: args.country, require_pq: args.require_pq ? '1' : undefined })}`)).body;
+      const advice = args.require_pq && r.pq_bound === false ? 'require_pq: this payee has no post-quantum key binding. Pay nothing.' : adviceFor(r.verdict);
+      return { ...r, epc_verdict: String(r.verdict).toLowerCase(), agent_advice: advice };
     },
   });
   tools.push({
@@ -336,6 +337,19 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
     description: 'The public payee card for a Concordium account: the legal name its owner proved from their own wallet (if any), whether it is bound by its own signature, hold status and version, and links to check it.',
     inputSchema: { type: 'object', properties: { account: { type: 'string' } }, required: ['account'], additionalProperties: false },
     async handler(args = {}) { return (await client.request('GET', `/api/p/${encodeURIComponent(args.account)}`)).body; },
+  });
+  // PayOnce PQ Bridge (app-level PQC attestations until Concordium's native PQC Attestation Layer). Read-only.
+  tools.push({
+    name: 'verify_pq_receipt',
+    description: 'PayOnce PQ Bridge: verify the post-quantum payee-proof receipt (PVOPQ2) of a PayOnce payment: ML-DSA-65 + SLH-DSA signatures, the hash-chained ledger entry, and the payment and payee-binding blocks re-read from Concordium testnet. Each check says what it rests on and whether it survives Q-day. Concordium transfers stay Ed25519: this proves the record, it does not make the payment quantum-safe. For zero trust, run `npx payonce-pq-verify receipt --tx <tx>` locally.',
+    inputSchema: { type: 'object', properties: { payment_tx: { type: 'string', description: '64-hex Concordium payment tx hash' } }, required: ['payment_tx'], additionalProperties: false },
+    async handler(args = {}) { return (await client.request('GET', `/api/pq/verify/${encodeURIComponent(String(args.payment_tx ?? ''))}`)).body; },
+  });
+  tools.push({
+    name: 'verify_pq_binding',
+    description: 'PayOnce PQ Bridge: check whether a payee bound a post-quantum key (PVOPB1: ML-DSA-65 key + Concordium wallet signed the same statement, its hash anchored on chain). Use before paying when your policy requires PQ attestation; refuse if ok is false.',
+    inputSchema: { type: 'object', properties: { account: { type: 'string' } }, required: ['account'], additionalProperties: false },
+    async handler(args = {}) { return (await client.request('GET', `/api/pq/verify-binding/${encodeURIComponent(String(args.account ?? ''))}`)).body; },
   });
   if (canPay && x402Buy) {
     tools.push({

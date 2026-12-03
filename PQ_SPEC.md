@@ -1,0 +1,130 @@
+# PayOnce PQ Bridge: specification (v1, Concordium testnet)
+
+The **PayOnce PQ Bridge** is an application-level post-quantum (PQC) attestation layer for Concordium. It runs until Concordium's native **PQC Attestation Layer** ships (roadmap: January 2027; scheme, API and testnet not public yet).
+
+## What it is, and what it is not
+
+| | |
+|---|---|
+| **It does** | Sign PayOnce evidence with NIST post-quantum signatures: ML-DSA-65 (FIPS 204, lattice) and SLH-DSA-SHA2-128f (FIPS 205, hash-based). It anchors the hashes of that evidence on Concordium (registerData), pins the block hashes of the payments it attests, and gives agents a rule they can enforce: *refuse to pay a payee without a valid PQ attestation*. |
+| **It does not** | Replace Ed25519 account or transaction signatures, BLS finality or Concordium consensus. **Payments are not quantum-safe.** The identity ZK proofs (discrete-log) are not post-quantum either. A quantum attacker could forge NEW Ed25519 signatures. What the Bridge makes hard is rewriting or back-dating the records PayOnce already attested, and impersonating a payee that bound a PQ key. |
+
+Threat it addresses: **harvest-now, forge-later**. Someone records today's chain and, after Q-day, forges a "the agent actually paid X" or "this payee was always Y" story. The Bridge's PQ-signed, block-pinned, on-chain-anchored records contradict such a forgery.
+
+## Keys
+
+PayOnce's keys are derived with HKDF-SHA256 (salt `payonce`) from a server secret. The info strings are `payonce/pq-receipt/ml-dsa-65/v1` and `payonce/pq-receipt/slh-dsa-sha2-128f/v1`. Public keys: `GET /api/pq/key`.
+
+| | sha256(public key) |
+|---|---|
+| ML-DSA-65 | `f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985` |
+| SLH-DSA-SHA2-128f | `3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759` |
+
+**PVOK1 (key anchor):** registerData = `"PVOK1" ‖ sha256(ML-DSA pk) ‖ sha256(SLH-DSA pk)` (69 bytes), sent once. Testnet tx `498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984` (finalized, block `a41f0bf5…`).
+
+## Message formats
+
+All strings are UTF-8. `canonicalJson` means object keys sorted recursively, with no whitespace.
+
+| Id | Signed / anchored bytes | Signers | Where |
+|---|---|---|---|
+| **PVOPQ1** ledger head | `PVOPQ1|<seq>|<head sha256>|<PVOH1 anchor tx or ->` | ML-DSA-65 + SLH-DSA (PayOnce) | `GET /api/vop/ledger/head` → `pq`, `pq_slh` |
+| **PVOPQ2** payment record | `PVOPQ2|<sha256(canonicalJson(record))>|<ledger seq>|<payment block hash>|<payee-binding block hash or ->` | ML-DSA-65 + SLH-DSA (PayOnce) | `GET /api/pq/receipt/:tx` |
+| **PVOK1** key anchor | see above | PayOnce project account (Ed25519 tx) | registerData |
+| **PVOPB1** payee PQ-key binding | statement (below); anchor = `"PVOPB1" ‖ sha256(statement)` (38 bytes) | the payee's **ML-DSA-65 key AND Concordium wallet** (signMessage) | `POST /api/pq/bind/*`, `GET /api/pq/payee/:account` |
+| **PVOPC1** challenge | `PVOPC1|testnet|<account>|<pk sha256>|<nonce>|<expires ISO>` | the payee's bound ML-DSA-65 key | `POST /api/pq/challenge`, `.../answer` |
+
+A PVOPQ2 record contains:
+- the pay_ccd tx and its block hash;
+- the payee's own `accept_payee` tx and its block hash;
+- the verdict the agent acted on, with its `proof_anchor`;
+- the registry `agentOf` cross-call;
+- the PQ key hashes;
+- a "what rests on what" quantum table.
+
+Its hash is also chained into the verdict ledger (entry `kind: pq_attest`), and the ledger head is anchored on chain (PVOH1).
+
+### PVOPB1 statement
+
+```
+PayOnce post-quantum payee key (PVOPB1)
+network: testnet
+account: <Concordium account>
+ml-dsa-65 key sha256: <hex>
+nonce: <128-bit hex>
+issued: <ISO time>
+```
+
+Protocol:
+1. `POST /api/pq/bind/request {account, pq_public_key_b64}` returns `{request_id, statement}`. The request expires after 15 minutes.
+2. The payee signs the statement twice: ML-DSA-65 (`pq_signature_b64`), and the Concordium wallet `signMessage(account, statement)` (`wallet_signature`, `{credIndex:{keyIndex:hex}}`).
+3. `POST /api/pq/bind/:id/verify`. The server:
+   - verifies the ML-DSA signature;
+   - verifies the wallet signature against the account's keys read from a Concordium node;
+   - stores the binding (versioned; a new binding replaces the old one and records it);
+   - appends `kind: pq_bind` to the verdict ledger;
+   - sends the PVOPB1 registerData anchor once. The anchor is claimed before it is sent, and an op with unknown status is never resent.
+4. Every Verification-of-Payee answer (`/api/vop/check`, `/api/check-payee`, `/api/p/:account/check`, MCP `check_payee`) now carries `pq_bound` and `pq {key_sha256, anchor_tx, version}`.
+
+**Agent enforcement.** Pass `require_pq=1` (MCP: `require_pq: true`). A payee without a binding is then `payable: false` with a reason. For a live proof of key possession:
+- `POST /api/pq/challenge {account}`;
+- the payee answers by signing with its PQ key (`POST /api/pq/challenge/:id/answer`);
+- the agent checks the answer itself with `verifyChallenge`, or uses `requirePqAttestation({account, answerChallenge})` from the package.
+
+**Live testnet example (devmo):**
+
+| | |
+|---|---|
+| Account | `3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue` |
+| Bound key sha256 | `d3d2d6c469e59ca89519660568b97b8c950bdf2ce84c7f59f22663877e1613bf` |
+| Anchor tx | `ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19` (registerData `PVOPB1 6de5c368…`, finalized) |
+| Ledger | seq 6980 |
+
+The wallet signature was a real `signMessage` from devmo's key, verified against the chain. A PVOPC1 challenge was answered and verified.
+
+## Verify it yourself
+
+```bash
+npx payonce-pq-verify receipt --tx 816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f   # 11/11
+npx payonce-pq-verify receipt --tx 816f9d0c… --q-day     # only SHA-256 + ML-DSA + SLH-DSA rows; all pass
+npx payonce-pq-verify receipt --tx 816f9d0c… --tamper    # must FAIL
+npx payonce-pq-verify binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue   # 6/6
+npx payonce-pq-verify head                                # 5/5
+node api/scripts/verify-pq.mjs && node api/scripts/verify-pq-receipt.mjs --q-day   # from this repo
+```
+
+MCP:
+- the stdio server `payonce-pq-mcp` provides `verify_pq_receipt`, `verify_pq_binding` and `verify_pq_ledger_head`, all local;
+- the hosted `/mcp` provides `verify_pq_receipt` and `verify_pq_binding`, verified server-side for convenience.
+
+## Transport: hybrid post-quantum TLS
+
+Both public hosts already negotiate the hybrid key exchange **X25519MLKEM768** at the edge:
+- `payonce-api-n98a.onrender.com`, served through Cloudflare;
+- `payonce-tau.vercel.app`.
+
+To prove it with OpenSSL 3.5 or later:
+
+```bash
+openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768 </dev/null 2>&1 | grep -i 'group'
+# Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+In Chrome, open DevTools → Security → Connection, which shows "X25519MLKEM768".
+
+Caveat: this covers browser/agent → edge. The hop from Cloudflare to the Render origin is not shown to be PQ. TLS protects data in transit only; it does not change what is signed on chain.
+
+## Migration path to Concordium's native PQC Attestation Layer
+
+Concordium's roadmap says validators will periodically sign quantum-safe attestations of blocks ("dropping anchors… if you change the history it doesn't match what we've recorded", CTO AMA, 26 Nov 2026).
+
+1. **Today (Bridge):** PayOnce pins block hashes inside PQ-signed records and anchors their hashes with registerData. Trust in PayOnce's PQ keys is limited by the on-chain PVOK1 anchor and by the open verifier.
+2. **When the native layer ships:** for every pinned block, the verifier will also check that a validator PQ attestation covers it. A `native_attestation` row will be added next to the "Chain today" rows. Records, formats and keys stay the same; past records gain a second, independent PQ witness.
+3. **When Concordium supports PQ account keys:** payees can prove the PVOPB1 binding with a native PQ account signature in place of the Ed25519 wallet signature (a v2 statement). Payments themselves become PQ only then. The Bridge never claims that earlier.
+
+## Limits
+
+- Testnet only.
+- PayOnce's PQ keys are server-held (HKDF). Compromising them would let someone sign new false records, but not alter anchored history.
+- The binding check reads account keys from a public node at bind time.
+- The 128f SLH-DSA variant was chosen for signing speed; its signatures are 17 KB.
