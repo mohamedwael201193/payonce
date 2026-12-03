@@ -23,6 +23,7 @@ import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
 import { walletApi } from '../../wallet/api'
 import { FigLens } from '../../design/Figures'
+import { CountUp } from '../../design/CountUp'
 import baselines from '../../landing/baselines.json'
 import './judges.css'
 
@@ -129,10 +130,10 @@ function JudgeSummary() {
   const q = useQuery({ queryKey: ['proof-attacks'], queryFn: () => walletApi<{ passed: number; total: number; generated_at: string }>('/api/proof/attacks'), staleTime: 300_000, retry: 1 })
   const s = baselines.score
   const tiles = [
-    { k: 'Attacks refused, live', v: q.data ? `${q.data.passed}/${q.data.total}` : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
-    { k: 'Scenarios right vs baselines', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
+    { k: 'Attacks refused, live', v: q.data ? <><CountUp value={q.data.passed} />/{q.data.total}</> : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
+    { k: 'Scenarios right vs baselines', v: <><CountUp value={s.payonce.scenarios_correct} />/{s.payonce.scenarios}</>, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
     { k: 'Contract module', v: 'Verified', sub: `Source verified on CCDExplorer, module ${MODULE_REF.slice(0, 8)}…`, href: `https://ccdexplorer.io/testnet/module/${MODULE_REF}` },
-    { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
+    { k: 'Post-quantum record', v: <><CountUp value={2} /> sigs</>, sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
   ]
   return (
     <div className="jg-summary" data-testid="judges-summary">
@@ -306,7 +307,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         <BreakItLive />
       </Section>
 
-      <Section id="recheck" title="Re-check the chain with one command">
+      <Section id="recheck" title="Re-check the chain with one command" fold hint="Two npx commands, no clone and no account">
         <p className="text-[15px] text-po-grey">Nothing here needs our server to be honest. The two npx commands need no clone and no account: they re-hash the records, verify the post-quantum signatures, and read the blocks back from Concordium.</p>
         <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-recheck">{recheck}</pre>
         <div className="mt-2">

@@ -47,3 +47,9 @@
 .bl-group[open] > summary h3::after { content: 'Hide'; }
 .bl[data-state='busy'] .bl-group { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .bl-progress i, .jg-fold__chev, .jg-tabs a { transition: none; } }
+
+/* R20b: summary tiles lift off the warm ground; big numbers a touch larger */
+.jg-summary { border-color: var(--po-ground-line); box-shadow: var(--po-shadow-key); }
+.jg-summary li { background: color-mix(in srgb, var(--po-surface) 70%, var(--po-ground)); border: 1px solid var(--po-ground-line); }
+.jg-summary b { font-size: 38px; font-weight: 700; }
+.jg-tabs { background: color-mix(in srgb, var(--po-surface) 88%, transparent); border-color: var(--po-ground-line); }

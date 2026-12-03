@@ -3,10 +3,11 @@
 // /claim shows the company checklist instead, with the button on the first step that is not done.
 import { Link } from 'react-router-dom'
 import { useReducedMotion, motion } from 'framer-motion'
-import { useAgentRun, inboxRows } from '../landing/AgentInbox'
+import { useAgentRun, inboxRows, stamp } from '../landing/AgentInbox'
 import { FigTray, VerdictGlyph } from '../design/Figures'
 import { glyphOf } from '../design/VerdictChips'
 import { ReceiptPrinter } from '../design/ReceiptPrinter'
+import { CountUp } from '../design/CountUp'
 import { Term } from '../design/Term'
 import { spotMove } from '../design/spot'
 import { midTruncate } from '../app/Address'
@@ -147,7 +148,9 @@ function StartHere({ onStart }: { onStart: (n: number) => void }) {
 function AgentPayments() {
   const loaded = useAgentRun()
   const rows = loaded ? inboxRows(loaded.run) : []
-  const paid = rows.filter((r) => r.outcome === 'paid')
+  // Newest payment first: the agent pays the inbox in order, so the last one paid leads.
+  const paid = rows.filter((r) => r.outcome === 'paid').sort((a, b) => b.order - a.order)
+  const runAt = loaded ? loaded.run.finished_at ?? loaded.run.started_at : null
   const refused = rows.filter((r) => r.outcome === 'refused').length
   const top = paid[0]
   return (
@@ -155,7 +158,13 @@ function AgentPayments() {
       <header><h2 id="ov-pay">Agent payments</h2><Link className="ov-link" to="/app/proof/agent">Full run</Link></header>
       {!loaded ? <p className="ov-sub">Loading the agent’s last run…</p> : (
         <>
-          <p className="ov-sub">The payer agent’s last run: {paid.length} paid exactly once, {refused} stopped before any money moved.</p>
+          <p className="ov-sub" data-testid="ov-run-at">
+            {loaded.source === 'live' ? 'Latest run' : 'Recorded run'}{runAt ? <>, <time dateTime={runAt}>{stamp(runAt)}</time></> : null}. Newest payment first.
+          </p>
+          <ul className="ov-kpi" aria-label="The payer agent’s last run" data-testid="ov-kpis">
+            <li className="is-ok"><b><CountUp value={paid.length} /></b><span>paid, exactly once each</span></li>
+            <li className="is-bad"><b><CountUp value={refused} /></b><span>stopped before any money moved</span></li>
+          </ul>
           {top ? (
             <ReceiptPrinter
               testid="ov-receipt"

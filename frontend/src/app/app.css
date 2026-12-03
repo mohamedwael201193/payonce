@@ -482,3 +482,43 @@ textarea.po-input {
 .pq2-tamper { min-width: 220px; }
 .pq2-controls { align-items: center; }
 @media (max-width: 520px) { .pq2-qday, .pq2-tamper { width: 100%; } }
+
+/* ---- R20b: cards lift off the warm ground; key cards get an accent edge ---- */
+.po-app .po-card { border-color: var(--po-ground-line); box-shadow: var(--po-shadow-card); }
+.po-app .po-card--key { position: relative; border-color: var(--po-ground-line); box-shadow: var(--po-shadow-key); overflow: hidden; }
+.po-app .po-card--key::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--po-accent), color-mix(in srgb, var(--po-accent) 40%, var(--po-ground-tint-2))); }
+.po-app .po-reveal { animation: po-rise 0.55s var(--po-ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+/* big result tiles (agent page summary, judges summary) */
+.po-app .po-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.po-app .po-kpi { display: grid; align-content: start; gap: 6px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--po-ground-line); background: color-mix(in srgb, var(--po-surface) 70%, var(--po-ground)); text-align: left; }
+.po-app .po-kpi dt { font-size: 13px; font-weight: 600; color: var(--po-grey); text-align: left; }
+.po-app .po-kpi dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.po-app .po-kpi__n { font-size: clamp(34px, 4.4vw, 48px); line-height: 1; font-weight: 700; letter-spacing: -0.035em; color: var(--po-ink); font-variant-numeric: tabular-nums; }
+.po-app .po-kpi__n small { font-size: 0.55em; font-weight: 600; margin-left: 4px; letter-spacing: 0; color: var(--po-ink); }
+.po-app .po-kpi--ok .po-kpi__n { color: var(--po-ok); }
+.po-app .po-kpi--bad .po-kpi__n { color: var(--po-bad); }
+.po-app .po-kpi__l { font-size: 15px; font-weight: 500; color: var(--po-ink); }
+.po-app .po-kpi__sub { flex-basis: 100%; font-size: 13px; color: var(--po-grey); }
+@media (max-width: 720px) { .po-app .po-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .po-app .po-kpi--wide { grid-column: 1 / -1; } }
+
+/* primary CTA: a slow shine, paused under reduced motion */
+.po-app .po-btn-primary { overflow: hidden; isolation: isolate; box-shadow: 0 1px 0 var(--po-shine-edge) inset, 0 10px 24px -10px color-mix(in srgb, var(--po-accent) 70%, transparent); }
+.po-app .po-btn-primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent, var(--po-shine), transparent); transform: translateX(-130%) skewX(-18deg); animation: po-shine 4.5s ease-in-out 1.2s infinite; }
+.po-app .po-stamp-in { animation: po-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .po-app .po-reveal, .po-app .po-stamp-in { animation: none; }
+  .po-app .po-btn-primary::after { animation: none; opacity: 0; }
+}
+
+/* R20b: timeline decision cards get a status edge and a recessed box that is no longer the same grey as the page. */
+.po-app [data-testid='agent-decision'] { border-left: 4px solid var(--po-line); }
+.po-app [data-testid='agent-decision'][data-outcome='paid'] { border-left-color: var(--po-ok); }
+.po-app [data-testid='agent-decision'][data-outcome='refused'] { border-left-color: var(--po-bad); }
+.po-app [data-testid='agent-decision'][data-outcome='held'] { border-left-color: var(--po-warn); }
+.po-app [data-testid='agent-paid'], .po-app [data-testid='agent-refusal'] { background: color-mix(in srgb, var(--po-ground) 55%, var(--po-surface)); border-color: var(--po-ground-line); }
+.po-app [data-testid='agent-paid'] { border-left: 3px solid var(--po-ok-line); }
+.po-app [data-testid='agent-refusal'] { border-left: 3px solid var(--po-bad-line); }
+.po-app .po-stamp-in { display: inline-flex; }
+.po-app .po-stamp-in .po-chip { border-width: 1.5px; font-weight: 600; }

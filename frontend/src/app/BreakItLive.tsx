@@ -78,11 +78,11 @@ export function BreakItLive() {
           })}
         </ul>
       ) : null}
-      {d ? layers.map((l, gi) => {
+      {d ? layers.map((l) => {
         const xs = d.attacks.filter((a) => a.layer === l)
         const ok = xs.filter((a) => a.pass).length
         return (
-          <details key={l} className="bl-group" open={gi === 0 || ok < xs.length}>
+          <details key={l} className="bl-group" open={ok < xs.length}>
             <summary><h3>{LAYER[l] ?? l} <span>{ok}/{xs.length} refused</span></h3></summary>
             <ul>
               {xs.map((a) => (

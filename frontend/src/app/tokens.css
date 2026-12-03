@@ -81,3 +81,25 @@
   --color-po-nav-hover: var(--po-nav-hover);
   --color-po-nav-line: var(--po-nav-line);
 }
+
+/* R20b: a warm paper ground for every /app page (momo: the flat cool grey buried the cards).
+   Cards stay pure white, so they lift off the ground; --po-paper stays for nested, recessed boxes. */
+.po-app {
+  --po-ground: #f7f2e9;
+  --po-ground-tint: #fbe7d6;
+  --po-ground-tint-2: #f3e3c8;
+  --po-ground-line: #e6dccb;
+  --po-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.18 0 0 0 0 0.1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --po-shadow-card: 0 1px 0 rgba(74, 52, 28, 0.04), 0 2px 6px rgba(74, 52, 28, 0.06), 0 18px 44px -18px rgba(74, 52, 28, 0.22);
+  --po-shadow-key: 0 0 0 1px rgba(232, 84, 26, 0.18), 0 2px 6px rgba(74, 52, 28, 0.06), 0 24px 56px -20px rgba(232, 84, 26, 0.28);
+}
+
+/* Motion for the app's key results (transform/opacity only). */
+@keyframes po-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes po-stamp { 0% { opacity: 0; transform: scale(1.6) rotate(-8deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-2deg); } 100% { opacity: 1; transform: scale(1) rotate(-3deg); } }
+@keyframes po-shine { 0%, 55% { transform: translateX(-130%) skewX(-18deg); } 80%, 100% { transform: translateX(230%) skewX(-18deg); } }
+
+.po-app {
+  --po-shine: rgba(255, 255, 255, 0.45);
+  --po-shine-edge: rgba(255, 255, 255, 0.25);
+}

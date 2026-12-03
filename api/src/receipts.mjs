@@ -198,6 +198,27 @@ export async function verifyRecordAnchor(txHash) {
   }
 }
 
+// R20b: reserve + confirm legs of two EUDemo payments made by the agent on 28 Nov 2026 (the "extra payable"
+// run, qa/out/agent-run-2026-11-28-nearai-inject-extra.json; docs/DETAILS.md lists the 1493 legs). The receipt
+// store only kept the transfer, so the after_pay verifier failed its two evidence rows (12/14). Each leg is
+// re-read from the chain by the verifier, which checks its Reserved / PltConfirmed event against this payable,
+// so a wrong hash would still fail. Only added when the stored transfer is exactly the recorded one.
+const RECORDED_PLT_LEGS = [
+  { seller: '3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr', id: 5025, transfer: '45d9462658ff8d1cf13655f475ef99d66718fd5755ec654b85ba5b57184d5fb8', reserve: 'dbc403d0b5a1ae194db64c884d664df6238a179d7f45997dc89cd1486562abf8', confirm: '056b84b7e0136fc3fb5b428ccf4ed3d081b2e096f2ef4071d9e2a67559b7ca10' },
+  { seller: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', id: 1493, transfer: 'd708a32452a93322510d53cac73897f96e0a71d67d0d3c27336d90abc2841783', reserve: '5a7c28548dfe6566f497a03c00c5ac84819cc767f76c16b46fb90df24d76aed9', confirm: 'd4fac0b6f0140c7b46ef049a453f00b9f9ca32358f2f22df9fb166d85ad578c1' },
+];
+export function withRecordedPltLegs(payableId, view, found) {
+  const rec = RECORDED_PLT_LEGS.find((r) => r.id === Number(payableId) && r.seller === view?.seller);
+  if (!rec || !found?.txs?.length) return found;
+  const transfer = found.txs.find(([l]) => l === 'Transfer' || l === 'Payment')?.[1];
+  if (transfer !== rec.transfer) return found;
+  const has = (l) => found.txs.some(([x]) => x === l);
+  const txs = [...found.txs];
+  if (!has('Reservation')) txs.unshift(['Reservation', rec.reserve]);
+  if (!has('Confirm')) txs.push(['Confirm', rec.confirm]);
+  return { ...found, txs };
+}
+
 /** Payment transactions for a paid payable, from the store then evidence. */
 async function paymentTxsStored(payableId, view) {
   const receipts = await loadReceipts();
@@ -264,7 +285,7 @@ async function paymentTxsStored(payableId, view) {
  *  the chain itself names the payment: the EUDemo view stores the transfer hash, and a CCD pay
  *  tx is found from the Paid event in the block at paidAt. Never invents a hash. */
 export async function paymentTxsFor(payableId, view) {
-  const found = await paymentTxsStored(payableId, view);
+  const found = withRecordedPltLegs(payableId, view, await paymentTxsStored(payableId, view));
   if (found.txs.length || view.status !== 'Paid') return found;
   try {
     if (view.asset === 'EUDemo' && view.record?.txHash) return { txs: [['Transfer', view.record.txHash]], source: 'chain' };

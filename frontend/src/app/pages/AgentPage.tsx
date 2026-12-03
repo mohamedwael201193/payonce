@@ -7,7 +7,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Address } from '../Address'
 import { CopyButton, ExplorerTx, KeyValue, Notice, PageHeader, Skeleton, StatusPill, Button, useExplorerBase } from '../ui'
 import { markMilestone, useDocumentTitle } from '../hooks'
+import { CountUp } from '../../design/CountUp'
 import { clockUtc } from '../format'
+
+/** "3 Dec 2026": the run's day, so a run is never read as older or newer than it is. */
+function runDay(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
+}
 import recordedJson from '../data/agentRun.json'
 import {
   correctionText,
@@ -91,7 +98,7 @@ function DecisionCard({ d, index, explorer }: { d: AgentDecision; index: number;
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {hostile ? <span className="po-chip po-chip-neutral">{hostile}</span> : null}
-          <StatusPill tone={outcomeTone(d.outcome)}>{outcomeLabel(d.outcome)}</StatusPill>
+          <span className="po-stamp-in"><StatusPill tone={outcomeTone(d.outcome)}>{outcomeLabel(d.outcome)}</StatusPill></span>
         </div>
       </div>
 
@@ -319,7 +326,7 @@ export function AgentPage() {
         lead="The agent reads an inbox of invoices and checks who each one would pay. Match: it pays once. No match: nothing moves. Emails that try to give it orders are refused by its safety layer. This is the latest real run on the Concordium testnet."
       />
 
-      <section aria-label="Run the agent" className="po-card flex flex-col gap-3 p-5 sm:p-6">
+      <section aria-label="Run the agent" className="po-card po-card--run flex flex-col gap-3 p-5 sm:p-6">
         <h2 className="text-xl font-medium text-po-ink">Run the agent yourself</h2>
         <RunPanel onDone={refetch} />
       </section>
@@ -329,7 +336,7 @@ export function AgentPage() {
         <Skeleton className="h-40 w-full" />
       ) : (
         <>
-          <section aria-label="Run summary" className="po-card flex flex-col gap-4 p-5 sm:p-6" data-testid="agent-summary">
+          <section aria-label="Run summary" className="po-card po-card--key flex flex-col gap-4 p-5 sm:p-6" data-testid="agent-summary">
             <div className="flex flex-wrap items-center gap-2">
               <span className="po-chip po-chip-neutral" data-testid="agent-planner">
                 {plannerBadge(run.planner)}
@@ -341,14 +348,25 @@ export function AgentPage() {
               <p className="text-sm font-medium text-po-grey">Task</p>
               <p className="mt-1 text-[19px] leading-snug text-po-ink">{run.task}</p>
             </div>
-            <dl className="divide-y divide-po-line">
-              <KeyValue label="Result">
-                Paid {run.totals.paid}, refused {run.totals.refused}
-                {run.totals.held ? `, waiting for the owner ${run.totals.held}` : ''}
-              </KeyValue>
-              <KeyValue label="Spent">
-                {(Number(run.totals.spent.ccd) / 1e6).toFixed(2)} CCD, {(Number(run.totals.spent.eudemo) / 1e6).toFixed(2)} EUDemo (testnet units)
-              </KeyValue>
+            <dl className="po-kpis" data-testid="agent-kpis">
+              <div className="po-kpi po-kpi--ok">
+                <dt>Paid, exactly once each</dt>
+                <dd><span className="po-kpi__n"><CountUp value={run.totals.paid} /></span></dd>
+              </div>
+              <div className="po-kpi po-kpi--bad">
+                <dt>Refused before any money moved</dt>
+                <dd><span className="po-kpi__n"><CountUp value={run.totals.refused} /></span></dd>
+              </div>
+              <div className="po-kpi">
+                <dt>Spent</dt>
+                <dd>
+                  <span className="po-kpi__n"><CountUp value={Number(run.totals.spent.ccd) / 1e6} decimals={2} /><small>CCD</small></span>
+                  <span className="po-kpi__l">+ <CountUp value={Number(run.totals.spent.eudemo) / 1e6} decimals={2} /> EUDemo</span>
+                  <span className="po-kpi__sub">Testnet units</span>
+                </dd>
+              </div>
+            </dl>
+            <dl className="divide-y divide-po-line" data-testid="agent-summary-rows">
               <KeyValue label="Approved suppliers">
                 <span className="flex flex-col gap-1">
                   {run.mandate.approved_suppliers.map((s) => (
@@ -363,7 +381,7 @@ export function AgentPage() {
                 </KeyValue>
               ) : null}
               <KeyValue label="Run">
-                {clockUtc(run.started_at)} to {clockUtc(run.finished_at)}
+                {runDay(run.started_at)}, {clockUtc(run.started_at)} to {clockUtc(run.finished_at)}
               </KeyValue>
             </dl>
           </section>

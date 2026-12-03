@@ -33,6 +33,19 @@
       #po-boot .b-frame{width:min(1180px,calc(100% - 2 * var(--gut)));margin:clamp(40px,4.6vw,60px) auto 0;height:clamp(540px,50vw,680px);padding:8px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.22));border:1px solid rgba(255,255,255,.55);box-sizing:border-box}
       #po-boot .b-frame i{display:block;height:100%;border-radius:15px;background:linear-gradient(#e9edf4,#e9edf4) 236px 34px/38% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 84px/calc(62% - 260px) 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) right 24px top 84px/30% 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 330px/calc(100% - 260px) 160px no-repeat,linear-gradient(90deg,#f7f8fb 212px,#fff 212px)}@media (max-width:760px){#po-boot .b-frame i{background:linear-gradient(#e9edf4,#e9edf4) 16px 20px/50% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 54px/calc(100% - 32px) 200px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 270px/calc(100% - 32px) 160px no-repeat,#fff}}
       #po-boot .b-why{margin:18px 0 0;max-width:56ch;font-size:14px;line-height:1.45;color:rgba(255,255,255,.9)}
+      /* R20b: a static shell for every /app page, so the first paint is never a blank #root. Removed once React mounts. */
+      #po-app-boot{position:absolute;inset:0 0 auto 0;z-index:40;min-height:100vh;background:#f7f2e9;color:#0e1219;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif}
+      #po-app-boot[hidden]{display:none}
+      #po-app-boot .ab-bar{display:flex;align-items:center;gap:24px;height:64px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid #e6dccb}
+      #po-app-boot .ab-brand{font-weight:600;font-size:18px;color:#0e1219;text-decoration:none;margin-right:auto}
+      #po-app-boot .ab-tab{font-size:16px;font-weight:500;color:#475066;text-decoration:none;padding:8px 16px;border-radius:999px}
+      #po-app-boot .ab-main{width:100%;max-width:1120px;margin:0 auto;padding:clamp(24px,4vw,48px) clamp(16px,4vw,40px)}
+      
+      #po-app-boot .ab-card{margin:0;min-height:220px;border-radius:24px;background:#fff;border:1px solid #e6dccb;box-shadow:0 18px 44px -18px rgba(74,52,28,.22);padding:28px}
+      #po-app-boot .ab-card i{display:block;height:14px;border-radius:7px;background:#efe6d6;margin-bottom:14px}
+      #po-app-boot .ab-card i:first-child{width:40%;height:26px}
+      #po-app-boot .ab-card i:nth-child(2){width:80%}
+      #po-app-boot .ab-card i:nth-child(3){width:65%}
       @media (max-width:760px){#po-boot .b-copy{padding-top:104px}#po-boot .b-eye{font-size:12px}#po-boot .b-net{display:none}#po-boot h1{margin-top:18px}#po-boot .b-lead{margin-top:16px}#po-boot .b-cta{margin-top:24px;width:100%;max-width:360px;flex-direction:column;align-items:stretch}#po-boot .b-frame{width:calc(100% - 24px);margin-top:32px;height:520px;padding:6px;border-radius:18px}}
     </style>
   </head>
@@ -58,7 +71,11 @@
       </div>
       <div class="b-frame"><i></i></div>
     </div>
-    <script>var b=document.getElementById('po-boot');if(location.pathname==='/'){b.hidden=false}else{b.remove()}</script>
+    <div id="po-app-boot" hidden aria-hidden="true">
+      <div class="ab-bar"><a class="ab-brand" href="/">PayOnce</a><a class="ab-tab" href="/app">Dashboard</a><span class="ab-tab">Proof</span><span class="ab-tab">For judges</span></div>
+      <div class="ab-main"><div class="ab-card"><i></i><i></i><i></i></div></div>
+    </div>
+    <script>var b=document.getElementById('po-boot'),a=document.getElementById('po-app-boot');if(location.pathname==='/'){b.hidden=false;a.remove()}else{b.remove();if(/^\/(app|p\/|claim|judges|quantum)/.test(location.pathname)){a.hidden=false}else{a.remove()}}</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

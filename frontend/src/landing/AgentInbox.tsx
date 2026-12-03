@@ -17,6 +17,8 @@ export interface InboxRow {
   why: string
   amount: string | null
   href: string | null
+  /** Position in the run: the agent works the inbox in order, so a higher index was paid later. */
+  order: number
 }
 
 /** "billing@alder-bakery.example" -> "Alder Bakery". */
@@ -56,6 +58,7 @@ export function inboxRows(run: AgentRun): InboxRow[] {
       why: outcome === 'paid' ? 'Paid once to the seller’s account on chain' : outcome === 'refused' ? refusalWhy(d) : 'Not processed',
       amount: d.facts?.amount_display ? trimAmount(d.facts.amount_display) : null,
       href: outcome === 'paid' && d.payable_id && seller ? `/app/receipt/${seller}/${d.payable_id}` : null,
+      order: i,
     }
   })
   // The failure case first: what the agent refused, then what it paid.
@@ -63,11 +66,11 @@ export function inboxRows(run: AgentRun): InboxRow[] {
   return rows.map((r, i) => ({ r, i })).sort((a, b) => rank[a.r.outcome] - rank[b.r.outcome] || a.i - b.i).map((x) => x.r)
 }
 
-function stamp(iso: string): string {
+export function stamp(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   const mon = d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })
-  return `${d.getUTCDate()} ${mon} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`
+  return `${d.getUTCDate()} ${mon} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`
 }
 
 type Loaded = { run: AgentRun; source: 'live' | 'recorded' }

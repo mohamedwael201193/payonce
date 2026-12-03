@@ -18,3 +18,18 @@
 .sh-tab__hint { margin-left: 8px; font-size: 12px; font-weight: 500; opacity: .7; }
 @media (max-width: 760px) { .sh-tab__hint { display: none; } }
 @media (max-width: 480px) { .sh-tab { padding: 0 10px; font-size: 14px; } .sh-tabs { gap: 0; } .sh-brand span { display: none; } }
+
+/* R20b: warm paper ground with a soft tint mesh and a fine grain, instead of the flat cool grey. */
+.po-app {
+  background-color: var(--po-ground);
+  background-image:
+    radial-gradient(900px 520px at 8% -6%, var(--po-ground-tint), transparent 62%),
+    radial-gradient(760px 480px at 100% 18%, var(--po-ground-tint-2), transparent 60%),
+    var(--po-grain);
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-attachment: scroll;
+}
+.sh-bar { background: color-mix(in srgb, var(--po-ground) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom-color: var(--po-ground-line); }
+/* R20b: "For judges" never breaks onto two lines on narrow phones */
+.sh-tab { white-space: nowrap; }
+@media (max-width: 420px) { .sh-bar { gap: 8px; padding: 0 12px; } .sh-tabs { gap: 0; } .sh-tab { padding: 0 10px; } .sh-net { padding: 6px 10px; } }

@@ -39,7 +39,7 @@ describe('landing', () => {
     const rows = await screen.findAllByTestId('inbox-row')
     expect(rows.length).toBeGreaterThan(2)
     const panel = screen.getByTestId('hero-inbox')
-    expect(within(panel).getByText(/^Agent run, \d+ \w+ \d\d:\d\d UTC$/)).toBeInTheDocument()
+    expect(within(panel).getByText(/^Agent run, \d+ \w+ \d{4}, \d\d:\d\d UTC$/)).toBeInTheDocument()
     expect(within(rows[0]).getByText('No match')).toBeInTheDocument()
     expect(within(rows.at(-1)!).getByText('Match')).toBeInTheDocument()
     expect(within(panel).getByRole('link', { name: 'Open the full run' })).toHaveAttribute('href', '/app/proof/agent')

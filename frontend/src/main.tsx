@@ -11,3 +11,6 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <App />
   </StrictMode>,
 )
+
+// R20b: the static /app shell in index.html stays until React has painted its first frame.
+requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('po-app-boot')?.remove()))

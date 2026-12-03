@@ -168,7 +168,7 @@ export function LayerLabel({ layer }: { layer: Layer }) {
 
 export function StatusPill({ tone, children }: { tone: 'ok' | 'bad' | 'warn' | 'neutral'; children: ReactNode }) {
   const cls = { ok: 'po-chip-ok', bad: 'po-chip-bad', warn: 'po-chip-warn', neutral: 'po-chip-neutral' }[tone]
-  return <span className={`po-chip ${cls}`}>{children}</span>
+  return <span className={`po-chip ${cls}`} data-tone={tone}>{children}</span>
 }
 
 // ---------- layout atoms ----------
