@@ -20,6 +20,7 @@ import { Address } from '../Address'
 import { AgentBadges, OwnerProofPanel } from '../AgentIdentity'
 import { HoldPreview } from '../../dash/DashPage'
 import '../../dash/dash.css'
+import { BreakItLive } from '../BreakItLive'
 
 const SAMPLE_TXS: Array<{ label: string; hash: string }> = [
   { label: 'CCD, payable 10 registered', hash: 'e36da695159bfb809d96b732c9d056cead0ccf357e4a2a763ccc801625b606f9' },
@@ -115,6 +116,11 @@ export function JudgesPage() {
         title="For judges"
         lead="Everything on this page can be checked without us: contracts and transactions on the explorer, and a keyless verifier you run yourself. No keys, no .env, read-only."
       />
+
+      <Section id="break-it" title="Try to break it: no wallet, live answers">
+        <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
+        <BreakItLive />
+      </Section>
 
       <Section id="identity" title="Who is behind the agents">
         <p className="text-[15px] text-po-grey">

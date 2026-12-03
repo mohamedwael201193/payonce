@@ -5,7 +5,7 @@ import type { LandingData } from './data'
 import { HeroDashboard } from './HeroDashboard'
 
 export const HERO_H1 = 'Your AI agent checks\nwho it’s paying.'
-export const HERO_LEAD = 'Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once, and keeps a post-quantum signed record of why.'
+export const HERO_LEAD = 'Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once. The PayOnce PQ Bridge keeps a post-quantum record of why, anchored on Concordium.'
 export const HERO_EYEBROW = 'Verification of Payee for AI agents'
 export const HERO_EYEBROW_NET = ' · Concordium testnet'
 

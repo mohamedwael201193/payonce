@@ -166,6 +166,23 @@ node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e
 
 Signed message: `PVOPQ2|<sha256(canonicalJson(record))>|<ledger seq>|<payment block hash>|<binding block hash>`. Both PQ keys derive (HKDF-SHA256) from one server secret; if it changes, both pins change and this file is updated. The browser does the same checks at [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) (signatures verified client-side with @noble/post-quantum; blocks re-read from wallet-proxy, which allows CORS).
 
+## 10. PayOnce PQ Bridge: key anchor, payee binding, open verifier
+
+The PQ Bridge is an application-level attestation layer. It does **not** replace Concordium's Ed25519 consensus or transaction signatures. It adds PQ-signed, on-chain-anchored attestations for payee bindings, payments and the ledger head. Spec: [PQ_SPEC.md](PQ_SPEC.md).
+
+```sh
+# Key anchor: registerData "PVOK1" || sha256(ML-DSA-65 pk) || sha256(SLH-DSA pk), tx 498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984
+curl -s https://wallet-proxy.testnet.concordium.com/v0/submissionStatus/498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984
+# Payee binding (PVOPB1): devmo bound ML-DSA-65 key d3d2d6c4… with its key AND its wallet; anchor tx ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19
+npx -y payonce-pq-verify@0.1.0 binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue          # 6/6
+npx -y payonce-pq-verify@0.1.0 receipt 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc   # 11/11 (--q-day, --tamper)
+npx -y payonce-pq-verify@0.1.0 head                                                               # 5/5
+# Agent-side enforcement: require_pq=1 makes a payee without a PQ binding not payable
+curl -s "https://payonce-api-n98a.onrender.com/api/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&legal_name=PayOnce%20Labs&require_pq=1"
+```
+
+Live claims L36 and L37 in `node tools/census/check-live.mjs` re-check both anchors (37/37 on 3 Dec 2026).
+
 ## What is NOT verified here
 
 - The name proof on testnet is a labelled stand-in; the chain does not verify the zero-knowledge proof, a keyless verifier does.

@@ -20,6 +20,10 @@ import { dashApi, VERDICT_TEXT, type CheckPayee, type GetPaidJob, type PayLinkTx
 import { PAID_INVOICE_FEE_TEXT } from '../../lib/feeEur'
 import { RunConnect, RunFunds, useFunded } from './RunWallet'
 import './run.css'
+import { useQuery } from '@tanstack/react-query'
+import { walletApi } from '../../wallet/api'
+import { FlowFigure, ReceiptPrinter, StatTiles } from '../../figures/Hairline'
+import baselines from '../../landing/baselines.json'
 
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 const PAYER = AGENTS.find((a) => a.key === 'buyer')!
@@ -222,6 +226,8 @@ function RunFlow() {
         <p className="rn-lead">Match or No match, before any money moves. Then it pays exactly once. Try it on a real testnet invoice.</p>
       </header>
 
+      <RunOverview step={step} paid={pay.s === 'done'} />
+
       <ol className="rn-steps" aria-label="Steps">
         {STEPS.map((label, i) => (
           <li key={label} className={blocked && i === 2 ? 'is-bad' : i < step ? 'is-done' : i === step ? 'is-now' : ''} aria-current={i === step ? 'step' : undefined}>
@@ -337,6 +343,17 @@ function RunFlow() {
                 <p className="rn-p">{inv.amount} went to {inv.name}, <Mono>{short(inv.payee)}</Mono>, the payee the check matched{inv.name === RUN_NAME ? ' (its name is a labelled testnet stand-in, bound on chain by the account’s own signature)' : ''}. {mine ? <>PayOnce’s sponsor paid the network fee, {PAID_INVOICE_FEE_TEXT}.</> : <>Network fee: {PAID_INVOICE_FEE_TEXT}.</>}</p>
               </div>
             </div>
+            <ReceiptPrinter
+              title={`Paid ${inv.name}`}
+              total={inv.amount}
+              status="Paid once · finalized on testnet"
+              lines={[
+                [{ k: 'Payee', v: inv.name }, { k: 'Account', v: short(inv.payee) }, { k: 'Book', v: `v3 ${RUN_BOOK}` }],
+                [{ k: 'Agent check', v: 'MATCH' }, { k: 'Paid by', v: mine ? 'your wallet' : `agent #${PAYER.token}` }, { k: 'Total paid', v: inv.amount, strong: true }],
+                [{ k: 'Payment tx', v: pay.v.pay ? <a href={EXPLORER + pay.v.pay} target="_blank" rel="noreferrer">{pay.v.pay.slice(0, 10)}…</a> : '—' }, { k: 'Second payment', v: 'refused by contract' }],
+              ]}
+              footer={<>PQ Bridge: this payment gets an ML-DSA-65 + SLH-DSA record within about 10 minutes. {pay.v.pay ? <Link to={`/app/proof/quantum?tx=${pay.v.pay}`}>Verify it</Link> : null}</>}
+            />
             <Legs legs={pay.v.legs} />
             <div className="rn-actions">
               {pay.v.pay && <a className="rn-btn" href={EXPLORER + pay.v.pay} target="_blank" rel="noreferrer">See the payment on CCDExplorer</a>}
@@ -489,4 +506,23 @@ function Failed({ msg, retry, retryLabel = 'Try again' }: { msg: string; retry?:
 
 function Mono({ children }: { children: React.ReactNode }) {
   return <span className="rn-mono">{children}</span>
+}
+
+const STATION = [0, 0, 1, 3, 4] as const
+/** Hairline status diagram of where this run is, plus crisp live numbers. */
+function RunOverview({ step, paid }: { step: number; paid: boolean }) {
+  const head = useQuery({ queryKey: ['ledger-head'], queryFn: () => walletApi<{ head: { seq: number } }>('/api/vop/ledger/head'), staleTime: 60_000, retry: 0 })
+  const pq = useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: { tx: string }[] }>('/api/pq/receipts'), staleTime: 60_000, retry: 0 })
+  const s = baselines.score
+  return (
+    <section className="rn-overview" aria-label="Where this run is">
+      <div className="rn-overview__fig"><FlowFigure active={paid ? 5 : STATION[step] ?? 0} /></div>
+      <StatTiles items={[
+        { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `next best ${s.business_owner.scenarios_correct}/12`, tone: 'ok' },
+        { k: 'Wrong-payee payments', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} live runs`, tone: 'ok' },
+        { k: 'Verdict ledger', v: head.data ? `#${head.data.head.seq}` : '…', sub: 'hash-chained, anchored' },
+        { k: 'PQ records', v: pq.data ? String(pq.data.items.length) : '…', sub: <Link to="/app/proof/quantum">latest, verify in browser</Link>, tone: 'accent' },
+      ]} />
+    </section>
+  )
 }

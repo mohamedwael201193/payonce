@@ -1,28 +1,39 @@
-// Landing: quantum-durable payee proofs. Copy only states what ships (PVOPQ2 receipts); payments are not called quantum-safe.
+// Landing: the PayOnce PQ Bridge, an application-level PQC attestation layer for Concordium until its native layer
+// ships (Jan 2027). Copy states only what ships; payments are never called quantum-safe.
 import { Link } from 'react-router-dom'
+import { BridgeFigure } from '../figures/Hairline'
 import { Rise } from './bits'
+import { KEY_ANCHOR_TX } from './Strip'
+
+const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
+const BIND_TX = 'ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19'
 
 export const QUANTUM_POINTS = [
-  { k: 'Pinned', t: 'Each payment record names the exact Concordium blocks that hold the payment and the payee’s own binding.' },
-  { k: 'Signed twice', t: 'ML-DSA-65 (NIST FIPS 204, lattice) and SLH-DSA (FIPS 205, hash-based): it holds unless both families fall.' },
-  { k: 'Checked anywhere', t: 'Your browser verifies both signatures and re-reads the blocks from Concordium. No PayOnce server in the trust path.' },
+  { k: 'Payments', t: 'Every payment record is pinned to its Concordium blocks and signed with ML-DSA-65 (FIPS 204) and SLH-DSA (FIPS 205).' },
+  { k: 'Payee keys', t: 'A payee binds its own post-quantum key; its wallet co-signs and the hash is anchored on chain. Agents can refuse payees without one.' },
+  { k: 'Checked anywhere', t: 'Your browser, an npm CLI or an MCP tool verifies both signatures and re-reads the blocks. No PayOnce server in the trust path.' },
 ]
 
 export function Quantum() {
   return (
-    <section className="po-q po-section" id="quantum" aria-label="Quantum-durable payee proofs">
+    <section className="po-q po-section" id="quantum" aria-label="PayOnce PQ Bridge">
       <div className="po-wrap">
-        <p className="po-eyebrow">Quantum-durable payee proofs</p>
-        <Rise as="h2" text={'Who your agent paid, and why,\nstill provable after Q-day.'} className="po-h2" />
-        <p className="po-base__lead">
-          Concordium’s roadmap adds quantum-safe attestations of chain history (Jan 2027), so a quantum computer cannot rewrite the past. PayOnce does the same today for what an agent payment depends on. Payment records are kept for years; a quantum computer could forge the signatures behind them. It cannot make this record agree with a rewritten history.
-        </p>
+        <div className="po-q__top">
+          <div>
+            <p className="po-eyebrow">PayOnce PQ Bridge · until Concordium’s native layer ships</p>
+            <Rise as="h2" text={'Proof of who was paid,\nafter Q-day.'} className="po-h2 po-q__h" />
+            <p className="po-base__lead">
+              Concordium plans quantum-safe attestations of its chain history for January 2027. The PQ Bridge does it now, at the application level, for what an agent payment depends on: payee bindings, payments and the verdict ledger. It does not replace Ed25519 transaction signatures or consensus.
+            </p>
+          </div>
+          <div className="po-q__fig"><BridgeFigure /></div>
+        </div>
         <ol className="po-q__grid">
           {QUANTUM_POINTS.map((p) => <li key={p.k}><b>{p.k}</b><span>{p.t}</span></li>)}
         </ol>
         <div className="po-q__foot">
-          <Link to="/app/proof/quantum" className="po-btn po-btn--solid" data-testid="quantum-cta">Verify a real payment · try the Q-day switch</Link>
-          <small>Not claimed: quantum-safe payments. Concordium accounts sign with Ed25519; that migration is Concordium’s.</small>
+          <Link to="/app/proof/quantum" className="po-btn po-btn--solid po-q__cta" data-testid="quantum-cta">Try the Q-day switch</Link>
+          <small>Live on testnet: keys anchored in <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">{KEY_ANCHOR_TX.slice(0, 10)}…</a>, a payee key binding in <a href={EXPLORER + BIND_TX} target="_blank" rel="noreferrer">{BIND_TX.slice(0, 10)}…</a>. Not claimed: quantum-safe payments; Concordium accounts sign with Ed25519.</small>
         </div>
       </div>
     </section>

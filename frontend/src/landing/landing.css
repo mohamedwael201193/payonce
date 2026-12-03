@@ -2254,7 +2254,7 @@ html.lenis body {
 /* ---- Executed baselines (R18) ---- */
 .po-base { background: var(--po-paper); }
 .po-base__lead { max-width: 62ch; margin: 18px 0 0; color: var(--po-grey); font-size: 18px; line-height: 1.55; }
-.po-base__score { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 36px 0 28px; }
+.po-base__score { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 36px 0 28px; }
 .po-base__tile { position: relative; display: grid; gap: 6px; padding: 20px 22px 18px; border: 1px solid var(--po-hair); border-radius: 18px; background: var(--po-card); overflow: hidden; }
 .po-base__tile > span { font-family: var(--po-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--po-grey); }
 .po-base__tile strong { font-family: var(--po-display); font-size: clamp(40px, 5vw, 64px); line-height: 1; letter-spacing: -0.03em; color: var(--po-ink); }
@@ -2313,3 +2313,18 @@ html.lenis body {
 .po-q__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .po-q__foot small { color: var(--po-grey); font-size: 13px; max-width: 52ch; }
 @media (max-width: 760px) { .po-q__grid { grid-template-columns: 1fr; } }
+.po-q__top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.po-q__h { line-height: 1.12; }
+.po-q .po-rise-mask { padding-bottom: 0.24em; margin-bottom: -0.24em; }
+.po-q__fig { max-width: 460px; justify-self: center; width: 100%; }
+.po-q__cta { white-space: normal; text-align: center; }
+.po-q__foot small a { color: var(--po-ink); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .po-q__top { grid-template-columns: 1fr; } .po-q__fig { max-width: 380px; } }
+.po-strip { background: var(--po-paper); }
+.po-strip__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; margin-bottom: 28px; }
+.po-strip__h { font-size: clamp(28px, 3.8vw, 44px); line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; color: var(--po-ink); margin: 0; text-wrap: balance; }
+.po-strip__lead { max-width: 58ch; margin: 16px 0 0; color: var(--po-grey); font-size: 17px; line-height: 1.55; }
+.po-strip .hl-stat b { font-size: 30px; }
+.po-strip__links { margin: 18px 0 0; font-size: 15px; color: var(--po-grey); }
+.po-strip__links a { color: var(--po-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) { .po-strip__grid { grid-template-columns: 1fr; } }

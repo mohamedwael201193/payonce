@@ -15,7 +15,7 @@ describe('Executed baselines section', () => {
       expect(r.decisions).toEqual(first.decisions)
     }
   })
-  it('shows every scenario under all four policies and PayOnce never pays a wrong payee', () => {
+  it('shows every scenario under all five policies and PayOnce never pays a wrong payee', () => {
     render(<Baselines />)
     for (const r of data.rows) for (const m of MODES) expect(screen.getByTestId(`base-${r.id}-${m.key}`)).toBeTruthy()
     // The score is printed as the evidence number, never an animated count that can freeze mid-way.

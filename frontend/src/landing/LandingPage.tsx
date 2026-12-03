@@ -16,6 +16,7 @@ import { useLandingData, type Snapshot } from './data'
 import './landing.css'
 import { Baselines } from './Baselines'
 import { Quantum } from './Quantum'
+import { Strip } from './Strip'
 
 /** Smooth scroll, landing only. Off under reduced motion and with ?nolenis. */
 function useLenis() {
@@ -47,6 +48,7 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
         <Nav />
         <main id="main">
           <Hero data={data} />
+          <Strip />
           <TrySection />
           <InboxSection />
           <Baselines />

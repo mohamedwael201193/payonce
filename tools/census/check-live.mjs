@@ -124,9 +124,9 @@ claim('L22', 'Wallet-signed approvals are live: an unknown approval id is a type
   const b = await retry(() => j(`${API}/api/approvals/aaaaaaaaaaaaaaaaaaaaaaaa/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
   return { ok: a.status === 404 && /approval/i.test(JSON.stringify(a.body)) && b.status >= 400 && b.status < 500 && !/No route/.test(JSON.stringify(b.body)), detail: `GET ${a.status}, verify ${b.status}` };
 });
-claim('L23', 'Red team: 30/30 attacks refused with the expected code (live scorecard)', async () => {
+claim('L23', 'Red team: 38/38 attacks refused with the expected answer (live scorecard, no wallet)', async () => {
   const { status, body } = await retry(() => j(`${API}/api/proof/attacks`));
-  return { ok: status === 200 && body?.total === 30 && body?.passed === 30 && body?.failed === 0, detail: `${body?.passed}/${body?.total}, ${body?.distinct_chain_codes} distinct chain codes` };
+  return { ok: status === 200 && body?.total >= 38 && body?.passed === body?.total && body?.failed === 0, detail: `${body?.passed}/${body?.total}, ${body?.distinct_chain_codes} distinct chain codes` };
 });
 claim('L24', 'False-green benchmark: 0 false MATCH and 0 false payable across >= 1,000 impostor checks', async () => {
   const { status, body } = await retry(() => j(`${API}/api/proof/false-green`));
@@ -216,6 +216,24 @@ claim('L35', 'Quantum-durable payee proof: the devmo payment 15e1c963… has a P
     && ps?.blockHashes?.[0] === pp?.block_hash && bs?.blockHashes?.[0] === bp?.block_hash
     && rec?.pq_keys_sha256?.ml_dsa_65 === PIN_ML && rec?.pq_keys_sha256?.slh_dsa_sha2_128f === PIN_SLH && algs === 'ML-DSA-65+SLH-DSA-SHA2-128f' && rec?.verdict?.verdict === 'MATCH';
   return { ok, detail: `record ${String(recSha).slice(0, 12)}… seq ${rc?.ledger?.seq} pins pay=${ps?.blockHashes?.[0] === pp?.block_hash} bind=${bs?.blockHashes?.[0] === bp?.block_hash} sigs=${algs} verdict=${rec?.verdict?.verdict}/${rec?.verdict?.verified_name}` };
+});
+claim('L36', 'PayOnce PQ Bridge keys are anchored on chain: registerData PVOK1 498da77f… carries sha256 of both pinned PQ public keys, and the ledger head is also SLH-DSA (FIPS 205) co-signed', async () => {
+  const TX = '498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984';
+  const want = Buffer.concat([Buffer.from('PVOK1'), Buffer.from('f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985', 'hex'), Buffer.from('3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759', 'hex')]).toString('hex');
+  const [{ body: s }, { body: h }] = [await retry(() => j(`${WP}/v0/submissionStatus/${TX}`)), await retry(() => j(`${API}/api/vop/ledger/head`))];
+  const ok = s?.status === 'finalized' && s?.outcome === 'success' && s?.registeredData === want && h?.pq_slh?.alg === 'SLH-DSA-SHA2-128f' && h?.pq_slh?.public_key_sha256 === '3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759';
+  return { ok, detail: `anchor ${s?.status}/${s?.outcome} data=${s?.registeredData === want} head slh=${h?.pq_slh?.alg ?? 'none'}` };
+});
+
+claim('L37', 'A payee bound its own PQ key (PVOPB1): devmo’s ML-DSA-65 key d3d2d6c4… is bound by its key and its wallet, the statement hash is anchored on chain, and check_payee reports pq_bound; require_pq=1 makes an unbound payee not payable', async () => {
+  const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
+  const { createHash } = await import('node:crypto');
+  const { body: b } = await retry(() => j(`${API}/api/pq/payee/${DEVMO}`));
+  const want = b?.statement ? Buffer.concat([Buffer.from('PVOPB1'), createHash('sha256').update(Buffer.from(b.statement)).digest()]).toString('hex') : null;
+  const { body: s } = await retry(() => j(`${WP}/v0/submissionStatus/${b?.anchor?.tx_hash}`));
+  const [{ body: c1 }, { body: c2 }] = [await retry(() => j(`${API}/api/check-payee?payee=${DEVMO}&legal_name=devmo`)), await retry(() => j(`${API}/api/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&legal_name=PayOnce%20Labs&require_pq=1`))];
+  const ok = b?.pk_sha256?.startsWith('d3d2d6c4') && createHash('sha256').update(Buffer.from(b.pk_b64, 'base64')).digest('hex') === b.pk_sha256 && s?.status === 'finalized' && s?.registeredData === want && c1?.pq_bound === true && c2?.pq_bound === false && c2?.payable === false;
+  return { ok, detail: `key ${String(b?.pk_sha256).slice(0, 12)}… anchor ${s?.status} data=${s?.registeredData === want} devmo pq_bound=${c1?.pq_bound} require_pq unbound payable=${c2?.payable}` };
 });
 const out = [];
 for (const c of claims) {

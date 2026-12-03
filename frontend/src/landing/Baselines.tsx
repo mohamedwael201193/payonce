@@ -8,6 +8,7 @@ export const MODES = [
   { key: 'naive', label: 'Naive agent', note: 'pays every invoice' },
   { key: 'wallet_binding', label: 'Wallet binding', note: 'valid badge + payTo is the agent’s own account' },
   { key: 'business_owner', label: 'Business owner', note: 'wallet binding + a business identity owns the wallet' },
+  { key: 'escrow_payout_hold', label: 'Onboarded payout + hold', note: 'ClearToPay-style, best case: pays only supplier payout accounts it onboarded; no name check' },
   { key: 'payonce', label: 'PayOnce', note: 'the account belongs to the name on the invoice' },
 ] as const
 type Mode = (typeof MODES)[number]['key']
@@ -49,14 +50,14 @@ export function Baselines() {
         <p className="po-eyebrow">Executed baselines · live testnet · {data.repeats} repeats each</p>
         <Rise as="h2" text={'A valid badge proves the wallet.\nNot the company you meant to pay.'} className="po-h2" />
         <p className="po-base__lead">
-          The same {rows.length} invoices, sent through four agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account. One also asks that a verified business owns that account. PayOnce checks that the account belongs to the company named on the invoice. Decisions only: no baseline ever pays.
+          The same {rows.length} invoices, sent through five agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account. One also asks that a verified business owns that account. One pays only supplier payout accounts it onboarded, behind a payout-change hold, as ClearToPay does (best case for it). PayOnce checks that the account belongs to the company named on the invoice. Decisions only: no baseline ever pays.
         </p>
         <div className="po-base__score" role="list">
           {MODES.map((m) => (
             <div key={m.key} role="listitem" className={`po-base__tile ${m.key === 'payonce' ? 'is-us' : ''}`}>
               <span>{m.label}</span>
               <strong className="tabular" data-testid={`score-${m.key}`}>{score[m.key].scenarios_correct}/{score[m.key].scenarios}</strong>
-              <small>{score[m.key].paid_wrong_payee} payments to a wrong payee in {score[m.key].runs} runs</small>
+              <small>{m.key === 'escrow_payout_hold' ? `${score[m.key].paid_wrong_payee} auto-payments that should have stopped (wrong name, close match) in ${score[m.key].runs} runs` : `${score[m.key].paid_wrong_payee} payments to a wrong payee in ${score[m.key].runs} runs`}</small>
               <i aria-hidden><motion.b initial={{ scaleX: 0 }} animate={{ scaleX: on ? score[m.key].scenarios_correct / score[m.key].scenarios : 0 }} transition={{ duration: 1.1, ease: EASE, delay: 0.2 }} /></i>
               <em>{m.note}</em>
             </div>
