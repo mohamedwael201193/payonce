@@ -41,7 +41,7 @@ export function HumanGate({
         <button className="ds-btn" disabled={!ok || busy} onClick={onApprove}>{confirmLabel}</button>
         <button className="ds-btn ds-btn--ghost" disabled={busy} onClick={onDecline}>Don’t pay</button>
       </div>
-      <p className="ds-note">This decision is a click on this page, not a signature from your wallet.</p>
+      <p className="ds-note">{outcome === 'close_match' ? 'A click on this page is not enough. Your wallet must sign an approval of this Close match before anything is paid.' : 'This account is not a payee yet, so the chain would refuse a payment. Nothing is signed.'}</p>
     </section>
   )
 }

@@ -116,8 +116,13 @@ function State<T>({ a, children }: { a: Async<T>; children?: (v: T) => React.Rea
   return null
 }
 
-function Tx({ hash, label }: { hash: string; label: string }) {
-  return <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">{label} <code>{short(hash)}</code> ↗</a>
+function Tx({ hash, label }: { hash: string; label?: string }) {
+  return (
+    <span className="ds-txwrap">
+      {label ? <span className="ds-tx__label">{label}</span> : null}
+      <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">View on CCDExplorer <code>{short(hash)}</code> ↗</a>
+    </span>
+  )
 }
 
 /** The explorer page the full-hash link opens (QA R18: label and URL now both say CCDExplorer). */
@@ -129,7 +134,7 @@ export function FullTx({ hash, label }: { hash: string; label: string }) {
     <div className="ds-fulltx">
       <small>{label}</small>
       <code className="ds-fulltx__hash">{hash}</code>
-      <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">Open in CCDExplorer ↗</a>
+      <a className="ds-tx" href={EXPLORER_TX + hash} target="_blank" rel="noreferrer">View on CCDExplorer <code>{short(hash)}</code> ↗</a>
     </div>
   )
 }
@@ -146,10 +151,11 @@ export function recallBindTx(account: string): string | null {
 }
 
 /** The new-payee hold in one line, with a "why?" (an outside user asked what it is and why they must wait). */
-export function HoldWhy({ secs = 90 }: { secs?: number }) {
+export function HoldWhy({ secs = 90, done = false }: { secs?: number; done?: boolean }) {
+  const wait = secs >= 3600 ? `${Math.round(secs / 3600)} h` : `${secs} s`
   return (
-    <details className="ds-holdwhy" data-testid="hold-why">
-      <summary>A new payee waits {secs >= 3600 ? `${Math.round(secs / 3600)} h` : `${secs} s`} before any agent pays it. Why?</summary>
+    <details className="ds-holdwhy" data-testid="hold-why" data-state={done ? 'done' : 'running'}>
+      <summary>{done ? 'Why is there a hold?' : `A new payee waits ${wait} before any agent pays it. Why?`}</summary>
       <p>So a hijacked or mistaken binding can be spotted and cancelled before any money moves, like a bank’s cooling-off for a new beneficiary. It happens once per binding: later payments to you are instant. This demo waits 90 seconds; production waits 24 hours or more, set when the book is created.</p>
     </details>
   )
@@ -221,7 +227,7 @@ export function checksOf(c: CheckPayee) {
     proof_issuer: 'The proof is from an identity provider',
     book_name_matches_proof: 'The book name matches the proof',
   }
-  const rows: { ok: boolean; text: string; wait?: boolean }[] = []
+  const rows: { ok: boolean; text: string; wait?: boolean; skip?: boolean }[] = []
   const bound = c.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
   const seen = new Map<string, number>()
   const push = (ok: boolean, text: string) => {
@@ -238,13 +244,14 @@ export function checksOf(c: CheckPayee) {
       continue
     }
     if (x.id === 'cooling_off_over' && !x.ok && bound) { rows.push({ ok: false, wait: true, text: 'Hold running: a new payee waits before agents pay' }); continue }
+    if (x.id === 'cooling_off_over' && !x.ok && !bound) { rows.push({ ok: false, skip: true, text: 'Hold not started' }); continue }
     push(x.ok, plain[x.id] ?? x.detail)
   }
   if (nameOk != null) {
     const i = rows.findIndex((r) => r.text === 'Name matches the invoice')
     const row = { ok: nameOk, text: 'Name matches the invoice' }
     if (i < 0) {
-      const after = rows.findIndex((r) => r.text === 'Hold finished' || r.wait)
+      const after = rows.findIndex((r) => r.text === 'Hold finished' || r.wait || r.skip)
       if (after >= 0) rows.splice(after + 1, 0, row)
       else rows.push(row)
     } else rows[i].ok = rows[i].ok && nameOk
@@ -254,6 +261,11 @@ export function checksOf(c: CheckPayee) {
 
 export function stampFor(check: CheckPayee): { verdict: CheckPayee['verdict']; word?: string; tone?: 'ok' | 'warn' | 'bad'; sub?: string; shown: string } {
   if (check.verdict === 'MATCH' && !check.payable) {
+    const bound = check.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
+    const holdOver = check.checks.some((x) => x.id === 'cooling_off_over' && x.ok)
+    if (bound && !holdOver) {
+      return { verdict: check.verdict, word: 'On hold', tone: 'warn', sub: 'A new payee waits before an agent will pay it', shown: 'HOLD' }
+    }
     return { verdict: check.verdict, word: 'Not bound', tone: 'warn', sub: check.verified_name ?? 'Name matches, but this account is not a payee yet', shown: 'NOT_BOUND' }
   }
   if (check.verdict === 'CLOSE_MATCH') {
@@ -290,18 +302,31 @@ export function VerdictBlock({ check }: { check: CheckPayee }) {
       </div>
       <CheckTicks items={checksOf(check)} />
       {checksOf(check).some((r) => r.wait) ? <HoldWhy /> : null}
+      {checksOf(check).some((r) => r.text === 'Hold finished') ? <HoldWhy done /> : null}
     </div>
   )
 }
 
+/** First unfinished step after a reload: Connect is 0 (no account). Never past Get paid (3). */
+export function firstOpenStep(hasProof: boolean, bound: boolean) {
+  if (!hasProof) return 1
+  if (!bound) return 2
+  return 3
+}
+
+/** A tick only on a finished step already behind the active one: never ahead of it, never on the active pill. */
+export function railTicked(i: number, step: number, done: boolean) {
+  return done && i < step
+}
+
 function Rail({ step, done, go, canGo }: { step: number; done: boolean[]; go: (n: number) => void; canGo: (n: number) => boolean }) {
-  // QA: the active step showed ✓ (done) while its content was still on screen, and the active label blanked while a
-  // sliding highlight caught up. A step is ticked only once you have left it; the active pill is drawn in place.
+  // QA: the active step showed ✓ while its content was still on screen, and a later step could tick on a reload
+  // before the flow had caught up. Ticks stay behind the active pill; the active pill is drawn in place.
   return (
     <ol className="ds-rail" aria-label="Progress">
       {STEPS.map((s, i) => {
         const now = i === step
-        const ticked = done[i] && !now
+        const ticked = railTicked(i, step, done[i])
         return (
           <li key={s.key} className={`${now ? 'is-now' : ''} ${ticked ? 'is-done' : ''} ${i === 4 ? 'is-split' : ''}`}>
             <button onClick={() => canGo(i) && go(i)} disabled={!canGo(i)} aria-current={now ? 'step' : undefined}>
@@ -368,7 +393,8 @@ function Flow() {
   useEffect(() => () => { alive.current = false }, [])
 
   // Facts move the flow forward on their own.
-  useEffect(() => { if (acct && step === 0) setStep(proof ? 2 : 1) }, [acct]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Restore: land on the first unfinished step once facts arrive (an already-bound account was left on “Prove your name” with “Become a payee” already ticked).
+  useEffect(() => { if (!acct) return; const open = firstOpenStep(!!proof, bound); if (step < open) setStep(open) }, [acct, proof, bound]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (bindSt.phase === 'finalized') setBound(true) }, [bindSt.phase])
   // the last accept_payee stays on screen across a reload
   useEffect(() => { if (acct && !bindTx) { const h = recallBindTx(acct); if (h) setBindTx(h) } }, [acct]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -491,9 +517,20 @@ function Flow() {
   async function payOut(approved = false) {
     if (!w.session || !acct || outCheck.s !== 'done') return
     try {
-      setOutPay({ s: 'busy', note: 'Building the payment…' })
       setOutLegs({})
-      const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, undefined, payRail)
+      let approvalId: string | null = null
+      if (approved && outCheck.v.verdict === 'CLOSE_MATCH') {
+        // G11: a page click is not evidence. The API answers 409 needs_signed_approval without a wallet-signed id.
+        setOutPay({ s: 'busy', note: 'Preparing an approval for your wallet to sign…' })
+        const req = await dashApi.approvalRequest(acct, payTo.trim(), payName.trim(), amountMicro(payRail))
+        setOutPay({ s: 'busy', note: 'Sign the approval in your wallet. This is not a payment, and there is no fee.' })
+        const signature = await w.session.signMessage(req.message)
+        setOutPay({ s: 'busy', note: 'Checking the signature…' })
+        await dashApi.approvalVerify(req.approval_id, signature)
+        approvalId = req.approval_id
+      }
+      setOutPay({ s: 'busy', note: 'Building the payment…' })
+      const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, approvalId, payRail)
       const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
       if (ccd) {
         // Contract v3, sponsored: acknowledge (when needed), then pay_ccd. The payer sends only 1 CCD; PayOnce pays the fee.
@@ -725,7 +762,7 @@ function Flow() {
                         { label: 'Account', value: short(payTo.trim()) },
                         { label: 'Amount', value: `${amountLabel(payRail)}, once` },
                       ]}
-                      confirmLabel={`Pay ${amountLabel(payRail)} anyway`}
+                      confirmLabel={c.verdict === 'CLOSE_MATCH' ? `Sign and pay ${amountLabel(payRail)} anyway` : `Pay ${amountLabel(payRail)} anyway`}
                       busy={outPay.s === 'busy' || !acct}
                       onApprove={() => void payOut(true)}
                       onDecline={() => setDeclined(true)}
@@ -807,6 +844,32 @@ function PayTx({ hash }: { hash: string }) {
   const st = useTxStatus(hash)
   const [at] = useState(Date.now())
   return <><ChainBar phase={st.phase} startedAt={at} /><Tx hash={hash} label="Payment" /></>
+}
+
+/** A static fixture a judge can see without a wallet: bound, hold still running. */
+export const HOLD_PREVIEW_CHECK: CheckPayee = {
+  verdict: 'MATCH', payable: false, verified_name: 'PayOnce Labs', identity_kind: 'business', standin: false,
+  reasons: ['The new-payee hold is still running. Agents will not pay until it finishes.'],
+  checks: [
+    { id: 'account_exists', ok: true, detail: '' },
+    { id: 'account_identity', ok: true, detail: '' },
+    { id: 'payee_book_bound', ok: true, detail: '' },
+    { id: 'cooling_off_over', ok: false, detail: '' },
+    { id: 'legal_name', ok: true, detail: '' },
+  ],
+  subject: { contract: '<13173,0>', seller: DEMO_SELLER, payee: DEMO_SELLER, invoice_name: 'PayOnce Labs', book: { status: 'Bound' }, proof_anchor: null },
+  evidence_hash: 'preview', checked_at: '',
+}
+
+export function HoldPreview() {
+  const endsAt = useMemo(() => new Date(Date.now() + 90_000).toISOString(), [])
+  return (
+    <div className="ds ds-hold-preview" data-testid="hold-preview">
+      <p className="ds-note">What the new-payee hold looks like while it runs (a static preview: nothing is waiting on chain):</p>
+      <HoldRing endsAt={endsAt} totalSecs={90} />
+      <VerdictBlock check={HOLD_PREVIEW_CHECK} />
+    </div>
+  )
 }
 
 export function DashPage() {

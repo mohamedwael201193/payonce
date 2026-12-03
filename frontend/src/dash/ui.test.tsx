@@ -63,6 +63,8 @@ describe('HumanGate', () => {
     expect(ok).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: /Don.t pay/ }))
     expect(no).toHaveBeenCalledOnce()
+    expect(screen.getByText(/wallet must sign an approval/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/not a signature from your wallet/)
   })
 })
 

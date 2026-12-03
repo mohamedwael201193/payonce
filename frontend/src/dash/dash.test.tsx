@@ -161,7 +161,7 @@ describe('/p/<account>', () => {
   })
 })
 
-import { BindProgress, FullTx, FULLTX_URL, recallBindTx, rememberBindTx, checksOf, HoldWhy, PAY_EXAMPLES, UNPROVEN_ACCOUNT, AckLeg, PayLegs, CcdRailNote, DashPage } from './DashPage'
+import { BindProgress, FullTx, FULLTX_URL, recallBindTx, rememberBindTx, checksOf, HoldWhy, HoldPreview, PAY_EXAMPLES, UNPROVEN_ACCOUNT, AckLeg, PayLegs, CcdRailNote, DashPage, firstOpenStep, railTicked, VerdictBlock } from './DashPage'
 
 const TXH = 'c3a4ef722f4917b0b32e6b26106aed19ed7dec77c6c554702391bb4c008cf701'
 const ACC = '4ANkHiBERTZUsU3HHy99hrQQbzrGJLzqBdkoqmW9pXFtb89MEL'
@@ -273,7 +273,8 @@ describe('checksOf', () => {
 describe('pay progress shows every sponsored transaction (R13 #10)', () => {
   it('the acknowledge_payee hash is shown as a transaction link', () => {
     render(<AckLeg hash={TXH} />)
-    expect(screen.getByRole('link', { name: /acknowledge_payee/ })).toHaveAttribute('href', expect.stringContaining(TXH))
+    expect(screen.getByText('acknowledge_payee')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /View on CCDExplorer/ })).toHaveAttribute('href', expect.stringContaining(TXH))
   })
   it('shows nothing before the acknowledgment is sent', () => {
     const { container } = render(<AckLeg />)
@@ -281,9 +282,11 @@ describe('pay progress shows every sponsored transaction (R13 #10)', () => {
   })
   it('the EUDemo legs follow, in order', () => {
     render(<PayLegs legs={{ reserve: 'a'.repeat(64), confirm: 'b'.repeat(64) }} />)
+    expect(screen.getByText('reserve_plt')).toBeTruthy()
+    expect(screen.getByText('confirm_plt')).toBeTruthy()
     const links = screen.getAllByRole('link')
-    expect(links[0]).toHaveTextContent('reserve_plt')
-    expect(links[1]).toHaveTextContent('confirm_plt')
+    expect(links).toHaveLength(2)
+    for (const a of links) expect(a).toHaveTextContent(/View on CCDExplorer/)
   })
   it('the CCD rail says plainly that the fee is free for the payer', () => {
     render(<CcdRailNote />)
@@ -320,6 +323,12 @@ describe('QA R18: hold, examples, pay again', () => {
     expect(hold?.text).toMatch(/Hold running/)
     expect(rows.some((r) => r.text === 'Hold finished' && !r.ok)).toBe(false)
   })
+  it('an unbound or Not possible account shows a grey Hold not started, not a red Hold finished', () => {
+    const rows = checksOf({ ...baseCheck, verdict: 'UNVERIFIED', verified_name: null, checks: [chk('payee_book_bound', false), chk('cooling_off_over', false)] })
+    const hold = rows.find((r) => r.text.startsWith('Hold') || r.skip)
+    expect(hold).toEqual({ ok: false, skip: true, text: 'Hold not started' })
+    expect(rows.some((r) => r.text === 'Hold finished')).toBe(false)
+  })
   it('the hold explainer says why, once per binding, 90 s demo vs 24 h production', () => {
     render(<HoldWhy secs={90} />)
     const el = screen.getByTestId('hold-why')
@@ -328,8 +337,42 @@ describe('QA R18: hold, examples, pay again', () => {
     expect(el.textContent).toMatch(/once per binding/)
     expect(el.textContent).toMatch(/24 hours/)
   })
+  it('the why expander also appears as a short link after the hold has finished', () => {
+    render(<HoldWhy secs={90} done />)
+    expect(screen.getByTestId('hold-why')).toHaveAttribute('data-state', 'done')
+    expect(screen.getByText('Why is there a hold?')).toBeTruthy()
+  })
+  it('renders the amber running hold and the why expander (no browser needed)', () => {
+    const { container } = render(<HoldPreview />)
+    const preview = screen.getByTestId('hold-preview')
+    expect(preview.textContent).toMatch(/Hold running/)
+    expect(preview.querySelector('li.is-wait')).toBeTruthy()
+    expect(screen.getByTestId('hold-why').textContent).toMatch(/Why\?/)
+    expect(preview.querySelector('li.is-bad')).toBeNull()
+    expect(container.querySelector('[data-verdict="HOLD"]')).toBeTruthy()
+  })
+  it('a finished hold still shows the why expander under the ticks', () => {
+    render(<VerdictBlock check={{ ...baseCheck, verdict: 'MATCH', payable: true, checks: [chk('payee_book_bound', true), chk('cooling_off_over', true), chk('legal_name', true)] }} />)
+    expect(screen.getByText('Hold finished')).toBeTruthy()
+    expect(screen.getByTestId('hold-why')).toHaveAttribute('data-state', 'done')
+  })
   it('the examples cover all four answers, Not possible on an unproven account', () => {
     expect(PAY_EXAMPLES.map((x) => x.expect.split(':')[0])).toEqual(['Match', 'Close match', 'No match', 'Not possible'])
     expect(PAY_EXAMPLES[3].to).toBe(UNPROVEN_ACCOUNT)
+  })
+})
+
+describe('QA: restored stepper ticks', () => {
+  it('an already-bound account with a proven name opens on Get paid, not on Prove your name', () => {
+    expect(firstOpenStep(false, false)).toBe(1)
+    expect(firstOpenStep(true, false)).toBe(2)
+    expect(firstOpenStep(true, true)).toBe(3)
+  })
+  it('never ticks a step ahead of the active one; completed steps behind it are ticked', () => {
+    const done = [true, true, true, false, false, false]
+    // Landed on Prove your name (1) even though Become a payee (2) is already done: only Connect is ticked.
+    expect(done.map((_, i) => railTicked(i, 1, done[i]))).toEqual([true, false, false, false, false, false])
+    // After restore onto Get paid (3): Connect, Prove, Become a payee are ticked, Get paid is not.
+    expect(done.map((_, i) => railTicked(i, 3, done[i]))).toEqual([true, true, true, false, false, false])
   })
 })

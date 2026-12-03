@@ -47,7 +47,7 @@ The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`,
 
 7. **Do you pay on mainnet?** No. `GET /api/vop/check?network=mainnet` is identity-only: never Match, never payable (there is no mainnet payee book). The census is a read-only count of registry preconditions.
 
-8. **Can a person override a Close match?** The contract’s `acknowledge_payee` accepts Close match. The agent itself pays only on Match. On the dashboard, a Close match can be paid from the visitor’s wallet after they tick a consent box (`approved=1` on `/api/p/:account/pay-tx`). That approval is a click, not a wallet signature (not live yet). Not possible cannot be acknowledged; the chain would refuse -36, so nothing is offered to sign. No match has no override.
+8. **Can a person override a Close match?** The contract’s `acknowledge_payee` accepts Close match. The agent itself pays only on Match. On the dashboard, a Close match can be paid from the visitor’s wallet only after they sign an approval message with that wallet (`POST /api/approvals/request`, then `/verify`, then `approval=<id>` on `/api/p/:account/pay-tx`). A click alone is refused (`409 needs_signed_approval`). Not possible cannot be acknowledged; the chain would refuse -36, so nothing is offered to sign. No match has no override.
 
 9. **Protocol-Level Tokens / Locks?** EUDemo (a testnet demo token, not a euro stablecoin) is guarded in our API; the contract cannot see tokens. Protocol-Level Locks are a NO-GO for a live demo: DevNet-only, no public identity provider, wire format still moving. Evidence: `tools/census/PLL_SPIKE.md`.
 

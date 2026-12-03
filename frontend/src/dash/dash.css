@@ -309,3 +309,10 @@
 @keyframes ds-stamp-in { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } 70% { transform: scale(.96) rotate(-5deg); opacity: 1; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
 .ds-stamp { transform: rotate(-6deg); }
 .ds-stamp--in { animation: ds-stamp-in .42s cubic-bezier(.2,.9,.3,1.2) .15s both; }
+
+/* Hold never started (unbound / Not possible): grey dash, not a red X. */
+.ds-ticks li.is-skip svg { stroke: var(--po-grey); }
+.ds-ticks li.is-skip { color: var(--po-grey); }
+.ds-hold-preview { margin-top: 8px; padding: 16px 18px; border: 1px solid var(--po-line); border-radius: 16px; background: var(--po-paper, #fff); }
+.ds-hold-preview > .ds-note { margin-top: 0; }
+.ds-txwrap { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }

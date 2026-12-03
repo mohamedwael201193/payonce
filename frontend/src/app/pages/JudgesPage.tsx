@@ -18,6 +18,8 @@ import { Card, CopyButton, ExplorerTx, KeyValue, PageHeader, Skeleton, useExplor
 import type { ReactNode } from 'react'
 import { Address } from '../Address'
 import { AgentBadges, OwnerProofPanel } from '../AgentIdentity'
+import { HoldPreview } from '../../dash/DashPage'
+import '../../dash/dash.css'
 
 const SAMPLE_TXS: Array<{ label: string; hash: string }> = [
   { label: 'CCD, payable 10 registered', hash: 'e36da695159bfb809d96b732c9d056cead0ccf357e4a2a763ccc801625b606f9' },
@@ -150,6 +152,13 @@ export function JudgesPage() {
             Separate seeds and identities per role, a policy gate on its own host with its own key, a company identity for the seller. None of that is claimed here.
           </KeyValue>
         </dl>
+      </Section>
+
+      <Section id="hold" title="The new-payee hold">
+        <p className="text-[15px] text-po-grey">
+          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is static: it does not read the chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
+        </p>
+        <HoldPreview />
       </Section>
 
       <Section id="verify-it" title="Verify one payment yourself">

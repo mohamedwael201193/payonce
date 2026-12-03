@@ -23,7 +23,7 @@ What an attacker can try, what stops it, and what the system does *not* promise.
 | --- | --- | --- | --- | --- |
 | T1 | Redirect a payment to a lookalike account (“bank details changed”) | App: invoice payee is read from the chain / the bound book, not from the email. `check_payee` returns No match or Not possible. If forced, the chain refuses -31 PayeeChanged or -29 PayeeNotMature / -28 PayeeNotBound. | Funds go to the attacker’s account. | `/demo` impostor; `/app/proof/break`; reject codes in `/api/vop/config` |
 | T2 | Pay an invoice twice | Chain: `pay_ccd` refuses a Paid row (`WrongStatus`, -5). | A second credit is sent. | `/demo` screen 5, tx `d91e7611…` |
-| T3 | Pay a Close match automatically | Agent policy pays only on Match. Dashboard requires `approved=1` plus a consent click. `acknowledge_payee` will accept Close match; the agent still will not. | A near-name (one letter off) is paid without a person noticing. | `/api/p/:account/pay-tx` 409 `needs_approval`; HumanGate |
+| T3 | Pay a Close match automatically | Agent policy pays only on Match. The dashboard requires a wallet-signed approval (`approval=<id>`). `acknowledge_payee` will accept Close match; the agent still will not auto-pay. | A near-name (one letter off) is paid without a person noticing. | `/api/p/:account/pay-tx` 409 `needs_signed_approval`; HumanGate |
 | T4 | Pay a Not possible or No match | No match: no override. Not possible: the book cannot record an acknowledgment; a payment would be refused -36, so the API builds nothing to sign. | An unbound or unproven account is paid. | pay-tx 409 `not_payable` |
 | T5 | Bind a payee and receive immediately (no time for the owner to notice) | Cooling-off: 90 s on the demo book, 600 s on `<13172,0>`. A production book would set 24 h+ at init. | An attacker who stole a session drains inbound payments at once. | Hold ring on the dashboard; `/api/payee/:account` `hold_ends_at` |
 | T6 | Change the bound payee after acknowledgment | Versioned binding; pay with a stale version refuses -34; a changed payee refuses -31. | Buyer keeps paying a replaced account. | Reject codes -31, -34 |
@@ -42,7 +42,7 @@ A payee check is anonymous: anyone can ask “is this account X?”. For a **per
 
 ## Residual risk (accepted for this demo)
 
-- Human approval of a Close match is a click, not a wallet signature (G11 not live). A stolen browser session can tick the box.
+- Close-match approval is a wallet-signed message (`POST /api/approvals/request` then `/verify`, G11). A click alone is refused (`409 needs_signed_approval`). A stolen browser session cannot approve without the wallet. The signature is not itself a payment; the person is still confirming a near-name.
 - The 18+ visitor-wallet path is not live; the hosted check uses one PayOnce credential.
 - One operator runs the site, the API, the sponsor and the hosted prover. The keyless verifier is the independent re-check.
 - Lookalike addresses that share only a few leading and trailing characters can fool a person who does not run `check_payee`. The product’s answer is to run the check, not to make addresses prettier.
