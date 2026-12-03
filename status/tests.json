@@ -77,8 +77,8 @@
       "skipped": 0
     }
   ],
-  "commit": "ed600328cee5122315c1d4b793f7758d18763c28",
-  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/47178864978",
-  "generated_at": "2026-12-03T18:58:17.354Z",
+  "commit": "29f1a770cc1d1b0f5bd00c295e460cf0502ba814",
+  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/47179825938",
+  "generated_at": "2026-12-03T19:03:34.721Z",
   "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)"
 }
