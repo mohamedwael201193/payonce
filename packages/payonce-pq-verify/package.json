@@ -1,18 +1,54 @@
 {
   "name": "payonce-pq-verify",
-  "version": "0.1.0",
-  "description": "PayOnce PQ Bridge verifier: check PayOnce's post-quantum attestations (ML-DSA-65 + SLH-DSA, on-chain anchored on Concordium testnet) for payee bindings, payments and the ledger head, locally, without trusting PayOnce. CLI + stdio MCP (verify_pq_receipt). Does not make Ed25519 payments quantum-safe.",
+  "version": "0.1.1",
+  "description": "PayOnce PQ Bridge verifier: check PayOnce's post-quantum attestations (ML-DSA-65 + SLH-DSA, on-chain anchored on Concordium testnet) for payee bindings, payments and the ledger head, plus optional PVOXB1 cross-chain payee address bindings (EVM/Solana), locally, without trusting PayOnce. CLI + stdio MCP (verify_pq_receipt, verify_xchain). Does not make Ed25519 payments quantum-safe.",
   "type": "module",
   "main": "src/index.mjs",
-  "exports": { ".": "./src/index.mjs", "./mcp": "./bin/payonce-pq-mcp.mjs" },
-  "bin": { "payonce-pq-verify": "bin/payonce-pq-verify.mjs", "payonce-pq-mcp": "bin/payonce-pq-mcp.mjs" },
-  "files": ["src", "bin", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test test/" },
-  "dependencies": { "@noble/post-quantum": "0.7.1" },
-  "keywords": ["post-quantum", "pqc", "ml-dsa", "slh-dsa", "fips-204", "fips-205", "concordium", "mcp", "ai-agents", "verification-of-payee"],
-  "repository": { "type": "git", "url": "git+https://github.com/mohamedwael201193/payonce.git", "directory": "packages/payonce-pq-verify" },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./mcp": "./bin/payonce-pq-mcp.mjs"
+  },
+  "bin": {
+    "payonce-pq-verify": "bin/payonce-pq-verify.mjs",
+    "payonce-pq-mcp": "bin/payonce-pq-mcp.mjs"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.7.1"
+  },
+  "keywords": [
+    "post-quantum",
+    "pqc",
+    "ml-dsa",
+    "slh-dsa",
+    "fips-204",
+    "fips-205",
+    "concordium",
+    "mcp",
+    "ai-agents",
+    "verification-of-payee"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohamedwael201193/payonce.git",
+    "directory": "packages/payonce-pq-verify"
+  },
   "homepage": "https://github.com/mohamedwael201193/payonce/blob/main/PQ_SPEC.md",
   "license": "Apache-2.0",
-  "publishConfig": { "access": "public" }
+  "publishConfig": {
+    "access": "public"
+  }
 }

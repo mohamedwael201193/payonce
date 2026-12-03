@@ -79,3 +79,9 @@ curl -s "https://payonce-api-n98a.onrender.com/api/check-payee?payee=4gedLUopV5k
 # Keyless v2 payment verifier (Node 22+; public node may 429)
 cd api && node src/verify-payable-v2.mjs 10 7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197 --doc ../backend/test/invoices/invoice-010-v2-ccd.txt
 ```
+
+
+## Business-owned registry agent #1714 and Viale's check (3 Dec 2026)
+- Agent **#1714** is owned by devmo `3vfVqd…` (business identity, Test IDP (Business), provider 2). Register tx `ffe7d1771206f288de9b3fa920b1875c26ae8a1befb154d3f92dbb777cede339`, card pin `616bb1415545929c3206741c6ebb031e9e79a228c9a59ec5c5ce394d4b53be68`. Badge valid (Concordium's check, 15/15).
+- Before: Viale `/api/check/1476` = walk_away (owner personal, provider 0).
+- After: Viale `/api/check/1714` = **walk_away**, with the badge now valid; the only failure is the owner identity. Viale treats as business only identity providers whose name contains "Global FinReg" (id 4); devmo is provider 2 "Test IDP (Business)". So the honest answer is: PayOnce now has a business-owned registry agent with a valid badge, but Viale's checker does not count Test IDP (Business) as a business. Fixing that is on Viale's side (or needs a Global FinReg identity).

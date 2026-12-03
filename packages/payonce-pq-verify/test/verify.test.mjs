@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS } from '../src/index.mjs';
+import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS, verifyXBinding, xbindAnchorHex } from '../src/index.mjs';
 import { handle, TOOLS } from '../bin/payonce-pq-mcp.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -48,6 +48,20 @@ test('PVOPC1 challenge: fresh answer with the bound key', () => {
 test('MCP: lists verify_pq_receipt and answers initialize', async () => {
   assert.ok(TOOLS.find((t) => t.name === 'verify_pq_receipt'));
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head']);
+  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head', 'verify_xchain']);
   assert.equal((await handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })).result.serverInfo.name, 'payonce-pq-verify');
 });
+
+for (const chain of ['evm', 'solana']) {
+  test(`PVOXB1 ${chain}: live record verifies offline + anchor; edited address or foreign key fails`, async () => {
+    const rec = JSON.parse(readFileSync(new URL(`./xchain-${chain}.fixture.json`, import.meta.url)));
+    const chainStatus = async () => ({ status: 'finalized', outcome: 'success', registeredData: xbindAnchorHex(rec.statement) });
+    const ok = await verifyXBinding(rec, { account: rec.account, chain, chainStatus });
+    assert.equal(ok.ok, true, JSON.stringify(ok.rows));
+    assert.equal(ok.total, 3);
+    const bad = structuredClone(rec); bad.foreign_signature = bad.foreign_signature.slice(0, -4) + '0000';
+    assert.equal((await verifyXBinding(bad, { chainStatus })).ok, false);
+    const wrongAnchor = async () => ({ status: 'finalized', outcome: 'success', registeredData: '50564f584231' + '00'.repeat(32) });
+    assert.equal((await verifyXBinding(rec, { chainStatus: wrongAnchor })).ok, false);
+  });
+}

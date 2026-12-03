@@ -3,8 +3,9 @@
 //   payonce-pq-verify receipt [--tx <payment tx>] [--q-day] [--tamper] [--json]
 //   payonce-pq-verify binding <account> [--json]
 //   payonce-pq-verify head [--json]
+//   payonce-pq-verify xchain <account> [evm|solana] [--json]
 //   --api URL (default https://payonce-api-n98a.onrender.com)
-import { checkReceipt, checkBinding, checkHead, DEFAULT_API } from '../src/index.mjs';
+import { checkReceipt, checkBinding, checkHead, checkXBinding, DEFAULT_API } from '../src/index.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
@@ -24,7 +25,8 @@ const print = (res, title) => {
 try {
   if (cmd === 'receipt') { const r = await checkReceipt({ tx: arg('--tx', null), api, tamper: has('--tamper') }); print(r, `PVOPQ2 payee-proof receipt for payment ${r.tx}${has('--tamper') ? ' (TAMPERED: payee replaced)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
   if (cmd === 'binding' && argv[1]) { const r = await checkBinding({ account: argv[1], api }); print(r, `PVOPB1 PQ payee binding for ${argv[1]}`); process.exit(r.ok ? 0 : 1); }
+  if (cmd === 'xchain' && argv[1]) { const chain = argv[2] && !argv[2].startsWith('--') ? argv[2] : 'evm'; const r = await checkXBinding({ account: argv[1], chain, api }); if (r.not_bound) { console.log(`NOT BOUND: ${argv[1]} has no ${chain} address`); process.exit(1); } print(r, `PVOXB1 cross-chain binding ${argv[1]} <-> ${chain} ${r.address}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
-  console.log('usage: payonce-pq-verify receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head   [--json] [--api URL]');
+  console.log('usage: payonce-pq-verify receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
 } catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

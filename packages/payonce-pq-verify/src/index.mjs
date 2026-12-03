@@ -1,4 +1,7 @@
 // payonce-pq-verify: verify PayOnce's post-quantum evidence yourself, without trusting PayOnce's server.
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { keccak_256 } from '@noble/hashes/sha3.js';
 // Concordium TESTNET. Formats: PVOPQ1 (ledger head), PVOPQ2 (payee-proof record), PVOK1 (key anchor),
 // PVOPB1 (payee PQ-key binding), PVOPC1 (PQ challenge-response). Spec: PQ_SPEC.md in the PayOnce repo.
 // Honest scope: these are quantum-durable RECORDS. Concordium transfers are Ed25519 signed; nothing here makes a
@@ -202,4 +205,84 @@ export async function requirePqAttestation({ account, api = DEFAULT_API, fetchIm
   const signature_b64 = await answerChallenge(c.challenge);
   const v = verifyChallenge({ challenge: c.challenge, signature_b64 }, b);
   return { allow: v.ok, reason: v.ok ? 'PQ binding verified and payee answered a fresh ML-DSA-65 challenge' : 'PQ challenge answer failed', binding, challenge: v };
+}
+
+// ---- PVOXB1 cross-chain payee address binding (optional): an EVM (EIP-191) or Solana (ed25519) address bound to a Concordium payee by BOTH keys, anchored on Concordium. ----
+
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+export const CHAINS = ['evm', 'solana'];
+
+export class XBindError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
+
+export function b58decode(s) {
+  let n = 0n; for (const ch of String(s)) { const i = B58.indexOf(ch); if (i < 0) throw new Error('bad base58'); n = n * 58n + BigInt(i); }
+  let hex = n.toString(16); if (hex.length % 2) hex = '0' + hex;
+  const lead = (String(s).match(/^1*/)?.[0] ?? '').length;
+  return Buffer.concat([Buffer.alloc(lead), n === 0n ? Buffer.alloc(0) : Buffer.from(hex, 'hex')]);
+}
+export function b58encode(buf) {
+  let n = BigInt('0x' + (Buffer.from(buf).toString('hex') || '0')); let s = '';
+  while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of buf) { if (b === 0) s = '1' + s; else break; }
+  return s;
+}
+/** EIP-55 checksum address from 20 bytes. */
+export function evmAddress(bytes20) {
+  const hex = Buffer.from(bytes20).toString('hex'); const h = Buffer.from(keccak_256(new TextEncoder().encode(hex))).toString('hex');
+  return '0x' + [...hex].map((c, i) => (parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c)).join('');
+}
+export function normalizeAddress(chain, address) {
+  const a = String(address ?? '').trim();
+  if (chain === 'evm') { if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new XBindError(400, 'bad_address', 'EVM address must be 0x + 40 hex characters.'); return evmAddress(Buffer.from(a.slice(2), 'hex')); }
+  if (chain === 'solana') { let b; try { b = b58decode(a); } catch { b = null; } if (!b || b.length !== 32) throw new XBindError(400, 'bad_address', 'Solana address must be a base58 ed25519 public key (32 bytes).'); return a; }
+  throw new XBindError(400, 'bad_chain', `chain must be one of ${CHAINS.join(', ')}.`);
+}
+
+export function xbindStatement({ account, chain, address, nonce, issuedAt, network = 'testnet' }) {
+  return `PayOnce cross-chain payee address (PVOXB1)\nnetwork: ${network}\naccount: ${account}\nchain: ${chain}\naddress: ${address}\nnonce: ${nonce}\nissued: ${issuedAt}`;
+}
+export const xbindAnchorHex = (statement) => Buffer.concat([Buffer.from('PVOXB1'), Buffer.from(sha(Buffer.from(statement)), 'hex')]).toString('hex');
+
+const sigBytes = (s) => { const t = String(s ?? '').trim(); if (/^(0x)?[0-9a-fA-F]+$/.test(t)) return Buffer.from(t.replace(/^0x/, ''), 'hex'); try { return Buffer.from(t, 'base64'); } catch { return Buffer.alloc(0); } };
+
+/** Verify the FOREIGN key's signature over the statement. Pure and offline: anyone can re-run it. */
+export function verifyForeign(chain, address, statement, signature) {
+  try {
+    const msg = new TextEncoder().encode(statement);
+    if (chain === 'evm') {
+      const sig = sigBytes(signature); if (sig.length !== 65) return false;
+      const v = sig[64] >= 27 ? sig[64] - 27 : sig[64]; if (v !== 0 && v !== 1) return false;
+      const digest = keccak_256(Buffer.concat([Buffer.from(`\x19Ethereum Signed Message:\n${msg.length}`), Buffer.from(msg)]));
+      const pub = secp256k1.recoverPublicKey(Buffer.concat([Buffer.from([v]), sig.subarray(0, 64)]), digest, { prehash: false });
+      const raw = secp256k1.Point.fromBytes(pub).toBytes(false).subarray(1);
+      return evmAddress(Buffer.from(keccak_256(raw)).subarray(12)) === normalizeAddress('evm', address);
+    }
+    if (chain === 'solana') {
+      let sig = sigBytes(signature); if (sig.length !== 64) { try { sig = b58decode(String(signature)); } catch { return false; } }
+      return sig.length === 64 && ed25519.verify(sig, msg, b58decode(address));
+    }
+  } catch { /* fall through */ }
+  return false;
+}
+
+/** Re-check a PVOXB1 binding from the public binding record: statement names both accounts, the foreign key's signature verifies offline, the statement hash is anchored on Concordium. */
+export async function verifyXBinding(record, { account = null, chain = null, chainStatus = null } = {}) {
+  const rows = [];
+  const row = (ok, label, rests_on, detail) => rows.push({ ok: !!ok, label, rests_on, ...(detail ? { detail } : {}) });
+  const b = record ?? {};
+  const st = String(b.statement ?? '');
+  row(b.v === 'PVOXB1' && (!account || b.account === account) && (!chain || b.chain === chain) && st.includes(`account: ${b.account}`) && st.includes(`address: ${b.address}`) && st.includes(`chain: ${b.chain}`) && sha256Hex(Buffer.from(st)) === b.statement_sha256, 'Statement (PVOXB1) names this Concordium account and this foreign address, and hashes to its fingerprint', ['sha256'], b.address);
+  row(verifyForeign(b.chain, b.address, st, b.foreign_signature), `${b.chain === 'evm' ? 'EVM (secp256k1, EIP-191 personal_sign)' : 'Solana (ed25519)'} signature over the statement verifies for the foreign address (offline)`, [b.chain === 'evm' ? 'secp256k1' : 'ed25519']);
+  const s = chainStatus && b.anchor?.tx_hash ? await chainStatus(b.anchor.tx_hash).catch(() => null) : null;
+  row(s?.status === 'finalized' && (s?.outcome === undefined || s?.outcome === 'success') && String(s?.registeredData ?? '').toLowerCase() === xbindAnchorHex(st), 'Statement hash anchored on Concordium (registerData "PVOXB1" + sha256(statement))', ['sha256', 'concordium-history'], b.anchor?.tx_hash ?? null);
+  return { ok: rows.every((r) => r.ok), total: rows.length, passed: rows.filter((r) => r.ok).length, account: b.account, chain: b.chain, address: b.address, anchor_tx: b.anchor?.tx_hash ?? null, rows, limits: 'Binds two identities; not a bridge and moves no funds. The foreign-key signature (secp256k1 / ed25519) is not post-quantum. The Concordium wallet co-signature was checked by the server against the account keys at bind time.' };
+}
+export async function checkXBinding({ account, chain = 'evm', api = DEFAULT_API, fetchImpl = fetch } = {}) {
+  if (!['evm', 'solana'].includes(chain)) throw new Error('chain must be evm or solana');
+  const r = await fetchImpl(`${api}/api/xchain/bind-record/${account}/${chain}`, { signal: AbortSignal.timeout(60_000) });
+  if (r.status === 404) return { ok: false, total: 0, passed: 0, account, chain, rows: [], not_bound: true };
+  if (!r.ok) throw new Error(`xchain record -> HTTP ${r.status}`);
+  return verifyXBinding(await r.json(), { account, chain, chainStatus: walletProxy(fetchImpl) });
 }
