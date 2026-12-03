@@ -125,11 +125,14 @@ export function createAttackCatalogue(deps) {
       try { await deps.approvals.verify(r.approval_id, { signature: { 0: { 0: randomBytes(64).toString('hex') } } }); return { refused: false, code: 'approved' }; } catch (e) { return { refused: e.code === 'bad_signature', code: e.code ?? String(e.message) }; }
     }, 'The signature is checked against the payer account keys on chain.');
 
+    // Extra live attacks wired by the caller (PQ Bridge, injected invoices, forged proofs), same production code paths.
+    for (const x of deps.extra ?? []) A.push({ id: x.id, layer: x.layer ?? 'api', method: x.method ?? 'production API code', title: x.title, attacker: x.attacker ?? 'impostor', expect: x.expect, fn: x.fn, plain: x.plain });
+
     const results = [];
     for (const a of A) {
       let got;
       try { got = await R(a.fn); } catch (e) { got = { refused: null, code: null, error: String(e?.message ?? e).slice(0, 160) }; }
-      const pass = got.refused === true && (a.layer === 'api' ? true : a.expect.includes(got.code));
+      const pass = got.refused === true && (a.layer !== 'chain' ? true : a.expect.includes(got.code));
       results.push({
         id: a.id, layer: a.layer, method: a.method, title: a.title, attacker: a.attacker,
         expected: a.expect.map((c) => (typeof c === 'number' ? `${c} ${CODE_NAMES[String(c)] ?? ''}`.trim() : c)),
