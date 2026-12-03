@@ -80,6 +80,7 @@ import { createStatus } from './status.mjs';
 import { mainnetGrpc } from './vop-mainnet.mjs';
 import { BACKEND_DIR } from './backend.mjs';
 import { retryingReads } from './node-retry.mjs';
+import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
 import { OWNER_ADDRESS, OWNER_TOKEN } from './config.mjs';
@@ -258,6 +259,30 @@ export const pqSweep = createPqSweep({
 if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !process.env.PQ_SWEEP_OFF) {
   setTimeout(() => { pqKeyAnchor.ensure().catch(() => {}); pqSweep.sweep({ max: 12 }).catch(() => {}); }, 45_000).unref?.();
   setInterval(() => { pqSweep.sweep().catch(() => {}); }, 10 * 60_000).unref?.();
+}
+// Public payee checks: 60 s shared answers, retry with backoff on node 429s, last-good fallback (check-cache.mjs).
+export const checkCache = createCheckCache({ kv: { get: kvGet, put: kvPut } });
+const cachedCheck = (kind, input, fn) => checkCache.run(checkKey(kind, input), fn);
+/** The one-click examples on the site (landing, /app chips, /p). Read every 4 minutes so a judge's first click is instant. */
+export const CANNED_CHECKS = [
+  ...['PayOnce Labs', 'PayOnce Lab', 'Acme Corp'].map((n) => ({ kind: 'check-payee', input: { book: 'demo', seller: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', payee: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', legal_name: n } })),
+  { kind: 'check-payee', input: { book: 'demo', seller: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', payee: '3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n', legal_name: 'PayOnce Labs' } },
+  ...['PayOnce Labs', 'PayOnce Lab', 'Northwind Office Supplies'].map((n) => ({ kind: 'p-check', account: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', input: { payee: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', legal_name: n } })),
+  ...['devmo', 'devm0', 'Northwind Office Supplies'].map((n) => ({ kind: 'p-check', account: '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue', input: { payee: '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue', legal_name: n } })),
+];
+async function warmCanned() {
+  for (const c of CANNED_CHECKS) {
+    const fn = c.kind === 'p-check'
+      ? async () => withPq(await cards.check(c.account, c.input.legal_name, {}), c.account, undefined)
+      : async () => { const r = await runCheck(c.input); return { ...r, epc_verdict: r.verdict.toLowerCase() }; };
+    checkCache._mem.delete(checkKey(c.kind, c.input)); // refresh, not reuse
+    await cachedCheck(c.kind, c.input, fn).catch(() => {});
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !process.env.CHECK_WARM_OFF) {
+  setTimeout(() => { warmCanned().catch(() => {}); }, 20_000).unref?.();
+  setInterval(() => { warmCanned().catch(() => {}); }, 4 * 60_000).unref?.();
 }
 let slhHeadCache = null;
 /** PQ payee binding (PVOPB1) + challenge-response (PVOPC1), pq-bind.mjs. */
@@ -446,6 +471,10 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (e instanceof VopError || e instanceof RelayError) return apiError(res, e.status, e.code, 'app', e.message);
       if (e instanceof DashError || e instanceof ApprovalError || e instanceof AgeError || e instanceof MandateError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
       if (/body too large|invalid JSON/.test(e?.message ?? '')) return apiError(res, 400, 'bad_request', 'app', e.message);
+      if (e instanceof BusyError || (isTransientCheck(e) && !(Number(e?.status) >= 400 && Number(e?.status) < 500))) {
+        res.setHeader?.('retry-after', String(e?.retry_after_s ?? 3));
+        return apiError(res, 503, 'node_busy', 'node', 'The test network is busy right now. Nothing was decided; try again in a few seconds.', { retryable: true, retry_after_s: e?.retry_after_s ?? 3 });
+      }
       return apiError(res, 502, 'vop_upstream', 'node', `The chain did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
     }
   };
@@ -497,10 +526,11 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       check: 'GET /api/vop/check?seller=<acct>&payee=<acct>&name=<invoice payee name>[&buyer=<acct>][&network=mainnet]',
       rule: 'An agent pays only when payable=true: verdict MATCH, payee bound by its own signature, cooling-off over, proof anchored and re-verified with the node.',
     }))],
-    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); return runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }); })],
+    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('vop-check', input, () => runCheck(input)); })],
     // Alias for the interface the MCP / npm / GitHub Action packaging codes against (handoff V11): same service,
     // EPC lower-case vocabulary added as `epc_verdict`.
-    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 30)(req); const q = qs(req); const r = await runCheck({ network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }); return { ...r, epc_verdict: r.verdict.toLowerCase() }; })],
+    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('check-payee', input, async () => { const r = await runCheck(input); return { ...r, epc_verdict: r.verdict.toLowerCase() }; }); })],
+    ['GET', /^\/api\/check-cache\/stats$/, wrap(async () => checkCache.stats())],
     ['POST', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); return runCheck(await readBody(req)); })],
     ['POST', /^\/api\/vop\/proofs$/, wrap(async (req) => { await limited('vop:proof', 6)(req); return vop.submitProof(await readBody(req, 256 * 1024)); })],
     ['POST', /^\/api\/vop\/proofs\/diagnose$/, wrap(async (req) => { await limited('vop:diagnose', 6)(req); return vop.diagnose(await readBody(req, 256 * 1024)); })],
@@ -558,7 +588,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/invoices\/parse$/, wrap(async (req) => { await limited('invoice:parse', 30)(req); const b = await readBody(req, 64 * 1024); return parseInvoice(b?.text); })],
     // ---- payee links ----
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('p:card', 60)(req); return cards.card(m[1]); })],
-    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 30)(req); const q = qs(req); return withPq(await cards.check(m[1], q.name ?? q.legal_name, { country: q.country, buyer: q.buyer }), m[1], q.require_pq); })],
+    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { payee: m[1], legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('p-check', input, async () => withPq(await cards.check(m[1], input.legal_name, { country: q.country, buyer: q.buyer }), m[1], q.require_pq)); })],
     ['GET', /^\/api\/badge\/([1-9A-HJ-NP-Za-km-z]{50})(?:\.svg)?$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/badge\.svg$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/demo\/run$/, wrap(async (req) => { await limited('demo:run', 30)(req); return demoRun(); })],
