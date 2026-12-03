@@ -15,6 +15,8 @@
 //   POST /api/vop/proofs/diagnose {presentation, version?, account?}   QA: verify a wallet presentation, holder account, single-credential? (stores nothing)
 //   POST /api/approvals/request {payer, payee, name, amount_micro}  -> message for the wallet's signMessage; POST /api/approvals/:id/verify {signature}; GET /api/approvals/:id
 //   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1)
+//   POST /api/pq/bind/request {account, pq_public_key_b64}  POST /api/pq/bind/:id/verify {pq_signature_b64, wallet_signature}  GET /api/pq/payee/:account
+//   POST /api/pq/challenge {account}  POST /api/pq/challenge/:id/answer {signature_b64}  GET /api/pq/challenge/:id   (PVOPB1/PVOPC1, pq-bind.mjs)
 //   GET  /api/pq/key   POST /api/pq/attest {payment_tx, name}   GET /api/pq/receipt/:tx   GET /api/pq/receipts   quantum-durable payee proofs (PVOPQ2: ML-DSA-65 + SLH-DSA)
 //   POST /api/payee/propose {account}      GET /api/payee/:account     (dashboard, demo book <13173,0>; dash.mjs)
 //   POST /api/getpaid {payee, invoice}     GET /api/getpaid/:job       POST /api/getpaid/:job/redirect {to}   POST /api/getpaid/:job/again
@@ -41,6 +43,8 @@ import { createCcdscan, cachedBindTxFinder } from './ccdscan.mjs';
 import { createDashboard, DashError } from './dash.mjs';
 import { createDashChain } from './dash-chain.mjs';
 import { createLedger } from './vop-ledger.mjs';
+import { createPqBind, PqBindError } from './pq-bind.mjs';
+import { verifyMessageSignature } from '@concordium/web-sdk';
 import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { createFees } from './fees.mjs';
@@ -221,6 +225,13 @@ if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !proces
   setInterval(() => { pqSweep.sweep().catch(() => {}); }, 10 * 60_000).unref?.();
 }
 let slhHeadCache = null;
+/** PQ payee binding (PVOPB1) + challenge-response (PVOPC1), pq-bind.mjs. */
+export const pqBind = createPqBind({
+  kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent }, ledger, send: sendRegisterData,
+  verifyWallet: async (account, message, sig) => verifyMessageSignature(message, sig, await vClient().getAccountInfo(AccountAddressV.fromBase58(account))),
+});
+const withPq = async (r, payee) => { if (!r || typeof r !== 'object' || !payee) return r; const pq = await pqBind.status(payee).catch(() => ({ bound: false })); return { ...r, pq_bound: !!pq.bound, pq }; };
+const pqErr = (e) => { if (e instanceof PqBindError || e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; };
 const dashDeps = {
   kv: { get: kvGet, put: kvPut, list: kvList },
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
@@ -323,7 +334,7 @@ async function demoRun() {
 
 /** network=mainnet -> identity-only mainnet mode; anything else -> the testnet v3 check. */
 const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
-const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input));
+const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee));
 
 const nodeProbe = (getClient) => async () => { const c = await getClient(); const s = await c.getConsensusStatus(); return { detail: `finalized height ${String(s.lastFinalizedBlockHeight)}` }; };
 const statusFn = createStatus({ loadCensus, testnetNode: nodeProbe(async () => vClient()), mainnetNode: nodeProbe(async () => mainnetGrpc()) });
@@ -495,7 +506,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/invoices\/parse$/, wrap(async (req) => { await limited('invoice:parse', 30)(req); const b = await readBody(req, 64 * 1024); return parseInvoice(b?.text); })],
     // ---- payee links ----
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('p:card', 60)(req); return cards.card(m[1]); })],
-    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 30)(req); const q = qs(req); return cards.check(m[1], q.name ?? q.legal_name, { country: q.country, buyer: q.buyer }); })],
+    ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/check$/, wrap(async (req, res, m) => { await limited('vop:check', 30)(req); const q = qs(req); return withPq(await cards.check(m[1], q.name ?? q.legal_name, { country: q.country, buyer: q.buyer }), m[1]); })],
     ['GET', /^\/api\/badge\/([1-9A-HJ-NP-Za-km-z]{50})(?:\.svg)?$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/badge\.svg$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/demo\/run$/, wrap(async (req) => { await limited('demo:run', 30)(req); return demoRun(); })],
@@ -538,6 +549,12 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
         receipts: { signs: 'PVOPQ2|<record sha256>|<ledger seq>|<payment block hash>|<binding block hash or ->', algs: ['ML-DSA-65 (FIPS 204)', 'SLH-DSA-SHA2-128f (FIPS 205)'], verify: 'node api/scripts/verify-pq-receipt.mjs --tx <payment tx>' } };
     })],
     // ---- quantum-durable payee proofs (PVOPQ2, pq-attest.mjs) ----
+    ['POST', /^\/api\/pq\/bind\/request$/, wrap(async (req) => { await limited('pq:bindreq', 6)(req); return pqBind.request(await readBody(req, 16 * 1024)).catch(pqErr); })],
+    ['POST', /^\/api\/pq\/bind\/([0-9a-f]{24})\/verify$/, wrap(async (req, res, m) => { await limited('pq:bindverify', 6)(req); return pqBind.verify(m[1], await readBody(req, 32 * 1024)).catch(pqErr); })],
+    ['GET', /^\/api\/pq\/payee\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('pq:payee', 60)(req); return pqBind.get(m[1]).catch(pqErr); })],
+    ['POST', /^\/api\/pq\/challenge$/, wrap(async (req) => { await limited('pq:chal', 12)(req); return pqBind.challenge(await readBody(req, 4096)).catch(pqErr); })],
+    ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
+    ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { return await pqAttest.get(m[1]); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); if (qs(req).sweep === '1') { await limited('pq:sweep', 2)(req); return { ...(await pqSweep.sweep()), ...(await pqAttest.latest()) }; } return pqAttest.latest(); })],
