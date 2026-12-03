@@ -140,6 +140,19 @@ async function payCcdSchema() {
   return payCcdSchemaB64;
 }
 // ---- G16 hash-chained receipts (anchored head) + G11 wallet-signed approvals ----
+let pqCache;
+/** ML-DSA-65 key for receipt co-signatures: PQ_SEED_HEX, else derived (HKDF) from the server's owner key. Never served.
+ *  Loaded lazily so a missing optional module can never take the API down. */
+async function pq() {
+  if (pqCache === undefined) {
+    try {
+      const m = await import('./pq-receipt.mjs');
+      const keys = m.pqKeysFrom({ seedHex: process.env.PQ_SEED_HEX, secret: process.env.CONCORDIUM_WALLET_PRIVATE_KEY });
+      pqCache = keys ? { keys, m } : null;
+    } catch { pqCache = null; }
+  }
+  return pqCache;
+}
 export const ledger = createLedger({ kv: { get: kvGet, put: kvPut, list: kvList }, send: sendRegisterData, status: txStatus });
 export const approvals = createApprovals({
   kv: { get: kvGet, put: kvPut }, vop: vopDemo, seller: OWNER_ADDRESS, ledger,
@@ -468,7 +481,20 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/approvals\/([0-9a-f]{24})\/verify$/, wrap(async (req, res, m) => { await limited('approval:verify', 12)(req); return approvals.verify(m[1], await readBody(req, 8192)); })],
     ['GET', /^\/api\/approvals\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('approval:get', 60)(req); return approvals.get(m[1]); })],
     // ---- G16 hash-chained receipts ----
-    ['GET', /^\/api\/vop\/ledger\/head$/, wrap(async (req) => { await limited('ledger:head', 60)(req); ledger.anchorHead().catch(() => {}); return ledger.status(); })],
+    ['GET', /^\/api\/vop\/ledger\/head$/, wrap(async (req) => {
+      await limited('ledger:head', 60)(req); ledger.anchorHead().catch(() => {});
+      const st = await ledger.status();
+      const p = await pq();
+      // The last ANCHORED head is co-signed (it is the one the chain timestamps); a never-anchored ledger signs its head.
+      const a = st?.last_anchor?.head ? { seq: st.last_anchor.seq, hash: st.last_anchor.head, anchor_tx: st.last_anchor.tx_hash ?? null } : st?.head ? { seq: st.head.seq, hash: st.head.hash, anchor_tx: null } : null;
+      return { ...st, pq: p && a ? { ...p.m.signHead(p.keys, a), key_url: '/api/pq/key' } : null };
+    })],
+    ['GET', /^\/api\/pq\/key$/, wrap(async (req) => {
+      await limited('pq:key', 60)(req);
+      const p = await pq();
+      if (!p) throw new DashError(503, 'no_pq_key', 'The post-quantum receipt key is not configured on this server.');
+      return { ...p.m.publicKeyInfo(p.keys), signs: 'PVOPQ1|<seq>|<ledger head sha256>|<registerData anchor tx or ->', verify: 'node api/scripts/verify-pq.mjs', limits: 'Co-signs PayOnce verdict-ledger heads only. Concordium account signatures and identity proofs are not post-quantum.' };
+    })],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
     ['GET', /^\/api\/vop\/ledger$/, wrap(async (req) => { await limited('ledger:list', 30)(req); const q = qs(req); return { entries: await ledger.entries({ from: q.from, limit: q.limit }) }; })],
     // ---- /app dashboard on the demo book (dash.mjs) ----

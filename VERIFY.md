@@ -142,6 +142,15 @@ The number is parsed from the runners' own summaries (`node --test`, vitest, `ca
 
 [`mohamedwael201193/payonce-check-payee-action@v1`](https://github.com/mohamedwael201193/payonce-check-payee-action) fails a workflow unless the payee matches the name. Its own self-test runs on every push and daily, against the live API, and asserts the failing paths too.
 
+## 8. Executed baselines and post-quantum receipt co-signatures
+
+```sh
+# The same live scenarios through a naive agent, wallet binding, and PayOnce (decision only, nothing is paid)
+node api/scripts/baselines.mjs            # -> docs/proof/baselines-<date>.json and baselines-latest.json
+# PayOnce's ML-DSA-65 (FIPS 204) co-signature on the verdict-ledger head, and the registerData anchor it signs
+node api/scripts/verify-pq.mjs
+```
+
 ## What is NOT verified here
 
 - The name proof on testnet is a labelled stand-in; the chain does not verify the zero-knowledge proof, a keyless verifier does.
