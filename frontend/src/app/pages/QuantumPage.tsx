@@ -73,6 +73,7 @@ export function QuantumPage() {
   const tx = (/^[0-9a-f]{64}$/.test(want) ? want : null) ?? list.data?.items.find((i) => i.tx === DEVMO_PAY)?.tx ?? list.data?.items[0]?.tx ?? null
   const rc = useQuery({ queryKey: ['pq-receipt', tx], enabled: !!tx, retry: 1, queryFn: () => walletApi<PqReceipt>(`/api/pq/receipt/${tx}`), staleTime: 3_600_000 })
   const bind = useQuery({ queryKey: ['pq-bind', DEVMO], retry: 0, queryFn: () => walletApi<{ pk_sha256: string; anchor: { tx_hash: string | null } | null; bound_at: string; ledger: { seq: number } | null }>(`/api/pq/payee/${DEVMO}`), staleTime: 600_000 })
+  const xc = useQuery({ queryKey: ['xchain', DEVMO], retry: 0, queryFn: () => walletApi<{ addresses: Record<string, { address: string; anchor_tx: string | null }> }>(`/api/xchain/payee/${DEVMO}`), staleTime: 300_000 })
   const rows = useQuery({
     queryKey: ['pq-verify', tx, tampered, !!key.data, !!rc.data],
     enabled: !!rc.data && !!key.data,
@@ -147,7 +148,7 @@ export function QuantumPage() {
         <div className="pq2-bridge__fig"><BridgeFigure /></div>
         <div className="pq2-bridge__copy">
           <h2 id="pq-what" className="pq2-h2">What the PayOnce PQ Bridge adds</h2>
-          <p>Until Concordium’s own PQC Attestation Layer ships (roadmap: January 2027), PayOnce signs its evidence with two NIST post-quantum signature families and anchors the hashes on chain:</p>
+          <p>Concordium calls quantum readiness a “collective responsibility” and targets its PQC Attestation Layer for January 2027. Until it ships, PayOnce does its part: it signs its evidence with two NIST post-quantum signature families and anchors the hashes on chain:</p>
           <ul className="pq2-list">
             <li><b>Payments</b> · every PayOnce payment gets a record pinned to its blocks, signed with ML-DSA-65 and SLH-DSA.</li>
             <li><b>Payee keys</b> · a payee can bind its own ML-DSA-65 key; its wallet signs too, and the hash is anchored on chain.</li>
@@ -164,6 +165,23 @@ export function QuantumPage() {
         { k: 'Receipts', v: list.data ? String(list.data.items.length) : '…', sub: 'latest payments, PQ-signed' },
         { k: 'Q-day survivors', v: rows.data ? `${kept.length}/${all.length}` : '…', sub: 'checks on SHA-256 + PQ only', tone: 'ok' },
       ]} />
+
+      <section className="pq2-xc" aria-labelledby="pq-xc" data-testid="pq-xchain">
+        <h2 id="pq-xc" className="pq2-h2">Same payee, another chain (optional)</h2>
+        <p className="pq2-sub">An agent that pays this business on Base or Solana can first check that the foreign address belongs to the Concordium payee whose name was verified. The binding is signed by both keys, the foreign key and the Concordium wallet, and its hash is anchored on Concordium. It binds two identities; it does not move funds between chains.</p>
+        <dl className="pq2-xc__list">
+          {(['evm', 'solana'] as const).map((c) => {
+            const b = xc.data?.addresses?.[c]
+            return (
+              <div key={c}>
+                <dt>{c === 'evm' ? 'EVM (EIP-191)' : 'Solana (ed25519)'}</dt>
+                <dd>{b ? <><span className="pq2-mono">{short(b.address)}</span>{b.anchor_tx ? <> · anchored in <a href={EXPLORER + b.anchor_tx} target="_blank" rel="noreferrer" className="pq2-mono">{short(b.anchor_tx)}</a></> : null}</> : xc.isLoading ? '…' : 'not bound'}</dd>
+              </div>
+            )
+          })}
+        </dl>
+        <pre className="pq2-pre">{`node api/scripts/verify-xchain.mjs ${DEVMO} evm   # 4/4`}</pre>
+      </section>
 
       <section className="pq2-cli" aria-labelledby="pq-cli">
         <h2 id="pq-cli" className="pq2-h2">Check it without us</h2>

@@ -1,4 +1,4 @@
-// One slim shell for every /app route: a wordmark, two tabs (Run it, Proof) and the network.
+// One slim shell for every /app route: a wordmark, three tabs (Run it, Proof, For judges) and the network.
 // No sidebar and no dashboard chrome: the app has one job, so the chrome stays out of its way.
 // Route changes swap only the <Outlet/>; the page chunks load lazily under one Suspense.
 import { Suspense } from 'react'
@@ -22,7 +22,8 @@ function PageFallback() {
 
 const TABS = [
   { to: '/app', label: 'Run it', match: (p: string) => p === '/app' || p === '/app/' || p.startsWith('/app/receipt') },
-  { to: '/app/proof', label: 'Proof', match: (p: string) => p.startsWith('/app/proof') },
+  { to: '/app/proof', label: 'Proof', match: (p: string) => p.startsWith('/app/proof') && !p.startsWith('/app/proof/judges') },
+  { to: '/app/proof/judges', label: 'For judges', hint: 'Try to break it', match: (p: string) => p.startsWith('/app/proof/judges') },
 ]
 
 function Network() {
@@ -50,6 +51,7 @@ export function AppShell() {
             {TABS.map((t) => (
               <Link key={t.to} to={t.to} className="sh-tab" aria-current={t.match(pathname) ? 'page' : undefined}>
                 {t.label}
+                {'hint' in t ? <span className="sh-tab__hint">{t.hint}</span> : null}
               </Link>
             ))}
           </nav>

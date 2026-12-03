@@ -181,7 +181,17 @@ npx -y payonce-pq-verify@0.1.0 head                                             
 curl -s "https://payonce-api-n98a.onrender.com/api/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&legal_name=PayOnce%20Labs&require_pq=1"
 ```
 
-Live claims L36 and L37 in `node tools/census/check-live.mjs` re-check both anchors (37/37 on 3 Dec 2026).
+Live claims L36 and L37 in `node tools/census/check-live.mjs` re-check both anchors (38/38 on 3 Dec 2026).
+
+## 11. Cross-chain payee binding (PVOXB1, optional)
+
+```sh
+# devmo bound an EVM and a Solana address with BOTH keys (foreign key + Concordium wallet). Keyless re-check: statement, foreign signature (offline), on-chain anchor.
+node api/scripts/verify-xchain.mjs 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue evm      # 4/4, anchor c92fb9522e67a5bae8f96f87db4234a1482ae02d4a9e505d5e457a045a65810d
+node api/scripts/verify-xchain.mjs 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue solana   # 4/4, anchor 52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7
+```
+
+Spec: [PQ_SPEC.md](PQ_SPEC.md#optional-cross-chain-payee-address-binding-pvoxb1). Live claim L38 in `check-live` (38/38 on 3 Dec 2026).
 
 ## What is NOT verified here
 

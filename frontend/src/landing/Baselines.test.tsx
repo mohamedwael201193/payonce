@@ -15,7 +15,7 @@ describe('Executed baselines section', () => {
       expect(r.decisions).toEqual(first.decisions)
     }
   })
-  it('shows every scenario under all five policies and PayOnce never pays a wrong payee', () => {
+  it('shows every scenario under all six policies and PayOnce never pays a wrong payee', () => {
     render(<Baselines />)
     for (const r of data.rows) for (const m of MODES) expect(screen.getByTestId(`base-${r.id}-${m.key}`)).toBeTruthy()
     // The score is printed as the evidence number, never an animated count that can freeze mid-way.
@@ -24,5 +24,7 @@ describe('Executed baselines section', () => {
     expect(data.score.payonce.scenarios_correct).toBe(data.score.payonce.scenarios)
     expect(data.score.wallet_binding.paid_wrong_payee).toBeGreaterThan(0)
     expect(data.score.business_owner.paid_wrong_payee).toBeGreaterThan(0)
+    expect(data.score.escrow_payout_hold.paid_wrong_payee).toBeGreaterThan(0)
+    expect(data.score.escrow_self_registered.paid_wrong_payee).toBeGreaterThan(data.score.escrow_payout_hold.paid_wrong_payee)
   })
 })

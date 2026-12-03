@@ -235,6 +235,23 @@ claim('L37', 'A payee bound its own PQ key (PVOPB1): devmo’s ML-DSA-65 key d3d
   const ok = b?.pk_sha256?.startsWith('d3d2d6c4') && createHash('sha256').update(Buffer.from(b.pk_b64, 'base64')).digest('hex') === b.pk_sha256 && s?.status === 'finalized' && s?.registeredData === want && c1?.pq_bound === true && c2?.pq_bound === false && c2?.payable === false;
   return { ok, detail: `key ${String(b?.pk_sha256).slice(0, 12)}… anchor ${s?.status} data=${s?.registeredData === want} devmo pq_bound=${c1?.pq_bound} require_pq unbound payable=${c2?.payable}` };
 });
+claim('L38', 'Optional cross-chain binding (PVOXB1): devmo bound an EVM and a Solana address with BOTH keys (foreign key + Concordium wallet); both statement hashes are anchored on Concordium, and the foreign signatures verify offline', async () => {
+  const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
+  const { createHash } = await import('node:crypto');
+  const res = [];
+  let sigs = 'skipped (api deps not installed)';
+  let verifyForeign = null; try { ({ verifyForeign } = await import('../../api/src/xchain-bind.mjs')); } catch { /* optional */ }
+  for (const chain of ['evm', 'solana']) {
+    const { body: b } = await retry(() => j(`${API}/api/xchain/bind-record/${DEVMO}/${chain}`));
+    const { body: s } = await retry(() => j(`${WP}/v0/submissionStatus/${b?.anchor?.tx_hash}`));
+    const want = b?.statement ? Buffer.concat([Buffer.from('PVOXB1'), createHash('sha256').update(Buffer.from(b.statement)).digest()]).toString('hex') : null;
+    const sigOk = verifyForeign ? verifyForeign(chain, b?.address, b?.statement, b?.foreign_signature) : true;
+    if (verifyForeign) sigs = 'verified';
+    res.push(b?.v === 'PVOXB1' && b?.account === DEVMO && s?.status === 'finalized' && s?.registeredData === want && sigOk);
+  }
+  return { ok: res.every(Boolean), detail: `evm=${res[0]} solana=${res[1]} foreign signatures ${sigs}` };
+});
+
 const out = [];
 for (const c of claims) {
   let r; try { r = await c.fn(); } catch (e) { r = { ok: false, detail: `error: ${e.message}` }; }

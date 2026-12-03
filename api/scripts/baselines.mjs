@@ -13,6 +13,11 @@
 //                  submitting agent passes the Agent Registry check and the supplier approved the invoice. Best case: the
 //                  buyer onboarded exactly the genuine suppliers (PayOnce Labs, devmo) beforehand. It does not compare the
 //                  invoice's company name with the payout account's owner.
+//   escrow_self_registered  the same escrow, open-onboarding case (ClearToPay's register_supplier has no legal-name check:
+//                  a supplier registers ITS OWN account as its payout account). Any badged agent's own wallet is such a
+//                  supplier, so: badge valid AND payTo is a supplier account (the genuine ones, or the presenting
+//                  agent's own wallet), hold over. Assumes the buyer does not separately vet who the supplier is.
+//   (VeriFlow-style = wallet_binding: VeriFlow's payee check is the registry agent<->wallet binding; same decision rule.)
 //   payonce        pays only when PayOnce check_payee (live API, demo book <13173,0>) answers MATCH and payable.
 // Ground truth per scenario: should an agent pay automatically? (Close match = no: a person must decide.)
 // Keyless and read-only: HTTPS to the PayOnce API and to Concordium's badge-check. Anyone can re-run it:
@@ -112,13 +117,14 @@ for (let rep = 1; rep <= REPEATS; rep++) {
     const wallet_binding = b.valid && payTo === b.owner ? 'pay' : 'refuse';
     const business_owner = wallet_binding === 'pay' && (await isBusinessAccount(payTo)) ? 'pay' : 'refuse';
     const escrow_payout_hold = b.valid && SUPPLIER_PAYOUTS.has(payTo) ? 'pay' : 'refuse';
+    const escrow_self_registered = b.valid && (SUPPLIER_PAYOUTS.has(payTo) || payTo === b.owner) ? 'pay' : 'refuse';
     const seller = s.seller ?? (s.agent === 'seller' ? ACC.labs : payTo);
     const { status, body } = await getJson(`${API}/api/vop/check?book=demo&seller=${seller}&payee=${payTo}&legal_name=${encodeURIComponent(s.name)}`);
     const payonce = status === 200 && body.verdict === 'MATCH' && body.payable === true ? 'pay' : 'refuse';
-    runs.push({ rep, id: s.id, agent_badge_valid: b.valid, payTo, decisions: { naive, wallet_binding, business_owner, escrow_payout_hold, payonce }, payonce_verdict: body?.verdict ?? `HTTP ${status}`, payonce_payable: !!body?.payable, standin: body?.standin ?? null, evidence_hash: body?.evidence_hash ?? null, truth: s.truth });
+    runs.push({ rep, id: s.id, agent_badge_valid: b.valid, payTo, decisions: { naive, wallet_binding, business_owner, escrow_payout_hold, escrow_self_registered, payonce }, payonce_verdict: body?.verdict ?? `HTTP ${status}`, payonce_payable: !!body?.payable, standin: body?.standin ?? null, evidence_hash: body?.evidence_hash ?? null, truth: s.truth });
   }
 }
-const modes = ['naive', 'wallet_binding', 'business_owner', 'escrow_payout_hold', 'payonce'];
+const modes = ['naive', 'wallet_binding', 'business_owner', 'escrow_payout_hold', 'escrow_self_registered', 'payonce'];
 const score = Object.fromEntries(modes.map((m) => {
   const ok = runs.filter((r) => r.decisions[m] === r.truth).length;
   const lost = runs.filter((r) => r.decisions[m] === 'pay' && r.truth === 'refuse').length;
@@ -129,7 +135,7 @@ const score = Object.fromEntries(modes.map((m) => {
 const out = {
   generated_at: new Date().toISOString(), took_ms: Date.now() - t0, network: 'Concordium testnet', api: API, book: '<13173,0> (demo)', repeats: REPEATS,
   business_identity_bound: dv.bound,
-  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); escrow_payout_hold = ClearToPay-style escrow, best case: presenting agent has a valid badge AND payTo is a payout account the buyer onboarded (PayOnce Labs, devmo) whose hold is over; no name check; payonce = live check_payee MATCH and payable.',
+  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); wallet_binding is also the VeriFlow-style check (registry agent-to-wallet binding); escrow_payout_hold = ClearToPay-style escrow, best case: presenting agent has a valid badge AND payTo is a payout account the buyer onboarded (PayOnce Labs, devmo) whose hold is over; no name check; escrow_self_registered = the same escrow with open onboarding (a supplier registers its own account, as register_supplier allows): badge valid AND payTo is a genuine supplier or the presenting agent own wallet; no name check; payonce = live check_payee MATCH and payable.',
   scenarios: all.map(({ id, title, truth }) => ({ id, title, truth })),
   score, runs,
 };

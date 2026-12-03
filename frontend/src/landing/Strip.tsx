@@ -14,8 +14,14 @@ export function Strip() {
       <div className="po-wrap">
         <div className="po-strip__grid">
           <div className="po-strip__copy">
-            <p className="po-eyebrow">Verification of Payee + PayOnce PQ Bridge</p>
+            <p className="po-eyebrow">The third control · Verification of Payee + PayOnce PQ Bridge</p>
             <h2 className="po-strip__h">Check who gets paid. Pay once. Keep a record that outlives Q-day.</h2>
+            <ol className="po-strip__ctl" aria-label="Three separate controls of one AI agent">
+              <li><b>Identity</b><span>Who owns the agent</span><em>Agent Registry</em></li>
+              <li><b>Signing key</b><span>Who controls its key</span><em>The agent’s account</em></li>
+              <li className="is-us"><b>Payee</b><span>Who receives its payments</span><em>PayOnce</em></li>
+            </ol>
+            <p className="po-strip__src">Concordium’s own framing (<a href="https://x.com/i/status/2128120025957740802" target="_blank" rel="noreferrer">2 Dec 2026</a>): “On Concordium, these don’t have to be the same party.” The first two are answered by the registry and the account. PayOnce answers the third.</p>
             <p className="po-strip__lead">
               Your agent reads an invoice, asks the chain who really owns the receiving account, and pays only on a match. Each payment is then signed with two post-quantum signature families and anchored on Concordium, so the record of who was paid, and why, still holds when today’s signatures don’t.
             </p>
@@ -23,7 +29,7 @@ export function Strip() {
           <div className="po-strip__fig"><FlowFigure active={4} /></div>
         </div>
         <StatTiles items={[
-          { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive ${s.naive.scenarios_correct}/12 · wallet binding ${s.wallet_binding.scenarios_correct}/12 · business owner ${s.business_owner.scenarios_correct}/12`, tone: 'ok' },
+          { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive ${s.naive.scenarios_correct}/12 · wallet binding ${s.wallet_binding.scenarios_correct}/12 · business owner ${s.business_owner.scenarios_correct}/12 · ClearToPay-style ${s.escrow_payout_hold.scenarios_correct}/12`, tone: 'ok' },
           { k: 'Wrong-payee payments', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} live runs (naive agent: ${s.naive.paid_wrong_payee})`, tone: 'ok' },
           { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 + SLH-DSA on every payment' },
           { k: 'Keys anchored', v: 'on chain', sub: <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">tx {KEY_ANCHOR_TX.slice(0, 10)}…</a>, tone: 'accent' },

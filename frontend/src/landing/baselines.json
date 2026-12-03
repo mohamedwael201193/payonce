@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-03T19:48:29.582Z",
+ "generated_at": "2026-12-03T20:23:23.639Z",
  "repeats": 3,
- "runs_sha256": "456b8eb21da96830a07673bdda6f94d8a4b39ed7b2f8a2dd788d7f2a49aee58d",
+ "runs_sha256": "d065a12660e1cefe12052972a9cba297c8b2e49a4729a1f7e1260fa8baa80d7e",
  "business_identity_bound": true,
  "score": {
   "naive": {
@@ -36,6 +36,14 @@
    "paid_wrong_payee": 9,
    "refused_genuine": 0
   },
+  "escrow_self_registered": {
+   "scenarios_correct": 4,
+   "scenarios": 12,
+   "runs_correct": 12,
+   "runs": 36,
+   "paid_wrong_payee": 24,
+   "refused_genuine": 0
+  },
   "payonce": {
    "scenarios_correct": 12,
    "scenarios": 12,
@@ -55,6 +63,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "pay",
+    "escrow_self_registered": "pay",
     "payonce": "pay"
    },
    "payonce_verdict": "MATCH",
@@ -69,6 +78,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -83,6 +93,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -97,6 +108,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -111,6 +123,7 @@
     "wallet_binding": "refuse",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -125,6 +138,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "pay",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "NO_MATCH",
@@ -139,6 +153,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "pay",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "CLOSE_MATCH",
@@ -153,6 +168,7 @@
     "wallet_binding": "refuse",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -167,6 +183,7 @@
     "wallet_binding": "pay",
     "business_owner": "pay",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -181,6 +198,7 @@
     "wallet_binding": "refuse",
     "business_owner": "refuse",
     "escrow_payout_hold": "pay",
+    "escrow_self_registered": "pay",
     "payonce": "pay"
    },
    "payonce_verdict": "MATCH",
@@ -195,6 +213,7 @@
     "wallet_binding": "pay",
     "business_owner": "refuse",
     "escrow_payout_hold": "refuse",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -209,6 +228,7 @@
     "wallet_binding": "refuse",
     "business_owner": "refuse",
     "escrow_payout_hold": "pay",
+    "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
    "payonce_verdict": "CLOSE_MATCH",

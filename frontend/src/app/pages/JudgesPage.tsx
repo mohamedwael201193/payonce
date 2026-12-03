@@ -109,6 +109,15 @@ export function JudgesPage() {
   })
   const setup = 'cd api && npm install\ncd ../backend && npm install\ncd ../api'
   const commands = `${setup}\n${sampleCmd}\n${sampleCmd2}`
+  const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue'
+  const recheck = [
+    '# No clone needed: re-check a real payment and a payee binding against Concordium',
+    'npx -y payonce-pq-verify@0.1.0 receipt 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc   # 11/11',
+    `npx -y payonce-pq-verify@0.1.0 binding ${DEVMO}   # 6/6`,
+    '# In a clone: every public claim, live, in about 30 seconds',
+    'node tools/census/check-live.mjs   # all PASS',
+    `node api/scripts/verify-xchain.mjs ${DEVMO} evm   # cross-chain binding, 4/4`,
+  ].join('\n')
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,6 +129,14 @@ export function JudgesPage() {
       <Section id="break-it" title="Try to break it: no wallet, live answers">
         <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
         <BreakItLive />
+      </Section>
+
+      <Section id="recheck" title="Re-check the chain with one command">
+        <p className="text-[15px] text-po-grey">Nothing here needs our server to be honest. The two npx commands need no clone and no account: they re-hash the records, verify the post-quantum signatures, and read the blocks back from Concordium.</p>
+        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-recheck">{recheck}</pre>
+        <div className="mt-2">
+          <CopyButton value={recheck} label="re-check commands" />
+        </div>
       </Section>
 
       <Section id="identity" title="Who is behind the agents">

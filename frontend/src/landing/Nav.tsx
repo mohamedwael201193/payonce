@@ -50,8 +50,10 @@ export function Nav() {
           ))}
         </nav>
         <div className="po-nav__end">
-          <Link to="/app/proof/judges" className="po-nav__judges">
+          <Link to="/app/proof/judges" className="po-nav__judges" data-testid="nav-judges">
+            <i aria-hidden />
             For judges
+            <small>Try to break it</small>
           </Link>
           <Link to="/app" className="po-btn po-btn--solid po-btn--sm">
             Open the app
@@ -92,7 +94,7 @@ export function Nav() {
               </motion.a>
             ))}
             <Link to="/app/proof/judges" onClick={() => setOpen(false)}>
-              For judges
+              For judges · Try to break it
             </Link>
             <Link to="/app" onClick={() => setOpen(false)}>
               Open the app

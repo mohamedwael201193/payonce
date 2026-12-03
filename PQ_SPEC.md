@@ -82,6 +82,29 @@ Protocol:
 
 The wallet signature was a real `signMessage` from devmo's key, verified against the chain. A PVOPC1 challenge was answered and verified.
 
+## Optional: cross-chain payee address binding (PVOXB1)
+
+For agents that pay the same business on another chain (a stablecoin on an EVM chain, USDC on Solana). A Concordium payee binds **one** foreign address per chain by signing one statement with **both** keys:
+
+```
+PayOnce cross-chain payee address (PVOXB1)
+network: testnet
+account: <Concordium account>
+chain: evm | solana
+address: <EIP-55 checksum address | base58 ed25519 public key>
+nonce: <16 random bytes, hex>
+issued: <ISO time>
+```
+
+1. `POST /api/xchain/bind/request {account, chain, address}` returns the statement (valid 15 minutes).
+2. The payee signs it with the foreign key (EVM: EIP-191 `personal_sign`, 65-byte r‖s‖v; Solana: ed25519 over the UTF-8 statement, 64 bytes) and with the Concordium wallet (`signMessage`).
+3. `POST /api/xchain/bind/:id/verify {foreign_signature, wallet_signature}`. The server verifies both, appends `kind: xchain_bind` to the verdict ledger, and sends the anchor once (`registerData "PVOXB1" ‖ sha256(statement)`, 38 bytes; claimed before sending, an op with unknown status is never resent).
+4. Every check answer carries `cross_chain {evm: {address, anchor_tx}, solana: …}`. `GET /api/xchain/payee/:account` lists them; `GET /api/xchain/verify/:account/:chain` re-checks them.
+
+What it proves: the holder of the foreign address and the holder of the verified Concordium account agreed, and the statement existed at the anchor block. What it does not: it is not a bridge, it moves no funds, and the foreign key's signature (secp256k1, ed25519) is not post-quantum. Anyone can re-check the foreign signature and the anchor without us: `node api/scripts/verify-xchain.mjs <account> <evm|solana>`.
+
+Live: devmo ↔ EVM `0xB9f0A9D2323968Fe68524Be917888833CfCEc0c8` (anchor `c92fb9522e67a5bae8f96f87db4234a1482ae02d4a9e505d5e457a045a65810d`), devmo ↔ Solana `EZyga25aUpgz6aVHCqyUXjeCJzQmbqcsm6dG4EsFeaai` (anchor `52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7`). Both are fresh test keys with no funds.
+
 ## Verify it yourself
 
 ```bash
@@ -116,7 +139,7 @@ Caveat: this covers browser/agent → edge. The hop from Cloudflare to the Rende
 
 ## Migration path to Concordium's native PQC Attestation Layer
 
-Concordium's roadmap says validators will periodically sign quantum-safe attestations of blocks ("dropping anchors… if you change the history it doesn't match what we've recorded", CTO AMA, 26 Nov 2026).
+Concordium calls quantum readiness a "collective responsibility" and targets its PQC Attestation Layer for January 2027. Its roadmap says validators will periodically sign quantum-safe attestations of blocks ("dropping anchors… if you change the history it doesn't match what we've recorded", CTO AMA, 26 Nov 2026).
 
 1. **Today (Bridge):** PayOnce pins block hashes inside PQ-signed records and anchors their hashes with registerData. Trust in PayOnce's PQ keys is limited by the on-chain PVOK1 anchor and by the open verifier.
 2. **When the native layer ships:** for every pinned block, the verifier will also check that a validator PQ attestation covers it. A `native_attestation` row will be added next to the "Chain today" rows. Records, formats and keys stay the same; past records gain a second, independent PQ witness.

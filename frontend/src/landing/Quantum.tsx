@@ -23,7 +23,7 @@ export function Quantum() {
             <p className="po-eyebrow">PayOnce PQ Bridge · until Concordium’s native layer ships</p>
             <Rise as="h2" text={'Proof of who was paid,\nafter Q-day.'} className="po-h2 po-q__h" />
             <p className="po-base__lead">
-              Concordium plans quantum-safe attestations of its chain history for January 2027. The PQ Bridge does it now, at the application level, for what an agent payment depends on: payee bindings, payments and the verdict ledger. It does not replace Ed25519 transaction signatures or consensus.
+              Concordium says quantum readiness is a collective responsibility, and targets its PQC Attestation Layer for January 2027. This is our share of it, now: the PQ Bridge attests, at the application level, what an agent payment depends on: payee bindings, payments and the verdict ledger. It does not replace Ed25519 transaction signatures or consensus.
             </p>
           </div>
           <div className="po-q__fig"><BridgeFigure /></div>
