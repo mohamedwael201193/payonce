@@ -51,6 +51,7 @@ import { createXBind, XBindError, verifyForeign, xbindAnchorHex, evmAddress, b58
 import { verifyMessageSignature } from '@concordium/web-sdk';
 import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
+import { applyLastGood, LAST_GOOD_KEY } from './attack-last-good.mjs';
 import { createFees } from './fees.mjs';
 import { createWalletAge, AgeError } from './wallet-age.mjs';
 import { ageWiring } from './wallet-age-wiring.mjs';
@@ -80,6 +81,7 @@ import { createStatus } from './status.mjs';
 import { mainnetGrpc } from './vop-mainnet.mjs';
 import { BACKEND_DIR } from './backend.mjs';
 import { retryingReads } from './node-retry.mjs';
+import { createPreview, PreviewError } from './preview.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
@@ -227,10 +229,29 @@ function extraAttacks() {
   ];
 }
 async function attackScorecard(fresh) {
-  if (!fresh && attackCache && Date.now() - attackCache.at < 10 * 60_000) return attackCache.value;
-  if (!fresh && !attackCache) { const k = await kvGet('proof', 'attacks:latest').catch(() => null); if (k && Date.now() - Date.parse(k.generated_at) < 10 * 60_000) { attackCache = { at: Date.parse(k.generated_at), value: k }; return k; } }
-  attackRun ??= attackCatalogue().run().then(async (v) => { attackCache = { at: Date.now(), value: v }; await kvPut('proof', 'attacks:latest', v).catch(() => {}); return v; }).finally(() => { attackRun = null; });
+  if (!fresh && attackCache && Date.now() - attackCache.at < 10 * 60_000) return withLastGood(attackCache.value);
+  if (!fresh && !attackCache) { const k = await kvGet('proof', 'attacks:latest').catch(() => null); if (k && Date.now() - Date.parse(k.generated_at) < 10 * 60_000) { attackCache = { at: Date.parse(k.generated_at), value: k }; return withLastGood(k); } }
+  attackRun ??= attackCatalogue().run().then(async (v) => {
+    const merged = await withLastGood(v);
+    attackCache = { at: Date.now(), value: merged };
+    await kvPut('proof', 'attacks:latest', merged).catch(() => {});
+    return merged;
+  }).catch(async (e) => {
+    // The whole run failed (for example the fixture reads got no answer from the node): serve the last stored scorecard
+    // with its time, instead of an error. Nothing is invented: it is the previous run, labelled as carried forward.
+    const k = await kvGet('proof', 'attacks:latest').catch(() => null);
+    if (!k) throw e;
+    return { ...k, carried_forward_run: true, run_error: String(e?.message ?? e).slice(0, 160), last_verified_note: `This run could not read the node. Showing the last verified scorecard, last verified at ${k.generated_at}.` };
+  }).finally(() => { attackRun = null; });
   return attackRun;
+}
+/** Per-attack last-good merge (attack-last-good.mjs). Stores the updated last-good map when `store`. */
+async function withLastGood(run) {
+  const stored = await kvGet('proof', LAST_GOOD_KEY).catch(() => null);
+  const { scorecard, lastGood } = applyLastGood(run, stored);
+  // Persist whenever a passing result updated the map (also from a cached run), so a later hiccup has something to fall back on.
+  if (JSON.stringify(lastGood) !== JSON.stringify(stored ?? {})) await kvPut('proof', LAST_GOOD_KEY, lastGood).catch(() => {});
+  return scorecard;
 }
 const ccdscan = createCcdscan();
 const findBindTx = cachedBindTxFinder((account, book) => ccdscan.findAcceptPayeeTx(account, book), { get: kvGet, put: kvPut });
@@ -412,6 +433,10 @@ async function demoRun() {
 /** network=mainnet -> identity-only mainnet mode; anything else -> the testnet v3 check. */
 const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
 const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
+const previewSvc = createPreview({
+  client: () => retryingReads(vClient()), book: DEMO_V3, seller: OWNER_ADDRESS, token: OWNER_TOKEN,
+  check: (input) => cachedCheck('vop-check', input, () => runCheck(input)),
+});
 
 const nodeProbe = (getClient) => async () => { const c = await getClient(); const s = await c.getConsensusStatus(); return { detail: `finalized height ${String(s.lastFinalizedBlockHeight)}` }; };
 const statusFn = createStatus({ loadCensus, testnetNode: nodeProbe(async () => vClient()), mainnetNode: nodeProbe(async () => mainnetGrpc()) });
@@ -530,6 +555,13 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     // Alias for the interface the MCP / npm / GitHub Action packaging codes against (handoff V11): same service,
     // EPC lower-case vocabulary added as `epc_verdict`.
     ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('check-payee', input, async () => { const r = await runCheck(input); return { ...r, epc_verdict: r.verdict.toLowerCase() }; }); })],
+    // ---- preview before you pay (R21): verdict + what the contract would do, as node dry runs; nothing signed or sent ----
+    ['GET', /^\/api\/vop\/preview$/, wrap(async (req) => {
+      await limited('vop:preview', 30)(req); const q = qs(req);
+      try {
+        return await previewSvc.preview({ payee: q.payee, legal_name: q.name ?? q.legal_name, payer: q.payer ?? q.buyer, seller: q.seller, amount_micro: q.amount_micro, payable_id: q.payable_id, delivery_hash: q.delivery_hash });
+      } catch (e) { if (e instanceof PreviewError) throw new VopError(e.status, e.code, e.message); throw e; }
+    })],
     ['GET', /^\/api\/check-cache\/stats$/, wrap(async () => checkCache.stats())],
     ['POST', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 30)(req); return runCheck(await readBody(req)); })],
     ['POST', /^\/api\/vop\/proofs$/, wrap(async (req) => { await limited('vop:proof', 6)(req); return vop.submitProof(await readBody(req, 256 * 1024)); })],

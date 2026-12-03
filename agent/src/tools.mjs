@@ -326,6 +326,15 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
       return { ...r, epc_verdict: String(r.verdict).toLowerCase(), agent_advice: advice };
     },
   });
+  // Preview before you pay (R21): verdict + the contract's answer as node dry runs. Read-only: nothing signed or sent.
+  tools.push({
+    name: 'preview_payment',
+    description: 'Preview before you pay (Concordium testnet, read-only). Returns the check_payee verdict for the payee and name on the invoice, plus what the PayOnce payable book would do, as node dry runs (InvokeInstance) of register_payable (would the book accept an invoice to this payee?), acknowledge_payee (would the chain record the payer\'s acknowledgment?) and, if payable_id is given, pay_ccd (would this payment go through?). Nothing is signed, nothing is sent, no fee. decision is pay, pay_after_acknowledgment, person_decides, do_not_pay or retry (the node did not answer). A dry run the node did not answer is "no_answer", never a refusal. Optional delivery_hash (64 hex) is echoed as a reference to a delivery note or receipt; PayOnce holds no funds.',
+    inputSchema: { type: 'object', properties: { payee: { type: 'string', description: 'Concordium account that would receive the payment' }, legal_name: { type: 'string', description: 'the payee name the invoice gave' }, payer: { type: 'string', description: 'optional: the paying account (needed for the acknowledgment and payment dry runs)' }, amount_micro: { type: 'string', description: 'optional: invoice amount in microCCD (default 1000)' }, payable_id: { type: 'string', description: 'optional: an existing unpaid invoice on the demo book to dry-run pay_ccd on' }, seller: { type: 'string', description: 'optional: whose payee book to read (default: the PayOnce demo seller)' }, delivery_hash: { type: 'string', description: 'optional: 64-hex SHA-256 of a delivery note or receipt to reference' } }, required: ['payee', 'legal_name'], additionalProperties: false },
+    async handler(args = {}) {
+      return (await client.request('GET', `/api/vop/preview?${q({ payee: args.payee, legal_name: args.legal_name, payer: args.payer, amount_micro: args.amount_micro, payable_id: args.payable_id, seller: args.seller, delivery_hash: args.delivery_hash })}`)).body;
+    },
+  });
   tools.push({
     name: 'check_x402_seller',
     description: 'Read an x402 seller\'s 402 payment request WITHOUT paying, then run check_payee on its payTo (a Concordium mainnet payTo gets the read-only identity check automatically). Returns the price, payTo, verdict and what the agent may do. Nothing is sent.',
