@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-03T18:03:22.958Z",
- "pass": 34,
+ "checked_at": "2026-12-03T18:36:37.616Z",
+ "pass": 33,
  "total": 34,
  "claims": [
   {
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.7 h"
+   "detail": "HTTP 200 source github age 5.3 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "6514 entries, 20 anchors"
+   "detail": "6581 entries, 20 anchors"
   },
   {
    "id": "L18",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1249 passing, 8 skipped of 1257 at eaa0eca4"
+   "detail": "1254 passing, 8 skipped of 1262 at da4fd154"
   },
   {
    "id": "L31",
@@ -193,13 +193,13 @@
    "id": "L32",
    "claim": "A real business identity is bound: devmo (Test IDP (Business), EG) proved its legal name from its own wallet; \"devmo\" is a payable Match, \"devm0\" is not, another company is No match",
    "result": "PASS",
-   "detail": "devmo=MATCH/payable=true/business devm0=NO_MATCH other=NO_MATCH (proof issuer identity provider 2 (business identity provider))"
+   "detail": "devmo=MATCH/payable=true/business devm0=CLOSE_MATCH other=NO_MATCH (proof issuer identity provider 2 (business identity provider))"
   },
   {
    "id": "L33",
    "claim": "Executed baseline, live: a badged agent owned by a verified BUSINESS (#1297, Global FinReg) bills \"PayOnce Labs\" to its own wallet. An owner-identity gate would pay; check_payee refuses",
-   "result": "PASS",
-   "detail": "badge_valid=true owner_business=true owner_gate=pay payonce=UNVERIFIED/payable=false"
+   "result": "FAIL",
+   "detail": "badge_valid=true owner_business=false owner_gate=refuse payonce=undefined/payable=undefined"
   },
   {
    "id": "L34",
@@ -208,6 +208,6 @@
    "detail": "key f20389a34b261691… pinned=true head pq=ML-DSA-65"
   }
  ],
- "run_url": "local seed run (box), replaced by the first GitHub run",
- "commit": null
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47175624739",
+ "commit": "b4dcdc6bd22be00581bafe0e02db83adb977c2a4"
 }
