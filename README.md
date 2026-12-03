@@ -72,7 +72,7 @@ Migration: once Concordium's validators attest blocks with PQ signatures, the ve
 | **Quantum-durable payee proofs.** Every PayOnce payment gets a record (PVOPQ2) that pins the `pay_ccd` and the payee's own `accept_payee` to their Concordium block hashes, carries the verdict the agent acted on, is chained into the verdict ledger, and is signed with **ML-DSA-65** (FIPS 204, lattice) **and SLH-DSA-SHA2-128f** (FIPS 205, hash-based). The same idea as Concordium's roadmap PQC Attestation Layer (Jan 2027), applied today to payment evidence. Verify one in your browser, then flip the Q-day switch. Payments themselves are not post-quantum; see [THREAT_MODEL.md](THREAT_MODEL.md#quantum-readiness-what-changes-after-a-large-quantum-computer-and-what-does-not) | [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) · `node api/scripts/verify-pq-receipt.mjs --tx 15e1c963… --q-day` · [receipt](https://payonce-api-n98a.onrender.com/api/pq/receipt/15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc) · [`/api/pq/key`](https://payonce-api-n98a.onrender.com/api/pq/key) |
 | Every public claim, re-checked live (39 claims, HTTP only, no keys), **by GitHub every 6 hours**, not by our server | `node tools/census/check-live.mjs` · [status/check-live.json](status/check-live.json) · [runs](https://github.com/mohamedwael201193/payonce/actions/workflows/check-live.yml) |
 
-A judge path, hard questions and limits: [JUDGES.md](JUDGES.md). Threats and what the chain does *not* verify: [THREAT_MODEL.md](THREAT_MODEL.md). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).
+A judge path, hard questions and limits: [JUDGES.md](JUDGES.md). Threats and what the chain does *not* verify: [THREAT_MODEL.md](THREAT_MODEL.md). Findings, fixes, tests and commits: [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) (internal reviews only; no external audit). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).
 
 ## 60 seconds
 
@@ -141,6 +141,8 @@ GitHub Action (fails the step unless the payee matches):
 ```
 
 Agent-to-agent: `POST https://payonce-api-n98a.onrender.com/a2a` (JSON-RPC `message/send`, card at `/.well-known/agent.json`).
+**Preview before you pay** (read-only, nothing signed or sent): `GET /api/vop/preview?payee=<account>&name=<invoice payee name>[&payer=<account>][&payable_id=<id>][&delivery_hash=<64 hex>]` returns the check_payee verdict plus what the v3 demo book `<13173,0>` would do, as node dry runs (InvokeInstance) of `register_payable`, `acknowledge_payee` and, with `payable_id`, `pay_ccd`. `decision` is `pay`, `pay_after_acknowledgment`, `person_decides`, `do_not_pay` or `retry` (the node did not answer). The same answer is the MCP tool `preview_payment`.
+
 Pay-per-check over x402 on testnet: `GET /api/x402/check-payee?payee=<account>&name=<name>` answers 402 (0.01 CCD, fee sponsored), then the verdict after payment.
 Packages: [payonce-check-payee](https://www.npmjs.com/package/payonce-check-payee) · [payonce-mcp](https://www.npmjs.com/package/payonce-mcp). Official MCP Registry: [io.github.mohamedwael201193/payonce-check-payee](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (v0.1.2).
 

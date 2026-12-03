@@ -26,6 +26,8 @@ Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census 
 | [/app/proof](https://payonce-tau.vercel.app/app/proof) | Evidence: the agent’s last run, “Try to fool it”, 18+, keyless verifier, census, x402. |
 | [`9017c75b…`](https://ccdexplorer.io/testnet/transaction/9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e) | A live `/demo` Match payment. |
 | [`6bfe195c…`](https://ccdexplorer.io/testnet/transaction/6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced) | Impostor forced; the chain refused -29. |
+| [GET /api/vop/preview](https://payonce-api-n98a.onrender.com/api/vop/preview?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour%20Design%20Studio) | Preview before you pay: the verdict plus what the contract would do (node dry runs), nothing signed or sent. MCP: `preview_payment`. |
+| [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) | Findings → fix → test → commit, from git history (internal reviews only; no external audit). |
 | [GET /api/vop/config](https://payonce-api-n98a.onrender.com/api/vop/config) | Contract, verdicts, reject codes -28..-36. |
 | [GET /api/census](https://payonce-api-n98a.onrender.com/api/census) | The census JSON the page renders (upper bound, definitions, wording block). |
 

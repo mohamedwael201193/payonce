@@ -1,0 +1,16 @@
+{
+ "amount": "10000",
+ "blockHashes": [
+  "66bd91e5f4cb8525a3dcd47663e8c6b006dfdf4671e3d6ca131f141bbc89ab62"
+ ],
+ "cost": "0",
+ "outcome": "success",
+ "sender": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+ "sponsor": {
+  "cost": "5314322",
+  "sponsor": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+ },
+ "status": "finalized",
+ "to": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+ "transactionHash": "d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61"
+}

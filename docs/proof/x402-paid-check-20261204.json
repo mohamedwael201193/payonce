@@ -1,0 +1,114 @@
+{
+ "url": "https://payonce-api-n98a.onrender.com/api/x402/agent-check-payee?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour%20Design%20Studio",
+ "method": "GET",
+ "name": "PayOnce Labs",
+ "status": 402,
+ "paid": true,
+ "requires_payment": true,
+ "x402_version": 2,
+ "resource": {
+  "url": "https://payonce-api-n98a.onrender.com/api/x402/agent-check-payee?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour+Design+Studio",
+  "description": "PayOnce check_payee: does this Concordium account belong to the name you were told to pay? MATCH, CLOSE_MATCH, NO_MATCH or UNVERIFIED.",
+  "mimeType": "application/json"
+ },
+ "accepts": [
+  {
+   "scheme": "exact",
+   "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+   "asset": "CCD",
+   "amount": "10000",
+   "amount_ccd": "0.01",
+   "pay_to": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+  }
+ ],
+ "pay_to": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+ "selected": {
+  "amount": "10000",
+  "amount_ccd": "0.01",
+  "pay_to": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+  "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27"
+ },
+ "check": {
+  "verdict": "MATCH",
+  "epc_verdict": "match",
+  "payable": true,
+  "verified_name": "PayOnce Labs",
+  "identity_kind": "person",
+  "standin": true,
+  "reasons": [
+   "TESTNET STAND-IN: no Global FinReg company identity issued to PayOnce yet; this name is declared by PayOnce, not proven by a business identity. Real VoP needs a business-identity presentation (testnet: Test IDP (Business))."
+  ],
+  "checks": [
+   {
+    "id": "account_exists",
+    "ok": true,
+    "detail": "payee account exists on chain"
+   },
+   {
+    "id": "account_identity",
+    "ok": true,
+    "detail": "payee account credential issued by identity provider 0 (personal identity provider)"
+   },
+   {
+    "id": "payee_book_bound",
+    "ok": true,
+    "detail": "payee book status Bound (version 1)"
+   },
+   {
+    "id": "cooling_off_over",
+    "ok": true,
+    "detail": "cooling-off ended 2026-11-28T07:00:31.830Z"
+   },
+   {
+    "id": "book_name_matches_invoice",
+    "ok": true,
+    "detail": "payee book legal-name hash vs the invoice name"
+   },
+   {
+    "id": "standin_name",
+    "ok": true,
+    "detail": "TESTNET STAND-IN: legal name \"PayOnce Labs\" is declared by PayOnce for this test account, not proven by a business identity"
+   },
+   {
+    "id": "book_name_matches_proof",
+    "ok": true,
+    "detail": "the legal-name hash the payee signed into the payee book equals the stand-in name"
+   }
+  ],
+  "evidence_hash": "5b1eecbd45ca59de1385e0f7dae76a97e87e607158dfaa0fb67bf1ac108e26e6",
+  "checked_at": "2026-12-03T23:30:32.338Z"
+ },
+ "decision": {
+  "outcome": "match",
+  "action": "pay",
+  "human_can_override": true,
+  "why": "Match, not bound to a payee book yet; a person approved this payment."
+ },
+ "mandate": "c5b495352d03b1035d832e1ce2e9616ddd1a7e53fb1fd4c4ad965c473bd2bd7a",
+ "settlement": {
+  "success": true,
+  "transaction": "d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61",
+  "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+ },
+ "tx_hash": "d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61",
+ "explorer_url": "https://ccdexplorer.io/testnet/transaction/d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61",
+ "http_status": 200,
+ "delivered": true,
+ "response_preview": "{\"verdict\":\"UNVERIFIED\",\"payable\":false,\"verified_name\":null,\"verified_country\":null,\"identity_kind\":\"person\",\"standin\":false,\"reasons\":[\"Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \\\"Nour Design Studio\\\".\"],\"checks\":[{\"id\":\"account_exists\",\"ok\":true,\"detail\":\"payee account exists on chain\"},{\"id\":\"account_identity\",\"ok\":true,\"detail\":\"payee account credential issued by identity provider 0 (personal identity provider)\"},{\"id\":\"payee_book_bound\",\"ok\":false,\"detail\":\"payee book status NotBound (version 0)\"},{\"id\":\"cooling_off_over\",\"ok\":false,\"detail\":\"not bound yet\"}],\"subject\":{\"network\":\"Testnet\",\"contract\":\"<13172,0>\",\"seller\":\"4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin\",\"payee\":\"4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin\",\"invoice_name\":\"Nour Design Studio\",\"book\":{\"status\":\"NotBound\"},\"proof_source\":null,\"proof_anchor\":null},\"evidence_hash\":\"1378c8da8487ff9e4e0b72c264d1dab46130a122ab12617ec39e26c42d4901e0\",\"checked_at\":\"2026-12-03T23:30:32.581Z\",\"buyer_ack\":null,\"acknowledge\":null,\"pq_bound\":false,\"pq\":{\"bound\":false},\"cross_chain\":{},\"epc_verdict\":\"unverified\",\"paid\":{\"amount_ccd\":\"0.01\",\"tx_hash\":\"d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61\",\"explorer_url\":\"https://ccdexplorer.io/testnet/transaction/d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61\"},\"buyer\":{\"mode\":\"required\",\"payer\":\"4MvdMEGCPL9pjbN5wMxR8geX181oXM",
+ "record": {
+  "at": "2026-12-03T23:30:38.943Z",
+  "url": "https://payonce-api-n98a.onrender.com/api/x402/agent-check-payee?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour%20Design%20Studio",
+  "name": "PayOnce Labs",
+  "pay_to": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+  "amount_ccd": "0.01",
+  "outcome": "match",
+  "verdict": "MATCH",
+  "evidence_hash": "5b1eecbd45ca59de1385e0f7dae76a97e87e607158dfaa0fb67bf1ac108e26e6",
+  "approved_by_human": true,
+  "http_status": 200,
+  "tx_hash": "d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61",
+  "delivered": true,
+  "buyer": "payonce_reference_buyer"
+ }
+}
