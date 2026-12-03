@@ -23,7 +23,9 @@ Others (VeriFlow, x402-doctor) check that a payTo is the agent's registered wall
 
 - README.md — live state, what is and is not real
 - JUDGES.md — 60-second path, five-minute tour, eleven hard questions
-- docs/proof/baselines-latest.json — executed baselines: naive 1/8, wallet binding 3/8, PayOnce 8/8 (node api/scripts/baselines.mjs)
+- A real business identity bound and paid: devmo (Test IDP (Business), EG), account 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue; binding tx abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0; payment tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc
+- status/check-live.json — 34 public claims re-checked by GitHub Actions every 6 hours
+- docs/proof/baselines-latest.json — executed baselines (12 live scenarios, 4 policies): naive 2/12, wallet binding 4/12, business-owner gate 9/12, PayOnce 12/12 (node api/scripts/baselines.mjs)
 - THREAT_MODEL.md — attackers, defences, what the chain does not verify
 - docs/DETAILS.md — longer limits and verify steps
 - tools/census/METHOD.md — census wording and definitions

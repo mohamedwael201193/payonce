@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PayOnce live claims checker: every public claim -> PASS / FAIL against the live testnet. Read-only, no keys.
 //   node tools/census/check-live.mjs [--json] [--api https://...] [--site https://...]
-// 31 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
+// 34 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const API = arg('--api', 'https://payonce-api-n98a.onrender.com');
 const SITE = arg('--site', 'https://payonce-tau.vercel.app');
@@ -171,6 +171,31 @@ claim('L31', 'Executed baseline, live: a registered agent with a VALID badge bil
   const q = new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' });
   const { status, body } = await retry(() => j(`${API}/api/vop/check?${q}`));
   return { ok: walletBindingPays && status === 200 && body?.verdict !== 'MATCH' && body?.payable === false, detail: `badge_valid=${b?.badge_valid} wallet_binding=${walletBindingPays ? 'pay' : 'refuse'} payonce=${body?.verdict}/payable=${body?.payable}` };
+});
+
+const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
+const LABS = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
+claim('L32', 'A real business identity is bound: devmo (Test IDP (Business), EG) proved its legal name from its own wallet; "devmo" is a payable Match, "devm0" is not, another company is No match', async () => {
+  const q = (n) => j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: LABS, payee: DEVMO, legal_name: n })}`);
+  const [a, b, c] = [await retry(() => q('devmo')), await retry(() => q('devm0')), await retry(() => q('Northwind Office Supplies'))];
+  const issuer = (a.body?.checks ?? []).find((x) => x.id === 'proof_issuer')?.detail ?? '';
+  const ok = a.body?.verdict === 'MATCH' && a.body?.payable === true && a.body?.standin === false && a.body?.identity_kind === 'business' && /provider 2 /.test(issuer)
+    && b.body?.verdict !== 'MATCH' && b.body?.payable === false && c.body?.verdict === 'NO_MATCH';
+  return { ok, detail: `devmo=${a.body?.verdict}/payable=${a.body?.payable}/${a.body?.identity_kind} devm0=${b.body?.verdict} other=${c.body?.verdict} (${issuer})` };
+});
+claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1297, Global FinReg) bills "PayOnce Labs" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
+  const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9UD2cnf5bw2YzH1GTX?network=testnet`));
+  const owner = b?.on_chain?.owner_account;
+  const { status, body } = await retry(() => j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' })}`));
+  const ownerBusiness = body?.identity_kind === 'business';
+  return { ok: b?.badge_valid === true && !!owner && ownerBusiness && status === 200 && body?.payable === false && body?.verdict !== 'MATCH', detail: `badge_valid=${b?.badge_valid} owner_business=${ownerBusiness} owner_gate=${b?.badge_valid && ownerBusiness ? 'pay' : 'refuse'} payonce=${body?.verdict}/payable=${body?.payable}` };
+});
+claim('L34', 'Each anchored verdict-ledger head carries an ML-DSA-65 (FIPS 204) co-signature from the pinned key (full verify: node api/scripts/verify-pq.mjs)', async () => {
+  const PIN = 'f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985';
+  const [{ body: k }, { body: h }] = [await retry(() => j(`${API}/api/pq/key`)), await retry(() => j(`${API}/api/vop/ledger/head`))];
+  const kb = Buffer.from(k?.public_key_b64 ?? '', 'base64');
+  const sha = (await import('node:crypto')).createHash('sha256').update(kb).digest('hex');
+  return { ok: k?.alg === 'ML-DSA-65' && sha === PIN && h?.pq?.alg === 'ML-DSA-65' && typeof h?.pq?.signature_b64 === 'string', detail: `key ${sha.slice(0, 16)}… pinned=${sha === PIN} head pq=${h?.pq?.alg ?? 'none'}` };
 });
 
 const out = [];

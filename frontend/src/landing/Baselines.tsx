@@ -3,10 +3,11 @@ import { useRef } from 'react'
 import { CopyButton, Count, EASE, Rise } from './bits'
 import data from './baselines.json'
 
-/** Executed baselines (docs/proof/baselines-latest.json): the same live scenarios through three payment policies. */
+/** Executed baselines (docs/proof/baselines-latest.json): the same live scenarios through four payment policies. */
 export const MODES = [
   { key: 'naive', label: 'Naive agent', note: 'pays every invoice' },
   { key: 'wallet_binding', label: 'Wallet binding', note: 'valid badge + payTo is the agent’s own account' },
+  { key: 'business_owner', label: 'Business owner', note: 'wallet binding + a business identity owns the wallet' },
   { key: 'payonce', label: 'PayOnce', note: 'the account belongs to the name on the invoice' },
 ] as const
 type Mode = (typeof MODES)[number]['key']
@@ -48,7 +49,7 @@ export function Baselines() {
         <p className="po-eyebrow">Executed baselines · live testnet · {data.repeats} repeats each</p>
         <Rise as="h2" text={'A valid badge proves the wallet.\nNot the company you meant to pay.'} className="po-h2" />
         <p className="po-base__lead">
-          The same {rows.length} invoices, sent through three agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account. PayOnce checks that the account belongs to the name on the invoice. Decisions only: no baseline ever pays.
+          The same {rows.length} invoices, sent through four agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account. One also asks that a verified business owns that account. PayOnce checks that the account belongs to the company named on the invoice. Decisions only: no baseline ever pays.
         </p>
         <div className="po-base__score" role="list">
           {MODES.map((m) => (
@@ -81,7 +82,7 @@ export function Baselines() {
             <code className="po-mono">$ {COMMAND}</code>
             <CopyButton text={COMMAND} label="Copy" />
           </span>
-          <span>Keyless. Run {new Date(data.generated_at).toISOString().slice(0, 16).replace('T', ' ')} UTC · runs sha256 <span className="po-mono">{data.runs_sha256.slice(0, 12)}…</span> · S1 uses the labelled stand-in “PayOnce Labs”.</span>
+          <span>Keyless. Run {new Date(data.generated_at).toISOString().slice(0, 16).replace('T', ' ')} UTC · runs sha256 <span className="po-mono">{data.runs_sha256.slice(0, 12)}…</span> · S1 uses the labelled stand-in “PayOnce Labs”; B1–B3 use devmo, a real testnet business identity bound from its own wallet.</span>
         </div>
       </div>
     </section>

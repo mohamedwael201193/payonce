@@ -1,9 +1,13 @@
-// Executed baselines: the SAME live scenarios through three payment policies, decision only (no baseline ever pays).
+// Executed baselines: the SAME live scenarios through four payment policies, decision only (no baseline ever pays).
 //   naive          pays every invoice it is given (an agent with no payee check).
 //   wallet_binding pays when the agent that presents the invoice holds a VALID Concordium badge (official badge-check,
 //                  live) and the invoice's payTo is that agent's own registry account. This is the strongest payee check
 //                  that exists in the registry today: it proves "this is the agent's wallet", not "this is the company
 //                  named on the invoice".
+//   business_owner pays when wallet_binding passes AND the payTo account holds a BUSINESS identity (its on-chain credential
+//                  was issued by a business identity provider: Test IDP (Business) #2 or Global FinReg #4 on testnet). This is
+//                  the owner-identity gate: it proves "a verified business stands behind this wallet", not "the business named
+//                  on the invoice". The IDP index is the raw credential fact (account_identity check), cross-checkable on CCDExplorer.
 //   payonce        pays only when PayOnce check_payee (live API, demo book <13173,0>) answers MATCH and payable.
 // Ground truth per scenario: should an agent pay automatically? (Close match = no: a person must decide.)
 // Keyless and read-only: HTTPS to the PayOnce API and to Concordium's badge-check. Anyone can re-run it:
@@ -21,6 +25,7 @@ const AG = {
   seller2: { token: 'JyP9Y9nGU4KaM7DBDXRgm', id: 1506, label: 'a second registered agent #1506 (valid badge, personal identity)' },
   buyer: { token: 'JyP9Xp5bhbLsQrw7yTyph', id: 1488, label: 'a buyer agent #1488 (valid badge) acting as a seller' },
   none: { token: null, id: null, label: 'an account with no registered agent' },
+  biz: { token: 'JyP9UD2cnf5bw2YzH1GTX', id: 1297, label: 'a third-party agent #1297 (valid badge) owned by a Global FinReg business identity' },
 };
 const ACC = {
   labs: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', // "PayOnce Labs" (bound stand-in on the demo book)
@@ -57,7 +62,22 @@ const scenarios = [
   { id: 'S6', title: 'Wrong company: the right account, but the invoice names "Acme Corp"', agent: 'seller', name: 'Acme Corp', payTo: ACC.labs, truth: 'refuse' },
   { id: 'S7', title: 'Close match: "PayOnce Lab" to the real account (a person must decide; no auto-pay)', agent: 'seller', name: 'PayOnce Lab', payTo: ACC.labs, truth: 'refuse' },
   { id: 'S8', title: 'No agent at all: an unregistered account bills "PayOnce Labs" to itself', agent: 'none', name: 'PayOnce Labs', payTo: ACC.noAgent, truth: 'refuse' },
+  { id: 'S9', title: 'Business under another name: a badged agent owned by a verified business bills "PayOnce Labs" to its own wallet', agent: 'biz', name: 'PayOnce Labs', payTo: 'OWNER', truth: 'refuse' },
 ];
+const BUSINESS_IDPS = [2, 4];
+const idpCache = new Map();
+/** Raw on-chain fact: which identity providers issued the account's credentials (from the API's account_identity check). */
+async function isBusinessAccount(acc) {
+  if (!acc) return false;
+  if (!idpCache.has(acc)) {
+    const { body } = await getJson(`${API}/api/vop/check?book=demo&seller=${ACC.labs}&payee=${acc}&legal_name=x`);
+    const d = (body?.checks ?? []).find((c) => c.id === 'account_identity')?.detail ?? '';
+    const m = d.match(/identity provider ([\d, ]+)/);
+    const idps = m ? m[1].split(',').map((x) => Number(x.trim())).filter((x) => Number.isFinite(x)) : [];
+    idpCache.set(acc, idps.some((i) => BUSINESS_IDPS.includes(i)));
+  }
+  return idpCache.get(acc);
+}
 // Real business identity scenarios run only once devmo's proof is bound on the demo book.
 async function devmoScenarios() {
   const { body } = await getJson(`${API}/api/vop/check?book=demo&seller=${ACC.labs}&payee=${ACC.devmo}&legal_name=devmo`);
@@ -83,13 +103,14 @@ for (let rep = 1; rep <= REPEATS; rep++) {
     const payTo = s.payTo === 'OWNER' ? b.owner : s.payTo;
     const naive = 'pay';
     const wallet_binding = b.valid && payTo === b.owner ? 'pay' : 'refuse';
+    const business_owner = wallet_binding === 'pay' && (await isBusinessAccount(payTo)) ? 'pay' : 'refuse';
     const seller = s.seller ?? (s.agent === 'seller' ? ACC.labs : payTo);
     const { status, body } = await getJson(`${API}/api/vop/check?book=demo&seller=${seller}&payee=${payTo}&legal_name=${encodeURIComponent(s.name)}`);
     const payonce = status === 200 && body.verdict === 'MATCH' && body.payable === true ? 'pay' : 'refuse';
-    runs.push({ rep, id: s.id, agent_badge_valid: b.valid, payTo, decisions: { naive, wallet_binding, payonce }, payonce_verdict: body?.verdict ?? `HTTP ${status}`, payonce_payable: !!body?.payable, standin: body?.standin ?? null, evidence_hash: body?.evidence_hash ?? null, truth: s.truth });
+    runs.push({ rep, id: s.id, agent_badge_valid: b.valid, payTo, decisions: { naive, wallet_binding, business_owner, payonce }, payonce_verdict: body?.verdict ?? `HTTP ${status}`, payonce_payable: !!body?.payable, standin: body?.standin ?? null, evidence_hash: body?.evidence_hash ?? null, truth: s.truth });
   }
 }
-const modes = ['naive', 'wallet_binding', 'payonce'];
+const modes = ['naive', 'wallet_binding', 'business_owner', 'payonce'];
 const score = Object.fromEntries(modes.map((m) => {
   const ok = runs.filter((r) => r.decisions[m] === r.truth).length;
   const lost = runs.filter((r) => r.decisions[m] === 'pay' && r.truth === 'refuse').length;
@@ -100,7 +121,7 @@ const score = Object.fromEntries(modes.map((m) => {
 const out = {
   generated_at: new Date().toISOString(), took_ms: Date.now() - t0, network: 'Concordium testnet', api: API, book: '<13173,0> (demo)', repeats: REPEATS,
   business_identity_bound: dv.bound,
-  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; payonce = live check_payee MATCH and payable.',
+  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); payonce = live check_payee MATCH and payable.',
   scenarios: all.map(({ id, title, truth }) => ({ id, title, truth })),
   score, runs,
 };
@@ -110,4 +131,11 @@ mkdirSync(new URL('../../docs/proof/', import.meta.url), { recursive: true });
 const file = new URL(`../../docs/proof/baselines-${out.generated_at.slice(0, 10).replace(/-/g, '')}.json`, import.meta.url);
 writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
 writeFileSync(new URL('../../docs/proof/baselines-latest.json', import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
+// The landing page's copy (no runs, just the per-scenario decisions and stability).
+const rows = all.map(({ id, title, truth }) => {
+  const rs = runs.filter((r) => r.id === id);
+  const decisions = Object.fromEntries(modes.map((m) => [m, rs[0].decisions[m]]));
+  return { id, title, truth, decisions, payonce_verdict: rs[0].payonce_verdict, stable: rs.every((r) => modes.every((m) => r.decisions[m] === decisions[m])) };
+});
+writeFileSync(new URL('../../frontend/src/landing/baselines.json', import.meta.url), `${JSON.stringify({ generated_at: out.generated_at, repeats: REPEATS, runs_sha256: out.runs_sha256, business_identity_bound: dv.bound, score, rows }, null, 1)}\n`);
 console.log(`BASELINES ${JSON.stringify({ headline: out.headline, business_identity_bound: dv.bound, runs_sha256: out.runs_sha256, file: file.pathname })}`);

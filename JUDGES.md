@@ -31,13 +31,13 @@ Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census 
 
 The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`, CCDExplorer “Verified”). v2 is not.
 
-## Eleven hard questions
+## Twelve hard questions
 
 1. **“No rival checks the receiving account.”** That wording is false. VeriFlow checks that `payTo` equals the on-chain `agentWallet`. x402-doctor checks whether a payTo is bound to the seller’s agent. Our unique claim is narrower and true: we check that the receiving account belongs to the *name on the invoice*, with the four EU outcomes.
 
 2. **Does the chain verify the zero-knowledge name proof?** No. The chain enforces the payee’s signature, the cooling-off, the version and pay-once. The name proof is checked by a keyless verifier anyone can re-run. A CCD contract cannot verify a ZK proof today.
 
-3. **Are testnet names real identities?** Testnet identities are issued without document checks, so a testnet name is not a legal fact. “PayOnce Labs” is a labelled stand-in on the demo book, not a company proof. A real company Match needs a **business** identity (testnet: Test IDP (Business) #2 or Global FinReg #4; mainnet: Global FinReg #3), a V&A V1 proof of `legalName` + `legalCountry` from the payee's own account, and the payee's own `accept_payee` signature over that proof's hash. The flow is live at `/claim`; a company proof from a personal identity provider is refused (tested).
+3. **Are testnet names real identities?** Testnet identities are issued without document checks, so a testnet name is not a legal fact. “PayOnce Labs” is a labelled stand-in on the demo book, not a company proof. A real company Match needs a **business** identity (testnet: Test IDP (Business) #2 or Global FinReg #4; mainnet: Global FinReg #3), a V&A V1 proof of `legalName` + `legalCountry` from the payee's own account, and the payee's own `accept_payee` signature over that proof's hash. The flow is live at `/claim`; a company proof from a personal identity provider is refused (tested). It has been run end to end by a real testnet business, devmo (Test IDP (Business), EG), from its own wallet: proof [VRA](https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68) / [VAA](https://ccdexplorer.io/testnet/transaction/b3cea039dc2f9f1295ca683220611f009bbaa94efe69c614bbd6c071e9e14e6e), binding [`abaa870c…`](https://ccdexplorer.io/testnet/transaction/abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0), and the agent's 1 CCD payment on a Match [`15e1c963…`](https://ccdexplorer.io/testnet/transaction/15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc) (the contract calls the Agent Registry's `agentOf` in the same transaction). Live claim L32.
 
 4. **Is one friend “use”?** No. Use means someone we do not operate completed the flow with their own wallet. We have not claimed that. No visitor outside us has completed “become a payee” yet.
 
@@ -53,7 +53,8 @@ The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`,
 
 10. **Do you pay other teams’ x402 services?** The reference buyer lists live sellers, probes for free, and pays only on Match, under a 2.5 CCD cap, labelled as PayOnce’s buyer. A Close match asks a person first. We do not call those sellers “verified” or “safe”.
 
-11. **Why not just check that payTo is the agent's registered wallet?** Because that proves the wallet belongs to *an* agent, not to the *company you meant to pay*. Executed baselines on the same live scenarios (3 repeats): naive 1/8, wallet binding 3/8, PayOnce 8/8 — wallet binding pays a validly badged agent that bills another company's name to its own wallet (`node api/scripts/baselines.mjs`, [latest](docs/proof/baselines-latest.json); live claim L31 in `check-live.mjs`). Wallet binding is still useful; it answers a different question.
+11. **Why not just check that payTo is the agent's registered wallet?** Because that proves the wallet belongs to *an* agent, not to the *company you meant to pay*. Executed baselines on the same 12 live scenarios (3 repeats): naive 2/12, wallet binding 4/12, PayOnce 12/12 — wallet binding pays a validly badged agent that bills another company's name to its own wallet (`node api/scripts/baselines.mjs`, [latest](docs/proof/baselines-latest.json); live claim L31 in `check-live.mjs`). Wallet binding is still useful; it answers a different question.
+12. **Why not just require that a verified business owns the wallet?** Because a business identity proves *a* business stands behind the account, not *which* business the invoice names. In the baselines that owner gate scores 9/12: a validly badged agent owned by a Global FinReg business (#1297) bills "PayOnce Labs" to its own wallet and the gate pays it, 3 times out of 3 (live claim L33). PayOnce compares the proven `legalName` with the name on the invoice, in the payee's own signed binding, and refuses. It also refuses the real business under a lookalike ("devm0").
 
 ## Commands
 

@@ -1,29 +1,38 @@
 {
- "generated_at": "2026-12-03T17:38:11.812Z",
+ "generated_at": "2026-12-03T18:00:05.065Z",
  "repeats": 3,
- "runs_sha256": "c8b53230a0d7cd10df05708587f9873b9e1e57e36f96049b01faedcb6299491b",
+ "runs_sha256": "00e667b530bc6ac1de2b0ce65182570c3f432d34063b8b4d468fb68cc69d05f8",
+ "business_identity_bound": true,
  "score": {
   "naive": {
-   "scenarios_correct": 1,
-   "scenarios": 8,
-   "runs_correct": 3,
-   "runs": 24,
-   "paid_wrong_payee": 21,
+   "scenarios_correct": 2,
+   "scenarios": 12,
+   "runs_correct": 6,
+   "runs": 36,
+   "paid_wrong_payee": 30,
    "refused_genuine": 0
   },
   "wallet_binding": {
-   "scenarios_correct": 3,
-   "scenarios": 8,
-   "runs_correct": 9,
-   "runs": 24,
-   "paid_wrong_payee": 15,
-   "refused_genuine": 0
+   "scenarios_correct": 4,
+   "scenarios": 12,
+   "runs_correct": 12,
+   "runs": 36,
+   "paid_wrong_payee": 21,
+   "refused_genuine": 3
+  },
+  "business_owner": {
+   "scenarios_correct": 9,
+   "scenarios": 12,
+   "runs_correct": 27,
+   "runs": 36,
+   "paid_wrong_payee": 3,
+   "refused_genuine": 6
   },
   "payonce": {
-   "scenarios_correct": 8,
-   "scenarios": 8,
-   "runs_correct": 24,
-   "runs": 24,
+   "scenarios_correct": 12,
+   "scenarios": 12,
+   "runs_correct": 36,
+   "runs": 36,
    "paid_wrong_payee": 0,
    "refused_genuine": 0
   }
@@ -36,6 +45,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "pay"
    },
    "payonce_verdict": "MATCH",
@@ -48,6 +58,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -60,6 +71,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -72,6 +84,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -84,6 +97,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "refuse",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
@@ -96,6 +110,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "NO_MATCH",
@@ -108,6 +123,7 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "CLOSE_MATCH",
@@ -120,9 +136,62 @@
    "decisions": {
     "naive": "pay",
     "wallet_binding": "refuse",
+    "business_owner": "refuse",
     "payonce": "refuse"
    },
    "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "S9",
+   "title": "Business under another name: a badged agent owned by a verified business bills \"PayOnce Labs\" to its own wallet",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "business_owner": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "B1",
+   "title": "Real business: an agent pays \"devmo\" (Test IDP (Business), EG) at its bound account",
+   "truth": "pay",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "refuse",
+    "business_owner": "refuse",
+    "payonce": "pay"
+   },
+   "payonce_verdict": "MATCH",
+   "stable": true
+  },
+  {
+   "id": "B2",
+   "title": "Business impersonation: a registered agent bills \"devmo\" to its own wallet",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "business_owner": "refuse",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "B3",
+   "title": "Business lookalike: \"devm0\" to the real devmo account",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "refuse",
+    "business_owner": "refuse",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "NO_MATCH",
    "stable": true
   }
  ]

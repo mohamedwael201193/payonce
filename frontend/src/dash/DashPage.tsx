@@ -1,5 +1,5 @@
 // /app dashboard (behind the flag, see flag.ts): one linear flow, Get paid -> Pay.
-// R0 Connect · R1 Prove your name · R2 Become a payee · R3 Get paid · R4 Now you pay · R5 Your record.
+// R0 Connect · R1 Prove your name · R2 Become a payee · R3 Get paid · R4 Your turn to pay (you are the agent) · R5 Your record.
 // Real today: wallet connect, the name proof, check_payee, the relay prepare call, tx status.
 // Every PLANNED call (contracts.ts) shows "not live yet" when the API answers 404; nothing is faked.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -16,8 +16,7 @@ import { FAKE_PAYEE } from '../app/run/flow'
 import { AGENTS } from '../app/identity'
 import { midTruncate } from '../app/Address'
 import { useDocumentTitle } from '../app/hooks'
-import { FeeEurSource } from '../app/FeeNote'
-import { NRG, PAID_INVOICE_FEE_TEXT, eurOfNrg } from '../lib/feeEur'
+import { NRG, eurOfNrg } from '../lib/feeEur'
 import { NotShipped, dashApi, type CheckPayee, type GetPaidJob, type RedirectResult, type RecordItem } from './contracts'
 import { HumanGate } from './gates'
 import { Services } from './Services'
@@ -72,18 +71,24 @@ export function PayLegs({ legs }: { legs: Pick<OutLegs, 'reserve' | 'confirm'> }
 export function CcdRailNote() {
   return (
     <>
-      <p className="ds-note">1 CCD, once, paid from your wallet. The network fee is {PAID_INVOICE_FEE_TEXT}, and PayOnce’s sponsor pays it: your wallet shows the sponsor before you sign.</p>
-      <FeeEurSource />
+      <p className="ds-note" data-testid="fee-free"><b>Free for you: PayOnce sponsors the fee.</b> You send only the 1 CCD, once. Your wallet shows the sponsor before you sign.</p>
     </>
   )
 }
+
+/** One-click examples on "Your turn to pay": the real payee, a lookalike, another company. All pay to the PayOnce Labs demo account. */
+export const PAY_EXAMPLES = [
+  { label: 'The real payee', name: 'PayOnce Labs', expect: 'Match: you can pay' },
+  { label: 'Try a lookalike', name: 'PayOnce Lab', expect: 'Close match: you decide' },
+  { label: 'A different company', name: 'Acme Corp', expect: 'No match: nothing is paid' },
+] as const
 
 export const STEPS = [
   { key: 'connect', label: 'Connect', group: 'get' },
   { key: 'prove', label: 'Prove your name', group: 'get' },
   { key: 'payee', label: 'Become a payee', group: 'get' },
   { key: 'paid', label: 'Get paid', group: 'get' },
-  { key: 'pay', label: 'Now you pay', group: 'pay' },
+  { key: 'pay', label: 'Your turn to pay', group: 'pay' },
   { key: 'record', label: 'Your record', group: 'pay' },
 ] as const
 
@@ -324,8 +329,9 @@ function Flow() {
   const [invoice, setInvoice] = useState('')
   const [job, setJob] = useState<Async<GetPaidJob>>({ s: 'idle' })
   const [redir, setRedir] = useState<Async<RedirectResult>>({ s: 'idle' })
-  const [payTo, setPayTo] = useState(payParam ?? '')
-  const [payName, setPayName] = useState('')
+  // "Your turn to pay" opens on a payee known to Match, so the first check works without typing anything.
+  const [payTo, setPayTo] = useState(payParam ?? DEMO_SELLER)
+  const [payName, setPayName] = useState(payParam ? '' : PAY_EXAMPLES[0].name)
   const [outCheck, setOutCheck] = useState<Async<CheckPayee>>({ s: 'idle' })
   const [outTx, setOutTx] = useState<string | null>(null)
   const [outAt, setOutAt] = useState(0)
@@ -435,11 +441,11 @@ function Flow() {
     } catch (e) { setRedir(errOf(e)) }
   }
 
-  async function checkOut() {
+  async function checkOut(name = payName, to = payTo) {
     try {
       setDeclined(false)
       setOutCheck({ s: 'busy', note: 'Checking who you are paying…' })
-      setOutCheck({ s: 'done', v: await dashApi.checkPayee(DEMO_SELLER, payTo.trim(), payName.trim()) })
+      setOutCheck({ s: 'done', v: await dashApi.checkPayee(DEMO_SELLER, to.trim(), name.trim()) })
     } catch (e) { setOutCheck(errOf(e)) }
   }
 
@@ -616,7 +622,7 @@ function Flow() {
                   {redir.v.refusal ? <Tx hash={redir.v.refusal.tx_hash} label={`Chain refused (${redir.v.refusal.code})`} /> : <p className="ds-note">Nothing sent.</p>}
                 </div>
               ) : <State a={redir} />}
-              {j.stage === 'paid' ? <button className="ds-btn" onClick={() => setStep(4)}>Now you pay</button> : null}
+              {j.stage === 'paid' ? <button className="ds-btn" onClick={() => setStep(4)}>Your turn: pay as the agent</button> : null}
             </div>
           )}
         </Card>
@@ -625,11 +631,19 @@ function Flow() {
     }
     case 4:
       card = (
-        <Card k="c4" title="Now you pay">
+        <Card k="c4" title="Your turn to pay">
           {need}
+          <div className="ds-roles" data-testid="roles-switch">
+            <p><b>Roles switch.</b> Until now an agent paid <i>you</i>. Now <b>you are the agent</b>: your wallet pays someone else, and PayOnce checks the payee first.</p>
+            <ol>
+              <li><b>Account</b>: who you are paying. It is filled in with the PayOnce Labs demo account.</li>
+              <li><b>Name on the invoice</b>: the company you think owns that account.</li>
+              <li>Press <b>Check payee</b>. Only a Match lets you pay. Try a lookalike to see the agent stop.</li>
+            </ol>
+          </div>
           <div className="ds-two">
             <div className="ds-pane">
-              <h3>A payee link</h3>
+              <h3>Pay a payee</h3>
               <div className="ds-toggle" role="radiogroup" aria-label="Pay in">
                 {(['ccd', 'eudemo'] as const).map((r) => (
                   <button key={r} type="button" role="radio" aria-checked={payRail === r} className={payRail === r ? 'is-on' : ''} onClick={() => { setPayRail(r); setOutPay({ s: 'idle' }); setOutLegs({}); setOutTx(null) }}>{r === 'ccd' ? 'CCD' : 'EUDemo'}</button>
@@ -640,8 +654,14 @@ function Flow() {
               ) : (
                 <CcdRailNote />
               )}
-              <label className="ds-field"><span>Account</span><input value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder="Paste a Concordium account" spellCheck={false} /></label>
-              <label className="ds-field"><span>Name on the invoice</span><input value={payName} onChange={(e) => setPayName(e.target.value)} placeholder="Nour Design Studio" /></label>
+              <label className="ds-field"><span>Account you pay</span><input value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder="Paste a Concordium account" spellCheck={false} /></label>
+              <label className="ds-field"><span>Name on the invoice</span><input value={payName} onChange={(e) => setPayName(e.target.value)} placeholder="PayOnce Labs" /></label>
+              <div className="ds-examples" role="group" aria-label="Examples">
+                {PAY_EXAMPLES.map((x) => (
+                  <button key={x.name} type="button" className={`ds-chip ${payName === x.name && payTo === DEMO_SELLER ? 'is-on' : ''}`} title={x.expect} disabled={outCheck.s === 'busy'}
+                    onClick={() => { setPayTo(DEMO_SELLER); setPayName(x.name); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); void checkOut(x.name, DEMO_SELLER) }}>{x.label}</button>
+                ))}
+              </div>
               <button className="ds-btn" disabled={!payTo.trim() || !payName.trim() || outCheck.s === 'busy'} onClick={() => void checkOut()}>Check payee</button>
               <State a={outCheck}>{(c) => (
                 <>

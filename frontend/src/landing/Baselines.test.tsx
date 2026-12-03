@@ -15,11 +15,12 @@ describe('Executed baselines section', () => {
       expect(r.decisions).toEqual(first.decisions)
     }
   })
-  it('shows every scenario under all three policies and PayOnce never pays a wrong payee', () => {
+  it('shows every scenario under all four policies and PayOnce never pays a wrong payee', () => {
     render(<Baselines />)
     for (const r of data.rows) for (const m of MODES) expect(screen.getByTestId(`base-${r.id}-${m.key}`)).toBeTruthy()
     expect(data.score.payonce.paid_wrong_payee).toBe(0)
     expect(data.score.payonce.scenarios_correct).toBe(data.score.payonce.scenarios)
     expect(data.score.wallet_binding.paid_wrong_payee).toBeGreaterThan(0)
+    expect(data.score.business_owner.paid_wrong_payee).toBeGreaterThan(0)
   })
 })

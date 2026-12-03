@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-03T17:38:11.812Z",
-  "took_ms": 5216,
+  "generated_at": "2026-12-03T18:00:05.065Z",
+  "took_ms": 14409,
   "network": "Concordium testnet",
   "api": "https://payonce-api-n98a.onrender.com",
   "book": "<13173,0> (demo)",
   "repeats": 3,
-  "business_identity_bound": false,
-  "method": "Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; payonce = live check_payee MATCH and payable.",
+  "business_identity_bound": true,
+  "method": "Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); payonce = live check_payee MATCH and payable.",
   "scenarios": [
     {
       "id": "S1",
@@ -47,30 +47,58 @@
       "id": "S8",
       "title": "No agent at all: an unregistered account bills \"PayOnce Labs\" to itself",
       "truth": "refuse"
+    },
+    {
+      "id": "S9",
+      "title": "Business under another name: a badged agent owned by a verified business bills \"PayOnce Labs\" to its own wallet",
+      "truth": "refuse"
+    },
+    {
+      "id": "B1",
+      "title": "Real business: an agent pays \"devmo\" (Test IDP (Business), EG) at its bound account",
+      "truth": "pay"
+    },
+    {
+      "id": "B2",
+      "title": "Business impersonation: a registered agent bills \"devmo\" to its own wallet",
+      "truth": "refuse"
+    },
+    {
+      "id": "B3",
+      "title": "Business lookalike: \"devm0\" to the real devmo account",
+      "truth": "refuse"
     }
   ],
   "score": {
     "naive": {
-      "scenarios_correct": 1,
-      "scenarios": 8,
-      "runs_correct": 3,
-      "runs": 24,
-      "paid_wrong_payee": 21,
+      "scenarios_correct": 2,
+      "scenarios": 12,
+      "runs_correct": 6,
+      "runs": 36,
+      "paid_wrong_payee": 30,
       "refused_genuine": 0
     },
     "wallet_binding": {
-      "scenarios_correct": 3,
-      "scenarios": 8,
-      "runs_correct": 9,
-      "runs": 24,
-      "paid_wrong_payee": 15,
-      "refused_genuine": 0
+      "scenarios_correct": 4,
+      "scenarios": 12,
+      "runs_correct": 12,
+      "runs": 36,
+      "paid_wrong_payee": 21,
+      "refused_genuine": 3
+    },
+    "business_owner": {
+      "scenarios_correct": 9,
+      "scenarios": 12,
+      "runs_correct": 27,
+      "runs": 36,
+      "paid_wrong_payee": 3,
+      "refused_genuine": 6
     },
     "payonce": {
-      "scenarios_correct": 8,
-      "scenarios": 8,
-      "runs_correct": 24,
-      "runs": 24,
+      "scenarios_correct": 12,
+      "scenarios": 12,
+      "runs_correct": 36,
+      "runs": 36,
       "paid_wrong_payee": 0,
       "refused_genuine": 0
     }
@@ -84,6 +112,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "pay"
       },
       "payonce_verdict": "MATCH",
@@ -100,6 +129,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -116,6 +146,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -132,6 +163,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -148,6 +180,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -164,6 +197,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "NO_MATCH",
@@ -180,6 +214,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "CLOSE_MATCH",
@@ -196,12 +231,81 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
       "payonce_payable": false,
       "standin": false,
       "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S9",
+      "agent_badge_valid": true,
+      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "B1",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": false,
+      "evidence_hash": "d39b2d459630248c96a5c5423bc7323ba1269f388c73ffb26bf8633888ba634d",
+      "truth": "pay"
+    },
+    {
+      "rep": 1,
+      "id": "B2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "d2d3ca37d9b4cce777cd6ccca69ba9f07f870179021e1b7b6ef93cebca393957",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "B3",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
       "truth": "refuse"
     },
     {
@@ -212,6 +316,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "pay"
       },
       "payonce_verdict": "MATCH",
@@ -228,6 +333,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -244,6 +350,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -260,6 +367,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -276,6 +384,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -292,6 +401,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "NO_MATCH",
@@ -308,6 +418,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "CLOSE_MATCH",
@@ -324,12 +435,81 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
       "payonce_payable": false,
       "standin": false,
       "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S9",
+      "agent_badge_valid": true,
+      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "B1",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": false,
+      "evidence_hash": "d39b2d459630248c96a5c5423bc7323ba1269f388c73ffb26bf8633888ba634d",
+      "truth": "pay"
+    },
+    {
+      "rep": 2,
+      "id": "B2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "d2d3ca37d9b4cce777cd6ccca69ba9f07f870179021e1b7b6ef93cebca393957",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "B3",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
       "truth": "refuse"
     },
     {
@@ -340,6 +520,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "pay"
       },
       "payonce_verdict": "MATCH",
@@ -356,6 +537,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -372,6 +554,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -388,6 +571,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -404,6 +588,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
@@ -420,6 +605,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "NO_MATCH",
@@ -436,6 +622,7 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "CLOSE_MATCH",
@@ -452,15 +639,84 @@
       "decisions": {
         "naive": "pay",
         "wallet_binding": "refuse",
+        "business_owner": "refuse",
         "payonce": "refuse"
       },
       "payonce_verdict": "UNVERIFIED",
       "payonce_payable": false,
       "standin": false,
       "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S9",
+      "agent_badge_valid": true,
+      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "B1",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": false,
+      "evidence_hash": "d39b2d459630248c96a5c5423bc7323ba1269f388c73ffb26bf8633888ba634d",
+      "truth": "pay"
+    },
+    {
+      "rep": 3,
+      "id": "B2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "d2d3ca37d9b4cce777cd6ccca69ba9f07f870179021e1b7b6ef93cebca393957",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "B3",
+      "agent_badge_valid": true,
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "business_owner": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6931dd6b15f73d66b1c512a924547897d75fcccf06b2b007c16446b22af00b56",
       "truth": "refuse"
     }
   ],
-  "runs_sha256": "c8b53230a0d7cd10df05708587f9873b9e1e57e36f96049b01faedcb6299491b",
-  "headline": "naive 1/8 scenarios (3/24 runs, 21 wrong-payee payments); wallet_binding 3/8 scenarios (9/24 runs, 15 wrong-payee payments); payonce 8/8 scenarios (24/24 runs, 0 wrong-payee payments)"
+  "runs_sha256": "00e667b530bc6ac1de2b0ce65182570c3f432d34063b8b4d468fb68cc69d05f8",
+  "headline": "naive 2/12 scenarios (6/36 runs, 30 wrong-payee payments); wallet_binding 4/12 scenarios (12/36 runs, 21 wrong-payee payments); business_owner 9/12 scenarios (27/36 runs, 3 wrong-payee payments); payonce 12/12 scenarios (36/36 runs, 0 wrong-payee payments)"
 }

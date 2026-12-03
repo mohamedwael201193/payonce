@@ -282,3 +282,14 @@
 .ds-fee-eur { font-weight: 400; color: var(--po-grey); font-size: 0.85em; }
 .ds-nowallet { margin: 0 0 12px; font-size: 15px; color: var(--po-grey); }
 .ds-nowallet a { color: var(--po-accent-ink); font-weight: 600; text-underline-offset: 3px; }
+
+/* "Your turn to pay": the role switch, said plainly, and one-click examples. */
+.ds-roles { margin: 0 0 18px; padding: 16px 18px; border-radius: 14px; background: var(--po-sunken); color: var(--po-ink); font-size: 15px; line-height: 1.5; }
+.ds-roles p { margin: 0 0 8px; }
+.ds-roles ol { margin: 0; padding-left: 20px; color: var(--po-grey); }
+.ds-roles li + li { margin-top: 4px; }
+.ds-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+.ds-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--po-hair, rgba(14,18,25,.12)); border-radius: 999px; background: #fff; font: 500 14px Inter, system-ui, sans-serif; color: var(--po-ink); cursor: pointer; }
+.ds-chip:hover { border-color: var(--po-ink); }
+.ds-chip.is-on { background: var(--po-ink); border-color: var(--po-ink); color: #fff; }
+.ds-chip:disabled { opacity: .55; cursor: default; }

@@ -1,0 +1,52 @@
+# Every public claim, re-checked by GitHub (not by our server) every 6 hours: node tools/census/check-live.mjs --json.
+# Publishes status/check-live.json (every claim with PASS/FAIL and its live detail) and status/check-live-badge.json
+# (a shields.io endpoint for the README). Read-only, no keys, HTTP only. Commits carry [skip render] [skip ci].
+name: check-live
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: check-live
+  cancel-in-progress: false
+jobs:
+  check-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: run
+        run: |
+          set +e
+          node tools/census/check-live.mjs --json > /tmp/check-live.json
+          code=$?
+          set -e
+          node -e '
+            const fs = require("fs");
+            const r = JSON.parse(fs.readFileSync("/tmp/check-live.json", "utf8"));
+            r.run_url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            r.commit = process.env.GITHUB_SHA;
+            fs.writeFileSync("status/check-live.json", JSON.stringify(r, null, 1) + "\n");
+            const ok = r.pass === r.total;
+            fs.writeFileSync("status/check-live-badge.json", JSON.stringify({ schemaVersion: 1, label: "live claims", message: `${r.pass}/${r.total} pass`, color: ok ? "brightgreen" : "red" }) + "\n");
+            console.log(`${r.pass}/${r.total} claims PASS`);
+          '
+          exit $code
+        continue-on-error: true
+      - name: Commit the result
+        run: |
+          git config user.name  "mohamedwael201193"
+          git config user.email "72895329+mohamedwael201193@users.noreply.github.com"
+          git add status/check-live.json status/check-live-badge.json
+          if git diff --cached --quiet; then echo "no change"; else
+            git commit -m "check-live: $(node -p 'const r=require("./status/check-live.json"); r.pass+"/"+r.total+" PASS"') [skip render] [skip ci]"
+            for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i*5)); done
+          fi
+      - name: Fail the run when a claim failed
+        if: steps.run.outcome == 'failure'
+        run: exit 1

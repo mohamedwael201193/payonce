@@ -285,10 +285,10 @@ describe('pay progress shows every sponsored transaction (R13 #10)', () => {
     expect(links[0]).toHaveTextContent('reserve_plt')
     expect(links[1]).toHaveTextContent('confirm_plt')
   })
-  it('the CCD rail states the fee in CCD and euros, with the source', () => {
+  it('the CCD rail says plainly that the fee is free for the payer', () => {
     render(<CcdRailNote />)
-    expect(screen.getByText(/about 20 CCD \(€0\.05\)/)).toBeInTheDocument()
-    expect(screen.getByText(/How is the euro figure computed/)).toBeInTheDocument()
+    expect(screen.getByTestId('fee-free')).toHaveTextContent('Free for you: PayOnce sponsors the fee.')
+    expect(screen.queryByText(/20 CCD/)).toBeNull()
   })
 })
 
