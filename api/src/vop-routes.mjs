@@ -435,7 +435,7 @@ const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
 const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
 const previewSvc = createPreview({
   client: () => retryingReads(vClient()), book: DEMO_V3, seller: OWNER_ADDRESS, token: OWNER_TOKEN,
-  check: (input) => cachedCheck('vop-check', input, () => runCheck(input)),
+  check: (input) => { const i = { ...input, book: 'demo' }; return cachedCheck('vop-check', i, () => runCheck(i)); }, // same book as the dry runs: the v3 demo book
 });
 
 const nodeProbe = (getClient) => async () => { const c = await getClient(); const s = await c.getConsensusStatus(); return { detail: `finalized height ${String(s.lastFinalizedBlockHeight)}` }; };

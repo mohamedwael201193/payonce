@@ -77,7 +77,10 @@ export function createPreview(deps) {
     const steps = [];
     // 1. invoice: register_payable as the seller, with a random id that does not exist.
     const pid = 9_100_000_000_000n + BigInt(`0x${randomBytes(4).toString('hex')}`);
-    steps.push(await dryRun('invoice', seller, 'register_payable', serRegisterPayable({
+    if (seller !== deps.seller) {
+      // The agent token below belongs to the PayOnce demo seller; dry-running it as another seller would only show -10.
+      steps.push({ step: 'invoice', entrypoint: `${book.name}.register_payable`, invoker: seller, dry_run: true, signed: false, sent: false, outcome: 'skipped', reject: null, note: `Only the PayOnce demo seller ${deps.seller} can be dry-run here: the invoice dry run uses its own agent token.` });
+    } else steps.push(await dryRun('invoice', seller, 'register_payable', serRegisterPayable({
       payable_id: pid, payee, amount, asset: 'CCD', due_ms: now() + 86_400_000, doc_hash: sha(`preview ${pid}`),
       agent_token: BigInt(deps.token), expected_payer: payer && payer !== seller ? payer : null, legal_ref: null,
     })));
@@ -114,7 +117,7 @@ export function createPreview(deps) {
       else if (payStep?.outcome === 'would_refuse') { decision = 'do_not_pay'; why = `Match on the name, but the contract would refuse this payment (${payStep.reject}).`; }
       else if (payStep) { decision = 'retry'; why = 'Match on the name, but the node did not answer the payment dry run. Nothing was decided; try again.'; }
       else if (invoiceStep?.outcome === 'would_refuse') { decision = 'do_not_pay'; why = `Match on the name, but the book would refuse an invoice to this payee (${invoiceStep.reject}).`; }
-      else if (invoiceStep && invoiceStep.outcome !== 'would_succeed') { decision = 'retry'; why = 'Match on the name, but the node did not answer the invoice dry run. Nothing was decided; try again.'; }
+      else if (invoiceStep && !['would_succeed', 'skipped'].includes(invoiceStep.outcome)) { decision = 'retry'; why = 'Match on the name, but the node did not answer the invoice dry run. Nothing was decided; try again.'; }
       else { decision = 'pay_after_acknowledgment'; why = ackCurrent ? 'Match. The payer already acknowledged this payee version; the payment can go ahead.' : 'Match. Before paying, the payer records an acknowledgment of this payee on the book (sponsored, no fee for the payer).'; }
     } else { decision = 'unknown'; why = 'No verdict.'; }
 

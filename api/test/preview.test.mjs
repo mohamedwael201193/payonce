@@ -81,3 +81,12 @@ test('preview: MATCH but the node did not answer the dry run -> retry, never do_
   const r = await p.preview({ payee: PAYEE, legal_name: 'Nour Design Studio', payer: PAYER });
   assert.equal(r.decision, 'retry');
 });
+
+test('preview: another seller skips the invoice dry run (our agent token is not theirs) instead of showing -10', async () => {
+  const { p, client } = mk({ register_payable: -10, acknowledge_payee: 'success' });
+  const r = await p.preview({ payee: PAYEE, legal_name: 'Nour Design Studio', payer: PAYER, seller: PAYEE });
+  const inv = r.contract.dry_runs.find((s) => s.step === 'invoice');
+  assert.equal(inv.outcome, 'skipped');
+  assert.notEqual(r.decision, 'retry');
+  assert.ok(!client.calls.some((c) => c.ep === 'register_payable'));
+});
