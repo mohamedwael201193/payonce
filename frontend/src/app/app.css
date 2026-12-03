@@ -472,3 +472,13 @@ textarea.po-input {
 .pq2-xc__list > div { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--po-line); border-radius: 12px; background: var(--po-paper); }
 .pq2-xc__list dt { font-weight: 600; min-width: 9.5em; color: var(--po-ink); }
 .pq2-xc__list dd { margin: 0; color: var(--po-grey); overflow-wrap: anywhere; }
+
+/* R20: the strike is on the value only; controls keep their width when toggled; clearer Q-day labels. */
+.pq2-row.is-gone::after { display: none; }
+.pq2-row.is-gone .pq2-row__text small { text-decoration: line-through; text-decoration-color: var(--po-bad); text-decoration-thickness: 2px; }
+.pq2-row.is-gone .pq2-row__text b { text-decoration: none; }
+.pq2-qday { width: 340px; max-width: 100%; }
+.pq2-qday__text small { min-height: 2.5em; }
+.pq2-tamper { min-width: 220px; }
+.pq2-controls { align-items: center; }
+@media (max-width: 520px) { .pq2-qday, .pq2-tamper { width: 100%; } }

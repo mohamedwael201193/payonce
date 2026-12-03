@@ -31,7 +31,8 @@
       #po-boot .b-btn1{background:#fff;color:#0e1219}
       #po-boot .b-btn2{background:rgba(40,10,0,.3);border-color:rgba(255,255,255,.42);color:#fff}
       #po-boot .b-frame{width:min(1180px,calc(100% - 2 * var(--gut)));margin:clamp(40px,4.6vw,60px) auto 0;height:clamp(540px,50vw,680px);padding:8px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.22));border:1px solid rgba(255,255,255,.55);box-sizing:border-box}
-      #po-boot .b-frame i{display:block;height:100%;border-radius:15px;background:linear-gradient(90deg,#f7f8fb 212px,#fff 212px)}@media (max-width:760px){#po-boot .b-frame i{background:#fff}}
+      #po-boot .b-frame i{display:block;height:100%;border-radius:15px;background:linear-gradient(#e9edf4,#e9edf4) 236px 34px/38% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 84px/calc(62% - 260px) 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) right 24px top 84px/30% 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 330px/calc(100% - 260px) 160px no-repeat,linear-gradient(90deg,#f7f8fb 212px,#fff 212px)}@media (max-width:760px){#po-boot .b-frame i{background:linear-gradient(#e9edf4,#e9edf4) 16px 20px/50% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 54px/calc(100% - 32px) 200px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 270px/calc(100% - 32px) 160px no-repeat,#fff}}
+      #po-boot .b-why{margin:18px 0 0;max-width:56ch;font-size:14px;line-height:1.45;color:rgba(255,255,255,.9)}
       @media (max-width:760px){#po-boot .b-copy{padding-top:104px}#po-boot .b-eye{font-size:12px}#po-boot .b-net{display:none}#po-boot h1{margin-top:18px}#po-boot .b-lead{margin-top:16px}#po-boot .b-cta{margin-top:24px;width:100%;max-width:360px;flex-direction:column;align-items:stretch}#po-boot .b-frame{width:calc(100% - 24px);margin-top:32px;height:520px;padding:6px;border-radius:18px}}
     </style>
   </head>
@@ -51,8 +52,9 @@
       <div class="b-copy">
         <p class="b-eye"><i></i> Verification of Payee for AI agents<span class="b-net"> · Concordium testnet</span></p>
         <h1>Your AI agent checks<br />who it’s paying.</h1>
-        <p class="b-lead">One AI agent, three separate controls: who owns its identity, who controls its signing key, who receives its payments. PayOnce is the third. Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once.</p>
+        <p class="b-lead">Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.</p>
         <div class="b-cta"><a class="b-btn b-btn1" href="/demo">Watch it run in 60 seconds</a><a class="b-btn b-btn2" href="/app">Run it on a real invoice</a></div>
+        <p class="b-why">Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.</p>
       </div>
       <div class="b-frame"><i></i></div>
     </div>

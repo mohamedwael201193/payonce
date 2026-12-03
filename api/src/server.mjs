@@ -833,6 +833,21 @@ async function payableFacts(c, view, chainTimeMs) {
   };
 }
 
+// R20: last good answer per seller+payable. A paid payable and its receipt never change, so when the
+// testnet node is busy (429) a reader gets the last good copy (marked x-payonce-stale) instead of a 503.
+const LAST_GOOD_READS = new Map();
+function rememberRead(kind, seller, id, body) {
+  if (LAST_GOOD_READS.size > 500) LAST_GOOD_READS.delete(LAST_GOOD_READS.keys().next().value);
+  LAST_GOOD_READS.set(`${kind}:${seller}:${id}`, body);
+}
+function sendLastGood(res, kind, seller, id) {
+  const body = LAST_GOOD_READS.get(`${kind}:${seller}:${id}`);
+  if (!body) return false;
+  res.setHeader('x-payonce-stale', '1');
+  sendJson(res, 200, body);
+  return true;
+}
+
 async function handleGetPayable(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
@@ -843,10 +858,21 @@ async function handleGetPayable(req, res, id) {
   // that fails all 3 retries is a 503, never a partial answer; the
   // live-chain path is unchanged when no override is set.
   const { view, ok } = await readPayableWithRetry(c, id, seller, 3, { fresh: true });
-  if (!ok) return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
+  if (!ok) {
+    if (sendLastGood(res, 'payable', seller, id)) return;
+    return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
+  }
   if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
-  const now = await retryNode(() => chainNow(c));
-  sendJson(res, 200, await payableFacts(c, view, now.slotMs));
+  let facts;
+  try {
+    const now = await retryNode(() => chainNow(c));
+    facts = await payableFacts(c, view, now.slotMs);
+  } catch (e) {
+    if (sendLastGood(res, 'payable', seller, id)) return;
+    throw e;
+  }
+  if (facts?.status?.kind === 'paid') rememberRead('payable', seller, id, facts);
+  sendJson(res, 200, facts);
 }
 
 async function handleDocument(req, res, id) {
@@ -1435,7 +1461,14 @@ async function handleAttack(req, res, kind) {
 async function handleReceipt(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
-  const receipt = await retryNode(() => buildReceiptFor(id, seller));
+  let receipt;
+  try {
+    receipt = await retryNode(() => buildReceiptFor(id, seller));
+  } catch (e) {
+    if (sendLastGood(res, 'receipt', seller, id)) return;
+    throw e;
+  }
+  if (receipt) rememberRead('receipt', seller, id, receipt);
   if (!receipt) {
     const c = await grpc();
     const view = await getPayableOrNull(c, seller, id);

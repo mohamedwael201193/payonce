@@ -23,6 +23,9 @@ import { Services } from './Services'
 import { lookalike } from './lookalike'
 import { acceptPayeeParamHex, isAccountAddress, NOT_AN_ADDRESS } from './params'
 import { ChainBar, CheckTicks, HoldRing, PayeeDiff, Stamp, useTxStatus } from './motion'
+import { Overview, VerdictChips, logCheck, readChecks, resetDemoStorage, type CheckLog } from './Overview'
+import { CopyAddress } from './CopyAddress'
+import { Term } from '../design/Term'
 import '../app/run/run.css'
 import './dash.css'
 
@@ -108,9 +111,14 @@ export function Pending({ route }: { route: string }) {
   return <p className="ds-pending" data-testid="not-live"><span aria-hidden>◌</span> Not live yet <code>{route}</code></p>
 }
 
-function State<T>({ a, children }: { a: Async<T>; children?: (v: T) => React.ReactNode }) {
+function State<T>({ a, children, onRetry }: { a: Async<T>; children?: (v: T) => React.ReactNode; onRetry?: () => void }) {
   if (a.s === 'busy') return <p className="ds-busy" role="status"><span className="rn-spin" aria-hidden />{a.note}</p>
-  if (a.s === 'error') return <p className="ds-err" role="alert">{a.msg}</p>
+  if (a.s === 'error') return (
+    <div className="ds-err ds-err--row" role="alert">
+      <span>{a.msg}</span>
+      {onRetry ? <button type="button" className="ds-btn ds-btn--sm ds-btn--ghost" onClick={onRetry} data-testid="retry">Retry</button> : null}
+    </div>
+  )
   if (a.s === 'pending') return <Pending route={a.route} />
   if (a.s === 'done' && children) return <>{children(a.v)}</>
   return null
@@ -227,7 +235,7 @@ export function checksOf(c: CheckPayee) {
     proof_issuer: 'The proof is from an identity provider',
     book_name_matches_proof: 'The book name matches the proof',
   }
-  const rows: { ok: boolean; text: string; wait?: boolean; skip?: boolean }[] = []
+  const rows: { ok: boolean; text: string; wait?: boolean; skip?: boolean; warn?: boolean }[] = []
   const bound = c.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
   const seen = new Map<string, number>()
   const push = (ok: boolean, text: string) => {
@@ -247,7 +255,13 @@ export function checksOf(c: CheckPayee) {
     if (x.id === 'cooling_off_over' && !x.ok && !bound) { rows.push({ ok: false, skip: true, text: 'Hold not started' }); continue }
     push(x.ok, plain[x.id] ?? x.detail)
   }
-  if (nameOk != null) {
+  if (nameOk != null && c.verdict === 'CLOSE_MATCH') {
+    // A Close match is not a failure and not a pass: one amber row, never a red cross under a "Close match" stamp.
+    const after = rows.findIndex((r) => r.text === 'Hold finished' || r.wait || r.skip)
+    const row = { ok: false, warn: true, text: 'Name on the invoice: close, not exact' }
+    if (after >= 0) rows.splice(after + 1, 0, row)
+    else rows.push(row)
+  } else if (nameOk != null) {
     const i = rows.findIndex((r) => r.text === 'Name matches the invoice')
     const row = { ok: nameOk, text: 'Name matches the invoice' }
     if (i < 0) {
@@ -269,40 +283,66 @@ export function stampFor(check: CheckPayee): { verdict: CheckPayee['verdict']; w
     return { verdict: check.verdict, word: 'Not bound', tone: 'warn', sub: check.verified_name ?? 'Name matches, but this account is not a payee yet', shown: 'NOT_BOUND' }
   }
   if (check.verdict === 'CLOSE_MATCH') {
-    return { verdict: check.verdict, word: 'Close match', tone: 'warn', sub: check.verified_name ? `Did you mean “${check.verified_name}”?` : undefined, shown: 'CLOSE_MATCH' }
+    return { verdict: check.verdict, word: 'Close match', tone: 'warn', shown: 'CLOSE_MATCH' }
   }
-  return { verdict: check.verdict, sub: check.verified_name ?? undefined, shown: check.verdict }
+  if (check.verdict === 'NO_MATCH') return { verdict: check.verdict, shown: check.verdict }
+  return { verdict: check.verdict, sub: check.verdict === 'MATCH' ? (check.verified_name ?? undefined) : undefined, shown: check.verdict }
 }
 
 /** One sentence under the stamp. The API's "Match: the account belongs to…" is about the name only; it must not sit
     under a "Not bound" stamp. */
 export function reasonFor(check: CheckPayee): string | null {
   if (check.verdict === 'MATCH' && !check.payable) {
-    return 'The name matches, but this account is not a payee yet. It must sign the payee book and finish the hold before PayOnce will pay it.'
+    const bound = check.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
+    return bound
+      ? 'Agents wait until the hold ends, then pay. Nothing is needed from you.'
+      : 'It must sign the payee book and finish the hold before PayOnce will pay it.'
   }
-  if (check.verdict === 'CLOSE_MATCH') {
-    const name = check.verified_name
-    return name
-      ? `Close match. Did you mean “${name}”? The name on the invoice is close to the verified name, not the same. Confirm with the payer before paying.`
-      : (check.reasons[0] ?? null)
-  }
-  return check.reasons[0] ?? null
+  if (check.verdict === 'CLOSE_MATCH') return 'The names are close, not the same. Confirm with the payee before paying.'
+  if (check.verdict === 'NO_MATCH') return 'The account belongs to someone else. There is no override.'
+  if (check.verdict === 'UNVERIFIED') return 'No proven name and no payee binding stand behind this account.'
+  return null
 }
 
-export function VerdictBlock({ check }: { check: CheckPayee }) {
+/** The one verdict line: what the answer is and what the agent does. */
+export function headlineFor(check: CheckPayee): string {
+  const st = stampFor(check)
+  if (st.shown === 'HOLD') return 'On hold: a new payee waits before an agent pays it'
+  if (st.shown === 'NOT_BOUND') return 'The name matches, but this account is not a payee yet'
+  if (check.verdict === 'MATCH') return `Match: safe to pay${check.verified_name ? ` “${check.verified_name}”` : ''}, once`
+  if (check.verdict === 'CLOSE_MATCH') return check.verified_name ? `Close match. Did you mean “${check.verified_name}”?` : 'Close match: the agent asks you first'
+  if (check.verdict === 'NO_MATCH') return 'No match: the agent pays nothing'
+  return 'Not possible: nothing stands behind this account'
+}
+
+export function VerdictBlock({ check, onDismiss }: { check: CheckPayee; onDismiss?: () => void }) {
   const st = stampFor(check)
   const why = reasonFor(check)
+  const rows = checksOf(check)
+  const invoiceName = check.subject?.invoice_name ?? ''
+  const compare = (check.verdict === 'CLOSE_MATCH' || check.verdict === 'NO_MATCH') && invoiceName
   return (
-    <div className="ds-verdict" data-testid="verdict" data-verdict={st.shown}>
+    <div className={`ds-verdict ds-verdict--${st.tone ?? (check.verdict === 'MATCH' ? 'ok' : check.verdict === 'NO_MATCH' ? 'bad' : 'warn')}`} data-testid="verdict" data-verdict={st.shown}>
+      {onDismiss ? <button type="button" className="ds-verdict__x" aria-label="Dismiss this result" onClick={onDismiss} data-testid="verdict-dismiss">×</button> : null}
       <div className="ds-verdict__stamp">
         <div className="ds-stamp-slot">
           <Stamp verdict={st.verdict} word={st.word} tone={st.tone} sub={st.sub} />
         </div>
-        {why ? <p className="ds-note ds-verdict__why">{why}</p> : null}
+        <div className="ds-verdict__text">
+          <p className="ds-verdict__line" data-testid="verdict-line">{headlineFor(check)}</p>
+          {why ? <p className="ds-note ds-verdict__why">{why}</p> : null}
+          {compare ? (
+            <dl className="ds-compare" data-testid="verdict-compare">
+              <div><dt>On the invoice</dt><dd>{invoiceName}</dd></div>
+              <div><dt>Registered name</dt><dd>{check.verified_name ?? 'none proven'}</dd></div>
+            </dl>
+          ) : null}
+        </div>
       </div>
-      <CheckTicks items={checksOf(check)} />
-      {checksOf(check).some((r) => r.wait) ? <HoldWhy /> : null}
-      {checksOf(check).some((r) => r.text === 'Hold finished') ? <HoldWhy done /> : null}
+      <CheckTicks items={rows} />
+      {rows.some((r) => r.wait) ? <HoldWhy /> : null}
+      {rows.some((r) => r.text === 'Hold finished') ? <HoldWhy done /> : null}
+      {check.standin ? <p className="ds-foot" data-testid="standin-foot"><Term k="standin">Testnet stand-in name</Term>: declared by PayOnce for the demo, not a proven identity.</p> : null}
     </div>
   )
 }
@@ -330,7 +370,7 @@ function Rail({ step, done, go, canGo }: { step: number; done: boolean[]; go: (n
         return (
           <li key={s.key} className={`${now ? 'is-now' : ''} ${ticked ? 'is-done' : ''} ${i === 4 ? 'is-split' : ''}`}>
             <button onClick={() => canGo(i) && go(i)} disabled={!canGo(i)} aria-current={now ? 'step' : undefined}>
-              <span className="ds-rail__dot">{ticked ? '✓' : i}</span>
+              <span className="ds-rail__dot">{ticked ? '✓' : i + 1}</span>
               <span className="ds-rail__label">{s.label}</span>
             </button>
           </li>
@@ -361,6 +401,9 @@ function Flow() {
   const [params] = useSearchParams()
   const payParam = params.get('pay') ?? params.get('payee')
   const [step, setStep] = useState(payParam ? 4 : 0)
+  // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
+  const [view, setView] = useState<'home' | 'flow'>(payParam ? 'flow' : 'home')
+  const [checks, setChecks] = useState<CheckLog[]>(() => readChecks())
   // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
   const claim = params.get('claim') === '1'
   const [kind, setKind] = useState<'person' | 'business'>(claim || params.get('kind') === 'business' ? 'business' : 'person')
@@ -394,7 +437,7 @@ function Flow() {
 
   // Facts move the flow forward on their own.
   // Restore: land on the first unfinished step once facts arrive (an already-bound account was left on “Prove your name” with “Become a payee” already ticked).
-  useEffect(() => { if (!acct) return; const open = firstOpenStep(!!proof, bound); if (step < open) setStep(open) }, [acct, proof, bound]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!acct || view !== 'flow' || step > 3) return; const open = firstOpenStep(!!proof, bound); if (step < open && step > 0) setStep(open) }, [acct, proof, bound]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (bindSt.phase === 'finalized') setBound(true) }, [bindSt.phase])
   // the last accept_payee stays on screen across a reload
   useEffect(() => { if (acct && !bindTx) { const h = recallBindTx(acct); if (h) setBindTx(h) } }, [acct]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -490,13 +533,44 @@ function Flow() {
     } catch (e) { setRedir(errOf(e)) }
   }
 
+  // The latest click wins: chips are never disabled, an older answer that lands late is dropped.
+  const checkGen = useRef(0)
+  const [lastCheck, setLastCheck] = useState<CheckPayee | null>(null)
+  const [lastAsk, setLastAsk] = useState<{ name: string; to: string } | null>(null)
   async function checkOut(name = payName, to = payTo) {
+    const my = ++checkGen.current
+    setLastAsk({ name, to })
     try {
       setDeclined(false)
       if (!isAccountAddress(to.trim())) { setOutCheck({ s: 'error', msg: NOT_AN_ADDRESS }); return }
       setOutCheck({ s: 'busy', note: 'Checking who you are paying…' })
-      setOutCheck({ s: 'done', v: await dashApi.checkPayee(DEMO_SELLER, to.trim(), name.trim()) })
-    } catch (e) { setOutCheck(errOf(e)) }
+      const v = await dashApi.checkPayee(DEMO_SELLER, to.trim(), name.trim())
+      if (my !== checkGen.current) return
+      setOutCheck({ s: 'done', v })
+      setLastCheck(v)
+      const entry: CheckLog = { at: new Date().toISOString(), to: to.trim(), name: name.trim(), verdict: v.verdict, payable: v.payable }
+      logCheck(entry)
+      setChecks(readChecks())
+    } catch (e) {
+      if (my !== checkGen.current) return
+      const a = errOf(e)
+      setOutCheck(a.s === 'error' && /429|busy|did not answer|rate/i.test(a.msg) ? { s: 'error', msg: 'The test network is busy for a moment. Your check was not run; press Retry.' } : a)
+    }
+  }
+  function dismissCheck() {
+    checkGen.current += 1
+    setOutCheck({ s: 'idle' }); setLastCheck(null); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); setAgain({ s: 'idle' })
+  }
+  function startFlow(n: number) {
+    setStep(n)
+    setView('flow')
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* jsdom */ }
+  }
+  async function resetDemo() {
+    resetDemoStorage()
+    try { await w.disconnect() } catch { /* not connected */ }
+    setChecks([]); setLastCheck(null); setOutCheck({ s: 'idle' }); setJob({ s: 'idle' }); setRedir({ s: 'idle' }); setRecord({ s: 'idle' })
+    setBindTx(null); setStatusHash(null); setInvoice(''); setStep(0); setView('home')
   }
 
   async function sponsoredCall(entrypoint: string, parameter: string) {
@@ -680,10 +754,20 @@ function Flow() {
           {need}
           {!j ? (
             <>
-              <label className="ds-field"><span>Your invoice</span><textarea rows={4} value={invoice} onChange={(e) => setInvoice(e.target.value)} /></label>
-              <button className="ds-btn" disabled={!acct || job.s === 'busy'} onClick={() => void getPaid()}>Send it to the agent</button>
-              <State a={job} />
-              <button className="ds-btn ds-btn--ghost" onClick={() => setStep(4)}>Skip: your turn to pay</button>
+              <div className="ds-explain" data-testid="getpaid-explain">
+                <p><b>You are the seller now.</b> The invoice below is from you to PayOnce’s <Term k="agent">payer agent</Term>, a program with its own testnet wallet.</p>
+                <ul>
+                  <li><b>From: {proof?.name ?? 'your name'}</b> is the name you proved in step 2. The agent checks it against your proof before paying.</li>
+                  <li><b>Send it to the payer agent</b>: the agent reads the invoice, runs the payee check, and on a Match pays your account 1 test CCD from its wallet. You sign nothing.</li>
+                  <li><b>Skip to step 5</b>: leave getting paid for later and go straight to paying someone yourself.</li>
+                </ul>
+              </div>
+              <label className="ds-field"><span>Your invoice</span><textarea rows={5} value={invoice} onChange={(e) => setInvoice(e.target.value)} /></label>
+              <div className="ds-actions">
+                <button className="ds-btn" disabled={!acct || job.s === 'busy'} onClick={() => void getPaid()}>Send it to the payer agent</button>
+                <button className="ds-btn ds-btn--ghost" onClick={() => setStep(4)}>Skip to step 5: you pay</button>
+              </div>
+              <State a={job} onRetry={() => void getPaid()} />
             </>
           ) : (
             <div className="ds-run">
@@ -718,7 +802,7 @@ function Flow() {
             <ol>
               <li><b>Account</b>: who you are paying. It is filled in with the PayOnce Labs demo account.</li>
               <li><b>Name on the invoice</b>: the company you think owns that account.</li>
-              <li>Press <b>Check payee</b>. Only a Match lets you pay. Try a lookalike to see the agent stop.</li>
+              <li>Press <b>Check payee</b> (or tap an example). Only a Match lets you pay. Try a lookalike to see the agent stop.</li>
             </ol>
           </div>
           <div className="ds-two">
@@ -740,22 +824,24 @@ function Flow() {
                 {PAY_EXAMPLES.map((x) => {
                   const to = x.to ?? DEMO_SELLER
                   return (
-                    <button key={x.label} type="button" className={`ds-chip ${payName === x.name && payTo === to ? 'is-on' : ''}`} title={x.expect} disabled={outCheck.s === 'busy'}
+                    <button key={x.label} type="button" className={`ds-chip ${payName === x.name && payTo === to ? 'is-on' : ''}`} title={x.expect}
                       onClick={() => { setPayTo(to); setPayName(x.name); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); setAgain({ s: 'idle' }); void checkOut(x.name, to) }}>{x.label}</button>
                   )
                 })}
               </div>
-              <button className="ds-btn" disabled={!payTo.trim() || !payName.trim() || outCheck.s === 'busy'} onClick={() => void checkOut()}>Check payee</button>
-              <State a={outCheck}>{(c) => (
+              <button className="ds-btn" disabled={!payTo.trim() || !payName.trim()} onClick={() => void checkOut()}>{outCheck.s === 'busy' ? 'Checking…' : 'Check payee'}</button>
+              <div className={`ds-result${outCheck.s === 'busy' ? ' is-busy' : ''}`} data-testid="check-result" aria-busy={outCheck.s === 'busy'}>
+              {outCheck.s === 'busy' && lastCheck ? <><p className="ds-busy ds-busy--float" role="status"><span className="rn-spin" aria-hidden />Checking who you are paying…</p><VerdictBlock check={lastCheck} /></> : null}
+              {outCheck.s === 'idle' && !lastCheck ? <p className="ds-note ds-result__hint">Tap an example or press Check payee. The answer appears here.</p> : null}
+              <State a={outCheck.s === 'busy' && lastCheck ? { s: 'idle' } : outCheck} onRetry={() => void checkOut(lastAsk?.name ?? payName, lastAsk?.to ?? payTo)}>{(c) => (
                 <>
-                  <VerdictBlock check={c} />
+                  <VerdictBlock check={c} onDismiss={dismissCheck} />
                   {c.payable ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()}>Pay {amountLabel(payRail)}</button> : null}
-                  {c.verdict === 'NO_MATCH' ? <p className="ds-note">The agent pays nothing. No override.</p> : null}
-                  {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">Not possible: the book cannot record an acknowledgment for this payee, so the chain would refuse the payment. Nothing to sign.</p> : null}
+                  {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
                   {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx ? (
                     <HumanGate
                       outcome={c.verdict === 'CLOSE_MATCH' ? 'close_match' : 'match_unbound'}
-                      why={reasonFor(c) ?? 'The agent cannot confirm this payee on its own.'}
+                      why={c.verdict === 'CLOSE_MATCH' ? 'The agent stops here. Only you can approve a close match, with your wallet signature.' : (reasonFor(c) ?? 'The agent cannot confirm this payee on its own.')}
                       facts={[
                         { label: 'Name on invoice', value: payName.trim() },
                         { label: 'Proven name', value: c.verified_name ?? 'none' },
@@ -787,6 +873,7 @@ function Flow() {
                   ) : null}
                 </>
               )}</State>
+              </div>
             </div>
             <div className="ds-pane">
               <h3>A paid service</h3>
@@ -809,7 +896,7 @@ function Flow() {
           ) : null}
           <State a={record}>{(items) => items.length === 0 ? (bound || shownBindHash ? null : <p className="ds-note">Nothing yet.</p>) : (
             <ul className="ds-record">{items.map((r) => (
-              <li key={`${r.at}-${r.role}-${r.counterparty}-${r.tx_hash ?? 'none'}`}><span className={`ds-dot ds-dot--${r.role}`} /><b>{r.role === 'received' ? '+' : r.role === 'paid' ? '−' : '×'}{r.amount_display}</b><span>{short(r.counterparty)}</span><span>{r.verdict.replace('_', ' ').toLowerCase()}</span>{r.tx_hash ? <Tx hash={r.tx_hash} label="tx" /> : <span>nothing sent</span>}</li>
+              <li key={`${r.at}-${r.role}-${r.counterparty}-${r.tx_hash ?? 'none'}`}><span className={`ds-dot ds-dot--${r.role}`} /><b>{r.role === 'received' ? '+' : r.role === 'paid' ? '−' : '×'}{r.amount_display}</b><CopyAddress value={r.counterparty} /><span>{r.verdict.replace('_', ' ').toLowerCase()}</span>{r.tx_hash ? <Tx hash={r.tx_hash} label="tx" /> : <span>nothing sent</span>}</li>
             ))}</ul>
           )}</State>
           <p className="ds-note"><Link to="/app/proof/judges">Verify it yourself</Link>, no keys needed.</p>
@@ -817,24 +904,37 @@ function Flow() {
       )
   }
 
+  const next = (() => { const i = done.findIndex((d) => !d); return i < 0 ? 5 : i })()
   return (
-    <div className="ds" data-testid="dash">
+    <div className={`ds ds--${view}`} data-testid="dash" data-view={view}>
       <header className="ds-hero">
+        <div className="ds-hero__top">
+          {view === 'flow' ? <button type="button" className="ds-back" onClick={() => setView('home')} data-testid="to-overview">← Dashboard</button> : <span className="ds-hero__kicker">{claim ? 'Company payee' : 'Dashboard'}</span>}
+          <button type="button" className="ds-reset" onClick={() => void resetDemo()} data-testid="reset-demo" title="Forget this browser’s demo progress and disconnect the wallet">Reset demo</button>
+        </div>
         {claim ? (
           <>
             <h1 className="ds-h1">Prove your company. Get paid by agents.</h1>
-            <p className="ds-lead">On testnet, in the Concordium wallet choose <b>Test IDP (Business)</b>, enter your company details and create an account from that identity. Then prove the legal name here. An agent pays your account only on a Match, exactly once.</p>
+            <p className="ds-lead">Prove your company’s legal name with a <Term k="idp">Test IDP (Business)</Term> identity, become a payee, and an agent pays you only on a Match, exactly once.</p>
+          </>
+        ) : view === 'home' ? (
+          <>
+            <h1 className="ds-h1">Pay the right account, once.</h1>
+            <p className="ds-lead">PayOnce checks that the account an AI agent is about to pay belongs to the name on the invoice. That is <Term k="vop">Verification of Payee</Term>, on chain.</p>
+            <VerdictChips dark />
           </>
         ) : (
           <>
-            <h1 className="ds-h1">Get paid. Then pay.</h1>
-            <p className="ds-lead">Your wallet, your name, real testnet money.</p>
+            <h1 className="ds-h1">{STEPS[step]?.group === 'pay' ? 'Your turn to pay.' : 'Get paid.'}</h1>
+            <p className="ds-lead">{STEPS[step]?.group === 'pay' ? 'You are the payer now. Check first, then pay.' : 'Your wallet, your name, real testnet money.'}</p>
           </>
         )}
-        <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || bound} />
+        {view === 'flow' ? <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || n === 4 || bound} /> : null}
       </header>
       <div className="ds-body">
-        <AnimatePresence mode="wait">{card}</AnimatePresence>
+        {view === 'home'
+          ? <Overview acct={acct} done={done} next={next} claim={claim} proofKind={proof?.kind ?? null} checks={checks} onStart={startFlow} />
+          : <AnimatePresence mode="wait">{card}</AnimatePresence>}
       </div>
     </div>
   )

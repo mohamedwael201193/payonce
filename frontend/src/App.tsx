@@ -157,7 +157,10 @@ function LandingRoute() {
 /** /app: the new dashboard behind its flag (?dash=1), the Run-it flow otherwise. */
 function AppIndex() {
   const { search } = useLocation()
-  return dashEnabled(search) ? <DashPage /> : <RunPage />
+  // R20: /app is the dashboard (overview first). Invoice and payable links, and ?dash=0, keep the classic run page.
+  const q = new URLSearchParams(search)
+  const runLink = q.has('invoice') || q.has('payable') || q.has('tab')
+  return !runLink && dashEnabled(search) ? <DashPage /> : <RunPage />
 }
 
 export function AppRoutes() {

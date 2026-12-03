@@ -1,7 +1,8 @@
 // The agent's last run as an accounts-payable inbox, with its identities on the official registry.
 // (It lived in the hero until R15; the hero now shows the product frame.)
 import { Link } from 'react-router-dom'
-import { AgentInboxPanel } from './AgentInbox'
+import { AgentInboxPanel, inboxRows, useAgentRun } from './AgentInbox'
+import { ReceiptPrinter } from '../design/ReceiptPrinter'
 import { HeroIdentity } from './HeroIdentity'
 import { goTo } from './scroll'
 
@@ -17,9 +18,32 @@ export function InboxSection() {
         </p>
         <div className="po-inboxse__grid">
           <AgentInboxPanel />
-          <HeroIdentity />
+          <div className="po-inboxse__side">
+            <LatestReceipt />
+            <HeroIdentity />
+          </div>
         </div>
       </div>
     </section>
+  )
+}
+
+/** The last invoice the agent paid, printed as a receipt (real values from the run record). */
+function LatestReceipt() {
+  const loaded = useAgentRun()
+  const top = loaded ? inboxRows(loaded.run).find((r) => r.outcome === 'paid') : null
+  if (!top) return null
+  return (
+    <ReceiptPrinter
+      testid="landing-receipt"
+      title={`Paid once to ${top.supplier}`}
+      lines={[
+        { k: 'Check', v: 'Match' },
+        { k: 'Amount', v: top.amount ?? '—', strong: true },
+        { k: 'Paid', v: 'exactly once' },
+        { k: 'Second try', v: 'refused by the contract' },
+      ]}
+      foot={top.href ? <Link to={top.href}>Open the receipt</Link> : null}
+    />
   )
 }

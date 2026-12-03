@@ -52,10 +52,10 @@ export interface ApiConfig {
   sellers?: Array<{
     seller: string
     label: string
-    agent_token: number
-    badge: string
-    badge_url: string
-    agent_card_url: string
+    agent_token?: number
+    badge?: string
+    badge_url?: string
+    agent_card_url?: string
   }>
   build: {
     vendor_list_enforced_by_co_signer: boolean

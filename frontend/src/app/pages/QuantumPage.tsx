@@ -41,7 +41,7 @@ function stateOf(row: PqRow, qday: boolean, tampered: boolean): State {
 function Row({ row, qday, tampered }: { row: PqRow; qday: boolean; tampered: boolean }) {
   const st = stateOf(row, qday, tampered)
   const p = PLAIN[row.id] ?? { t: row.label, c: row.rests.join(' + ') }
-  const note = st === 'gone' ? 'broken after Q-day' : st === 'rejected' ? 'signed a different hash: rejected' : st === 'fail' ? (row.id === 'record' ? 'does not match: edited' : 'failed') : 'holds'
+  const note = st === 'gone' ? 'Broken on Q-day' : st === 'rejected' ? 'Signed a different hash: rejected' : st === 'fail' ? (row.id === 'record' ? 'Does not match: edited' : 'Failed') : qday ? 'Still holds on Q-day' : 'Holds today'
   return (
     <li className={`pq2-row is-${st}`} data-testid={`pq-row-${row.id}`} data-state={st}>
       <span className="pq2-row__mark" aria-hidden>
@@ -57,7 +57,7 @@ function QdaySwitch({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return (
     <button type="button" className={`pq2-qday ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => set(!on)} data-testid="pq-qday">
       <span className="pq2-qday__track" aria-hidden><i /></span>
-      <span className="pq2-qday__text"><b>Q-day {on ? 'on' : 'off'}</b><small>{on ? 'Ed25519 and discrete-log proofs are broken' : 'Simulate a large quantum computer'}</small></span>
+      <span className="pq2-qday__text"><b>{on ? 'Q-day: on' : 'Q-day: off'}</b><small>{on ? 'Simulated: a quantum computer breaks Ed25519 and discrete-log proofs' : 'Today. Press to simulate a large quantum computer'}</small></span>
     </button>
   )
 }

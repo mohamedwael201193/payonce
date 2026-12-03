@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
+import { VerdictChips } from '../design/VerdictChips'
 import { Link } from 'react-router-dom'
 import { Magnetic } from './bits'
 import type { LandingData } from './data'
 import { HeroDashboard } from './HeroDashboard'
 
 export const HERO_H1 = 'Your AI agent checks\nwho it’s paying.'
-export const HERO_LEAD = 'One AI agent, three separate controls: who owns its identity, who controls its signing key, who receives its payments. PayOnce is the third. Before any money moves, it checks that the receiving account belongs to the name on the invoice: Match, Close match, No match, or Not possible. On a match it pays exactly once.'
+export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.'
+export const HERO_WHY = 'Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.'
 export const HERO_EYEBROW = 'Verification of Payee for AI agents'
 export const HERO_EYEBROW_NET = ' · Concordium testnet'
 
@@ -57,6 +59,7 @@ export function Hero(_props: { data: LandingData }) {
           {HERO_H1.split('\n').map((l) => <span key={l} className="po-h1__line">{l}</span>)}
         </h1>
         <p className="po-lead">{HERO_LEAD}</p>
+        <VerdictChips dark />
         <div className="po-cta-row">
           <Magnetic>
             <Link to="/demo" className="po-btn po-btn--light">
@@ -68,6 +71,7 @@ export function Hero(_props: { data: LandingData }) {
             Run it on a real invoice
           </Link>
         </div>
+        <p className="po-hero__why" data-testid="hero-why">{HERO_WHY}</p>
       </div>
       <div className="po-hero__stage">
         <div className="po-hero__frame">

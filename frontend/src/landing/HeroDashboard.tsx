@@ -96,12 +96,12 @@ export function HeroDashboard() {
         <header className="hd-top">
           <div className="hd-top__t"><Ico d={I.check} /> Verification of Payee</div>
           <div className="hd-top__acts">
-            <span className="hd-pill hd-hide-sm">Book &lt;13173,0&gt;</span>
+            <span className="hd-pill hd-hide-sm" title="Payee book: the demo contract that lists which accounts may be paid">Book &lt;13173,0&gt;</span>
             <Link to="/app" className="hd-btn" tabIndex={-1}>+ Check a payee</Link>
           </div>
         </header>
         <div className="hd-tabs">
-          <span className="is-on">Overview</span><span>Checks</span><span>Payments</span><span className="hd-hide-sm">Refusals</span>
+          <span className="is-on">Overview</span><span>Checks</span><span>Payments</span><span>Refusals</span>
           <i />
           <span className="hd-sync"><i className={`hd-dot${live ? ' is-live' : ''}`} aria-hidden /> {synced}</span>
         </div>
@@ -110,14 +110,14 @@ export function HeroDashboard() {
           <section className="hd-card hd-card--checks" aria-label="Latest payee checks">
             <div className="hd-card__h"><b>Latest checks</b><span>Who owns the receiving account?</span></div>
             <table className="hd-table">
-              <thead><tr><th>Name on invoice</th><th>Account</th><th>Result</th><th className="hd-hide-sm">Agent</th></tr></thead>
+              <thead><tr><th>Name on invoice</th><th>Account</th><th>Result</th><th>Agent</th></tr></thead>
               <tbody>
                 {HERO_CHECKS.map((c) => (
                   <tr key={c.name + c.account} className={`is-${c.outcome}`}>
-                    <td><b>{c.name}</b></td>
+                    <td className="hd-td-name"><b>{c.name}</b></td>
                     <td className="hd-mono">{short(c.account)}</td>
-                    <td><span className={`hd-chip hd-chip--${c.outcome}`}>{OUTCOME[c.outcome].word}</span></td>
-                    <td className="hd-hide-sm hd-act">{OUTCOME[c.outcome].act}</td>
+                    <td className="hd-td-res"><span className={`hd-chip hd-chip--${c.outcome}`}>{OUTCOME[c.outcome].word}</span></td>
+                    <td className="hd-act" data-label="Agent">{OUTCOME[c.outcome].act}</td>
                   </tr>
                 ))}
               </tbody>

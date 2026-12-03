@@ -51,7 +51,7 @@ export function NotFoundPage() {
       <h1 className="rn-h1">Nothing here</h1>
       <p className="rn-lead">This page does not exist.</p>
       <div className="rn-actions">
-        <Link className="rn-btn" to="/app">Run it</Link>
+        <Link className="rn-btn" to="/app">Open the dashboard</Link>
         <Link className="rn-link" to="/app/proof">Proof</Link>
       </div>
     </div>

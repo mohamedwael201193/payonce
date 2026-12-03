@@ -25,6 +25,9 @@ describe('seller key', () => {
     expect(resolveSeller('2', sellers)).toBe('BBB')
     expect(resolveSeller('9', sellers)).toBeNull()
     expect(resolveSeller('nope', sellers)).toBeNull()
+    // A full address resolves even when the seller list is empty or failed to load (receipt links never break).
+    expect(resolveSeller('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr', [])).toBe('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr')
+    expect(resolveSeller('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uEx0', [])).toBeNull()
     expect(sellerName('BBB', sellers)).toBe('Seller 2')
   })
 })

@@ -71,7 +71,9 @@ export function Rise({
   delay = 0,
   onLoad,
   instant,
+  id,
 }: {
+  id?: string
   text: string
   as?: 'h1' | 'h2' | 'h3'
   className?: string
@@ -87,6 +89,7 @@ export function Rise({
   let n = 0
   return (
     <El
+      id={id}
       className={className}
       initial={still || instant ? 'show' : 'hide'}
       {...(onLoad ? { animate: 'show' } : { whileInView: 'show', viewport: { once: true, amount: 0.15 } })}

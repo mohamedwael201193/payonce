@@ -37,7 +37,7 @@ function Service({ svc }: { svc: X402Seller }) {
   return (
     <li data-testid="service" data-id={svc.id}>
       <div className="ds-svc__top"><b>{svc.name}</b><span>{svc.team} · {svc.price_ccd} CCD</span></div>
-      {row.s === 'idle' ? <button className="ds-btn ds-btn--ghost" onClick={() => void probe()}>Check before paying</button> : null}
+      {row.s === 'idle' ? <button className="ds-btn ds-btn--ghost" onClick={() => void probe()}>Check payee</button> : null}
       {row.s === 'busy' ? <p className="ds-busy" role="status"><span className="rn-spin" aria-hidden />{row.note}</p> : null}
       {row.s === 'error' ? <p className="ds-err" role="alert">{row.msg}</p> : null}
       {p && verdict ? (

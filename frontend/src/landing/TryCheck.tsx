@@ -5,7 +5,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dashApi, type CheckPayee, type Verdict } from '../dash/contracts'
 import { midTruncate } from '../app/Address'
-import { EASE } from './bits'
+import { EASE, Rise } from './bits'
+import { FigLens, VerdictGlyph } from '../design/Figures'
+import { spotMove } from '../design/spot'
+import { Term } from '../design/Term'
+import { WalletApiError } from '../wallet/api'
 
 /** The PayOnce demo seller: bound on the v3 demo book, registered name "PayOnce Labs" (a labelled testnet stand-in). */
 export const TRY_ACCOUNT = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB'
@@ -52,7 +56,7 @@ function Stamp({ tone, glyph }: { tone: Tone; glyph: 'tick' | 'cross' | 'near' |
   )
 }
 
-type State = { s: 'idle' } | { s: 'busy'; name: string } | { s: 'done'; name: string; r: CheckPayee } | { s: 'error'; name: string }
+type State = { s: 'idle' } | { s: 'busy'; name: string } | { s: 'done'; name: string; r: CheckPayee } | { s: 'error'; name: string; msg: string }
 
 /** One click, one real check: pick a name (or type one) and the agent says what it would do. */
 export function TryCheck() {
@@ -69,18 +73,23 @@ export function TryCheck() {
   const pick = (p: Payee) => { setPayee(p); setName(p.registered); setSt({ s: 'idle' }) }
   const ACC = payee.account
   const EXAMPLES = examplesFor(payee)
+  // The latest click wins; nothing is ever disabled while a check runs.
+  const gen = useRef(0)
   const run = async (n: string) => {
     const asked = n.trim()
     if (!asked) return
+    const my = ++gen.current
     setName(asked)
     setSt({ s: 'busy', name: asked })
     setSlow(false)
     const t = window.setTimeout(() => setSlow(true), 3000)
     try {
       const r = await dashApi.payeeCheck(ACC, asked)
-      setSt({ s: 'done', name: asked, r })
-    } catch {
-      setSt({ s: 'error', name: asked })
+      if (my === gen.current) setSt({ s: 'done', name: asked, r })
+    } catch (e) {
+      if (my !== gen.current) return
+      const busy = e instanceof WalletApiError && /busy|429|rate/i.test(e.message)
+      setSt({ s: 'error', name: asked, msg: busy ? 'The test network is busy for a moment. Your check was not run.' : 'Could not reach the test-network API just now. No result was invented.' })
     } finally {
       window.clearTimeout(t)
     }
@@ -107,26 +116,37 @@ export function TryCheck() {
             <button key={e.name} type="button" className={name === e.name ? 'is-on' : ''} onClick={() => void run(e.name)}>{e.label}</button>
           ))}
         </div>
-        <button className="po-btn po-btn--solid po-try__go" type="button" disabled={st.s === 'busy' || !name.trim()} onClick={() => void run(name)}>
-          {st.s === 'busy' ? 'Checking the chain…' : 'Check before paying'}
+        <button className="po-btn po-btn--solid po-try__go" type="button" disabled={!name.trim()} onClick={() => void run(name)}>
+          {st.s === 'busy' ? 'Checking the chain…' : 'Check payee'}
         </button>
       </div>
       <div className="po-try__result" aria-live="polite">
         {st.s === 'idle' ? <p className="po-try__hint">Pick an example. The agent checks the name against the account on the Concordium test network, then says what it would do.</p> : null}
         {st.s === 'busy' ? <p className="po-try__hint" role="status">{slow ? 'Waking the test-network API. The first check can take up to 20 seconds.' : 'Asking the registry…'}</p> : null}
-        {st.s === 'error' ? <p className="po-try__err" role="alert">Could not reach the test-network API just now. No result was invented. Try again in a moment.</p> : null}
+        {st.s === 'error' ? (
+          <div className="po-try__err" role="alert">
+            <span>{st.msg}</span>
+            <button type="button" className="po-try__retry" onClick={() => void run(st.name)} data-testid="try-retry">Retry</button>
+          </div>
+        ) : null}
         {st.s === 'done' && out ? (
-          <motion.div key={`${st.name}-${st.r.checked_at}`} className={`po-try__verdict po-try__verdict--${out.tone}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+          <motion.div key={`${st.name}-${st.r.checked_at}`} className={`po-try__verdict po-try__verdict--${out.tone}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} data-testid="try-verdict">
+            <button type="button" className="po-try__x" aria-label="Dismiss this result" onClick={() => { gen.current += 1; setSt({ s: 'idle' }) }}>×</button>
             <Stamp tone={out.tone} glyph={out.glyph} />
             <div>
-              <h3>{out.word}</h3>
-              <p>{out.line}</p>
+              <h3>{out.word}: <span>{out.line}</span></h3>
+              {st.r.verdict === 'NO_MATCH' || st.r.verdict === 'CLOSE_MATCH' ? (
+                <dl className="po-try__cmp" data-testid="try-compare">
+                  <div><dt>On the invoice</dt><dd>{st.name}</dd></div>
+                  <div><dt>Registered name</dt><dd>{st.r.verified_name ?? payee.registered}</dd></div>
+                </dl>
+              ) : null}
               <p className="po-try__fine">
                 A real check against <code>{midTruncate(ACC, 6, 4)}</code> on the test network.
-                {st.r.standin ? ' The registered name is a labelled testnet stand-in, not a proven business identity.' : ''}
-                {payee.real && !st.r.standin ? ' The name comes from a zero-knowledge proof issued by Test IDP (Business), anchored on chain.' : ''}{' '}
+                {payee.real && !st.r.standin ? <> The name comes from a zero-knowledge proof issued by <Term k="idp">Test IDP (Business)</Term>, anchored on chain.</> : null}{' '}
                 <Link to={`/p/${ACC}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
               </p>
+              {st.r.standin ? <p className="po-try__foot" data-testid="try-standin">* <Term k="standin">Testnet stand-in name</Term>, not a proven business identity.</p> : null}
             </div>
           </motion.div>
         ) : null}
@@ -136,7 +156,7 @@ export function TryCheck() {
 }
 
 const PATH = [
-  { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name below. Match, Close match or No match, from the chain.', to: '#try', label: 'Try a check' },
+  { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name in “Four answers” above. Match, Close match or No match, from the chain.', to: '#try', label: 'Try a check' },
   { n: 2, title: 'Watch the live run', time: 'about 40 s', text: 'A real payment, a refused second one, and a lookalike account turned away.', to: '/demo', label: 'Watch the live run' },
   { n: 3, title: 'Re-run the proof', time: 'about 10 s', text: 'One command re-checks the chain. No account, nothing sent.', to: '/app/proof/judges', label: 'Re-run the proof' },
   { n: 4, title: 'Then, with a wallet', time: 'optional, 3 min', text: 'Become a payee and pay 1 CCD from your own Concordium wallet.', to: '/app?dash=1', label: 'Use your wallet' },
@@ -156,8 +176,8 @@ export function JudgePath() {
             <h3>{p.title} <em>{p.time}</em></h3>
             <p>{p.text}</p>
             {p.to.startsWith('#')
-              ? <a href={p.to} className="po-path__go">{p.label} <i aria-hidden>→</i></a>
-              : <Link to={p.to} className="po-path__go">{p.label} <i aria-hidden>→</i></Link>}
+              ? <a href={p.to} className="po-path__go">{p.label}</a>
+              : <Link to={p.to} className="po-path__go">{p.label}</Link>}
           </div>
         </motion.li>
       ))}
@@ -165,15 +185,59 @@ export function JudgePath() {
   )
 }
 
-/** The section under the hero: where to look first. */
+const VERDICTS = [
+  { kind: 'match', word: 'Match', act: 'The agent pays, exactly once.', eg: '“PayOnce Labs” to the account PayOnce Labs bound.' },
+  { kind: 'close', word: 'Close match', act: 'The agent stops and asks you.', eg: '“PayOnce Lab”: one letter off the registered name.' },
+  { kind: 'no', word: 'No match', act: 'The agent pays nothing. No override.', eg: '“Northwind Office Supplies” on someone else’s account.' },
+  { kind: 'unverified', word: 'Not possible', act: 'Nothing stands behind the account, so the agent asks.', eg: 'An account with no proven name and no binding.' },
+] as const
+
+/** The four answers, each drawn as the stamp it lands as. */
+export function VerdictCards() {
+  const still = useReducedMotion()
+  return (
+    <ol className="po-vcards" aria-label="The four answers" data-testid="verdict-cards">
+      {VERDICTS.map((v, i) => (
+        <motion.li key={v.kind} className={`po-vcard po-vcard--${v.kind} p-spot`} onPointerMove={spotMove}
+          initial={still ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.6, ease: EASE, delay: i * 0.08 }}>
+          <VerdictGlyph kind={v.kind} size={40} />
+          <h3>{v.word}</h3>
+          <p>{v.act}</p>
+          <small>{v.eg}</small>
+        </motion.li>
+      ))}
+    </ol>
+  )
+}
+
+/** The four verdicts, then one real check to try. */
 export function TrySection() {
   return (
-    <section className="po-tryse po-section" id="start" aria-label="Start here">
+    <section className="po-tryse po-section" id="verdicts" aria-labelledby="po-verdicts-h">
       <div className="po-wrap">
-        <p className="po-eyebrow">Start here</p>
-        <h2 className="po-h2">Sixty seconds, no wallet.</h2>
-        <JudgePath />
+        <Rise as="h2" text={'Four answers.\nOnly one of them pays.'} className="po-h2" id="po-verdicts-h" />
+        <p className="po-sec-lead">Every payment starts with a check of the name on the invoice against the account’s proven owner, read from the Concordium chain. Try it: no wallet, about a second.</p>
+        <VerdictCards />
         <TryCheck />
+      </div>
+    </section>
+  )
+}
+
+/** The judges’ path, at the end of the story. */
+export function JudgePathSection() {
+  return (
+    <section className="po-tryse po-section po-pathse" id="start" aria-labelledby="po-path-h">
+      <div className="po-wrap">
+        <div className="po-pathse__head">
+          <FigLens size={180} />
+          <div>
+            <Rise as="h2" text={'Judging? Sixty seconds,\nno wallet.'} className="po-h2" id="po-path-h" />
+            <p className="po-sec-lead">Four steps, each one checkable without us. The judges page has the live attack runner, 40 attacks, one button.</p>
+          </div>
+        </div>
+        <JudgePath />
       </div>
     </section>
   )

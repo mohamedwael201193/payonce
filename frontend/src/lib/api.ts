@@ -60,10 +60,12 @@ const configSchema = z.object({
       z.object({
         seller: z.string(),
         label: z.string(),
-        agent_token: z.number(),
-        badge: z.string(),
-        badge_url: z.string(),
-        agent_card_url: z.string(),
+        // Open sellers (listed by visitors) carry agent_wallet / kind instead of a PayOnce card: every extra is optional,
+        // so one new seller shape can never break /api/config (and with it every receipt link).
+        agent_token: z.number().optional(),
+        badge: z.string().optional(),
+        badge_url: z.string().optional(),
+        agent_card_url: z.string().optional(),
       }),
     )
     .optional(),
@@ -658,3 +660,6 @@ export const api = {
   getJudgeFiles: () =>
     request<{ files: JudgeFile[] }>('/api/judges/files', judgeFilesSchema).then((r) => r.files),
 }
+
+/** Exported for the bundled demo-receipt fallback test (app/receiptCache.test.ts). */
+export { payableSchema, receiptSchema }

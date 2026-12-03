@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -33,12 +34,13 @@ describe('accept_payee parameter', () => {
 })
 
 describe('flag', () => {
-  it('is off by default, on with ?dash=1 and remembered, off again with ?dash=0', () => {
-    expect(dashEnabled('')).toBe(false)
-    expect(dashEnabled('?dash=1')).toBe(true)
+  it('is on by default (R20), off with ?dash=0 and remembered, on again with ?dash=1', () => {
+    localStorage.clear()
     expect(dashEnabled('')).toBe(true)
     expect(dashEnabled('?dash=0')).toBe(false)
     expect(dashEnabled('')).toBe(false)
+    expect(dashEnabled('?dash=1')).toBe(true)
+    expect(dashEnabled('')).toBe(true)
   })
 })
 
@@ -220,7 +222,10 @@ describe('accept_payee progress (QA R3c)', () => {
     })
     wrap(<BindProgress account={ACC} name="Elin Berglund" txHash={TXH} />)
     await screen.findByTestId('verdict')
-    expect(screen.getAllByText(/Match: the payee account belongs/)).toHaveLength(1)
+    // R20: one verdict line per result (the API's long reason is not repeated under the stamp)
+    expect(screen.getAllByTestId('verdict-line')).toHaveLength(1)
+    expect(screen.getByTestId('verdict-line')).toHaveTextContent('Match: safe to pay “Elin Berglund”, once')
+    expect(screen.queryByText(/Match: the payee account belongs/)).toBeNull()
   })
 
 
@@ -256,9 +261,11 @@ describe('checksOf', () => {
         chk('book_name_matches_proof', true),
       ],
     })
-    const name = rows.filter((r) => r.text === 'Name matches the invoice')
+    // R20: a Close match is one amber "close, not exact" row, never a red cross and never a pass
+    expect(rows.filter((r) => r.text === 'Name matches the invoice')).toHaveLength(0)
+    const name = rows.filter((r) => r.text === 'Name on the invoice: close, not exact')
     expect(name).toHaveLength(1)
-    expect(name[0].ok).toBe(false)
+    expect(name[0]).toMatchObject({ ok: false, warn: true })
   })
   it('a Match keeps a single passing Name matches the invoice row', () => {
     const rows = checksOf({
@@ -296,9 +303,23 @@ describe('pay progress shows every sponsored transaction (R13 #10)', () => {
 })
 
 describe('dashboard connect step', () => {
-  it('points a visitor without a wallet to the no-wallet path', () => {
+  it('opens on the overview (Start here), not mid-wizard; the wizard is entered on purpose', async () => {
+    localStorage.clear()
     vi.stubGlobal('fetch', vi.fn(async () => json({}, 404)))
     wrap(<DashPage />)
+    expect(screen.getByTestId('dash')).toHaveAttribute('data-view', 'home')
+    expect(screen.getByTestId('start-here')).toBeInTheDocument()
+    expect(screen.getByTestId('reset-demo')).toBeInTheDocument()
+    expect(screen.getByTestId('verdict-chips')).toHaveTextContent('Close match')
+    expect(screen.queryByTestId('no-wallet')).toBeNull()
+    await userEvent.click(screen.getByTestId('guide-next'))
+    expect(screen.getByTestId('dash')).toHaveAttribute('data-view', 'flow')
+    expect(screen.getByTestId('no-wallet')).toBeInTheDocument()
+  })
+  it('points a visitor without a wallet to the no-wallet path', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({}, 404)))
+    wrap(<DashPage />)
+    await userEvent.click(screen.getByTestId('guide-next'))
     const line = screen.getByTestId('no-wallet')
     expect(within(line).getByRole('link', { name: 'Try a check' })).toHaveAttribute('href', '/#try')
     expect(within(line).getByRole('link', { name: 'watch the live run' })).toHaveAttribute('href', '/demo')
@@ -374,5 +395,40 @@ describe('QA: restored stepper ticks', () => {
     expect(done.map((_, i) => railTicked(i, 1, done[i]))).toEqual([true, false, false, false, false, false])
     // After restore onto Get paid (3): Connect, Prove, Become a payee are ticked, Get paid is not.
     expect(done.map((_, i) => railTicked(i, 3, done[i]))).toEqual([true, true, true, false, false, false])
+  })
+})
+
+describe('R20: examples never lock, errors offer Retry, a result can be dismissed', () => {
+  it('a busy node shows Retry; Retry runs the check again and the chips stay enabled', async () => {
+    localStorage.clear()
+    let calls = 0
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      if (u.includes('/api/check-payee')) {
+        calls += 1
+        if (calls === 1) return json({ error: { code: 'node_busy', layer: 'api', message: 'The test network is busy (rate limited).', retryable: true, retry_after_s: 2 } }, 503)
+        return json({
+          verdict: 'NO_MATCH', payable: false, verified_name: 'PayOnce Labs', identity_kind: 'business', standin: true, reasons: [],
+          checks: [{ id: 'legal_name', ok: false, detail: '' }],
+          subject: { contract: '<13173,0>', seller: S, payee: A, invoice_name: 'Acme Corp', book: { status: 'Bound' }, proof_anchor: null }, evidence_hash: 'e', checked_at: '',
+        })
+      }
+      return json({}, 404)
+    }))
+    wrap(<DashPage />)
+    await userEvent.click(screen.getByTestId('start-check'))
+    const chips = screen.getAllByRole('button').filter((b) => b.className.includes('ds-chip'))
+    expect(chips).toHaveLength(4)
+    await userEvent.click(chips[2])
+    for (const c of chips) expect(c).not.toBeDisabled()
+    const retry = await screen.findByTestId('retry')
+    await userEvent.click(retry)
+    const v = await screen.findByTestId('verdict')
+    expect(v).toHaveAttribute('data-verdict', 'NO_MATCH')
+    expect(screen.getByTestId('verdict-compare')).toHaveTextContent('Acme Corp')
+    expect(screen.getByTestId('verdict-compare')).toHaveTextContent('PayOnce Labs')
+    expect(screen.getByTestId('standin-foot')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('verdict-dismiss'))
+    expect(screen.queryByTestId('verdict')).toBeNull()
+    expect(screen.getByTestId('check-result')).toBeInTheDocument()
   })
 })

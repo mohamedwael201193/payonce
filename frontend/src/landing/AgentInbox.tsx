@@ -72,7 +72,7 @@ function stamp(iso: string): string {
 
 type Loaded = { run: AgentRun; source: 'live' | 'recorded' }
 
-function useAgentRun(initial?: AgentRun | null): Loaded | null {
+export function useAgentRun(initial?: AgentRun | null): Loaded | null {
   const [state, setState] = useState<Loaded | null>(initial ? { run: initial, source: 'recorded' } : null)
   useEffect(() => {
     let off = false

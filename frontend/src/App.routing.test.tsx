@@ -235,19 +235,20 @@ describe('legacy redirects', () => {
 })
 
 describe('shell', () => {
-  it('one slim bar: brand, three tabs (Run it, Proof, For judges), the network; no sidebar', async () => {
+  it('one slim bar: brand, three tabs (Dashboard, Proof, For judges), the network; no sidebar', async () => {
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: /checks who it’s paying/ })
+    await screen.findByRole('heading', { level: 1, name: 'Pay the right account, once.' })
+    expect(screen.getByTestId('overview')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'App' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Run it', 'Proof', 'For judgesTry to break it'])
-    expect(within(nav).getByRole('link', { name: 'Run it' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Proof', 'For judgesTry to break it'])
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('app-sidebar')).toBeNull()
   })
 
   it('switching tabs swaps only the outlet: the shell node is the same element', async () => {
     const user = userEvent.setup()
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: /checks who it’s paying/ })
+    await screen.findByRole('heading', { level: 1, name: 'Pay the right account, once.' })
     const shell = screen.getByTestId('app-shell')
     await user.click(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Proof' }))
     await screen.findByRole('heading', { level: 1, name: 'Proof' })
@@ -269,7 +270,7 @@ describe('shell', () => {
 describe('run it: the one guided flow', () => {
   it('payer -> invoice -> v3 check (Match) -> review sheet (modal, Escape closes) -> the buyer agent pays on v3 -> paid once -> second payment refused -5', async () => {
     const user = userEvent.setup()
-    renderAt('/app')
+    renderAt('/app/run')
     await user.click(await screen.findByRole('button', { name: 'Use the testnet buyer agent' }))
     await user.click(await screen.findByRole('button', { name: 'Get an invoice' }))
     await user.click(await screen.findByRole('button', { name: 'Let the agent check it' }))
@@ -295,7 +296,7 @@ describe('run it: the one guided flow', () => {
 
   it('the fake (a lookalike account with the same name) is not payable: nothing to approve', async () => {
     const user = userEvent.setup()
-    renderAt('/app')
+    renderAt('/app/run')
     await user.click(await screen.findByRole('button', { name: 'Use the testnet buyer agent' }))
     await user.click(await screen.findByRole('button', { name: 'Get an invoice' }))
     await user.click(await screen.findByLabelText(/A fake/))

@@ -9,6 +9,7 @@ import { dashApi, type CheckPayee } from './contracts'
 import { VerdictBlock } from './DashPage'
 import { badgeHtml, badgeMarkdown, badgeSrc } from './badge'
 import { dashEnabled } from './flag'
+import { CopyAddress } from './CopyAddress'
 import './dash.css'
 
 const ACCOUNT = /^[1-9A-HJ-NP-Za-km-z]{50}$/
@@ -40,8 +41,7 @@ export function PayeePage() {
       <header className="ds-hero ds-hero--slim">
         <p className="ds-crumb"><Link to="/">PayOnce</Link> · Payee</p>
         <h1 className="ds-h1" data-testid="payee-name">{cardQ.isLoading ? 'Looking up payee…' : card?.name ?? 'Unverified payee'}</h1>
-        <p className="ds-lead"><code>{account}</code></p>
-        {card?.standin ? <p className="ds-note" data-testid="payee-standin"><b>Testnet stand-in name.</b> {card.standin_note}</p> : null}
+        <p className="ds-lead ds-lead--addr"><CopyAddress value={account} head={8} tail={8} /></p>
       </header>
       <div className="ds-body">
         <section className="ds-card">
@@ -69,6 +69,7 @@ export function PayeePage() {
           {dashEnabled() && c?.payable ? <Link className="ds-btn" to={`/app?dash=1&payee=${account}`}>Pay with wallet</Link> : null}
           {c ? <button className="ds-btn ds-btn--ghost" onClick={() => setJson((v) => !v)} aria-expanded={json}>{json ? 'Hide' : 'Show'} check_payee JSON</button> : null}
           {json && c ? <pre className="ds-json">{JSON.stringify(c, null, 2)}</pre> : null}
+          {card?.standin ? <p className="ds-foot" data-testid="payee-standin">* Testnet stand-in name. {card.standin_note}</p> : null}
           <p className="ds-note">Testnet. Names are mock identities. The chain enforces the payee’s signature, the hold and pay-once; the name proof is checked by a keyless verifier anyone can re-run.</p>
           <BadgeEmbed account={account} name={asked} />
         </section>

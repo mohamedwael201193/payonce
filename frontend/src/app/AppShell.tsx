@@ -21,7 +21,7 @@ function PageFallback() {
 }
 
 const TABS = [
-  { to: '/app', label: 'Run it', match: (p: string) => p === '/app' || p === '/app/' || p.startsWith('/app/receipt') },
+  { to: '/app', label: 'Dashboard', match: (p: string) => p === '/app' || p === '/app/' || p.startsWith('/app/receipt') || p.startsWith('/app/run') },
   { to: '/app/proof', label: 'Proof', match: (p: string) => p.startsWith('/app/proof') && !p.startsWith('/app/proof/judges') },
   { to: '/app/proof/judges', label: 'For judges', hint: 'Try to break it', match: (p: string) => p.startsWith('/app/proof/judges') },
 ]

@@ -37,7 +37,15 @@ export interface SellerInfo {
 export function resolveSeller(param: string, sellers: SellerInfo[]): string | null {
   if (sellers.some((s) => s.seller === param)) return param
   if (/^[1-9]$/.test(param)) return sellers[Number(param) - 1]?.seller ?? null
+  // A full Concordium account address in the link is enough on its own: the payable and receipt are read
+  // with ?seller=<address>, so the link never depends on the seller list loading (or listing it).
+  if (isAccountAddress(param)) return param
   return null
+}
+
+/** A Concordium account address: base58, 50 characters. Shape only; the API checks it exists. */
+export function isAccountAddress(s: string): boolean {
+  return /^[1-9A-HJ-NP-Za-km-z]{50}$/.test(s)
 }
 
 /** "Seller 1" / "Seller 2" from the config label, else a short address. */

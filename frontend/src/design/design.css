@@ -1,0 +1,59 @@
+/* Shared design pieces (figures, glossary terms, receipt printer, verdict chips).
+   Colours fall back to the PayOnce tokens so these work on the landing and inside /app. */
+.pf { display: block; max-width: 100%; height: auto; }
+.pf-i { stroke: var(--po-ink, #0e1219); }
+.pf-a { stroke: var(--po-accent, #e8541a); }
+.pf-fill { fill: color-mix(in srgb, var(--po-accent, #e8541a) 16%, transparent); }
+.pf--light .pf-i { stroke: var(--po-on-dark, #f1f3f8); }
+
+/* Verdict glyphs */
+.pv { flex: none; }
+.pv--match { stroke: #0b6b3a; }
+.pv--close { stroke: #a15c00; }
+.pv--no { stroke: #b42318; }
+.pv--unverified { stroke: #475066; }
+
+/* Verdict chips (hero and dashboard) */
+.pvc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pvc li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(14, 18, 25, 0.08); font-size: 14px; color: #0e1219; line-height: 1.2; }
+.pvc li small { color: #475066; font-size: 13px; }
+.pvc--dark li { background: rgba(14, 18, 25, 0.28); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+.pvc--dark li small { color: rgba(255, 255, 255, 0.82); }
+.pvc--dark .pv--match, .pvc--dark .pv--close, .pvc--dark .pv--no, .pvc--dark .pv--unverified { stroke: #fff; }
+
+/* Glossary term */
+.pt-term { position: relative; display: inline; }
+.pt-term__word { all: unset; cursor: help; border-bottom: 1px dotted currentColor; text-underline-offset: 3px; }
+.pt-term__word:focus-visible { outline: 2px solid var(--po-accent, #e8541a); outline-offset: 2px; border-radius: 3px; }
+.pt-term__tip { position: absolute; z-index: 40; left: 50%; bottom: calc(100% + 8px); width: min(300px, 80vw); padding: 10px 12px; border-radius: 10px;
+  background: #0e1219; color: #f1f3f8; font: 400 13px/1.45 var(--po-body, Inter, system-ui, sans-serif); text-align: left; letter-spacing: 0; text-transform: none;
+  box-shadow: 0 12px 32px rgba(14, 18, 25, 0.28); opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity 0.16s ease, transform 0.16s ease; }
+.pt-term__tip b { display: block; margin-bottom: 2px; font-weight: 500; color: #fff; }
+.pt-term.is-open .pt-term__tip { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+@media (max-width: 520px) { .pt-term__tip { left: 0; transform: translate(0, 4px); } .pt-term.is-open .pt-term__tip { transform: translate(0, 0); } }
+
+/* Receipt printer */
+.prp { position: relative; width: 100%; max-width: 340px; }
+.prp-slot { height: 18px; border-radius: 10px; background: #0e1219; padding: 6px 14px; box-shadow: 0 6px 16px rgba(14, 18, 25, 0.25); position: relative; z-index: 2; }
+.prp-slot span { display: block; height: 3px; border-radius: 2px; background: #2a3243; margin-top: 1px; }
+.prp-clip { overflow: hidden; margin: -6px 12px 0; padding-bottom: 14px; }
+.prp-paper { position: relative; background: #fffdf8; color: #0e1219; padding: 18px 18px 22px; box-shadow: 0 10px 24px rgba(14, 18, 25, 0.12); font-family: var(--po-mono, ui-monospace, monospace); font-size: 12.5px; }
+.prp-title { margin: 0 0 10px; font-family: var(--po-body, Inter, sans-serif); font-weight: 500; font-size: 14px; text-align: center; padding-bottom: 10px; border-bottom: 1px dashed #c9cfda; }
+.prp dl { margin: 0; display: grid; gap: 6px; }
+.prp dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.prp dt { color: #475066; }
+.prp dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.prp .is-strong dd { font-weight: 600; }
+.prp-foot { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c9cfda; font-family: var(--po-body, Inter, sans-serif); font-size: 13px; }
+.prp-tear { position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: linear-gradient(135deg, #fffdf8 50%, transparent 50%) 0 0 / 12px 8px, linear-gradient(225deg, #fffdf8 50%, transparent 50%) 0 0 / 12px 8px; }
+
+/* Cursor spotlight (cursify-style touch): set --mx/--my on pointermove; static without a fine pointer. */
+.p-spot { position: relative; isolation: isolate; }
+.p-spot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity 0.3s ease;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--po-accent, #e8541a) 10%, transparent), transparent 70%); }
+@media (hover: hover) and (pointer: fine) { .p-spot:hover::after { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-term__tip { transition: none; }
+  .p-spot::after { display: none; }
+}

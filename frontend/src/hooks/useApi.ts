@@ -116,7 +116,8 @@ export function usePayable(id: number | null, seller?: string, poll = false) {
     queryKey: ['payable', id, seller ?? null],
     queryFn: () => api.getPayable(id as number, seller),
     enabled: id !== null,
-    retry: 1,
+    retry: 2,
+    retryDelay: (n) => 600 * 2 ** n,
     refetchOnMount: poll ? 'always' : true,
     refetchInterval: poll ? (q) => (q.state.data && q.state.data.status.kind !== 'paid' && q.state.dataUpdateCount < 15 ? 4000 : false) : false,
   })
@@ -127,6 +128,7 @@ export function useReceipt(id: number | null, seller?: string) {
     queryKey: ['receipt', id, seller ?? null],
     queryFn: () => api.getReceipt(id as number, seller),
     enabled: id !== null,
-    retry: 1,
+    retry: 2,
+    retryDelay: (n) => 600 * 2 ** n,
   })
 }

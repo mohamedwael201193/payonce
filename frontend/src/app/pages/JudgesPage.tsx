@@ -20,7 +20,11 @@ import { Address } from '../Address'
 import { AgentBadges, OwnerProofPanel } from '../AgentIdentity'
 import { HoldPreview } from '../../dash/DashPage'
 import '../../dash/dash.css'
-import { BreakItLive } from '../BreakItLive'
+import { BreakItLive, MODULE_REF } from '../BreakItLive'
+import { walletApi } from '../../wallet/api'
+import { FigLens } from '../../design/Figures'
+import baselines from '../../landing/baselines.json'
+import './judges.css'
 
 const SAMPLE_TXS: Array<{ label: string; hash: string }> = [
   { label: 'CCD, payable 10 registered', hash: 'e36da695159bfb809d96b732c9d056cead0ccf357e4a2a763ccc801625b606f9' },
@@ -59,7 +63,19 @@ const KNOWN_LIMITS = [
   'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof needs the separate prover service (holding only the dob and nationality openings, a stand-in for Concordium\'s coming Agent IDP).',
 ]
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** Open sections lead (Break it, Re-check); everything else is a collapsed row that opens in place. */
+function Section({ id, title, children, fold = false, hint }: { id: string; title: string; children: ReactNode; fold?: boolean; hint?: string }) {
+  if (fold) {
+    return (
+      <details className="po-card jg-fold" data-section={id} id={`${id}-fold`}>
+        <summary>
+          <span className="jg-fold__t"><h3 id={id}>{title}</h3>{hint ? <small>{hint}</small> : null}</span>
+          <span className="jg-fold__chev" aria-hidden />
+        </summary>
+        <div className="jg-fold__body">{children}</div>
+      </details>
+    )
+  }
   return (
     <Card aria-labelledby={id} className="flex flex-col gap-4">
       <h2 id={id} className="text-2xl font-medium tracking-[-0.01em] text-po-ink">
@@ -67,6 +83,71 @@ function Section({ id, title, children }: { id: string; title: string; children:
       </h2>
       {children}
     </Card>
+  )
+}
+
+function Group({ id, title, lead, children }: { id: string; title: string; lead: string; children: ReactNode }) {
+  return (
+    <section className="jg-group" aria-labelledby={`${id}-h`} id={id}>
+      <div className="jg-group__head">
+        <h2 id={`${id}-h`}>{title}</h2>
+        <p>{lead}</p>
+      </div>
+      <div className="jg-group__list">{children}</div>
+    </section>
+  )
+}
+
+const TABS: [string, string][] = [
+  ['break-it', 'Break it'],
+  ['recheck', 'Re-check'],
+  ['built', 'How it is built'],
+  ['evidence', 'Evidence'],
+  ['limits', 'Limits and words'],
+]
+
+/** Sticky anchor tabs. A tab that points into a collapsed row opens it. */
+function JudgeTabs() {
+  return (
+    <nav className="jg-tabs" aria-label="On this page" data-testid="judges-tabs">
+      {TABS.map(([id, label]) => (
+        <a key={id} href={`#${id}`} onClick={(e) => {
+          const el = document.getElementById(id)
+          if (!el) return
+          e.preventDefault()
+          const d = el.closest('details') ?? (el.tagName === 'DETAILS' ? el : null)
+          if (d) (d as HTMLDetailsElement).open = true
+          el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+        }}>{label}</a>
+      ))}
+    </nav>
+  )
+}
+
+/** The key numbers first, each one read live or linked to where it can be checked. */
+function JudgeSummary() {
+  const q = useQuery({ queryKey: ['proof-attacks'], queryFn: () => walletApi<{ passed: number; total: number; generated_at: string }>('/api/proof/attacks'), staleTime: 300_000, retry: 1 })
+  const s = baselines.score
+  const tiles = [
+    { k: 'Attacks refused, live', v: q.data ? `${q.data.passed}/${q.data.total}` : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
+    { k: 'Scenarios right vs baselines', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
+    { k: 'Contract module', v: 'Verified', sub: `Source verified on CCDExplorer, module ${MODULE_REF.slice(0, 8)}…`, href: `https://ccdexplorer.io/testnet/module/${MODULE_REF}` },
+    { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
+  ]
+  return (
+    <div className="jg-summary" data-testid="judges-summary">
+      <FigLens size={150} className="jg-summary__fig" />
+      <ul>
+        {tiles.map((t) => (
+          <li key={t.k}>
+            <small>{t.k}</small>
+            <b>{t.v}</b>
+            <span>{t.sub}</span>
+            {t.href.startsWith('http') ? <a href={t.href} target="_blank" rel="noreferrer">Check it</a> : t.href.startsWith('#') ? <a href={t.href}>Check it</a> : <Link to={t.href}>Check it</Link>}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -119,98 +200,8 @@ export function JudgesPage() {
     `node api/scripts/verify-xchain.mjs ${DEVMO} evm   # cross-chain binding, 4/4`,
   ].join('\n')
 
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="For judges"
-        lead="Everything on this page can be checked without us: contracts and transactions on the explorer, and a keyless verifier you run yourself. No keys, no .env, read-only."
-      />
-
-      <Section id="break-it" title="Try to break it: no wallet, live answers">
-        <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
-        <BreakItLive />
-      </Section>
-
-      <Section id="recheck" title="Re-check the chain with one command">
-        <p className="text-[15px] text-po-grey">Nothing here needs our server to be honest. The two npx commands need no clone and no account: they re-hash the records, verify the post-quantum signatures, and read the blocks back from Concordium.</p>
-        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-recheck">{recheck}</pre>
-        <div className="mt-2">
-          <CopyButton value={recheck} label="re-check commands" />
-        </div>
-      </Section>
-
-      <Section id="identity" title="Who is behind the agents">
-        <p className="text-[15px] text-po-grey">
-          Three agents hold a token on the official Concordium agent registry. Press Check badge: the answer comes from the registry&apos;s own endpoint, called from your browser, and the words Verified by Concordium appear only when it returns badge_valid true.
-        </p>
-        <AgentBadges />
-        <h3 className="mt-2 text-lg font-semibold text-po-ink">The accountable human</h3>
-        <OwnerProofPanel />
-      </Section>
-
-      <Section id="x402" title="x402 settle on a receipt">
-        <p className="text-[15px] text-po-grey">
-          One invoice was paid by x402 through the hosted Concordium facilitator, then verified from the chain (13 of 14 checks pass; the 14th, the invoice file, was not kept, so it reads "not run"). The hosted settle call answered &ldquo;not found&rdquo; while the chain had already confirmed the transfer, and the receipt says so.
-        </p>
-        <div>
-          <Link to="/app/proof/x402" className="po-btn po-btn-secondary po-btn-sm">
-            Open the x402 receipt
-          </Link>
-        </div>
-      </Section>
-
-      <Section id="trust" title="Trust model: who runs what, which key is where">
-        <dl className="divide-y divide-po-line" data-testid="trust-model">
-          <KeyValue label="Who runs it">One operator: the PayOnce team runs the API (a Render service) and the site (Vercel). There is no outside operator and no outside buyer yet.</KeyValue>
-          <KeyValue label="Keys">
-            One testnet seed, loaded in-process on the API host only. It derives the seller 1 owner, seller 2, the demo payer (which signs payments for both sellers) and the fee sponsor. It is never in the repo, the site or a response; the CI secret scan checks the tree and the history.
-          </KeyValue>
-          <KeyValue label="The policy gate">
-            {coSignerRunsAsSentence()} It decides, and the same process then signs, so on the EUDemo rail the gate is a policy we run, not a second party. A separate policy gate service with its own key exists in the repo (backend/src/cosigner) but is not what this site runs.
-          </KeyValue>
-          <KeyValue label="Vendor list">
-            Strict mode is on by default: an unlisted seller is refused on both rails, by the chain on both (-19). The buyer's on-chain strict flag was switched on (testnet tx 0076d6f9…48d9), and the API also refuses before signing. A real unlisted-seller payment reverted with -19 (tx e8e3d588…88b5) and a payment to a listed seller still succeeded (tx adfc7de2…bc23).
-          </KeyValue>
-          <KeyValue label="What the chain enforces alone">
-            Pay once, only to the payee on chain, and only the exact amount (CCD rail, inside the contract&apos;s own transaction). Contract refusals carry a code (-5, -6, -19 and so on). The policy gate and API refusals do not: they are our policy, labelled as such.
-          </KeyValue>
-          <KeyValue label="Path to production">
-            Separate seeds and identities per role, a policy gate on its own host with its own key, a company identity for the seller. None of that is claimed here.
-          </KeyValue>
-        </dl>
-      </Section>
-
-      <Section id="hold" title="The new-payee hold">
-        <p className="text-[15px] text-po-grey">
-          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is a live demo preview: its ring counts down in your browser, and nothing is waiting on chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
-        </p>
-        <HoldPreview />
-      </Section>
-
-      <Section id="verify-it" title="Verify one payment yourself">
-        <p className="text-[15px] text-po-grey">
-          The verifier is read-only. It re-reads the registry, the badge and the transfer from the chain. Without{' '}
-          <code className="po-hash">--doc</code> the document check is reported as not run, not as a failure.
-        </p>
-        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-commands">
-          {commands}
-        </pre>
-        <div>
-          <CopyButton value={commands} label="commands" />
-        </div>
-        <p className="text-[15px] text-po-grey">
-          Expected output: <code className="po-hash">ALL CHECKS PASS (10/10)</code> for payable 10 and{' '}
-          <code className="po-hash">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}.
-        </p>
-        <p className="text-[15px] text-po-grey">
-          To check a payment from this app, open its receipt: it prints the same command with that payment&apos;s hash.{' '}
-          <Link to="/app" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
-            Open the invoices
-          </Link>
-        </p>
-      </Section>
-
-      <Section id="on-chain" title="What is on chain">
+  const onChain = (
+    <>
         {config.isLoading ? (
           <Skeleton className="h-[160px] w-full" />
         ) : (
@@ -250,9 +241,159 @@ export function JudgesPage() {
             </KeyValue>
           </dl>
         )}
+    </>
+  )
+
+  const buildStatus = (
+    <>
+        <dl className="divide-y divide-po-line">
+          <KeyValue label="Vendor list enforced by the policy gate">
+            {buildStatusText(config.isLoading, config.isError, build?.vendor_list_enforced_by_co_signer)}
+          </KeyValue>
+          <KeyValue label="Named payer on invoice">{buildStatusText(config.isLoading, config.isError, build?.named_payer_on_invoice)}</KeyValue>
+          <KeyValue label="Confirm by">{buildStatusString(config.isLoading, config.isError, build?.confirm_by)}</KeyValue>
+          <KeyValue label="Transaction expiry bounded by the reservation">
+            {buildStatusText(config.isLoading, config.isError, build?.header_expiry_bound)}
+          </KeyValue>
+          <KeyValue label="Policy gate runs as">{coSignerRunsAsSentence()}</KeyValue>
+        </dl>
+    </>
+  )
+
+  const testsBlock = (
+    <>
+        <p className="text-[15px] text-po-grey">No count is printed here, because a printed count goes stale. Each suite prints its own.</p>
+        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper">{`cd frontend && npm test
+cd api && npm run test:unit
+cd backend && node --test test/*.test.mjs
+node --test contracts/cosigner/test/decide.test.mjs
+cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
+    </>
+  )
+
+  const filesBlock = (
+    <>
+        {files.isError ? (
+          <p className="text-[15px] text-po-grey">The file list is not reachable right now.</p>
+        ) : files.data ? (
+          <ul className="divide-y divide-po-line">
+            {files.data.map((f) => (
+              <li key={f.name} className="py-2">
+                <a href={f.url} className="font-medium text-po-accent-ink underline decoration-po-line-strong">
+                  {f.name}
+                </a>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-po-ink">SHA-256 <Address value={f.sha256} kind="hash" label={`${f.name} SHA-256`} explorer={false} /></p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Skeleton className="h-[80px] w-full" />
+        )}
+    </>
+  )
+
+  return (
+    <div className="flex flex-col gap-6 jg">
+      <PageHeader
+        title="For judges"
+        lead="Everything here can be checked without us: the live attack runner, a keyless verifier you run yourself, and the explorer. No keys, no .env, read-only."
+      />
+      <JudgeSummary />
+      <JudgeTabs />
+
+      <Section id="break-it" title="Try to break it: no wallet, live answers">
+        <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
+        <BreakItLive />
       </Section>
 
-      <Section id="sample-txs" title="Sample transactions">
+      <Section id="recheck" title="Re-check the chain with one command">
+        <p className="text-[15px] text-po-grey">Nothing here needs our server to be honest. The two npx commands need no clone and no account: they re-hash the records, verify the post-quantum signatures, and read the blocks back from Concordium.</p>
+        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-recheck">{recheck}</pre>
+        <div className="mt-2">
+          <CopyButton value={recheck} label="re-check commands" />
+        </div>
+      </Section>
+
+      <Group id="built" title="How it is built" lead="Who runs what, which key is where, and what the chain enforces on its own. Open any row.">
+      <Section id="identity" title="Who is behind the agents" fold hint="Registry badges, checked from your browser">
+        <p className="text-[15px] text-po-grey">
+          Three agents hold a token on the official Concordium agent registry. Press Check badge: the answer comes from the registry&apos;s own endpoint, called from your browser, and the words Verified by Concordium appear only when it returns badge_valid true.
+        </p>
+        <AgentBadges />
+        <h3 className="mt-2 text-lg font-semibold text-po-ink">The accountable human</h3>
+        <OwnerProofPanel />
+      </Section>
+
+      <Section id="x402" title="x402 settle on a receipt" fold hint="13 of 14 checks, hosted facilitator">
+        <p className="text-[15px] text-po-grey">
+          One invoice was paid by x402 through the hosted Concordium facilitator, then verified from the chain (13 of 14 checks pass; the 14th, the invoice file, was not kept, so it reads "not run"). The hosted settle call answered &ldquo;not found&rdquo; while the chain had already confirmed the transfer, and the receipt says so.
+        </p>
+        <div>
+          <Link to="/app/proof/x402" className="po-btn po-btn-secondary po-btn-sm">
+            Open the x402 receipt
+          </Link>
+        </div>
+      </Section>
+
+      <Section id="trust" title="Trust model: who runs what, which key is where" fold hint="One operator, one testnet seed, stated plainly">
+        <dl className="divide-y divide-po-line" data-testid="trust-model">
+          <KeyValue label="Who runs it">One operator: the PayOnce team runs the API (a Render service) and the site (Vercel). There is no outside operator and no outside buyer yet.</KeyValue>
+          <KeyValue label="Keys">
+            One testnet seed, loaded in-process on the API host only. It derives the seller 1 owner, seller 2, the demo payer (which signs payments for both sellers) and the fee sponsor. It is never in the repo, the site or a response; the CI secret scan checks the tree and the history.
+          </KeyValue>
+          <KeyValue label="The policy gate">
+            {coSignerRunsAsSentence()} It decides, and the same process then signs, so on the EUDemo rail the gate is a policy we run, not a second party. A separate policy gate service with its own key exists in the repo (backend/src/cosigner) but is not what this site runs.
+          </KeyValue>
+          <KeyValue label="Vendor list">
+            Strict mode is on by default: an unlisted seller is refused on both rails, by the chain on both (-19). The buyer's on-chain strict flag was switched on (testnet tx 0076d6f9…48d9), and the API also refuses before signing. A real unlisted-seller payment reverted with -19 (tx e8e3d588…88b5) and a payment to a listed seller still succeeded (tx adfc7de2…bc23).
+          </KeyValue>
+          <KeyValue label="What the chain enforces alone">
+            Pay once, only to the payee on chain, and only the exact amount (CCD rail, inside the contract&apos;s own transaction). Contract refusals carry a code (-5, -6, -19 and so on). The policy gate and API refusals do not: they are our policy, labelled as such.
+          </KeyValue>
+          <KeyValue label="Path to production">
+            Separate seeds and identities per role, a policy gate on its own host with its own key, a company identity for the seller. None of that is claimed here.
+          </KeyValue>
+        </dl>
+      </Section>
+
+      <Section id="hold" title="The new-payee hold" fold hint="90 s on the demo, 24 h or more in production">
+        <p className="text-[15px] text-po-grey">
+          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is a live demo preview: its ring counts down in your browser, and nothing is waiting on chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
+        </p>
+        <HoldPreview />
+      </Section>
+
+      <Section id="on-chain-anchor" title="What is on chain" fold hint="Registry, module, deploy and init transactions">
+        {onChain}
+      </Section>
+      </Group>
+
+      <Group id="evidence" title="Evidence" lead="Commands, transactions, live build flags and downloads. Every link opens the testnet explorer or a file with its SHA-256.">
+      <Section id="verify-it" title="Verify one payment yourself" fold hint="ALL CHECKS PASS (10/10) and (14/14)">
+        <p className="text-[15px] text-po-grey">
+          The verifier is read-only. It re-reads the registry, the badge and the transfer from the chain. Without{' '}
+          <code className="po-hash">--doc</code> the document check is reported as not run, not as a failure.
+        </p>
+        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-commands">
+          {commands}
+        </pre>
+        <div>
+          <CopyButton value={commands} label="commands" />
+        </div>
+        <p className="text-[15px] text-po-grey">
+          Expected output: <code className="po-hash">ALL CHECKS PASS (10/10)</code> for payable 10 and{' '}
+          <code className="po-hash">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}.
+        </p>
+        <p className="text-[15px] text-po-grey">
+          To check a payment from this app, open its receipt: it prints the same command with that payment&apos;s hash.{' '}
+          <Link to="/app" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
+            Open the invoices
+          </Link>
+        </p>
+      </Section>
+
+
+      <Section id="sample-txs" title="Sample transactions" fold hint="12 recorded transactions, refusals included">
         <p className="text-[15px] text-po-grey">{recordedLabel(runDate)}. Every link opens the testnet explorer.</p>
         <ul className="divide-y divide-po-line">
           {SAMPLE_TXS.map((t) => (
@@ -264,7 +405,19 @@ export function JudgesPage() {
         </ul>
       </Section>
 
-      <Section id="more" title="Consent, fees and the road to production">
+      <Section id="build-status-anchor" title="Build status, read live" fold hint="Read from /api/config now">
+        {buildStatus}
+      </Section>
+      <Section id="tests" title="Run the tests yourself" fold hint="Each suite prints its own count">
+        {testsBlock}
+      </Section>
+      <Section id="files" title="Downloads" fold hint="Files with their SHA-256">
+        {filesBlock}
+      </Section>
+      </Group>
+
+      <Group id="limits" title="Limits and words" lead="What is not claimed, what costs what, and the words we avoid.">
+      <Section id="more" title="Consent, fees and the road to production" fold hint="Consent anchor, fees per payment, path to production">
         <Fold title="Verify and Pay, and the consent anchor">
           <p>
             Verify and Pay is Concordium&apos;s name for the flow: verify first, then pay once. The two checks are (1) verify the seller and the invoice, which the verifier does by re-reading the registry, the badge, and the document from the chain, and (2) pay exactly once, to the account the supplier put on the payable.
@@ -327,7 +480,7 @@ export function JudgesPage() {
         </Fold>
       </Section>
 
-      <Section id="limits" title="Known limits">
+      <Section id="known-limits" title="Known limits" fold hint="Read these before you score">
         <ul className="flex list-disc flex-col gap-2 pl-5 text-[15px] text-po-grey">
           {KNOWN_LIMITS.map((l) => (
             <li key={l.slice(0, 40)}>{l}</li>
@@ -338,49 +491,10 @@ export function JudgesPage() {
         </p>
       </Section>
 
-      <Section id="build-status" title="Build status, read live">
-        <dl className="divide-y divide-po-line">
-          <KeyValue label="Vendor list enforced by the policy gate">
-            {buildStatusText(config.isLoading, config.isError, build?.vendor_list_enforced_by_co_signer)}
-          </KeyValue>
-          <KeyValue label="Named payer on invoice">{buildStatusText(config.isLoading, config.isError, build?.named_payer_on_invoice)}</KeyValue>
-          <KeyValue label="Confirm by">{buildStatusString(config.isLoading, config.isError, build?.confirm_by)}</KeyValue>
-          <KeyValue label="Transaction expiry bounded by the reservation">
-            {buildStatusText(config.isLoading, config.isError, build?.header_expiry_bound)}
-          </KeyValue>
-          <KeyValue label="Policy gate runs as">{coSignerRunsAsSentence()}</KeyValue>
-        </dl>
-      </Section>
 
-      <Section id="tests" title="Run the tests yourself">
-        <p className="text-[15px] text-po-grey">No count is printed here, because a printed count goes stale. Each suite prints its own.</p>
-        <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper">{`cd frontend && npm test
-cd api && npm run test:unit
-cd backend && node --test test/*.test.mjs
-node --test contracts/cosigner/test/decide.test.mjs
-cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
-      </Section>
 
-      <Section id="files" title="Downloads">
-        {files.isError ? (
-          <p className="text-[15px] text-po-grey">The file list is not reachable right now.</p>
-        ) : files.data ? (
-          <ul className="divide-y divide-po-line">
-            {files.data.map((f) => (
-              <li key={f.name} className="py-2">
-                <a href={f.url} className="font-medium text-po-accent-ink underline decoration-po-line-strong">
-                  {f.name}
-                </a>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-po-ink">SHA-256 <Address value={f.sha256} kind="hash" label={`${f.name} SHA-256`} explorer={false} /></p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Skeleton className="h-[80px] w-full" />
-        )}
-      </Section>
 
-      <Section id="words" title="Glossary and words we do not use">
+      <Section id="words" title="Glossary and words we do not use" fold hint="Plain definitions">
         <dl className="divide-y divide-po-line">
           {GLOSSARY.map(([term, def]) => (
             <KeyValue key={term} label={term}>
@@ -399,6 +513,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
           </dl>
         </Fold>
       </Section>
+      </Group>
     </div>
   )
 }

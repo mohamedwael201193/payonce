@@ -8,7 +8,8 @@ import { Nav } from './Nav'
 import { Proof } from './Proof'
 import { Story } from './Story'
 import { Tamper } from './Tamper'
-import { TrySection } from './TryCheck'
+import { JudgePathSection, TrySection } from './TryCheck'
+import { Problem } from './Problem'
 import { InboxSection } from './InboxSection'
 import { warmDemoRun } from '../demo/demoData'
 import { setLenis } from './scroll'
@@ -47,15 +48,18 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
       <div className="po" data-testid="landing">
         <Nav />
         <main id="main">
+          {/* The story, in order: the problem, how it works, the four answers (try one), live proof, Q-day, judges. */}
           <Hero data={data} />
-          <Strip />
+          <Problem />
+          <Story snapshot={data.snapshot} />
           <TrySection />
           <InboxSection />
+          <Strip />
           <Baselines />
-          <Quantum />
-          <Story snapshot={data.snapshot} />
           <Tamper snapshot={data.snapshot} />
           <Proof snapshot={data.snapshot} />
+          <Quantum />
+          <JudgePathSection />
           <Judges snapshot={data.snapshot} />
           <Faq snapshot={data.snapshot} />
           <Closer />

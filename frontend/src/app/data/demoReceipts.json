@@ -1,0 +1,193 @@
+{
+ "captured_at": "2026-12-03T21:36:12Z",
+ "source": "https://payonce-api-n98a.onrender.com",
+ "note": "Copies of the receipts linked from the landing inbox, shown only if the live read fails. Same JSON the API returns.",
+ "items": {
+  "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr:5025": {
+   "payable": {
+    "payable_id": 5025,
+    "asset": {
+     "kind": "eudemo",
+     "token": "EUDemo"
+    },
+    "amount": "10000",
+    "amount_display": "0.01 EUDemo",
+    "payee": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "seller": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "due": "2026-11-29T00:02:16.519Z",
+    "is_past_due": true,
+    "status": {
+     "kind": "paid",
+     "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "paid_at": "2026-11-28T00:04:45.830Z",
+     "payment_tx": "45d9462658ff8d1cf13655f475ef99d66718fd5755ec654b85ba5b57184d5fb8",
+     "payment_tx_source": "chain"
+    },
+    "agent": {
+     "registry": {
+      "index": 12802,
+      "subindex": 0
+     },
+     "token": "1506"
+    },
+    "doc_sha256": "9b1523d322e66d99bf61d795f54d8d70f2326c66c95d882bad5ff12ec265a95b",
+    "label": "Lab invoice (testnet, not a real invoice)"
+   },
+   "receipt": {
+    "payable_id": 5025,
+    "seller": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "amount_display": "0.01 EUDemo",
+    "payee": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "payer_label": "Demo payer account (lab)",
+    "txs": [
+     {
+      "label": "Transfer",
+      "tx_hash": "45d9462658ff8d1cf13655f475ef99d66718fd5755ec654b85ba5b57184d5fb8",
+      "explorer_url": "https://ccdexplorer.io/testnet/transaction/45d9462658ff8d1cf13655f475ef99d66718fd5755ec654b85ba5b57184d5fb8"
+     }
+    ],
+    "verifier": {
+     "passed": 13,
+     "total": 15,
+     "checked_at": "2026-12-03T21:36:11.348Z"
+    },
+    "payment_tx_source": "chain",
+    "art12": {
+     "task": "Verify & Pay payable 5025 (0.01 EUDemo)",
+     "agent": {
+      "name": "PayOnce demo agent (second seller)",
+      "badge": "JyP9Y9nGU4KaM7DBDXRgm",
+      "owner": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "registry": "<12802,0>",
+      "registry_token": 1506
+     },
+     "model": "No language model \u2014 deterministic decision code (co-signer decide() + mandate contract on <13150,0>). No LLM is anywhere in this payment flow.",
+     "nonce": "179529b288cc22c60ad27c04217a083f",
+     "errors": [],
+     "consent": null,
+     "network": "testnet",
+     "payment": {
+      "lock": "mandate contract <13150,0> (payable_registry_v2) \u2014 no funds held by the badge; spending is gated by the mandate, not by the badge",
+      "asset": "EUDemo",
+      "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "amount": "10000",
+      "tx_hashes": [
+       "45d9462658ff8d1cf13655f475ef99d66718fd5755ec654b85ba5b57184d5fb8"
+      ],
+      "recipients": [
+       "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr"
+      ]
+     },
+     "registry": "<13150,0>",
+     "anchor_tx": "75d675225f5362181b08294a1f579b26becc8b054d41f950297e108a8f18339a",
+     "decisions": {
+      "consent": "no consent request on file for this payable",
+      "mandate": "per-payable + period caps, vendor allow-list, reservation expiry \u2014 enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+      "verifier": "after-pay verifier 13/15 (checked 2026-12-03T21:29:52.421Z)"
+     },
+     "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+     "anchor_url": "https://ccdexplorer.io/testnet/transaction/75d675225f5362181b08294a1f579b26becc8b054d41f950297e108a8f18339a",
+     "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+     "task_giver": "Demo payer account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "record_hash": "0010512bf7334aad9e87eaa755ef836f7475b2a4cede1792c3d8346742935d34",
+     "anchor_status": "verified",
+     "human_overrides": [],
+     "anchor_verified_at": "2026-12-03T21:36:11.375Z"
+    }
+   }
+  },
+  "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB:1493": {
+   "payable": {
+    "payable_id": 1493,
+    "asset": {
+     "kind": "eudemo",
+     "token": "EUDemo"
+    },
+    "amount": "10000",
+    "amount_display": "0.01 EUDemo",
+    "payee": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg",
+    "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "due": "2026-11-29T00:02:23.804Z",
+    "is_past_due": true,
+    "status": {
+     "kind": "paid",
+     "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "paid_at": "2026-11-28T00:05:49.830Z",
+     "payment_tx": "d708a32452a93322510d53cac73897f96e0a71d67d0d3c27336d90abc2841783",
+     "payment_tx_source": "chain"
+    },
+    "agent": {
+     "registry": {
+      "index": 12802,
+      "subindex": 0
+     },
+     "token": "1476"
+    },
+    "doc_sha256": "c08d45b40c30080e8db0a16b1e137ce86631bacafbcca367ef29db6af4a077c0",
+    "label": "Lab invoice (testnet, not a real invoice)"
+   },
+   "receipt": {
+    "payable_id": 1493,
+    "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "amount_display": "0.01 EUDemo",
+    "payee": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg",
+    "payer_label": "Demo payer account (lab)",
+    "txs": [
+     {
+      "label": "Transfer",
+      "tx_hash": "d708a32452a93322510d53cac73897f96e0a71d67d0d3c27336d90abc2841783",
+      "explorer_url": "https://ccdexplorer.io/testnet/transaction/d708a32452a93322510d53cac73897f96e0a71d67d0d3c27336d90abc2841783"
+     }
+    ],
+    "verifier": {
+     "passed": 13,
+     "total": 15,
+     "checked_at": "2026-12-03T21:36:12.014Z"
+    },
+    "payment_tx_source": "chain",
+    "art12": {
+     "task": "Verify & Pay payable 1493 (0.01 EUDemo)",
+     "agent": {
+      "name": "PayOnce demo agent",
+      "badge": "JyP9XawpXHMjTN5ocrA5a",
+      "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "registry": "<12802,0>",
+      "registry_token": 1476
+     },
+     "model": "No language model \u2014 deterministic decision code (co-signer decide() + mandate contract on <13150,0>). No LLM is anywhere in this payment flow.",
+     "nonce": "12e173964524b50d7caac67454d6b39d",
+     "errors": [],
+     "consent": null,
+     "network": "testnet",
+     "payment": {
+      "lock": "mandate contract <13150,0> (payable_registry_v2) \u2014 no funds held by the badge; spending is gated by the mandate, not by the badge",
+      "asset": "EUDemo",
+      "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "amount": "10000",
+      "tx_hashes": [
+       "d708a32452a93322510d53cac73897f96e0a71d67d0d3c27336d90abc2841783"
+      ],
+      "recipients": [
+       "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg"
+      ]
+     },
+     "registry": "<13150,0>",
+     "anchor_tx": "80bf8a0e4dc91b4619405f5f60220c43e53351cbe9d15e4c229111c40a57669c",
+     "decisions": {
+      "consent": "no consent request on file for this payable",
+      "mandate": "per-payable + period caps, vendor allow-list, reservation expiry \u2014 enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+      "verifier": "after-pay verifier 13/15 (checked 2026-11-28T00:11:18.982Z)"
+     },
+     "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+     "anchor_url": "https://ccdexplorer.io/testnet/transaction/80bf8a0e4dc91b4619405f5f60220c43e53351cbe9d15e4c229111c40a57669c",
+     "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+     "task_giver": "Demo payer account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "record_hash": "ab24d3f3d104f969be15f060dd8b03f9c8d1f9ac17ceb3ae5527c31c38ce4dfa",
+     "anchor_status": "verified",
+     "human_overrides": [],
+     "anchor_verified_at": "2026-12-03T21:36:12.044Z"
+    }
+   }
+  }
+ }
+}

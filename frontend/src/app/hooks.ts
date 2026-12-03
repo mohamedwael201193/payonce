@@ -157,7 +157,7 @@ export interface SellerDirectory {
   sellers: SellerInfo[]
   ready: boolean
   error: boolean
-  extra: Map<string, { agent_token: number; badge_url: string; agent_card_url: string }>
+  extra: Map<string, { agent_token?: number; badge_url?: string; agent_card_url?: string }>
 }
 
 export function useSellers(): SellerDirectory {
