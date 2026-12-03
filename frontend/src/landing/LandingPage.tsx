@@ -14,6 +14,7 @@ import { warmDemoRun } from '../demo/demoData'
 import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
 import './landing.css'
+import { Baselines } from './Baselines'
 
 /** Smooth scroll, landing only. Off under reduced motion and with ?nolenis. */
 function useLenis() {
@@ -47,6 +48,7 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
           <Hero data={data} />
           <TrySection />
           <InboxSection />
+          <Baselines />
           <Story snapshot={data.snapshot} />
           <Tamper snapshot={data.snapshot} />
           <Proof snapshot={data.snapshot} />

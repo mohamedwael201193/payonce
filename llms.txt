@@ -11,7 +11,8 @@ Others (VeriFlow, x402-doctor) check that a payTo is the agent's registered wall
 - Site: https://payonce-tau.vercel.app
 - 60-second demo (no wallet): https://payonce-tau.vercel.app/demo
 - Dashboard (wallet): https://payonce-tau.vercel.app/app?dash=1
-- Run-it (v2 registry): https://payonce-tau.vercel.app/app
+- Run-it (contract v3, sponsored): https://payonce-tau.vercel.app/app
+- Company claim (business identity proof, wallet): https://payonce-tau.vercel.app/claim
 - Census (upper bound): https://payonce-tau.vercel.app/app/proof/census
 - Payee card: https://payonce-tau.vercel.app/p/{account}
 - Badge: https://payonce-api-n98a.onrender.com/api/badge/{account}.svg?name={invoice name}
@@ -21,7 +22,8 @@ Others (VeriFlow, x402-doctor) check that a payTo is the agent's registered wall
 ## Docs
 
 - README.md — live state, what is and is not real
-- JUDGES.md — 60-second path, five-minute tour, ten hard questions
+- JUDGES.md — 60-second path, five-minute tour, eleven hard questions
+- docs/proof/baselines-latest.json — executed baselines: naive 1/8, wallet binding 3/8, PayOnce 8/8 (node api/scripts/baselines.mjs)
 - THREAT_MODEL.md — attackers, defences, what the chain does not verify
 - docs/DETAILS.md — longer limits and verify steps
 - tools/census/METHOD.md — census wording and definitions

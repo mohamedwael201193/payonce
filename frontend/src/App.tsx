@@ -192,6 +192,7 @@ export function AppRoutes() {
       <Route path="/dashboard" element={<LegacyDashboard />} />
       <Route path="/dashboard/pay" element={<LegacyDashboardPay />} />
       <Route path="/judges" element={<Navigate to="/app/proof/judges" replace />} />
+      <Route path="/claim" element={<Navigate to="/app?dash=1&claim=1" replace />} />
       <Route path="/receipt" element={<Navigate to="/app" replace />} />
       <Route path="/receipt/:payableId" element={<LegacyReceipt />} />
       <Route path="/verify-age" element={<LegacyAge />} />

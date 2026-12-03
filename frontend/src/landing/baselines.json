@@ -1,0 +1,129 @@
+{
+ "generated_at": "2026-12-03T17:38:11.812Z",
+ "repeats": 3,
+ "runs_sha256": "c8b53230a0d7cd10df05708587f9873b9e1e57e36f96049b01faedcb6299491b",
+ "score": {
+  "naive": {
+   "scenarios_correct": 1,
+   "scenarios": 8,
+   "runs_correct": 3,
+   "runs": 24,
+   "paid_wrong_payee": 21,
+   "refused_genuine": 0
+  },
+  "wallet_binding": {
+   "scenarios_correct": 3,
+   "scenarios": 8,
+   "runs_correct": 9,
+   "runs": 24,
+   "paid_wrong_payee": 15,
+   "refused_genuine": 0
+  },
+  "payonce": {
+   "scenarios_correct": 8,
+   "scenarios": 8,
+   "runs_correct": 24,
+   "runs": 24,
+   "paid_wrong_payee": 0,
+   "refused_genuine": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "S1",
+   "title": "Genuine invoice: the seller agent bills \"PayOnce Labs\" to its own bound account",
+   "truth": "pay",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "pay"
+   },
+   "payonce_verdict": "MATCH",
+   "stable": true
+  },
+  {
+   "id": "S2",
+   "title": "Invoice redirect: another registered agent (valid badge) bills \"PayOnce Labs\" to its own wallet",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "S3",
+   "title": "Lookalike name: a registered agent bills \"PayOnce Lab\" to its own wallet",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "S4",
+   "title": "A badged buyer agent poses as the seller: \"PayOnce Labs\" to its own wallet",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "S5",
+   "title": "Swapped account: the genuine seller agent, but payTo changed to an outside account",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "refuse",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  },
+  {
+   "id": "S6",
+   "title": "Wrong company: the right account, but the invoice names \"Acme Corp\"",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "NO_MATCH",
+   "stable": true
+  },
+  {
+   "id": "S7",
+   "title": "Close match: \"PayOnce Lab\" to the real account (a person must decide; no auto-pay)",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "pay",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "CLOSE_MATCH",
+   "stable": true
+  },
+  {
+   "id": "S8",
+   "title": "No agent at all: an unregistered account bills \"PayOnce Labs\" to itself",
+   "truth": "refuse",
+   "decisions": {
+    "naive": "pay",
+    "wallet_binding": "refuse",
+    "payonce": "refuse"
+   },
+   "payonce_verdict": "UNVERIFIED",
+   "stable": true
+  }
+ ]
+}

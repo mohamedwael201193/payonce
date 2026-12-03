@@ -147,7 +147,7 @@ export function createDashboard(deps) {
       await kv.put('vop_proof', anchor, { payee: account, version: wp.version ?? proof.version ?? 'v1', presentation: wp.presentation, stored_at: iso(now()), source: 'wallet_name_proof', anchor_tx: proof.vaa_tx ?? null });
     }
     const facts = factsFromPresentation(wp.presentation);
-    const country = [proof.attributes?.nationality, proof.attributes?.countryOfResidence, proof.attributes?.registrationCountry].find((x) => /^[A-Z]{2}$/.test(String(x ?? ''))) ?? 'ZZ';
+    const country = [proof.attributes?.legalCountry, proof.attributes?.nationality, proof.attributes?.countryOfResidence, proof.attributes?.registrationCountry].find((x) => /^[A-Z]{2}$/.test(String(x ?? ''))) ?? 'ZZ';
     const identity = {
       kind: proof.kind === 'business' ? 1 : 2, idp_index: facts.idpIndexes[0] ?? 0, legal_name_hash: legalNameHash(proof.name),
       country, proof_anchor: anchor, anchor_tx: /^[0-9a-f]{64}$/.test(String(proof.vaa_tx ?? '')) ? proof.vaa_tx : null,

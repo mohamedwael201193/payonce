@@ -14,9 +14,10 @@
 import { createHash } from 'node:crypto';
 import { nameMatch, normalizeName } from './payee-proof.mjs';
 
-/** Identity providers that issue BUSINESS identities. Global FinReg is 4 on
- *  testnet and 3 on mainnet (Concordium workshop W5; never hard-code one). */
-export const BUSINESS_IDPS = { Testnet: [4], Mainnet: [3] };
+/** Identity providers that issue BUSINESS identities. Testnet (wallet-proxy
+ *  /v2/ip_info, read 3 Dec 2026): 2 = "Test IDP (Business)", 4 = "Global FinReg
+ *  Testnet". Mainnet: 3 = Global FinReg. Indexes differ per network (workshop W5). */
+export const BUSINESS_IDPS = { Testnet: [2, 4], Mainnet: [3] };
 
 export const VERDICT = Object.freeze({
   MATCH: 'MATCH',

@@ -9,13 +9,24 @@ Others check that a payout address is the agent’s registered wallet (for examp
 
 **Live:** [60-second demo](https://payonce-tau.vercel.app/demo) · [app](https://payonce-tau.vercel.app/app) · [census](https://payonce-tau.vercel.app/app/proof/census) · [API](https://payonce-api-n98a.onrender.com/api/vop/config) · [CI](https://github.com/mohamedwael201193/payonce/actions/workflows/ci.yml)
 
+## Proof in 60 seconds
+
+| Claim | Open or run it |
+| --- | --- |
+| Four PayOnce agents hold a **valid official badge** on the Agent Registry `<12802,0>` | [#1476](https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a?network=testnet) · [#1488](https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9Xp5bhbLsQrw7yTyph?network=testnet) · [#1506](https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9Y9nGU4KaM7DBDXRgm?network=testnet) · [#1554](https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9UE8M6sTcxSaorAr8W?network=testnet) (`badge_valid: true`, no issues) |
+| **Executed baselines** on the same live scenarios, 3 repeats each: a naive agent gets **1/8** right, wallet binding (valid badge + payTo is the agent's own account) **3/8**, PayOnce **8/8** (24/24 runs, 0 payments to a wrong payee) | `node api/scripts/baselines.mjs` → [docs/proof/baselines-latest.json](docs/proof/baselines-latest.json). Decision only, keyless; no baseline pays. |
+| A company proves its legal name from its **own business identity** (testnet business providers: Test IDP (Business) #2, Global FinReg #4), signs the binding, and only then can an agent pay it | [/claim](https://payonce-tau.vercel.app/claim) (wallet) |
+| v3 contract is a **verifiable build** (CCDExplorer “Verified”) | [module `8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) |
+| Red team: 30/30 attacks refused with the expected chain code; 0 false MATCH in 1,011 impostor checks | [`/api/proof/attacks`](https://payonce-api-n98a.onrender.com/api/proof/attacks) · [`/api/proof/false-green`](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
+| Every public claim, re-checked live (31 claims, HTTP only, no keys) | `node tools/census/check-live.mjs` |
+
 A judge path, hard questions and limits: [JUDGES.md](JUDGES.md). Threats and what the chain does *not* verify: [THREAT_MODEL.md](THREAT_MODEL.md). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).
 
 ## 60 seconds
 
 Open [/demo](https://payonce-tau.vercel.app/demo). Six screens, one button each: a Match payment, an impostor stopped, the chain refusing a forced pay (`PayeeNotMature`, -29), and a second payment refused on chain (`WrongStatus`, -5). When `GET /api/demo/run` has a fresh run (`live:true`, less than an hour old) you are watching that run; otherwise a labelled replay of a recorded one.
 
-Then, if you have a Concordium testnet wallet (Browser Wallet 2.10+ or CryptoX Android): [/app?dash=1](https://payonce-tau.vercel.app/app?dash=1) is the dashboard (prove your name, become a payee, get paid, pay someone with a verdict). [/app](https://payonce-tau.vercel.app/app) without the flag is the original Run-it page on payable registry v2.
+Then, if you have a Concordium testnet wallet (Browser Wallet 2.10+ or CryptoX Android): [/app?dash=1](https://payonce-tau.vercel.app/app?dash=1) is the dashboard (prove your name, become a payee, get paid, pay someone with a verdict). [/app](https://payonce-tau.vercel.app/app) without the flag is the guided Run-it page; its wallet path pays on contract v3 (demo book `<13173,0>`), sponsored. A company starts at [/claim](https://payonce-tau.vercel.app/claim).
 
 
 ## On the official Agent Registry
@@ -28,11 +39,11 @@ Payments run in **CCD or EUDemo** (the testnet euro PLT), with the same payee ch
 
 ## What is real today, and what is not
 
-| Part | Status (28 Nov 2026) |
+| Part | Status (3 Dec 2026) |
 | --- | --- |
 | `/demo` on the v3 demo book [`<13173,0>`](https://ccdexplorer.io/testnet/instance/13173/0) (90 s cooling-off; a production book would be 24 h+, set at init) | Live. Fresh runs up to 30/day. Stand-in invoice name: “PayOnce Labs” (labelled). |
 | Payee book v3 [`<13172,0>`](https://ccdexplorer.io/testnet/instance/13172/0) (600 s cooling-off) and the demo book, both on module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) | **Live and verified.** CCDExplorer shows the module as Verified. CI checks on every push that source == deployed module: the archive matches `src/`, the module hash matches the ref, the node serves those bytes and both books run it (`verify-v3-module`), and a rebuild in Concordium's pinned image reproduces it (`verify-v3-build`). |
-| Payable registry v2 [`<13150,0>`](https://ccdexplorer.io/testnet/instance/13150/0) | **Superseded by v3** (no payee book). Kept only for the older Run-it page (`/app` without `?dash=1`). Not a verified build. |
+| Payable registry v2 [`<13150,0>`](https://ccdexplorer.io/testnet/instance/13150/0) | **Superseded by v3** (no payee book). No visitor payment uses it since 30 Nov (a test fails if a v2 pay path comes back); kept only as read-only evidence and for the server-signed attacks on `/app/proof/break`. Not a verified build. |
 | `check_payee` (`GET /api/vop/check`, `/api/check-payee`) | Live, testnet full check; `network=mainnet` is identity-only (never Match, never payable). |
 | Dashboard routes (`/api/payee/propose`, `/api/getpaid`, `/api/p/:account/pay-tx`, `/api/record/:account`) | Live on the demo book. Close match needs a wallet-signed approval (`approval=<id>`); `approved=1` alone is refused. Not possible cannot be acknowledged and is refused. |
 | Census of the official registry (`GET /api/census`, [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census)) | Snapshot 28 Nov 2026, 07:26 UTC: at most 5 of 5,501 mainnet agents, and 3 of 1,553 on testnet, meet the *preconditions* of a payee check (an upper bound). |

@@ -13,9 +13,12 @@ import { OpenError, isAddress } from './open-sellers.mjs';
 
 export const PROOF_KINDS = Object.freeze({
   person: { tags: ['firstName', 'lastName'], label: 'your legal name (first and last name)' },
-  business: { tags: ['legalName'], label: 'your company’s legal name' },
+  business: { tags: ['legalName', 'legalCountry'], label: 'your company’s legal name and country' },
 });
 export const TESTNET_IDPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** A company proof may only come from a business identity provider (testnet: 2 Test IDP (Business), 4 Global FinReg). */
+export const TESTNET_BUSINESS_IDPS = [2, 4];
+export const issuersFor = (kind) => (kind === 'business' ? TESTNET_BUSINESS_IDPS : TESTNET_IDPS);
 const TTL_MS = 10 * 60 * 1000;
 
 /** Revealed attribute values from a V1 (AttributeValue statements) or V0 (RevealAttribute + proofValue) presentation. */
@@ -83,14 +86,14 @@ export function createPayeeProofs(deps) {
     const id = randomBytes(12).toString('hex');
     const nonceHex = randomBytes(32).toString('hex');
     const challenge = createHash('sha256').update(`payonce-payee-proof:${account}:${nonceHex}`).digest('hex');
-    const rec = { id, account, kind, tags: k.tags, challenge, created_ms: now(), expires_ms: now() + TTL_MS, used: false };
-    const out = { request_id: id, kind, reveals: k.tags, expires_at: new Date(rec.expires_ms).toISOString() };
+    const rec = { id, account, kind, tags: k.tags, issuers: issuersFor(kind), challenge, created_ms: now(), expires_ms: now() + TTL_MS, used: false };
+    const out = { request_id: id, kind, reveals: k.tags, issuers: issuersFor(kind), expires_at: new Date(rec.expires_ms).toISOString() };
     if (wallet === 'browser') {
-      const anchored = await deps.anchorV1Request({ account, kind, tags: k.tags, nonceHex });
+      const anchored = await deps.anchorV1Request({ account, kind, tags: k.tags, nonceHex, issuers: issuersFor(kind) });
       rec.v1 = anchored.request; rec.vra_tx = anchored.vra_tx;
       out.v1 = anchored.request; out.vra_tx = anchored.vra_tx;
     }
-    out.v0 = { challenge, statements: [{ idQualifier: { type: 'cred', issuers: TESTNET_IDPS }, statement: k.tags.map((t) => ({ type: 'RevealAttribute', attributeTag: t })) }] };
+    out.v0 = { challenge, statements: [{ idQualifier: { type: 'cred', issuers: issuersFor(kind) }, statement: k.tags.map((t) => ({ type: 'RevealAttribute', attributeTag: t })) }] };
     await kv.put('payee_proof_req', id, rec);
     return out;
   }
@@ -120,6 +123,10 @@ export function createPayeeProofs(deps) {
     const credId = extractCredId(pres);
     const holder = credId ? await deps.holderAccount(credId).catch(() => null) : null;
     add('holder', 'The proof comes from a credential of the connected account', holder === rec.account, holder ? (holder === rec.account ? 'holder account matches' : `holder is ${holder.slice(0, 10)}…`) : 'holder could not be resolved');
+    if (rec.kind === 'business') {
+      const idp = idpIndexOf(pres);
+      add('business_idp', 'The proof comes from a business identity provider', idp != null && TESTNET_BUSINESS_IDPS.includes(idp), idp != null ? `identity provider ${idp}` : 'identity provider not stated');
+    }
     const attrs = revealedAttributes(pres);
     const name = provenName(rec.kind, attrs);
     add('name', `The wallet revealed ${PROOF_KINDS[rec.kind].label}`, Boolean(name), name ? 'revealed' : 'no name in the presentation');
@@ -155,6 +162,10 @@ function extractCredId(p) {
     if (m) return m[1].toLowerCase();
   }
   return null;
+}
+function idpIndexOf(p) {
+  const m = /did:ccd:(?:testnet|mainnet):idp:(\d+)/.exec(JSON.stringify(p?.verifiableCredential ?? []));
+  return m ? Number(m[1]) : null;
 }
 function issuerOf(p) {
   const creds = Array.isArray(p?.verifiableCredential) ? p.verifiableCredential : [];

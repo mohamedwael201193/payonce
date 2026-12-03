@@ -311,7 +311,9 @@ function Flow() {
   const [params] = useSearchParams()
   const payParam = params.get('pay') ?? params.get('payee')
   const [step, setStep] = useState(payParam ? 4 : 0)
-  const [kind, setKind] = useState<'person' | 'business'>('person')
+  // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
+  const claim = params.get('claim') === '1'
+  const [kind, setKind] = useState<'person' | 'business'>(claim || params.get('kind') === 'business' ? 'business' : 'person')
   const [prove, setProve] = useState<Async<true>>({ s: 'idle' })
   const [bind, setBind] = useState<Async<string>>({ s: 'idle' })
   const [bindTx, setBindTx] = useState<string | null>(null)
@@ -372,9 +374,12 @@ function Flow() {
       ])
       if (my !== proveGen.current) return
       setProve({ s: 'busy', note: 'Checking the proof…' })
-      const v = await walletApi<{ verified: boolean }>('/api/wallet/payee-proof/verify', { method: 'POST', body: { request_id: req.request_id, version: out.version, presentation: out.presentation } })
+      const v = await walletApi<{ verified: boolean; checks?: { label: string; status: string; detail?: string }[] }>('/api/wallet/payee-proof/verify', { method: 'POST', body: { request_id: req.request_id, version: out.version, presentation: out.presentation } })
       if (my !== proveGen.current) return
-      if (!v.verified) return setProve({ s: 'error', msg: 'The proof did not verify.' })
+      if (!v.verified) {
+        const failed = (v.checks ?? []).filter((c) => c.status !== 'ok').map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ''}`)
+        return setProve({ s: 'error', msg: `The proof did not verify${failed.length ? `: ${failed.join('; ')}` : '.'}` })
+      }
       await qc.invalidateQueries({ queryKey: ['payee-proof', acct] })
       setProve({ s: 'done', v: true })
       setStep(2)
@@ -547,10 +552,12 @@ function Flow() {
                   <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>{k === 'person' ? 'Person' : 'Company'}</button>
                 ))}
               </div>
-              <button className="ds-btn" disabled={!acct || prove.s === 'busy'} onClick={() => void proveName()}>Prove my name</button>
+              <button className="ds-btn" disabled={!acct || prove.s === 'busy'} onClick={() => void proveName()}>{kind === 'business' ? 'Prove my company name' : 'Prove my name'}</button>
               {prove.s === 'busy' ? <button className="ds-btn ds-btn--ghost" type="button" onClick={cancelProve}>Cancel and try again</button> : null}
               <State a={prove} />
-              <p className="ds-note">Shares the name only, never the ID number. Testnet names are mock identities.</p>
+              <p className="ds-note">{kind === 'business'
+                ? 'Shares the company legal name and country only, never the business number. Only a business identity provider can answer (testnet: Test IDP (Business) or Global FinReg).'
+                : 'Shares the name only, never the ID number. Testnet names are mock identities.'}</p>
             </>
           )}
           {proof ? <button className="ds-btn" onClick={() => setStep(2)}>Continue</button> : null}
@@ -704,8 +711,17 @@ function Flow() {
   return (
     <div className="ds" data-testid="dash">
       <header className="ds-hero">
-        <h1 className="ds-h1">Get paid. Then pay.</h1>
-        <p className="ds-lead">Your wallet, your name, real testnet money.</p>
+        {claim ? (
+          <>
+            <h1 className="ds-h1">Prove your company. Get paid by agents.</h1>
+            <p className="ds-lead">Your Concordium business identity proves the legal name on your invoices. An agent pays your account only on a Match, exactly once.</p>
+          </>
+        ) : (
+          <>
+            <h1 className="ds-h1">Get paid. Then pay.</h1>
+            <p className="ds-lead">Your wallet, your name, real testnet money.</p>
+          </>
+        )}
         <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || bound} />
       </header>
       <div className="ds-body">

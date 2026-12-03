@@ -58,6 +58,18 @@ test('decide: sole trader (person name proof) -> MATCH on the person name', () =
   const r = decideVop({ invoice: { legal_name: 'Hassan Nour' }, account: acct(0), proof: proof({ firstName: 'Nour', lastName: 'Hassan' }, 0), book: book({ identity: { legal_name_hash: legalNameHash('Nour Hassan') } }), nowMs: NOW });
   assert.equal(r.verdict, VERDICT.MATCH); assert.equal(r.payable, true);
 });
+test('decide: Test IDP (Business) (testnet idp 2) is a business identity: devmo (EG) -> MATCH, payable', () => {
+  const b = book({ identity: { legal_name_hash: legalNameHash('devmo') } });
+  const r = decideVop({ invoice: { legal_name: 'devmo', country: 'EG' }, account: acct(2), proof: proof({ legalName: 'devmo', legalCountry: 'EG' }, 2), book: b, nowMs: NOW });
+  assert.equal(r.verdict, VERDICT.MATCH); assert.equal(r.payable, true);
+  assert.equal(r.identity_kind, 'business'); assert.equal(r.verified_name, 'devmo'); assert.equal(r.verified_country, 'EG');
+  const wrongCountry = decideVop({ invoice: { legal_name: 'devmo', country: 'DK' }, account: acct(2), proof: proof({ legalName: 'devmo', legalCountry: 'EG' }, 2), book: b, nowMs: NOW });
+  assert.equal(wrongCountry.verdict, VERDICT.NO_MATCH);
+});
+test('decide: a personal identity (testnet idp 0) cannot stand behind a company name', () => {
+  const r = decideVop({ invoice: { legal_name: 'devmo' }, account: acct(0), proof: proof({ legalName: 'devmo' }, 0), book: book({ identity: { legal_name_hash: legalNameHash('devmo') } }), nowMs: NOW });
+  assert.notEqual(r.verdict, VERDICT.MATCH); assert.equal(r.payable, false);
+});
 test('decide: different business name -> NO_MATCH', () => {
   const r = decideVop({ invoice: { legal_name: 'Acme GmbH' }, account: acct(), proof: proof({ legalName: 'Evil Payments Ltd' }), book: book(), nowMs: NOW });
   assert.equal(r.verdict, VERDICT.NO_MATCH); assert.equal(r.payable, false);

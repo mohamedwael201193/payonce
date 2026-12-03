@@ -9,7 +9,7 @@ const CRED = 'a'.repeat(96);
 const memKv = () => { const m = new Map(); return { get: async (n, k) => m.get(`${n}|${k}`) ?? null, put: async (n, k, v) => { m.set(`${n}|${k}`, v); } }; };
 
 const v0pres = (first, last) => ({ verifiableCredential: [{ issuer: 'did:ccd:testnet:idp:0', credentialSubject: { id: `did:ccd:testnet:cred:${CRED}`, statement: [{ type: 'RevealAttribute', attributeTag: 'firstName' }, { type: 'RevealAttribute', attributeTag: 'lastName' }] }, proof: { proofValue: [{ type: 'RevealAttribute', attribute: first }, { type: 'RevealAttribute', attribute: last }] } }] });
-const v1pres = (legal) => ({ verifiableCredential: [{ issuer: 'did:ccd:testnet:idp:3', credentialSubject: { id: `did:ccd:testnet:cred:${CRED}`, statement: [{ type: 'AttributeValue', attributeTag: 'legalName', attributeValue: legal }] } }] });
+const v1pres = (legal, idp = 2) => ({ verifiableCredential: [{ issuer: `did:ccd:testnet:idp:${idp}`, credentialSubject: { id: `did:ccd:testnet:cred:${CRED}`, statement: [{ type: 'AttributeValue', attributeTag: 'legalName', attributeValue: legal }] } }] });
 
 function make(over = {}) {
   let challenge = null;
@@ -64,6 +64,25 @@ test('V1 (Browser Wallet): anchored request, node verification, audit anchor', a
   assert.equal(v.verified, true);
   assert.equal(v.proof.vaa_tx, 'cd'.repeat(32));
   assert.equal((await p.match(A, 'Nour Design Studio')).verdict, 'match');
+});
+
+test('a company proof asks business identity providers only (2 Test IDP (Business), 4 Global FinReg) and reveals name + country', async () => {
+  const { p } = make();
+  const r = await p.request({ account: A, kind: 'business', wallet: 'browser' });
+  assert.deepEqual(r.issuers, [2, 4]);
+  assert.deepEqual(r.reveals, ['legalName', 'legalCountry']);
+  assert.deepEqual(r.v0.statements[0].idQualifier.issuers, [2, 4]);
+  const person = await p.request({ account: A, kind: 'person', wallet: 'browser' });
+  assert.ok(person.issuers.includes(0));
+});
+
+test('a company proof from a personal identity provider is refused (nothing filed)', async () => {
+  const { p } = make();
+  const r = await p.request({ account: A, kind: 'business', wallet: 'browser' });
+  const v = await p.verify({ request_id: r.request_id, version: 'v1', presentation: v1pres('Nour Design Studio ApS', 3) });
+  assert.equal(v.verified, false);
+  assert.ok(v.checks.find((c) => c.id === 'business_idp' && c.status === 'fail'));
+  assert.equal((await p.match(A, 'Nour Design Studio')).verdict, 'unverified');
 });
 
 test('a proof from another account, a wrong challenge or a failed verification files nothing', async () => {

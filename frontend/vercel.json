@@ -146,6 +146,11 @@
       "source": "/app/receipt",
       "destination": "/app",
       "permanent": false
+    },
+    {
+      "source": "/claim",
+      "destination": "/app?dash=1&claim=1",
+      "permanent": false
     }
   ]
 }

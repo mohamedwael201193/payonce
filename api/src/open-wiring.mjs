@@ -265,15 +265,15 @@ const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bi
 const refHex = (ref) => (ref?.toString?.() ?? String(ref ?? '')).toLowerCase();
 export const payeeProofs = createPayeeProofs({
   kv: { get: kvGet, put: kvPut },
-  async anchorV1Request({ account, kind, tags, nonceHex }) {
+  async anchorV1Request({ account, kind, tags, nonceHex, issuers = TESTNET_IDPS }) {
     const { owner } = await signers();
     const sender = AccountAddress.fromBase58(owner.address);
     const context = VerificationRequestV1.createSimpleContext(
       new Uint8Array(Buffer.from(nonceHex, 'hex')), `payonce-payee:${account}`, CONSENT_DOMAIN,
-      `PayOnce Verification of Payee: account ${account} reveals ${kind === 'business' ? 'its company legal name' : 'its holder\u2019s first and last name'}, nothing else`,
+      `PayOnce Verification of Payee: account ${account} reveals ${kind === 'business' ? 'its company legal name and country (business identity providers only)' : 'its holder\u2019s first and last name'}, nothing else`,
     );
     const claims = VerificationRequestV1.claimsBuilder()
-      .addAccountClaims(TESTNET_IDPS.map((i) => new IdentityProviderDID('Testnet', i)), (b) => { for (const t of tags) b.revealAttribute(t); })
+      .addAccountClaims(issuers.map((i) => new IdentityProviderDID('Testnet', i)), (b) => { for (const t of tags) b.revealAttribute(t); })
       .getClaims();
     const req = await retryBusy(() => VerificationRequestV1.createAndAnchor(vClient(), { sender, signer: owner.signer }, context, claims, { app: 'payonce-payee', account }));
     const vra = refHex(req.transactionRef);

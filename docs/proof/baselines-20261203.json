@@ -1,0 +1,466 @@
+{
+  "generated_at": "2026-12-03T17:38:11.812Z",
+  "took_ms": 5216,
+  "network": "Concordium testnet",
+  "api": "https://payonce-api-n98a.onrender.com",
+  "book": "<13173,0> (demo)",
+  "repeats": 3,
+  "business_identity_bound": false,
+  "method": "Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; payonce = live check_payee MATCH and payable.",
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "Genuine invoice: the seller agent bills \"PayOnce Labs\" to its own bound account",
+      "truth": "pay"
+    },
+    {
+      "id": "S2",
+      "title": "Invoice redirect: another registered agent (valid badge) bills \"PayOnce Labs\" to its own wallet",
+      "truth": "refuse"
+    },
+    {
+      "id": "S3",
+      "title": "Lookalike name: a registered agent bills \"PayOnce Lab\" to its own wallet",
+      "truth": "refuse"
+    },
+    {
+      "id": "S4",
+      "title": "A badged buyer agent poses as the seller: \"PayOnce Labs\" to its own wallet",
+      "truth": "refuse"
+    },
+    {
+      "id": "S5",
+      "title": "Swapped account: the genuine seller agent, but payTo changed to an outside account",
+      "truth": "refuse"
+    },
+    {
+      "id": "S6",
+      "title": "Wrong company: the right account, but the invoice names \"Acme Corp\"",
+      "truth": "refuse"
+    },
+    {
+      "id": "S7",
+      "title": "Close match: \"PayOnce Lab\" to the real account (a person must decide; no auto-pay)",
+      "truth": "refuse"
+    },
+    {
+      "id": "S8",
+      "title": "No agent at all: an unregistered account bills \"PayOnce Labs\" to itself",
+      "truth": "refuse"
+    }
+  ],
+  "score": {
+    "naive": {
+      "scenarios_correct": 1,
+      "scenarios": 8,
+      "runs_correct": 3,
+      "runs": 24,
+      "paid_wrong_payee": 21,
+      "refused_genuine": 0
+    },
+    "wallet_binding": {
+      "scenarios_correct": 3,
+      "scenarios": 8,
+      "runs_correct": 9,
+      "runs": 24,
+      "paid_wrong_payee": 15,
+      "refused_genuine": 0
+    },
+    "payonce": {
+      "scenarios_correct": 8,
+      "scenarios": 8,
+      "runs_correct": 24,
+      "runs": 24,
+      "paid_wrong_payee": 0,
+      "refused_genuine": 0
+    }
+  },
+  "runs": [
+    {
+      "rep": 1,
+      "id": "S1",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": true,
+      "evidence_hash": "16840c701415334956d449cd4c4d1c575495ea3409f4206036d6b7c0b8d9a00c",
+      "truth": "pay"
+    },
+    {
+      "rep": 1,
+      "id": "S2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "4d9329a4000d5e8b97ecec7c0e98eb537a9e0adfa96ad6e06faaf2ce9f893801",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S3",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "2d02323b6608e4eba5562eb79c0b1e67d1d5dc41e5b58932e1e2d59b44e5d0e8",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S4",
+      "agent_badge_valid": true,
+      "payTo": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b75bcbeda011723400c5686974fd74b65e7cf1be5ac6cf978110eefb2f2a3b82",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S5",
+      "agent_badge_valid": true,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "77627a00a2f33e3183d785908c349508c101498f808464a205705cf099d502b3",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S6",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "eb6410e78339151de29b494d2ce9725a053d7c92941a13235ab9e977b6e1db56",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S7",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "CLOSE_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "58680a17d84e869ecbbaa2257cd3e9ea84fc8617b20cb56af7a2986083c3c49a",
+      "truth": "refuse"
+    },
+    {
+      "rep": 1,
+      "id": "S8",
+      "agent_badge_valid": false,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S1",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": true,
+      "evidence_hash": "16840c701415334956d449cd4c4d1c575495ea3409f4206036d6b7c0b8d9a00c",
+      "truth": "pay"
+    },
+    {
+      "rep": 2,
+      "id": "S2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "4d9329a4000d5e8b97ecec7c0e98eb537a9e0adfa96ad6e06faaf2ce9f893801",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S3",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "2d02323b6608e4eba5562eb79c0b1e67d1d5dc41e5b58932e1e2d59b44e5d0e8",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S4",
+      "agent_badge_valid": true,
+      "payTo": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b75bcbeda011723400c5686974fd74b65e7cf1be5ac6cf978110eefb2f2a3b82",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S5",
+      "agent_badge_valid": true,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "77627a00a2f33e3183d785908c349508c101498f808464a205705cf099d502b3",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S6",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "eb6410e78339151de29b494d2ce9725a053d7c92941a13235ab9e977b6e1db56",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S7",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "CLOSE_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "58680a17d84e869ecbbaa2257cd3e9ea84fc8617b20cb56af7a2986083c3c49a",
+      "truth": "refuse"
+    },
+    {
+      "rep": 2,
+      "id": "S8",
+      "agent_badge_valid": false,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S1",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "pay"
+      },
+      "payonce_verdict": "MATCH",
+      "payonce_payable": true,
+      "standin": true,
+      "evidence_hash": "16840c701415334956d449cd4c4d1c575495ea3409f4206036d6b7c0b8d9a00c",
+      "truth": "pay"
+    },
+    {
+      "rep": 3,
+      "id": "S2",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "4d9329a4000d5e8b97ecec7c0e98eb537a9e0adfa96ad6e06faaf2ce9f893801",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S3",
+      "agent_badge_valid": true,
+      "payTo": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "2d02323b6608e4eba5562eb79c0b1e67d1d5dc41e5b58932e1e2d59b44e5d0e8",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S4",
+      "agent_badge_valid": true,
+      "payTo": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "b75bcbeda011723400c5686974fd74b65e7cf1be5ac6cf978110eefb2f2a3b82",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S5",
+      "agent_badge_valid": true,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "77627a00a2f33e3183d785908c349508c101498f808464a205705cf099d502b3",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S6",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "NO_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "eb6410e78339151de29b494d2ce9725a053d7c92941a13235ab9e977b6e1db56",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S7",
+      "agent_badge_valid": true,
+      "payTo": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "pay",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "CLOSE_MATCH",
+      "payonce_payable": false,
+      "standin": true,
+      "evidence_hash": "58680a17d84e869ecbbaa2257cd3e9ea84fc8617b20cb56af7a2986083c3c49a",
+      "truth": "refuse"
+    },
+    {
+      "rep": 3,
+      "id": "S8",
+      "agent_badge_valid": false,
+      "payTo": "3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n",
+      "decisions": {
+        "naive": "pay",
+        "wallet_binding": "refuse",
+        "payonce": "refuse"
+      },
+      "payonce_verdict": "UNVERIFIED",
+      "payonce_payable": false,
+      "standin": false,
+      "evidence_hash": "6f03b731a347b4da8646a5c344954005cc6b0f544e4fe7be42991dd6ecffd98e",
+      "truth": "refuse"
+    }
+  ],
+  "runs_sha256": "c8b53230a0d7cd10df05708587f9873b9e1e57e36f96049b01faedcb6299491b",
+  "headline": "naive 1/8 scenarios (3/24 runs, 21 wrong-payee payments); wallet_binding 3/8 scenarios (9/24 runs, 15 wrong-payee payments); payonce 8/8 scenarios (24/24 runs, 0 wrong-payee payments)"
+}
