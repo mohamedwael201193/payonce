@@ -58,8 +58,9 @@ curl -s "https://payonce-api-n98a.onrender.com/api/vop/config"      # contract <
 curl -s "https://payonce-api-n98a.onrender.com/api/vop/payee?seller=<seller>&payee=<payee>"   # the raw payee-book record the verdict was derived from
 ```
 
-Read the verdicts honestly: **the testnet name proof is a labelled stand-in** (`standin: true`, "PayOnce Labs"): a name declared by the account owner, not a business identity issued by a
-Global FinReg-style provider. A personal-identity account with no name proof is `UNVERIFIED` ("not possible"), never `MATCH`. `network=mainnet` is identity-only: never a match, never payable.
+Read the verdicts honestly: **the testnet name proof on "PayOnce Labs" is a labelled stand-in** (`standin: true`): a name declared by the account owner, not a business identity. A personal-identity account with no name proof is `UNVERIFIED` ("not possible"), never `MATCH`. `network=mainnet` is identity-only: never a match, never payable.
+
+Testnet business identities are issued by Test IDP (Business) (provider 2) and Global FinReg (provider 4). Concordium's team (Andy | Concordium, Discord, 3 Dec 2026, 17:38 Cairo) pointed testers to Test IDP (Business): "We also now have Test IDP (Business) available on testnet, where you can enter any details you want and issue a fake company ID." PayOnce treats both as business identity providers. A live example is agent **#1714**, owned by devmo (`3vfVqd…`, Test IDP (Business)); `GET /api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo` is a MATCH, `identity_kind: business`. Global FinReg testnet issuance was not available: its wallet redirect `https://ccdtest.globalfinreg.com/ccd-id-provider/v1/ConcordiumRedirectToken` returned HTTP 404 when reported on 28 Nov 2026, and still returned 404 on 3 Dec, so an attempt to obtain a Global FinReg identity through the wallet was abandoned.
 Re-run the benchmark and the red team yourself:
 
 ```sh
