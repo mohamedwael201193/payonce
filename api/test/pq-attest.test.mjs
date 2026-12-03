@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as m from '../src/pq-receipt.mjs';
+import { createPqAttest, parsePayment, parseBinding, PqAttestError } from '../src/pq-attest.mjs';
+import { verifyReceipt, survivesQDay } from '../src/pq-verify.mjs';
+import { createLedger } from '../src/vop-ledger.mjs';
+
+const PAY = '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc';
+const BIND = 'abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0';
+const fx = (h) => JSON.parse(readFileSync(new URL(`./fixtures/wp-${h}.json`, import.meta.url)));
+const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
+const ANCHOR = '51e667cb0f12d5a374e630408ddff327575a96fa120dbe09a0e06a6a1e48f7db';
+const BOOKS = ['<13172,0>', '<13173,0>'];
+
+function memKv() {
+  const ns = new Map();
+  const t = (n) => { if (!ns.has(n)) ns.set(n, new Map()); return ns.get(n); };
+  return { get: async (n, k) => t(n).get(k) ?? null, put: async (n, k, v) => { t(n).set(k, v); }, list: async (n) => [...t(n)].map(([key, value]) => ({ key, value })) };
+}
+const check = { verdict: 'MATCH', payable: true, verified_name: 'devmo', verified_country: 'EG', identity_kind: 'business', standin: false, evidence_hash: 'd3'.repeat(32), checked_at: '2026-12-03T18:00:00.000Z', subject: { invoice_name: 'devmo', book: { proof_anchor: ANCHOR, idp_index: 2 } } };
+
+function setup() {
+  const kv = memKv();
+  const ledger = createLedger({ kv, send: async () => ({ txHash: 'aa'.repeat(32) }), status: async () => ({}) });
+  const keys = m.pqKeysFrom({ secret: 'test-only' }); const slh = m.slhKeysFrom({ secret: 'test-only' });
+  const chain = async (h) => fx(h);
+  const svc = createPqAttest({ pq: async () => ({ keys, slh, m }), txStatus: chain, check: async () => check, findBindTx: async () => BIND, ledger, kv, books: BOOKS, now: () => Date.parse('2026-12-03T19:00:00Z') });
+  return { kv, ledger, keys, slh, chain, svc, pk: { ml_b64: m.publicKeyInfo(keys).public_key_b64, slh_b64: m.slhPublicKeyInfo(slh).public_key_b64 } };
+}
+
+test('parsePayment reads the real devmo pay_ccd: book 13173, payee, 1 CCD, registry agentOf cross-call', () => {
+  const p = parsePayment(fx(PAY), BOOKS);
+  assert.equal(p.book, '<13173,0>'); assert.equal(p.payee, DEVMO); assert.equal(p.amount_micro, '1000000');
+  assert.equal(p.registry_call.contract, '<12802,0>'); assert.equal(p.block_hash, 'a0e6dc7a6fb5d23a13a84abd0364428bd7b482df2ad80268bd5c2d8e42b2ad2d');
+  assert.equal(parsePayment(fx(PAY), ['<1,0>']), null);
+  assert.equal(parsePayment({ ...fx(PAY), outcome: 'reject' }, BOOKS), null);
+});
+
+test('parseBinding requires the payee as signer and the proof_anchor in accept_payee', () => {
+  const b = parseBinding(fx(BIND), { payee: DEVMO, book: '<13173,0>', proofAnchor: ANCHOR });
+  assert.equal(b.proof_anchor, ANCHOR); assert.equal(b.signer, DEVMO);
+  assert.equal(parseBinding(fx(BIND), { payee: 'x', book: '<13173,0>', proofAnchor: ANCHOR }), null);
+  assert.equal(parseBinding(fx(BIND), { payee: DEVMO, book: '<13173,0>', proofAnchor: 'ff'.repeat(32) }).proof_anchor, null);
+});
+
+test('attest builds a dual-PQ receipt that verifies keylessly, pins both blocks and lands in the ledger', async () => {
+  const { svc, ledger, pk, chain } = setup();
+  const r = await svc.attest({ payment_tx: PAY, check });
+  assert.match(r.message, /^PVOPQ2\|[0-9a-f]{64}\|1\|a0e6dc7a/);
+  assert.deepEqual(r.signatures.map((s) => s.alg), ['ML-DSA-65', 'SLH-DSA-SHA2-128f']);
+  assert.equal(r.record.verdict.source, 'at_payment');
+  assert.deepEqual(r.record.history_pins.map((p) => p.of), ['payment', 'payee_binding']);
+  const led = (await ledger.entries({ from: 1, limit: 1 }))[0];
+  const v = await verifyReceipt(r, { ...pk, pin_ml: r.record.pq_keys_sha256.ml_dsa_65, pin_slh: r.record.pq_keys_sha256.slh_dsa_sha2_128f }, { chain, ledgerEntry: led });
+  assert.equal(v.ok, true, JSON.stringify(v.rows.filter((x) => !x.ok)));
+  const again = await svc.attest({ payment_tx: PAY, check });
+  assert.equal(again.existing, true); assert.equal(again.record_sha256, r.record_sha256);
+});
+
+test('tampering, a wrong key, or a rewritten block all fail; Q-day mode keeps only SHA-256 + PQ rows', async () => {
+  const { svc, pk, chain } = setup();
+  const r = await svc.attest({ payment_tx: PAY, check });
+  const bad = structuredClone(r); bad.record.payment.payee = bad.record.payment.payer;
+  assert.equal((await verifyReceipt(bad, pk)).ok, false);
+  const other = { ml_b64: m.publicKeyInfo(m.pqKeysFrom({ secret: 'evil' })).public_key_b64, slh_b64: m.slhPublicKeyInfo(m.slhKeysFrom({ secret: 'evil' })).public_key_b64 };
+  assert.equal((await verifyReceipt(r, other)).ok, false);
+  const rewritten = async (h) => ({ ...fx(h), blockHashes: ['00'.repeat(32)] });
+  const v = await verifyReceipt(r, pk, { chain: rewritten });
+  assert.equal(v.ok, false);
+  assert.ok(v.rows.some((x) => /pinned block/.test(x.label) && !x.ok));
+  const good = await verifyReceipt(r, pk, { chain });
+  const kept = good.q_day.filter((x) => x.survives);
+  assert.ok(kept.length >= 5 && kept.every((x) => x.ok));
+  assert.ok(good.q_day.some((x) => !x.survives && x.rests_on.includes('ed25519')));
+  assert.equal(survivesQDay({ rests_on: ['sha256', 'ml-dsa'] }), true);
+});
+
+test('refuses non-payments and bad input without signing anything', async () => {
+  const { svc } = setup();
+  await assert.rejects(svc.attest({ payment_tx: 'zz' }), (e) => e instanceof PqAttestError && e.code === 'bad_tx');
+  await assert.rejects(svc.attest({ payment_tx: BIND, check }), (e) => e.code === 'not_a_payment');
+  await assert.rejects(svc.get(PAY), (e) => e.code === 'no_receipt');
+});
+
+test('SLH-DSA key is deterministic, 32-byte public key, and independent of the ML-DSA key', () => {
+  const a = m.slhPublicKeyInfo(m.slhKeysFrom({ secret: 's' })); const b = m.slhPublicKeyInfo(m.slhKeysFrom({ secret: 's' }));
+  assert.equal(a.public_key_sha256, b.public_key_sha256); assert.equal(a.bytes, 32); assert.equal(a.standard, 'NIST FIPS 205');
+  assert.equal(m.slhKeysFrom({}), null);
+});

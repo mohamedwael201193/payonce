@@ -15,6 +15,7 @@
 //   POST /api/vop/proofs/diagnose {presentation, version?, account?}   QA: verify a wallet presentation, holder account, single-credential? (stores nothing)
 //   POST /api/approvals/request {payer, payee, name, amount_micro}  -> message for the wallet's signMessage; POST /api/approvals/:id/verify {signature}; GET /api/approvals/:id
 //   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1)
+//   GET  /api/pq/key   POST /api/pq/attest {payment_tx, name}   GET /api/pq/receipt/:tx   GET /api/pq/receipts   quantum-durable payee proofs (PVOPQ2: ML-DSA-65 + SLH-DSA)
 //   POST /api/payee/propose {account}      GET /api/payee/:account     (dashboard, demo book <13173,0>; dash.mjs)
 //   POST /api/getpaid {payee, invoice}     GET /api/getpaid/:job       POST /api/getpaid/:job/redirect {to}   POST /api/getpaid/:job/again
 //   GET  /api/badge/:account.svg?name=     embeddable payee-check badge (Match is the only green)
@@ -40,6 +41,7 @@ import { createCcdscan, cachedBindTxFinder } from './ccdscan.mjs';
 import { createDashboard, DashError } from './dash.mjs';
 import { createDashChain } from './dash-chain.mjs';
 import { createLedger } from './vop-ledger.mjs';
+import { createPqAttest, PqAttestError } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { createFees } from './fees.mjs';
 import { createWalletAge, AgeError } from './wallet-age.mjs';
@@ -149,7 +151,9 @@ async function pq() {
     try {
       const m = await import('./pq-receipt.mjs');
       const keys = m.pqKeysFrom({ seedHex: process.env.PQ_SEED_HEX, secret: process.env.CONCORDIUM_WALLET_PRIVATE_KEY });
-      pqCache = keys ? { keys, m } : null;
+      let slh = null;
+      try { slh = m.slhKeysFrom({ seedHex: process.env.PQ_SEED_HEX, secret: process.env.CONCORDIUM_WALLET_PRIVATE_KEY }); } catch { slh = null; }
+      pqCache = keys ? { keys, slh, m } : null;
     } catch { pqCache = null; }
   }
   return pqCache;
@@ -190,6 +194,17 @@ async function attackScorecard(fresh) {
 }
 const ccdscan = createCcdscan();
 const findBindTx = cachedBindTxFinder((account, book) => ccdscan.findAcceptPayeeTx(account, book), { get: kvGet, put: kvPut });
+/** Public wallet-proxy read (the same source an outside verifier uses). */
+async function wpStatus(hash) {
+  const r = await fetch(`https://wallet-proxy.testnet.concordium.com/v0/submissionStatus/${hash}`, { signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`wallet-proxy ${r.status}`);
+  return r.json();
+}
+export const pqAttest = createPqAttest({
+  pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
+  check: ({ payee, name }) => cards.check(payee, name, {}),
+  kv: { get: kvGet, put: kvPut }, books: [v3Label(V3), v3Label(DEMO_V3)],
+});
 const dashDeps = {
   kv: { get: kvGet, put: kvPut, list: kvList },
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
@@ -198,6 +213,7 @@ const dashDeps = {
   chain: createDashChain({ client: () => vClient(), signers, book: DEMO_V3, seller: OWNER_ADDRESS }),
   findBindTx,
   ledger, approvals,
+  onPaid: ({ payee, name, tx_hash, check, extra }) => pqAttest.attest({ payment_tx: tx_hash, name, check, extra }),
 };
 let dashboardP = null;
 /** Lazily built: the payer address and the pay_ccd schema load after boot. */
@@ -494,8 +510,14 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       await limited('pq:key', 60)(req);
       const p = await pq();
       if (!p) throw new DashError(503, 'no_pq_key', 'The post-quantum receipt key is not configured on this server.');
-      return { ...p.m.publicKeyInfo(p.keys), signs: 'PVOPQ1|<seq>|<ledger head sha256>|<registerData anchor tx or ->', verify: 'node api/scripts/verify-pq.mjs', limits: 'Co-signs PayOnce verdict-ledger heads only. Concordium account signatures and identity proofs are not post-quantum.' };
+      return { ...p.m.publicKeyInfo(p.keys), signs: 'PVOPQ1|<seq>|<ledger head sha256>|<registerData anchor tx or ->', verify: 'node api/scripts/verify-pq.mjs', limits: 'Co-signs PayOnce verdict-ledger heads only. Concordium account signatures and identity proofs are not post-quantum.',
+        slh: p.slh ? p.m.slhPublicKeyInfo(p.slh) : null,
+        receipts: { signs: 'PVOPQ2|<record sha256>|<ledger seq>|<payment block hash>|<binding block hash or ->', algs: ['ML-DSA-65 (FIPS 204)', 'SLH-DSA-SHA2-128f (FIPS 205)'], verify: 'node api/scripts/verify-pq-receipt.mjs --tx <payment tx>' } };
     })],
+    // ---- quantum-durable payee proofs (PVOPQ2, pq-attest.mjs) ----
+    ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { return await pqAttest.get(m[1]); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); return pqAttest.latest(); })],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
     ['GET', /^\/api\/vop\/ledger$/, wrap(async (req) => { await limited('ledger:list', 30)(req); const q = qs(req); return { entries: await ledger.entries({ from: q.from, limit: q.limit }) }; })],
     // ---- /app dashboard on the demo book (dash.mjs) ----
