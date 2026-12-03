@@ -710,14 +710,14 @@
  {
   "network": "mainnet",
   "payee": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-  "agents": 2,
+  "agents": 3,
   "invoice_name_used": "x402 Doctor",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "payable": false,
   "source": "node",
   "idps": "Notabene",
-  "evidence_hash": "a41e9f94263333bb7862af4a7e87c9b2dbfdecbdcc63a29bdeaea6d2f34586e1"
+  "evidence_hash": "b79c8747457165103bf40e97e5707efb43e0141763b34a51427b12a1f2cee494"
  },
  {
   "network": "mainnet",

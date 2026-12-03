@@ -1,23 +1,23 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-03T13:17:30Z",
+ "generated_at_utc": "2026-12-03T19:14:20Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (Global FinReg)",
  "networks": {
   "mainnet": {
-   "agents_total": 5696,
-   "active": 5687,
-   "badge_valid_official": 1304,
+   "agents_total": 5697,
+   "active": 5688,
+   "badge_valid_official": 1305,
    "agents_that_pass_vop_today": 5,
    "pct_pass_vop_today": 0.09,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1299,
-   "payee_equals_owner_default": 4565,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1300,
+   "payee_equals_owner_default": 4566,
    "payee_not_set": 1130,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
    "distinct_owners": 115,
    "distinct_owners_with_business_id": 1,
-   "cards_mentioning_x402_text": 324,
+   "cards_mentioning_x402_text": 325,
    "owner_identity_provider_breakdown": {
     "Digital Trust Solutions": 85,
     "Notabene": 29,
@@ -25,38 +25,39 @@
    }
   },
   "testnet": {
-   "agents_total": 1693,
-   "active": 1383,
-   "badge_valid_official": 238,
-   "agents_that_pass_vop_today": 10,
-   "pct_pass_vop_today": 0.59,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 228,
-   "payee_equals_owner_default": 1446,
+   "agents_total": 1710,
+   "active": 1400,
+   "badge_valid_official": 251,
+   "agents_that_pass_vop_today": 11,
+   "pct_pass_vop_today": 0.64,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 240,
+   "payee_equals_owner_default": 1462,
    "payee_not_set": 187,
-   "owner_ne_payee": 60,
+   "owner_ne_payee": 61,
    "owner_business_but_payee_personal": 3,
-   "distinct_owners": 332,
-   "distinct_owners_with_business_id": 10,
-   "cards_mentioning_x402_text": 213,
+   "distinct_owners": 344,
+   "distinct_owners_with_business_id": 11,
+   "cards_mentioning_x402_text": 224,
    "owner_identity_provider_breakdown": {
-    "Concordium testnet IP": 313,
-    "Global FinReg Testnet": 10,
-    "Digital Trust Solutions TestNet": 9
+    "Concordium testnet IP": 323,
+    "Global FinReg Testnet": 11,
+    "Digital Trust Solutions TestNet": 10
    }
   }
  },
  "check_payee_live_on_testnet_payees": {
-  "accounts_checked": 344,
+  "accounts_checked": 356,
   "verdicts": {
-   "UNVERIFIED": 343,
-   "NO_MATCH": 1
+   "UNVERIFIED": 342,
+   "NO_MATCH": 1,
+   "ERROR": 13
   },
   "note": "invoice name used = the agent card name; UNVERIFIED means no name proof exists yet for the account; a MATCH needs a name proof plus a payee-signed binding, which no account outside PayOnce has published yet"
  },
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
   "accounts_checked": 116,
-  "agents_covered": 5696,
+  "agents_covered": 5697,
   "verdicts": {
    "UNVERIFIED": 116
   },
@@ -138,9 +139,9 @@
     "endpoint": "https://x402-doctor.fizzl.eu/api/v1/fix",
     "network": "mainnet",
     "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-    "amount": "22000000",
+    "amount": "20000000",
     "asset": "CCD",
-    "registry_agents_for_payTo": "5120,5695",
+    "registry_agents_for_payTo": "5120,5695,5696",
     "owner_ne_payTo": false,
     "payTo_idp": "Notabene",
     "payTo_business_id": false,
@@ -162,16 +163,16 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-03T07:24:02Z",
+  "previous_generated_at_utc": "2026-12-03T13:17:30Z",
   "networks": {
    "mainnet": {
-    "new_agents": 32,
+    "new_agents": 1,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 5,
+    "new_agents": 17,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -181,9 +182,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-03T13:17:30.036Z",
+  "verified_at_utc": "2026-12-03T19:14:20.156Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-03T13:17:23Z",
+  "census_generated_at_utc": "2026-12-03T19:14:12Z",
   "all_agree": true,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -199,11 +200,11 @@
     "agreement_rate": 1
    },
    "testnet": {
-    "accounts_in_census": 386,
-    "business_accounts_in_census": 10,
-    "business_accounts_checked": 10,
-    "sample_size": 35,
-    "agree": 35,
+    "accounts_in_census": 399,
+    "business_accounts_in_census": 11,
+    "business_accounts_checked": 11,
+    "sample_size": 36,
+    "agree": 36,
     "mismatch": 0,
     "node_errors": 0,
     "census_unattributed": 0,
@@ -213,7 +214,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "At most 5 of 5,696 agents in the Concordium mainnet registry (0.09%) meet the preconditions of a Verification-of-Payee check today; on testnet, 10 of 1,693.",
+  "headline": "At most 5 of 5,697 agents in the Concordium mainnet registry (0.09%) meet the preconditions of a Verification-of-Payee check today; on testnet, 11 of 1,710.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity from Global FinReg). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
@@ -225,7 +226,7 @@
    "payee_not_set": "No agentWallet on the token (payee falls back to the owner)."
   },
   "sources": "Registry lists and badge checks: Concordium's hosted agent-registry MCP/REST. Account identity providers: the public CCDExplorer account page (the census host cannot reach a node's gRPC port); the live check_payee reads the node directly. Cards: the agent_uri of each token, fetched once per run.",
-  "sample_verification": "Identity attribution verified on chain for a sample: mainnet: 26 of 26 accounts agree (all 1 business-identity accounts included); testnet: 35 of 35 accounts agree (all 10 business-identity accounts included). Each account's credentials were re-read from a Concordium node (getAccountInfo) on 2026-12-03 by github-actions. This verifies the identity-provider attribution for those accounts only, not badges, cards or every account in the census.",
+  "sample_verification": "Identity attribution verified on chain for a sample: mainnet: 26 of 26 accounts agree (all 1 business-identity accounts included); testnet: 36 of 36 accounts agree (all 11 business-identity accounts included). Each account's credentials were re-read from a Concordium node (getAccountInfo) on 2026-12-03 by github-actions. This verifies the identity-provider attribution for those accounts only, not badges, cards or every account in the census.",
   "x402_sellers_wording": "For x402 sellers say: no name proof exists yet for its payTo account. Do not say the seller is unsafe, dishonest or fraudulent: UNVERIFIED is the answer for every Concordium seller found, including well-run ones.",
   "does_not_claim": [
    "that any agent is fraudulent",
