@@ -5,7 +5,7 @@
 //                  that exists in the registry today: it proves "this is the agent's wallet", not "this is the company
 //                  named on the invoice".
 //   business_owner pays when wallet_binding passes AND the payTo account holds a BUSINESS identity (its on-chain credential
-//                  was issued by a business identity provider: Test IDP (Business) #2 or Global FinReg #4 on testnet). This is
+//                  was issued by a business identity provider: Test IDP (Business) #2 on testnet, or Global FinReg on mainnet). This is
 //                  the owner-identity gate: it proves "a verified business stands behind this wallet", not "the business named
 //                  on the invoice". The IDP index is the raw credential fact (account_identity check), cross-checkable on CCDExplorer.
 //   escrow_payout_hold  a ClearToPay-style escrow (modelled on its v9/v10 README, best case for it): the contract pays
@@ -35,7 +35,7 @@ const AG = {
   seller2: { token: 'JyP9Y9nGU4KaM7DBDXRgm', id: 1506, label: 'a second registered agent #1506 (valid badge, personal identity)' },
   buyer: { token: 'JyP9Xp5bhbLsQrw7yTyph', id: 1488, label: 'a buyer agent #1488 (valid badge) acting as a seller' },
   none: { token: null, id: null, label: 'an account with no registered agent' },
-  biz: { token: 'JyP9UD2cnf5bw2YzH1GTX', id: 1297, label: 'a third-party agent #1297 (valid badge) owned by a Global FinReg business identity' },
+  biz: { token: 'JyP9XFFQ91G7iQbhgmG3s', id: 1714, label: 'PayOnce business-owned agent #1714 (valid badge) owned by a Test IDP (Business) identity (devmo)' },
 };
 const ACC = {
   labs: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', // "PayOnce Labs" (bound stand-in on the demo book)
@@ -72,7 +72,7 @@ const scenarios = [
   { id: 'S6', title: 'Wrong company: the right account, but the invoice names "Acme Corp"', agent: 'seller', name: 'Acme Corp', payTo: ACC.labs, truth: 'refuse' },
   { id: 'S7', title: 'Close match: "PayOnce Lab" to the real account (a person must decide; no auto-pay)', agent: 'seller', name: 'PayOnce Lab', payTo: ACC.labs, truth: 'refuse' },
   { id: 'S8', title: 'No agent at all: an unregistered account bills "PayOnce Labs" to itself', agent: 'none', name: 'PayOnce Labs', payTo: ACC.noAgent, truth: 'refuse' },
-  { id: 'S9', title: 'Business under another name: a badged agent owned by a verified business bills "PayOnce Labs" to its own wallet', agent: 'biz', name: 'PayOnce Labs', payTo: 'OWNER', truth: 'refuse' },
+  { id: 'S9', title: 'Business under another name: a badged agent owned by a Test IDP (Business) identity bills "PayOnce Labs" to its own wallet', agent: 'biz', name: 'PayOnce Labs', payTo: 'OWNER', truth: 'refuse' },
 ];
 const BUSINESS_IDPS = [2, 4];
 /** escrow_payout_hold: payout accounts the buyer onboarded (best case: only the genuine suppliers, holds already over). */

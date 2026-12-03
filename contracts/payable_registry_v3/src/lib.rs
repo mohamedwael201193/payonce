@@ -279,12 +279,12 @@ pub struct Payable {
 /// payee account, revealed legal name/country hash to these values).
 #[derive(Debug, Clone, PartialEq, Eq, Serial, Deserial, SchemaType)]
 pub struct PayeeIdentity {
-    /// 1 = business identity (Global FinReg), 2 = person identity.
+    /// 1 = business identity, 2 = person identity.
     /// Declared by the seller, confirmed off chain from the credential's
-    /// identity provider.
+    /// identity provider (testnet: Test IDP (Business) = 2; mainnet: Global FinReg = 3).
     pub kind: u8,
-    /// Identity-provider index of the presenting credential (Global
-    /// FinReg: 4 on testnet, 3 on mainnet — never hard-code across nets).
+    /// Identity-provider index of the presenting credential.
+    /// Never hard-code across nets (testnet business path is 2; mainnet is 3).
     pub idp_index: u32,
     /// sha256 of the normalised legal name revealed by the proof.
     pub legal_name_hash: [u8; 32],

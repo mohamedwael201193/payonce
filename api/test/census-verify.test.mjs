@@ -40,3 +40,15 @@ test('runVerification: all_agree needs zero mismatches, zero errors and a real s
   const one = await loadAndVerify(deps); const two = await loadAndVerify(deps);
   assert.equal(runs, 1); assert.equal(one.cached, false); assert.equal(two.cached, true); _resetVerifyCache();
 });
+test('Test IDP (Business) accounts are counted as business on testnet, not only Global FinReg', async () => {
+  const rows = [
+    { token_id: '1', owner_account: 'Biz', agent_wallet: '', agent_uri: '', owner_idp: 'Test IDP (Business)', payee_idp: '' },
+    { token_id: '2', owner_account: 'Per', agent_wallet: '', agent_uri: '', owner_idp: 'Test IDP (Personal)', payee_idp: '' },
+  ];
+  const r = await verifyNetwork({ net: 'testnet', rows, readIdps: async (a) => a === 'Biz' ? ['Test IDP (Business)'] : ['Test IDP (Personal)'], n: 0, seed: 1 });
+  assert.equal(r.business_accounts_in_census, 1);
+  const biz = r.accounts.find((x) => x.account === 'Biz');
+  assert.equal(biz.business_in_census, true);
+  assert.equal(biz.result, 'agree');
+  assert.ok(!r.accounts.some((x) => x.account === 'Per' && x.business_in_census));
+});

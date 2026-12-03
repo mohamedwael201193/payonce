@@ -14,9 +14,11 @@
 import { createHash } from 'node:crypto';
 import { nameMatch, normalizeName } from './payee-proof.mjs';
 
-/** Identity providers that issue BUSINESS identities. Testnet (wallet-proxy
- *  /v2/ip_info, read 3 Dec 2026): 2 = "Test IDP (Business)", 4 = "Global FinReg
- *  Testnet". Mainnet: 3 = Global FinReg. Indexes differ per network (workshop W5). */
+/** Identity providers that issue BUSINESS identities.
+ *  Testnet path (Concordium team, 3 Dec 2026): 2 = "Test IDP (Business)".
+ *  Provider 4 (Global FinReg Testnet) is still recognised if an account already
+ *  holds that credential, but it is not the testnet issuance path.
+ *  Mainnet: 3 = Global FinReg. Indexes differ per network (workshop W5). */
 export const BUSINESS_IDPS = { Testnet: [2, 4], Mainnet: [3] };
 
 export const VERDICT = Object.freeze({
@@ -138,8 +140,8 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
     }
   }
 
-  // Stand-in (clearly labelled, testnet only): used until a Global FinReg
-  // business identity exists for this payee. Never claims a real KYB.
+  // Stand-in (clearly labelled, testnet only): used until this payee has a
+  // business-identity proof (testnet: Test IDP (Business)). Never claims a real KYB.
   if (standin && !proof) {
     out.standin = true;
     const cmp = compareLegalNames(invoice.legal_name, standin.legal_name);
@@ -147,7 +149,7 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
     out.verified_name = standin.legal_name;
     out.verified_country = standin.country ?? null;
     out.verdict = cmp.result;
-    reasons.push(`${standin.label ?? 'TESTNET STAND-IN: no business identity issued yet'}. Real VoP needs a Global FinReg presentation.`);
+    reasons.push(`${standin.label ?? 'TESTNET STAND-IN: no business identity issued yet'}. Real VoP needs a business-identity presentation (testnet: Test IDP (Business)).`);
     const agrees = book?.identity?.legal_name_hash ? add('book_name_matches_proof', book.identity.legal_name_hash === legalNameHash(standin.legal_name), 'the legal-name hash the payee signed into the payee book equals the stand-in name') : true;
     out.payable = cmp.result === VERDICT.MATCH && agrees && bookPayable(book, nowMs);
     return out;

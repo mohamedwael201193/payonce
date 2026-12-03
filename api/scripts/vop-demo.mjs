@@ -39,7 +39,7 @@ const FRAUD = { address: getAccountAddress(fraudCredId).address, signer: buildBa
 // Buyer agent = the badged CIS-8004 buyer agent 1488 (4MvdME…, allow-listed; decision in HANDOFF_V15). Was seller2 3ARQvc until 28 Nov.
 const SELLER = S.owner; const BUYER = S.sellerB;
 const NAME = 'PayOnce Labs';
-const STANDIN = { account: SELLER.address, legal_name: NAME, country: 'DK', label: 'TESTNET STAND-IN: no Global FinReg company identity issued to PayOnce yet; this name is declared by PayOnce, not proven by a business identity' };
+const STANDIN = { account: SELLER.address, legal_name: NAME, country: 'DK', label: 'TESTNET STAND-IN: this name is declared by PayOnce for its own test account, not proven by a business identity (Test IDP (Business))' };
 const relayer = createRelayer({ grpc: async () => c, sponsor: async () => S.owner });
 const vop = createVopService({ grpc: async () => c, kv: { get: kvGet, put: kvPut }, verifyPresentation: verifyPresentationKeyless });
 const out = { phase: PHASE, contract: v3Label() };

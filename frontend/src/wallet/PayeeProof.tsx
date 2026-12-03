@@ -92,6 +92,7 @@ export function PayeeProof({ account }: { account: string }) {
         <label className="inline-flex min-h-[44px] items-center gap-2"><input type="radio" name="kind" checked={kind === 'person'} onChange={() => setKind('person')} />Me (first and last name)</label>
         <label className="inline-flex min-h-[44px] items-center gap-2"><input type="radio" name="kind" checked={kind === 'business'} onChange={() => setKind('business')} />My company (legal name, needs a company identity)</label>
       </fieldset>
+      {kind === 'business' ? <p className="text-sm text-po-grey">On testnet: in the Concordium wallet, Identities → + → choose <strong>Test IDP (Business)</strong>, enter the company details, create an account from that identity, then prove the name here.</p> : null}
       <Button id="prove-name" variant="primary" size="lg" busy={Boolean(busy)} onClick={() => void prove()}>Prove my name from my wallet</Button>
       {busy ? <Notice>{busy}</Notice> : null}
       {checks ? <ul className="flex flex-col gap-1 text-sm">{checks.map((c) => <li key={c.id} className={c.status === 'ok' ? 'text-po-ok' : 'text-po-bad'}>{c.status === 'ok' ? '✓' : '✗'} {c.label} <span className="text-po-grey">({c.detail})</span></li>)}</ul> : null}

@@ -183,8 +183,8 @@ claim('L32', 'A real business identity is bound: devmo (Test IDP (Business), EG)
     && b.body?.verdict !== 'MATCH' && b.body?.payable === false && c.body?.verdict === 'NO_MATCH';
   return { ok, detail: `devmo=${a.body?.verdict}/payable=${a.body?.payable}/${a.body?.identity_kind} devm0=${b.body?.verdict} other=${c.body?.verdict} (${issuer})` };
 });
-claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1297, Global FinReg) bills "PayOnce Labs" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
-  const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9UD2cnf5bw2YzH1GTX?network=testnet`));
+claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1714, Test IDP (Business)) bills "PayOnce Labs" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
+  const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9XFFQ91G7iQbhgmG3s?network=testnet`));
   const owner = b?.on_chain?.owner_account;
   // A 429/5xx (e.g. the API restarting after a deploy) is retried, not scored: CI once read payonce=undefined here.
   const { status, body } = await retry(async () => { const r = await j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' })}`); if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`); return r; });

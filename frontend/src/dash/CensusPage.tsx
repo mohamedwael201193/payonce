@@ -23,7 +23,7 @@ function Funnel({ d }: { d: CensusNet }) {
     { k: 'Registered', v: d.agents_total, note: 'tokens listed by the registry' },
     { k: 'Active', v: d.active, note: '' },
     { k: 'Valid badge (registry’s own check)', v: d.badge_valid_official, note: '' },
-    { k: 'Payee on a business identity', v: d.agents_that_pass_vop_today, note: 'badge valid AND payee set AND Global FinReg identity' },
+    { k: 'Payee on a business identity', v: d.agents_that_pass_vop_today, note: 'badge valid AND payee set AND a business identity (testnet: Test IDP (Business))' },
   ]
   return (
     <ol className="ds-funnel" aria-label="From registered agents to the preconditions of a payee check">

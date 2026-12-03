@@ -17,7 +17,7 @@ Since 9 Oct 2025, Regulation (EU) 2024/886 (Instant Payments Regulation) require
 | — | `propose_payee` again (details changed) | seller | version+1, back to Proposed, cooling-off restarts, old acks and old payables void |
 | — | `revoke_payee` | seller or payee | immediate, version+1 |
 
-`PayeeIdentity` = `{kind (1 business, 2 person), idp_index, legal_name_hash, country, proof_anchor, anchor_tx}`. Global FinReg is IdP 4 on testnet and 3 on mainnet; the contract stores the index, never assumes it.
+`PayeeIdentity` = `{kind (1 business, 2 person), idp_index, legal_name_hash, country, proof_anchor, anchor_tx}`. The contract stores the identity-provider index and never assumes a particular provider. On testnet the business path is Test IDP (Business) (2); on mainnet it is Global FinReg (3).
 
 **Honest boundary.** A contract cannot verify a ZK presentation. The chain enforces who signed (seller + payee), when (cooling-off), who accepted the risk (buyer acknowledgment, with the VoP verdict and evidence hash recorded) and what was anchored (hashes). That the anchored presentation is valid, belongs to the payee account's credential and reveals the claimed legal name is checked by `check_payee`, which anyone can re-run without keys.
 

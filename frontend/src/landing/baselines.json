@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-03T20:23:23.639Z",
+ "generated_at": "2026-12-03T21:18:26.320Z",
  "repeats": 3,
- "runs_sha256": "d065a12660e1cefe12052972a9cba297c8b2e49a4729a1f7e1260fa8baa80d7e",
+ "runs_sha256": "455ee570d44054e312aa3a60707b08f7596b40f4385c501d65d6de7973735ed1",
  "business_identity_bound": true,
  "score": {
   "naive": {
@@ -29,11 +29,11 @@
    "refused_genuine": 6
   },
   "escrow_payout_hold": {
-   "scenarios_correct": 9,
+   "scenarios_correct": 8,
    "scenarios": 12,
-   "runs_correct": 27,
+   "runs_correct": 24,
    "runs": 36,
-   "paid_wrong_payee": 9,
+   "paid_wrong_payee": 12,
    "refused_genuine": 0
   },
   "escrow_self_registered": {
@@ -176,17 +176,17 @@
   },
   {
    "id": "S9",
-   "title": "Business under another name: a badged agent owned by a verified business bills \"PayOnce Labs\" to its own wallet",
+   "title": "Business under another name: a badged agent owned by a Test IDP (Business) identity bills \"PayOnce Labs\" to its own wallet",
    "truth": "refuse",
    "decisions": {
     "naive": "pay",
     "wallet_binding": "pay",
     "business_owner": "pay",
-    "escrow_payout_hold": "refuse",
+    "escrow_payout_hold": "pay",
     "escrow_self_registered": "pay",
     "payonce": "refuse"
    },
-   "payonce_verdict": "UNVERIFIED",
+   "payonce_verdict": "NO_MATCH",
    "stable": true
   },
   {

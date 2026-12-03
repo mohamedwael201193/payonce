@@ -12,7 +12,7 @@ import { credentials } from '@grpc/grpc-js';
 export const SCHEMA = 'payonce-census-verification/v1';
 export const IDP_NAMES = Object.freeze({
   mainnet: { 1: 'Notabene', 2: 'Digital Trust Solutions', 3: 'Global FinReg' },
-  testnet: { 0: 'Concordium testnet IP', 3: 'Digital Trust Solutions TestNet', 4: 'Global FinReg Testnet', 5: 'Dataspike' },
+  testnet: { 0: 'Test IDP (Personal)', 2: 'Test IDP (Business)', 3: 'Digital Trust Solutions TestNet', 4: 'Global FinReg Testnet', 5: 'Dataspike' },
 });
 export const NODE_HOSTS = Object.freeze({ mainnet: 'grpc.mainnet.concordium.software', testnet: 'grpc.testnet.concordium.com' });
 
@@ -33,7 +33,8 @@ export function parseCsv(text) {
 }
 
 const setOf = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))].sort();
-const isBusiness = (names) => names.some((n) => /^Global FinReg/.test(n));
+/** Business IdPs by the on-chain provider name. Testnet path is Test IDP (Business); Global FinReg is mainnet (and any leftover testnet credentials). */
+const isBusiness = (names) => names.some((n) => /Test IDP \(Business\)/.test(n) || /^Global FinReg/.test(n));
 
 /** The accounts the census attributes an identity to: owner and payee (agentWallet, or owner when unset). */
 export function censusAccounts(rows) {

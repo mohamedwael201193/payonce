@@ -17,9 +17,9 @@ confirm *who the payee is* from chain data alone?
    token address/owner/contracts match, verification block present). Cheap local pre-filter first (Active + card HTTP 200 +
    hash equal + badge block present); agents failing the pre-filter are counted invalid without calling the official endpoint.
 2. **Payee is bound on chain**: CIS-8004 `agentWallet` is set (the registry's payment-routing account). Unset = no verifiable payee.
-3. **Payee has a business identity**: the payee account's credential was issued by the business ID provider
-   (Global FinReg: mainnet idp 3, testnet idp 4) — read from CCDExplorer's account page (box cannot reach gRPC :20000).
-   A person-ID account (Concordium testnet IP, Notabene, Digital Trust Solutions) cannot name a company, so it fails.
+3. **Payee has a business identity**: the payee account's credential was issued by a business ID provider
+   (testnet: Test IDP (Business), idp 2; mainnet: Global FinReg, idp 3) — read from CCDExplorer's account page (box cannot reach gRPC :20000).
+   A person-ID account (Test IDP (Personal), Notabene, Digital Trust Solutions) cannot name a company, so it fails.
 This is deliberately the *strict* reading (what PayOnce v3 requires before MATCH, minus the payee's signed binding to an
 invoice identity which no other agent has). We also report the looser counts so the number can't be accused of cherry-picking.
 
@@ -31,7 +31,7 @@ invoice identity which no other agent has). We also report the looser counts so 
 ## Exact wording (copy these; the numbers come from `census_public.json`, field `wording`)
 - SAY: "At most N of M registered agents meet the *preconditions* of a Verification-of-Payee check today." (**upper bound**, snapshot at `generated_at_utc`).
 - DO NOT SAY: "N agents are verified / safe / legitimate", "M-N agents are fraudulent", "no Concordium agent can be trusted".
-- "Pass" = valid badge (registry's own check) AND agentWallet set AND the payee account holds a business identity (Global FinReg). It is an upper bound because a real
+- "Pass" = valid badge (registry's own check) AND agentWallet set AND the payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg). It is an upper bound because a real
   MATCH additionally needs the legal name proven or payee-signed (PayOnce v3 payee book, testnet) and equal to the invoice name. Nobody outside PayOnce has that today.
 - "Payee" = `agentWallet`, or the owner when none is set (registry semantics). The registry defaults `agentWallet` to the owner on registration, so
   `payee_equals_owner_default` is mostly the default and is **not** evidence that a developer chose to separate a payee.
@@ -40,7 +40,7 @@ invoice identity which no other agent has). We also report the looser counts so 
 - **Rival / outside x402 sellers:** say "no name proof exists yet for its `payTo` account". UNVERIFIED is not a finding about the seller (it is the answer for every Concordium seller found, including well-run ones). Never "unsafe", "dishonest", "fraudulent".
 - Scope of "x402 sellers": Concordium-network `accepts` entries found in live 402 challenges of endpoints reachable from agent cards or `x402_field_urls.txt` (GET/POST, never paid).
   It is a lower bound on live sellers (cards that do not advertise the endpoint are missed) and a handful, so quote counts, not percentages.
-- Testnet business IDs are weak evidence (the testnet Global FinReg issuer auto-approves). Mainnet business IDs are real KYB; mainnet figures are the ones to headline.
+- Testnet business IDs are weak evidence (Test IDP (Business) lets you enter any company details). Mainnet business IDs are real KYB; mainnet figures are the ones to headline.
 
 ## Limits
 - A business identity proves the *account* belongs to *a* company; it does not say which, so it never proves the invoice name. That part is PayOnce's.

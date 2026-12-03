@@ -7,7 +7,7 @@
 //   1. the payee book on chain (payable_registry_v3.get_payee): bound by the
 //      payee account's own signature, version, cooling-off;
 //   2. the payee account's credentials on chain (identity-provider index:
-//      Global FinReg = business, others = natural person);
+//      Test IDP (Business) (provider 2) or Global FinReg (4) = business; others = natural person);
 //   3. the zero-knowledge presentation whose sha256 is the book's
 //      proof_anchor, re-verified with the node on every check
 //      (VerifiablePresentationV1.verifyWithNode, no key, no PayOnce trust);

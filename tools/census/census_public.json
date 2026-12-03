@@ -2,7 +2,7 @@
  "schema": "payonce-vop-census/v1",
  "generated_at_utc": "2026-12-03T19:14:20Z",
  "method": "tools/census/METHOD.md",
- "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (Global FinReg)",
+ "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
    "agents_total": 5697,
@@ -215,12 +215,12 @@
  },
  "wording": {
   "headline": "At most 5 of 5,697 agents in the Concordium mainnet registry (0.09%) meet the preconditions of a Verification-of-Payee check today; on testnet, 11 of 1,710.",
-  "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity from Global FinReg). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
+  "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
    "badge_valid_official": "The registry's own check-badge endpoint (/v1/check-badge/{token}) returned badge_valid=true.",
    "payee": "The account that receives money for the agent: its agentWallet, or its owner when none is set (registry semantics).",
-   "business_identity": "The payee account holds a credential issued by a business identity provider: Global FinReg (mainnet idp 3, testnet idp 4). Notabene, Digital Trust Solutions and Concordium's testnet IP issue personal identities.",
+   "business_identity": "The payee account holds a credential issued by a business identity provider: Test IDP (Business) (testnet idp 2) or Global FinReg (mainnet idp 3). Notabene, Digital Trust Solutions and Concordium's testnet personal IDs issue personal identities.",
    "agents_that_pass_vop_today": "badge_valid_official AND agentWallet set AND payee holds a business identity.",
    "payee_equals_owner_default": "agentWallet is set and equals the owner. The registry defaults agentWallet to the owner on registration, so this is mostly the default, not a deliberate choice of a payee.",
    "payee_not_set": "No agentWallet on the token (payee falls back to the owner)."

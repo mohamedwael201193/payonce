@@ -9,7 +9,7 @@ Outputs: census_{net}.csv, summary.json
 """
 import json, csv, hashlib, sys, os, time, urllib.request, collections
 REG={"mainnet":(10082,0),"testnet":(12802,0)}
-BUSINESS_IDP={"mainnet":{"Global FinReg"},"testnet":{"Global FinReg Testnet"}}
+BUSINESS_IDP={"mainnet":{"Global FinReg"},"testnet":{"Test IDP (Business)","Global FinReg Testnet"}}  # testnet path is Test IDP (Business); GFR kept only so leftover credentials still count
 A='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 def leb(n):
     o=bytearray()

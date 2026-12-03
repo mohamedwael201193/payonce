@@ -1,7 +1,7 @@
 // PayOnce API - Verification of Payee, step 1: the payee proves, from its own wallet, the name its invoices carry.
 //
 //   person:   reveal firstName + lastName of the identity behind the account (any testnet identity provider)
-//   business: reveal legalName (+ lei / registration authority when held) from a company identity (e.g. Global FinReg)
+//   business: reveal legalName (+ country) from a company identity (testnet: Test IDP (Business); mainnet: Global FinReg)
 //
 // Browser Wallet: V&A V1. PayOnce anchors a Verification Request (VRA) on chain, the wallet answers with
 // requestVerifiablePresentationV1, the node verifies it, PayOnce anchors the audit record (VAA).
@@ -16,7 +16,7 @@ export const PROOF_KINDS = Object.freeze({
   business: { tags: ['legalName', 'legalCountry'], label: 'your company’s legal name and country' },
 });
 export const TESTNET_IDPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-/** A company proof may only come from a business identity provider (testnet: 2 Test IDP (Business), 4 Global FinReg). */
+/** A company proof may only come from a business identity provider (testnet path: 2 Test IDP (Business); 4 is still accepted if already issued). */
 export const TESTNET_BUSINESS_IDPS = [2, 4];
 export const issuersFor = (kind) => (kind === 'business' ? TESTNET_BUSINESS_IDPS : TESTNET_IDPS);
 const TTL_MS = 10 * 60 * 1000;

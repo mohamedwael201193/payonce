@@ -28,7 +28,7 @@ for s in json.load(open("x402_sellers.json")):
             except Exception as e: time.sleep(5)
         rows.append({"endpoint":s["url"],"network":net,"payTo":p,"amount":a.get("amount"),"asset":a.get("asset"),
             "registry_agents_for_payTo":",".join(str(x["token_id"]) for x in reg),"payTo_is_registry_owner_or_wallet":bool(reg),
-            "owner_ne_payTo":bool(owner_neq),"payTo_idp":"|".join(provs),"payTo_business_id":any("Global FinReg" in x for x in provs),
+            "owner_ne_payTo":bool(owner_neq),"payTo_idp":"|".join(provs),"payTo_business_id":any(("Global FinReg" in x) or ("Test IDP (Business)" in x) for x in provs),
             "invoice_name_used":name,"check_payee_verdict":v.get("verdict") or "ERROR",
             "check_payee_reason":((v.get("reasons") or [""])[0][:200] if v else ""),"evidence_hash":v.get("evidence_hash")})
         time.sleep(2.2)

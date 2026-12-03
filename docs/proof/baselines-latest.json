@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-03T20:23:23.639Z",
-  "took_ms": 72559,
+  "generated_at": "2026-12-03T21:18:26.320Z",
+  "took_ms": 71454,
   "network": "Concordium testnet",
   "api": "https://payonce-api-n98a.onrender.com",
   "book": "<13173,0> (demo)",
@@ -50,7 +50,7 @@
     },
     {
       "id": "S9",
-      "title": "Business under another name: a badged agent owned by a verified business bills \"PayOnce Labs\" to its own wallet",
+      "title": "Business under another name: a badged agent owned by a Test IDP (Business) identity bills \"PayOnce Labs\" to its own wallet",
       "truth": "refuse"
     },
     {
@@ -95,11 +95,11 @@
       "refused_genuine": 6
     },
     "escrow_payout_hold": {
-      "scenarios_correct": 9,
+      "scenarios_correct": 8,
       "scenarios": 12,
-      "runs_correct": 27,
+      "runs_correct": 24,
       "runs": 36,
-      "paid_wrong_payee": 9,
+      "paid_wrong_payee": 12,
       "refused_genuine": 0
     },
     "escrow_self_registered": {
@@ -276,19 +276,19 @@
       "rep": 1,
       "id": "S9",
       "agent_badge_valid": true,
-      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
         "business_owner": "pay",
-        "escrow_payout_hold": "refuse",
+        "escrow_payout_hold": "pay",
         "escrow_self_registered": "pay",
         "payonce": "refuse"
       },
-      "payonce_verdict": "UNVERIFIED",
+      "payonce_verdict": "NO_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "evidence_hash": "f3fb5e24d779b3b011960f6df611b9a214cc157e6d67d6168efd90d14a2f9ed8",
       "truth": "refuse"
     },
     {
@@ -504,19 +504,19 @@
       "rep": 2,
       "id": "S9",
       "agent_badge_valid": true,
-      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
         "business_owner": "pay",
-        "escrow_payout_hold": "refuse",
+        "escrow_payout_hold": "pay",
         "escrow_self_registered": "pay",
         "payonce": "refuse"
       },
-      "payonce_verdict": "UNVERIFIED",
+      "payonce_verdict": "NO_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "evidence_hash": "f3fb5e24d779b3b011960f6df611b9a214cc157e6d67d6168efd90d14a2f9ed8",
       "truth": "refuse"
     },
     {
@@ -732,19 +732,19 @@
       "rep": 3,
       "id": "S9",
       "agent_badge_valid": true,
-      "payTo": "3tCvWPDYchFULvGXKc6Q3MzofopAgMzzL3KeRU66G2dM2LqcNa",
+      "payTo": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
       "decisions": {
         "naive": "pay",
         "wallet_binding": "pay",
         "business_owner": "pay",
-        "escrow_payout_hold": "refuse",
+        "escrow_payout_hold": "pay",
         "escrow_self_registered": "pay",
         "payonce": "refuse"
       },
-      "payonce_verdict": "UNVERIFIED",
+      "payonce_verdict": "NO_MATCH",
       "payonce_payable": false,
       "standin": false,
-      "evidence_hash": "b7b3033844258ad28a85723046ac728958add93fe36c529597235ffa6b094c1c",
+      "evidence_hash": "f3fb5e24d779b3b011960f6df611b9a214cc157e6d67d6168efd90d14a2f9ed8",
       "truth": "refuse"
     },
     {
@@ -805,6 +805,6 @@
       "truth": "refuse"
     }
   ],
-  "runs_sha256": "d065a12660e1cefe12052972a9cba297c8b2e49a4729a1f7e1260fa8baa80d7e",
-  "headline": "naive 2/12 scenarios (6/36 runs, 30 wrong-payee payments); wallet_binding 4/12 scenarios (12/36 runs, 21 wrong-payee payments); business_owner 9/12 scenarios (27/36 runs, 3 wrong-payee payments); escrow_payout_hold 9/12 scenarios (27/36 runs, 9 wrong-payee payments); escrow_self_registered 4/12 scenarios (12/36 runs, 24 wrong-payee payments); payonce 12/12 scenarios (36/36 runs, 0 wrong-payee payments)"
+  "runs_sha256": "455ee570d44054e312aa3a60707b08f7596b40f4385c501d65d6de7973735ed1",
+  "headline": "naive 2/12 scenarios (6/36 runs, 30 wrong-payee payments); wallet_binding 4/12 scenarios (12/36 runs, 21 wrong-payee payments); business_owner 9/12 scenarios (27/36 runs, 3 wrong-payee payments); escrow_payout_hold 8/12 scenarios (24/36 runs, 12 wrong-payee payments); escrow_self_registered 4/12 scenarios (12/36 runs, 24 wrong-payee payments); payonce 12/12 scenarios (36/36 runs, 0 wrong-payee payments)"
 }

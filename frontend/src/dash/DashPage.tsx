@@ -640,7 +640,7 @@ function Flow() {
               {prove.s === 'busy' ? <button className="ds-btn ds-btn--ghost" type="button" onClick={cancelProve}>Cancel and try again</button> : null}
               <State a={prove} />
               <p className="ds-note">{kind === 'business'
-                ? 'Shares the company legal name and country only, never the business number. Only a business identity provider can answer (testnet: Test IDP (Business) or Global FinReg).'
+                ? 'Shares the company legal name and country only, never the business number. On testnet, first get a Test IDP (Business) identity in the Concordium wallet (Identities → + → Test IDP (Business), enter company details, then create an account from it). Then prove the name here.'
                 : 'Shares the name only, never the ID number. Testnet names are mock identities.'}</p>
             </>
           )}
@@ -823,7 +823,7 @@ function Flow() {
         {claim ? (
           <>
             <h1 className="ds-h1">Prove your company. Get paid by agents.</h1>
-            <p className="ds-lead">Your Concordium business identity proves the legal name on your invoices. An agent pays your account only on a Match, exactly once.</p>
+            <p className="ds-lead">On testnet, in the Concordium wallet choose <b>Test IDP (Business)</b>, enter your company details and create an account from that identity. Then prove the legal name here. An agent pays your account only on a Match, exactly once.</p>
           </>
         ) : (
           <>

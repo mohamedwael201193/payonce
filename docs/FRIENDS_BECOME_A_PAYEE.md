@@ -22,7 +22,7 @@ Source: Concordium's release notes, docs.concordium.com/en/mainnet/technical-ref
 ## 2. Create a testnet identity and account (1 min)
 - Menu **Identities** → **+** → pick **Concordium testnet IP**. No ID documents are asked; the details are generated.
 - Create an **account** from that identity. This is your payee account (an address starting with `3…` or `4…`).
-- **Want to be paid as a company?** Request a second identity and pick **Global FinReg** (menu **Identities → +**). It is the company-identity provider and it is available on testnet. Concordium's exchange-onboarding page says testnet identities are issued without verification; the real-company flow (LEI, registry documents) is for mainnet. **If it asks for real documents, stop and use your personal identity.** Never upload real company papers to a test.
+- **Want to be paid as a company?** In the Concordium wallet, menu **Identities → +**, choose **Test IDP (Business)**, enter the company details you want, then create an account from that identity. That is the testnet company-identity path Concordium's team pointed testers to (3 Dec 2026). Testnet company IDs are self-asserted.
 - Testnet names are **self-asserted mock identities**. That is fine for this test, and PayOnce says so on every screen.
 
 ## 3. Get test CCD (30 s)
@@ -33,7 +33,7 @@ Source: Concordium's release notes, docs.concordium.com/en/mainnet/technical-ref
 - Go to **https://payonce-tau.vercel.app/app/sell** and press **Connect your wallet**.
   - Computer: choose the browser extension, approve.
   - Android: choose WalletConnect, scan the QR with the wallet (or tap the link on the phone), approve.
-- Step **Prove the name on your invoices**: approve the request in the wallet. You reveal only your **first and last name** (or your **company legal name** with the Global FinReg identity), as a zero-knowledge proof. Nothing else is shared.
+- Step **Prove the name on your invoices**: approve the request in the wallet. You reveal only your **first and last name** (or your **company legal name** with a Test IDP (Business) identity), as a zero-knowledge proof. Nothing else is shared.
 - Step **Register your seller agent**: one transaction from your account, then the card is published. Wait for the green tick.
 - Your public card is `https://payonce-api-n98a.onrender.com/api/p/<your account>` (it shows your proven name, whether you are bound, and the hold). The friendly page is **https://payonce-tau.vercel.app/p/<your account>** (your name, bound, hold, and a Pay button for friends).
 

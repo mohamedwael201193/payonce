@@ -2,7 +2,7 @@
 import json,csv,collections,time,os
 T=lambda x:x=='True'
 out={"schema":"payonce-vop-census/v1","generated_at_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
-     "method":"tools/census/METHOD.md","vop_rule":"badge valid (official check) AND agentWallet set AND payee account holds a business identity (Global FinReg)","networks":{}}
+     "method":"tools/census/METHOD.md","vop_rule":"badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)","networks":{}}
 for n in ["mainnet","testnet"]:
     r=list(csv.DictReader(open(f"census_{n}.csv"))); N=len(r)
     act=[x for x in r if x["status"]=="Active"]; v=[x for x in r if T(x["badge_valid_official"])]
@@ -16,7 +16,7 @@ for n in ["mainnet","testnet"]:
       "payee_not_set":sum(1 for x in r if not x["agent_wallet"]),
       "owner_ne_payee":sum(1 for x in r if x["agent_wallet"] and not T(x["payee_is_owner"])),
       "owner_business_but_payee_personal":sum(1 for x in r if T(x["owner_business_id"]) and not T(x["payee_business_id"]) and x["agent_wallet"]),
-      "distinct_owners":len(owners),"distinct_owners_with_business_id":sum(1 for i in owners.values() if "Global FinReg" in i),
+      "distinct_owners":len(owners),"distinct_owners_with_business_id":sum(1 for i in owners.values() if "Global FinReg" in i or "Test IDP (Business)" in i),
       "cards_mentioning_x402_text":sum(T(x["card_mentions_x402"]) for x in r),
       "owner_identity_provider_breakdown":dict(collections.Counter(owners.values())),
     }
@@ -69,12 +69,12 @@ if os.path.exists("census_verification.json"):
 m,t=out["networks"]["mainnet"],out["networks"]["testnet"]
 out["wording"]={
  "headline":f"At most {m['agents_that_pass_vop_today']} of {m['agents_total']:,} agents in the Concordium mainnet registry ({m['pct_pass_vop_today']}%) meet the preconditions of a Verification-of-Payee check today; on testnet, {t['agents_that_pass_vop_today']} of {t['agents_total']:,}.",
- "upper_bound":"These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity from Global FinReg). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
+ "upper_bound":"These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
  "definitions":{
    "agents_total":"Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
    "badge_valid_official":"The registry's own check-badge endpoint (/v1/check-badge/{token}) returned badge_valid=true.",
    "payee":"The account that receives money for the agent: its agentWallet, or its owner when none is set (registry semantics).",
-   "business_identity":"The payee account holds a credential issued by a business identity provider: Global FinReg (mainnet idp 3, testnet idp 4). Notabene, Digital Trust Solutions and Concordium's testnet IP issue personal identities.",
+   "business_identity":"The payee account holds a credential issued by a business identity provider: Test IDP (Business) (testnet idp 2) or Global FinReg (mainnet idp 3). Notabene, Digital Trust Solutions and Concordium's testnet IP issue personal identities.",
    "agents_that_pass_vop_today":"badge_valid_official AND agentWallet set AND payee holds a business identity.",
    "payee_equals_owner_default":"agentWallet is set and equals the owner. The registry defaults agentWallet to the owner on registration, so this is mostly the default, not a deliberate choice of a payee.",
    "payee_not_set":"No agentWallet on the token (payee falls back to the owner)."},
