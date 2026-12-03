@@ -41,7 +41,7 @@ import { createCcdscan, cachedBindTxFinder } from './ccdscan.mjs';
 import { createDashboard, DashError } from './dash.mjs';
 import { createDashChain } from './dash-chain.mjs';
 import { createLedger } from './vop-ledger.mjs';
-import { createPqAttest, PqAttestError } from './pq-attest.mjs';
+import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { createFees } from './fees.mjs';
 import { createWalletAge, AgeError } from './wallet-age.mjs';
@@ -53,7 +53,7 @@ import { sendRegisterData, txStatus } from './vop-anchor-wiring.mjs';
 import { VERDICT, BUSINESS_IDPS } from './vop.mjs';
 import { vClient, VERIFIER_URL } from './consent.mjs';
 import { signers } from './chain-v2.mjs';
-import { kvGet, kvPut, kvList } from './store.mjs';
+import { kvGet, kvPut, kvList, kvPutIfAbsent } from './store.mjs';
 import { createX402Client, X402Error, X402_POLICY } from './x402-client.mjs';
 import { createA2A } from './a2a.mjs';
 import { createX402Seller, SellerError, TESTNET_CAIP2 as X402_CAIP2 } from './x402-seller.mjs';
@@ -205,6 +205,22 @@ export const pqAttest = createPqAttest({
   check: ({ payee, name }) => cards.check(payee, name, {}),
   kv: { get: kvGet, put: kvPut }, books: [v3Label(V3), v3Label(DEMO_V3)],
 });
+/** Both PQ key fingerprints, anchored once on chain (registerData PVOK1); a claimed/unknown anchor is never resent. */
+export const pqKeyAnchor = createKeyAnchor({
+  kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent }, send: sendRegisterData,
+  keyHashes: async () => { const p = await pq(); return p?.slh ? { ml: p.m.publicKeyInfo(p.keys).public_key_sha256, slh: p.m.slhPublicKeyInfo(p.slh).public_key_sha256 } : null; },
+});
+/** Every successful pay_ccd on both books gets a PVOPQ2 record, also the ones sent from visitors' own wallets. */
+export const pqSweep = createPqSweep({
+  attest: (a) => pqAttest.attest(a), kv: { get: kvGet, put: kvPut }, txStatus: wpStatus, books: [v3Label(V3), v3Label(DEMO_V3)],
+  listPayTxs: async () => [...await ccdscanPayTxs(DEMO_V3.index), ...await ccdscanPayTxs(V3.index).catch(() => [])],
+  nameFor: async (payee) => { const c = await cards.card(payee); return c?.name ? { name: c.name, source: c.name_source === 'standin' ? 'payee_standin_name' : 'payee_proven_name' } : null; },
+});
+if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !process.env.PQ_SWEEP_OFF) {
+  setTimeout(() => { pqKeyAnchor.ensure().catch(() => {}); pqSweep.sweep({ max: 12 }).catch(() => {}); }, 45_000).unref?.();
+  setInterval(() => { pqSweep.sweep().catch(() => {}); }, 10 * 60_000).unref?.();
+}
+let slhHeadCache = null;
 const dashDeps = {
   kv: { get: kvGet, put: kvPut, list: kvList },
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
@@ -504,7 +520,13 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       const p = await pq();
       // The last ANCHORED head is co-signed (it is the one the chain timestamps); a never-anchored ledger signs its head.
       const a = st?.last_anchor?.head ? { seq: st.last_anchor.seq, hash: st.last_anchor.head, anchor_tx: st.last_anchor.tx_hash ?? null } : st?.head ? { seq: st.head.seq, hash: st.head.hash, anchor_tx: null } : null;
-      return { ...st, pq: p && a ? { ...p.m.signHead(p.keys, a), key_url: '/api/pq/key' } : null };
+      let pqSlh = null;
+      if (p?.slh && a) {
+        const msg = p.m.headMessage(a);
+        if (slhHeadCache?.message !== msg) slhHeadCache = { message: msg, ...p.m.dualSign(p.keys, p.slh, msg)[1] };
+        pqSlh = slhHeadCache;
+      }
+      return { ...st, pq: p && a ? { ...p.m.signHead(p.keys, a), key_url: '/api/pq/key' } : null, pq_slh: pqSlh };
     })],
     ['GET', /^\/api\/pq\/key$/, wrap(async (req) => {
       await limited('pq:key', 60)(req);
@@ -512,12 +534,13 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (!p) throw new DashError(503, 'no_pq_key', 'The post-quantum receipt key is not configured on this server.');
       return { ...p.m.publicKeyInfo(p.keys), signs: 'PVOPQ1|<seq>|<ledger head sha256>|<registerData anchor tx or ->', verify: 'node api/scripts/verify-pq.mjs', limits: 'Co-signs PayOnce verdict-ledger heads only. Concordium account signatures and identity proofs are not post-quantum.',
         slh: p.slh ? p.m.slhPublicKeyInfo(p.slh) : null,
+        key_anchor: await pqKeyAnchor.ensure().then((r) => r && { state: r.state, tx_hash: r.tx_hash, data_hex: r.data_hex, format: 'registerData "PVOK1" + sha256(ML-DSA-65 pk) + sha256(SLH-DSA pk)' }).catch(() => null),
         receipts: { signs: 'PVOPQ2|<record sha256>|<ledger seq>|<payment block hash>|<binding block hash or ->', algs: ['ML-DSA-65 (FIPS 204)', 'SLH-DSA-SHA2-128f (FIPS 205)'], verify: 'node api/scripts/verify-pq-receipt.mjs --tx <payment tx>' } };
     })],
     // ---- quantum-durable payee proofs (PVOPQ2, pq-attest.mjs) ----
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { return await pqAttest.get(m[1]); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); return pqAttest.latest(); })],
+    ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); if (qs(req).sweep === '1') { await limited('pq:sweep', 2)(req); return { ...(await pqSweep.sweep()), ...(await pqAttest.latest()) }; } return pqAttest.latest(); })],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
     ['GET', /^\/api\/vop\/ledger$/, wrap(async (req) => { await limited('ledger:list', 30)(req); const q = qs(req); return { entries: await ledger.entries({ from: q.from, limit: q.limit }) }; })],
     // ---- /app dashboard on the demo book (dash.mjs) ----

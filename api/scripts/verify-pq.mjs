@@ -3,7 +3,7 @@
 // 1. fetch the public key and the co-signed ledger head; 2. verify the ML-DSA-65 signature;
 // 3. read the signed registerData anchor back from the chain (wallet-proxy) and check it carries the same seq + head.
 import { createHash } from 'node:crypto';
-import { verifyHead } from '../src/pq-receipt.mjs';
+import { verifyHead, verifyOne } from '../src/pq-receipt.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const API = arg('--api', 'https://payonce-api-n98a.onrender.com');
@@ -27,6 +27,17 @@ if (st.pq) {
     const expect = Buffer.concat([Buffer.from('PVOH1'), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(seq)); return b; })(), Buffer.from(head, 'hex')]).toString('hex');
     row(s.status === 'finalized' && s.outcome === 'success', 'The signed anchor transaction is finalized on testnet', `${tx.slice(0, 12)} ${s.status}/${s.outcome}`);
     row(data.includes(expect), 'Its registerData is PVOH1 + the same seq + head', data ? `${data.slice(0, 24)}…` : 'no data');
+  }
+}
+if (key.slh) {
+  row(!!st.pq_slh && verifyOne(st.pq_slh, st.pq?.message ?? '', key.slh.public_key_b64) && st.pq_slh.message === st.pq?.message, 'The same head also verifies under SLH-DSA-SHA2-128f (FIPS 205, hash-based)', key.slh.public_key_sha256.slice(0, 16));
+  const ka = key.key_anchor;
+  const expectK = Buffer.concat([Buffer.from('PVOK1'), Buffer.from(pkSha, 'hex'), Buffer.from(key.slh.public_key_sha256, 'hex')]).toString('hex');
+  row(ka?.data_hex === expectK, 'The key anchor carries PVOK1 + both key fingerprints', ka?.state);
+  if (ka?.tx_hash) {
+    const s2 = await get(`https://wallet-proxy.testnet.concordium.com/v0/submissionStatus/${ka.tx_hash}`);
+    const d2 = String(s2.registeredData ?? '').toLowerCase();
+    row(s2.status === 'finalized' && s2.outcome === 'success' && d2.includes(expectK), 'The key anchor transaction is finalized on testnet with that data', `${ka.tx_hash.slice(0, 12)} ${s2.status}/${s2.outcome}`);
   }
 }
 const ok = out.every((r) => r.ok);

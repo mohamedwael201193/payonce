@@ -88,3 +88,43 @@ test('SLH-DSA key is deterministic, 32-byte public key, and independent of the M
   assert.equal(a.public_key_sha256, b.public_key_sha256); assert.equal(a.bytes, 32); assert.equal(a.standard, 'NIST FIPS 205');
   assert.equal(m.slhKeysFrom({}), null);
 });
+
+import { createKeyAnchor, createPqSweep, keyAnchorHex } from '../src/pq-attest.mjs';
+
+test('key anchor: PVOK1 + both fingerprints, sent once; unknown status is never resent; not-sent may retry', async () => {
+  const kv = memKv(); kv.putIfAbsent = async (n, k, v) => { if (await kv.get(n, k)) return false; await kv.put(n, k, v); return true; };
+  let sends = 0; let mode = 'notSent';
+  const send = async (hex) => { sends++; if (mode === 'notSent') { const e = new Error('UNAVAILABLE'); e.notSent = true; throw e; } if (mode === 'unknown') throw new Error('timeout'); return { txHash: 'bb'.repeat(32), hex }; };
+  const a = createKeyAnchor({ kv, send, keyHashes: async () => ({ ml: '11'.repeat(32), slh: '22'.repeat(32) }) });
+  assert.equal((await a.ensure()).state, 'failed_not_sent');
+  mode = 'unknown'; assert.equal((await a.ensure()).state, 'unknown');
+  mode = 'ok'; const r = await a.ensure();
+  assert.equal(r.state, 'unknown'); assert.equal(sends, 2);
+  assert.equal(r.data_hex, keyAnchorHex('11'.repeat(32), '22'.repeat(32)));
+  assert.equal(Buffer.from(r.data_hex, 'hex').length, 69);
+  const kv2 = memKv(); kv2.putIfAbsent = kv.putIfAbsent.bind(null); kv2.putIfAbsent = async (n, k, v) => { if (await kv2.get(n, k)) return false; await kv2.put(n, k, v); return true; };
+  const b = createKeyAnchor({ kv: kv2, send: async () => ({ txHash: 'cc'.repeat(32) }), keyHashes: async () => ({ ml: '11'.repeat(32), slh: '22'.repeat(32) }) });
+  const [x, y] = await Promise.all([b.ensure(), b.ensure()]);
+  assert.equal(x.tx_hash, 'cc'.repeat(32)); assert.equal(y.tx_hash, 'cc'.repeat(32)); assert.equal((await b.ensure()).state, 'sent');
+});
+
+test('sweep attests wallet payments with the payee name, skips non-payments once, never re-attests', async () => {
+  const { svc, kv } = setup();
+  const calls = [];
+  const sw = createPqSweep({
+    attest: (a) => { calls.push(a); return svc.attest({ ...a, check }); }, kv, books: BOOKS, txStatus: async (h) => fx(h),
+    listPayTxs: async () => [PAY, BIND], nameFor: async () => ({ name: 'devmo', source: 'payee_proven_name' }),
+  });
+  const r1 = await sw.sweep();
+  assert.deepEqual(r1.attested.map((x) => x.tx), [PAY]); assert.deepEqual(r1.skipped, [BIND]);
+  assert.equal(calls[0].name_source, 'payee_proven_name');
+  const r2 = await sw.sweep();
+  assert.equal(r2.attested.length, 0); assert.equal(r2.skipped.length, 0);
+});
+
+test('the ledger head message also verifies under SLH-DSA', () => {
+  const keys = m.pqKeysFrom({ secret: 'x' }); const slh = m.slhKeysFrom({ secret: 'x' });
+  const msg = m.headMessage({ seq: 7, hash: 'ab'.repeat(32), anchor_tx: null });
+  const s = m.dualSign(keys, slh, msg)[1];
+  assert.equal(m.verifyOne(s, msg, m.slhPublicKeyInfo(slh).public_key_b64), true);
+});

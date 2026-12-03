@@ -80,7 +80,7 @@ export function createPqAttest(deps) {
     return r;
   }
 
-  async function build({ payment_tx, name, check: atPayment, extra }) {
+  async function build({ payment_tx, name, check: atPayment, extra, name_source }) {
     const p = await deps.pq();
     if (!p?.keys) throw new PqAttestError(503, 'no_pq_key', 'The post-quantum key is not configured on this server.');
     const ws = await deps.txStatus(payment_tx);
@@ -109,6 +109,7 @@ export function createPqAttest(deps) {
       verdict: {
         source: atPayment ? 'at_payment' : 'at_attestation',
         invoice_name: nm || verdictRaw.subject?.invoice_name || null,
+        ...(name_source ? { name_source } : {}),
         verdict: verdictRaw.verdict, payable: !!verdictRaw.payable,
         verified_name: verdictRaw.verified_name ?? null, verified_country: verdictRaw.verified_country ?? null,
         identity_kind: verdictRaw.identity_kind ?? null, standin: !!verdictRaw.standin,
@@ -137,16 +138,90 @@ export function createPqAttest(deps) {
   }
 
   /** Create (once) the receipt for a payment; a second call returns the stored one. */
-  async function attest({ payment_tx, name, check, extra } = {}) {
+  async function attest({ payment_tx, name, check, extra, name_source } = {}) {
     const h = String(payment_tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
     const have = await deps.kv.get('pq_attest', h).catch(() => null);
     if (have) return { ...have, existing: true };
-    if (!inflight.has(h)) inflight.set(h, build({ payment_tx: h, name, check, extra }).finally(() => inflight.delete(h)));
+    if (!inflight.has(h)) inflight.set(h, build({ payment_tx: h, name, check, extra, name_source }).finally(() => inflight.delete(h)));
     return inflight.get(h);
   }
 
   async function latest() { return (await deps.kv.get('pq_attest_index', 'latest').catch(() => null)) ?? { items: [] }; }
 
   return { attest, get, latest };
+}
+
+// ---- PQ key anchor: the two public-key fingerprints, once, on chain (registerData "PVOK1" + sha256(ML) + sha256(SLH)) ----
+export const KEY_PREFIX = 'PVOK1';
+export const keyAnchorHex = (mlSha, slhSha) => Buffer.concat([Buffer.from(KEY_PREFIX), Buffer.from(mlSha, 'hex'), Buffer.from(slhSha, 'hex')]).toString('hex');
+
+/** deps: { kv: {get, put, putIfAbsent}, send(dataHex) -> {txHash} (notSent=true when refused before acceptance), keyHashes() -> {ml, slh} } */
+export function createKeyAnchor(deps) {
+  const KEY = 'v1';
+  let running = null;
+  async function get() { return deps.kv.get('pq_key_anchor', KEY); }
+  async function ensure() {
+    if (running) return running;
+    running = (async () => {
+      const have = await get();
+      if (have && have.state !== 'failed_not_sent') return have; // sent, claimed or unknown: never resent
+      const h = await deps.keyHashes();
+      if (!h?.ml || !h?.slh) return null;
+      const rec = { data_hex: keyAnchorHex(h.ml, h.slh), ml_dsa_65_sha256: h.ml, slh_dsa_sha2_128f_sha256: h.slh, state: 'claimed', tx_hash: null, at: new Date().toISOString() };
+      if (have) await deps.kv.put('pq_key_anchor', KEY, rec);
+      else if (!(await deps.kv.putIfAbsent('pq_key_anchor', KEY, rec))) return get();
+      try {
+        const s = await deps.send(rec.data_hex);
+        const done = { ...rec, state: 'sent', tx_hash: s.txHash };
+        await deps.kv.put('pq_key_anchor', KEY, done);
+        return done;
+      } catch (e) {
+        const st = e?.notSent === true ? 'failed_not_sent' : 'unknown';
+        const r2 = { ...rec, state: st, note: st === 'unknown' ? 'No answer from the node: status unknown, NOT resent.' : String(e?.message ?? e).slice(0, 160) };
+        await deps.kv.put('pq_key_anchor', KEY, r2);
+        return r2;
+      }
+    })().finally(() => { running = null; });
+    return running;
+  }
+  return { ensure, get };
+}
+
+// ---- Sweep: attest every successful pay_ccd on the PayOnce books, whoever's wallet sent it (/claim, landing, dashboard) ----
+/** deps: { attest, kv, listPayTxs() -> [hash] newest first, nameFor(payee) -> {name, source}|null, txStatus, books } */
+export function createPqSweep(deps) {
+  let running = null;
+  async function sweep({ max = 6 } = {}) {
+    if (running) return running;
+    running = (async () => {
+      const out = { attested: [], skipped: [], errors: [] };
+      const txs = await deps.listPayTxs().catch((e) => { out.errors.push(String(e?.message ?? e).slice(0, 120)); return []; });
+      for (const tx of txs) {
+        if (out.attested.length >= max) break;
+        if (await deps.kv.get('pq_attest', tx).catch(() => null)) continue;
+        if (await deps.kv.get('pq_attest_skip', tx).catch(() => null)) continue;
+        try {
+          const pay = parsePayment(await deps.txStatus(tx), deps.books);
+          if (!pay) { await deps.kv.put('pq_attest_skip', tx, { reason: 'not a successful pay_ccd', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
+          const who = await deps.nameFor(pay.payee).catch(() => null);
+          if (!who?.name) { await deps.kv.put('pq_attest_skip', tx, { reason: 'payee has no proven or declared name', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
+          const r = await deps.attest({ payment_tx: tx, name: who.name, name_source: who.source ?? 'payee_name' });
+          out.attested.push({ tx, seq: r.ledger?.seq });
+        } catch (e) { out.errors.push(`${tx.slice(0, 10)}: ${String(e?.message ?? e).slice(0, 100)}`); }
+      }
+      return out;
+    })().finally(() => { running = null; });
+    return running;
+  }
+  return { sweep };
+}
+
+/** CCDScan: recent pay_ccd transaction hashes on a contract instance, newest first. */
+export async function ccdscanPayTxs(index, { url = 'https://api-ccdscan.testnet.concordium.com/api/graphql', take = 120, fetch: f = globalThis.fetch } = {}) {
+  const q = `{ contract(contractAddressIndex:${Number(index)}, contractAddressSubIndex:0){ contractEvents(skip:0, take:${take}){ items{ transactionHash event{ __typename ... on ContractUpdated { receiveName } } } } } }`;
+  const r = await f(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }), signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`ccdscan ${r.status}`);
+  const items = (await r.json())?.data?.contract?.contractEvents?.items ?? [];
+  return [...new Set(items.filter((i) => i.event?.__typename === 'ContractUpdated' && String(i.event.receiveName ?? '').endsWith('.pay_ccd')).map((i) => String(i.transactionHash).toLowerCase()))].filter((h) => HEX64.test(h));
 }
