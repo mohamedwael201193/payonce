@@ -2303,3 +2303,13 @@ html.lenis body {
   .po-base__cell::before { content: attr(data-mode); display: block; margin: 0 0 4px 2px; font-family: var(--po-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--po-grey); }
   .po-base__cell > span { display: flex; flex-wrap: wrap; gap: 2px 6px; font-size: 12.5px; border-radius: 10px; }
 }
+
+/* R19 quantum-durable payee proofs */
+.po-q { background: var(--po-paper); }
+.po-q__grid { list-style: none; padding: 0; margin: 32px 0 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.po-q__grid li { display: grid; gap: 8px; padding: 20px 22px; border: 1px solid var(--po-hair); border-radius: 18px; background: var(--po-card); }
+.po-q__grid b { font-family: var(--po-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--po-grey); font-weight: 500; }
+.po-q__grid span { font-size: 16px; line-height: 1.5; color: var(--po-ink); }
+.po-q__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.po-q__foot small { color: var(--po-grey); font-size: 13px; max-width: 52ch; }
+@media (max-width: 760px) { .po-q__grid { grid-template-columns: 1fr; } }

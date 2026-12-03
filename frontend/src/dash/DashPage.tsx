@@ -865,7 +865,7 @@ export function HoldPreview() {
   const endsAt = useMemo(() => new Date(Date.now() + 90_000).toISOString(), [])
   return (
     <div className="ds ds-hold-preview" data-testid="hold-preview">
-      <p className="ds-note">What the new-payee hold looks like while it runs (a static preview: nothing is waiting on chain):</p>
+      <p className="ds-note">What the new-payee hold looks like while it runs (a live demo preview: the ring counts down in your browser; nothing is waiting on chain):</p>
       <HoldRing endsAt={endsAt} totalSecs={90} />
       <VerdictBlock check={HOLD_PREVIEW_CHECK} />
     </div>

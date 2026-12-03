@@ -73,6 +73,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/app/proof/quantum",
+      "destination": "/index.html"
+    },
+    {
       "source": "/app/proof/age",
       "destination": "/index.html"
     },
@@ -150,6 +154,11 @@
     {
       "source": "/claim",
       "destination": "/app?dash=1&claim=1",
+      "permanent": false
+    },
+    {
+      "source": "/quantum",
+      "destination": "/app/proof/quantum",
       "permanent": false
     }
   ]

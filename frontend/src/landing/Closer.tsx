@@ -121,6 +121,9 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
                 <Link to="/app/proof/break">Try to fool it</Link>
               </li>
               <li>
+                <Link to="/app/proof/quantum">Proofs that outlive Q-day</Link>
+              </li>
+              <li>
                 <Link to="/app/proof/judges">For judges</Link>
               </li>
             </ul>

@@ -78,6 +78,9 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** Visible link text: the short hash plus the same words every other tx link uses. */
+const shortTxLabel = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)} · View on CCDExplorer`
+
 export function JudgesPage() {
   useDocumentTitle('For judges - PayOnce')
   const config = useConfig()
@@ -156,7 +159,7 @@ export function JudgesPage() {
 
       <Section id="hold" title="The new-payee hold">
         <p className="text-[15px] text-po-grey">
-          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is static: it does not read the chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
+          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is a live demo preview: its ring counts down in your browser, and nothing is waiting on chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
         </p>
         <HoldPreview />
       </Section>
@@ -214,10 +217,10 @@ export function JudgesPage() {
               )}
             </KeyValue>
             <KeyValue label="Module deploy transaction">
-              <ExplorerTx hash="edb6d1af6166f3e17fe4623c1af85d41bc2020b09d8773a380be8e018dc6e5f3" base={explorer} />
+              <ExplorerTx hash="edb6d1af6166f3e17fe4623c1af85d41bc2020b09d8773a380be8e018dc6e5f3" base={explorer} label={shortTxLabel("edb6d1af6166f3e17fe4623c1af85d41bc2020b09d8773a380be8e018dc6e5f3")} />
             </KeyValue>
             <KeyValue label="Init transaction">
-              <ExplorerTx hash="50d007af74c64a20d280afff20276c49e379188c764564a43695cbce2370ee50" base={explorer} />
+              <ExplorerTx hash="50d007af74c64a20d280afff20276c49e379188c764564a43695cbce2370ee50" base={explorer} label={shortTxLabel("50d007af74c64a20d280afff20276c49e379188c764564a43695cbce2370ee50")} />
             </KeyValue>
             <KeyValue label="What the badge proves">
               A verified human stands behind this agent. Spending is gated by the on-chain mandate, not by the badge. The badge proves accountability only, never spending permission, code quality, or reputation.
@@ -232,7 +235,7 @@ export function JudgesPage() {
           {SAMPLE_TXS.map((t) => (
             <li key={t.hash} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
               <span className="text-[15px] text-po-ink">{t.label}</span>
-              <ExplorerTx hash={t.hash} base={explorer} />
+              <ExplorerTx hash={t.hash} base={explorer} label={shortTxLabel(t.hash)} />
             </li>
           ))}
         </ul>
@@ -250,7 +253,7 @@ export function JudgesPage() {
             {CONSENT_TXS.map((t) => (
               <li key={t.hash} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
                 <span className="text-po-ink">{t.label}</span>
-                <ExplorerTx hash={t.hash} base={explorer} />
+                <ExplorerTx hash={t.hash} base={explorer} label={shortTxLabel(t.hash)} />
               </li>
             ))}
           </ul>

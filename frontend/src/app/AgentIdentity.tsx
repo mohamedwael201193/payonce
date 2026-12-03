@@ -46,7 +46,7 @@ export function AgentBadgeCard({ agent }: { agent: AgentIdentity }) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <dt className="text-po-grey">agentWallet, signed by that wallet</dt>
           <dd className="min-w-0">
-            <ExplorerTx hash={agent.walletTx} />
+            <ExplorerTx hash={agent.walletTx} label={`${agent.walletTx.slice(0, 8)}…${agent.walletTx.slice(-6)} · View on CCDExplorer`} />
           </dd>
         </div>
       </dl>
@@ -140,11 +140,11 @@ export function OwnerProofPanel() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <dt className="text-po-grey">Request anchor (VRA)</dt>
-          <dd><ExplorerTx hash={d.anchors.vra} /></dd>
+          <dd><ExplorerTx hash={d.anchors.vra} label={`${d.anchors.vra.slice(0, 8)}…${d.anchors.vra.slice(-6)} · View on CCDExplorer`} /></dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <dt className="text-po-grey">Audit anchor (VAA)</dt>
-          <dd><ExplorerTx hash={d.anchors.vaa} /></dd>
+          <dd><ExplorerTx hash={d.anchors.vaa} label={`${d.anchors.vaa.slice(0, 8)}…${d.anchors.vaa.slice(-6)} · View on CCDExplorer`} /></dd>
         </div>
       </dl>
       <p className="text-[15px] text-po-grey">

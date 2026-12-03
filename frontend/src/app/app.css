@@ -362,3 +362,23 @@ textarea.po-input {
 .fee-src { font-size: 14px; color: var(--po-grey); margin: 6px 0 0; }
 .fee-src summary { cursor: pointer; color: var(--po-accent-ink); width: fit-content; text-underline-offset: 3px; }
 .fee-src p { margin: 6px 0 0; line-height: 1.5; max-width: 62ch; }
+
+/* R19 /app/proof/quantum */
+.po-pq__switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--po-line-strong); background: transparent; font-size: 14px; cursor: pointer; }
+.po-pq__switch i { width: 10px; height: 10px; border-radius: 50%; background: var(--po-grey); }
+.po-pq__switch.is-on { background: var(--po-ink); color: var(--po-white); border-color: var(--po-ink); }
+.po-pq__switch.is-on i { background: var(--po-warn); box-shadow: 0 0 0 4px var(--po-warn-bg); }
+.po-pq__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; margin: 0; }
+.po-pq__facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--po-grey); }
+.po-pq__facts dd { margin: 2px 0 0; font-size: 14px; word-break: break-word; }
+.po-pq__rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.po-pq__row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--po-line); transition: opacity 0.3s, background 0.3s; }
+.po-pq__row.is-ok { background: var(--po-ok-bg); }
+.po-pq__row.is-fail { background: var(--po-bad-bg); }
+.po-pq__row.is-gone { opacity: 0.45; background: var(--po-sunken); text-decoration: line-through; text-decoration-color: var(--po-grey); }
+.po-pq__mark { font-weight: 700; text-align: center; }
+.po-pq__row.is-ok .po-pq__mark { color: var(--po-ok); }
+.po-pq__row.is-fail .po-pq__mark { color: var(--po-bad); }
+.po-pq__label { font-size: 14px; }
+.po-pq__rests { font-family: var(--po-mono, ui-monospace, monospace); font-size: 12px; color: var(--po-grey); text-align: right; }
+@media (max-width: 640px) { .po-pq__row { grid-template-columns: 24px 1fr; } .po-pq__rests { grid-column: 2; text-align: left; } }

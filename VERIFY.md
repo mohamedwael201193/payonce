@@ -151,6 +151,21 @@ node api/scripts/baselines.mjs            # -> docs/proof/baselines-<date>.json 
 node api/scripts/verify-pq.mjs --pin f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985   # key pinned 3 Dec 2026
 ```
 
+## 9. Quantum-durable payee proofs (PVOPQ2)
+
+```sh
+# One payment record: re-hash it, verify ML-DSA-65 AND SLH-DSA-SHA2-128f, find it in the hash-chained ledger,
+# and re-read the payment and the payee binding from wallet-proxy: both must still sit in the pinned blocks.
+node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc \
+  --pin-ml f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985 \
+  --pin-slh 3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759            # both keys pinned 3 Dec 2026
+# Expected: QUANTUM-DURABLE RECEIPT OK (13/13)
+node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc --q-day    # assume Ed25519 + discrete-log ZK broken: 6 of 11 checks still stand, all pass
+node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc --tamper   # edit the payee inside the record: FAILS
+```
+
+Signed message: `PVOPQ2|<sha256(canonicalJson(record))>|<ledger seq>|<payment block hash>|<binding block hash>`. Both PQ keys derive (HKDF-SHA256) from one server secret; if it changes, both pins change and this file is updated. The browser does the same checks at [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) (signatures verified client-side with @noble/post-quantum; blocks re-read from wallet-proxy, which allows CORS).
+
 ## What is NOT verified here
 
 - The name proof on testnet is a labelled stand-in; the chain does not verify the zero-knowledge proof, a keyless verifier does.

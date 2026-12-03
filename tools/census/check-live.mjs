@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PayOnce live claims checker: every public claim -> PASS / FAIL against the live testnet. Read-only, no keys.
 //   node tools/census/check-live.mjs [--json] [--api https://...] [--site https://...]
-// 34 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
+// 35 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const API = arg('--api', 'https://payonce-api-n98a.onrender.com');
 const SITE = arg('--site', 'https://payonce-tau.vercel.app');
@@ -199,6 +199,24 @@ claim('L34', 'Each anchored verdict-ledger head carries an ML-DSA-65 (FIPS 204) 
   return { ok: k?.alg === 'ML-DSA-65' && sha === PIN && h?.pq?.alg === 'ML-DSA-65' && typeof h?.pq?.signature_b64 === 'string', detail: `key ${sha.slice(0, 16)}… pinned=${sha === PIN} head pq=${h?.pq?.alg ?? 'none'}` };
 });
 
+claim('L35', 'Quantum-durable payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)', async () => {
+  const PAY = '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc';
+  const PIN_ML = 'f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985';
+  const PIN_SLH = '3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759';
+  const { createHash } = await import('node:crypto');
+  const canon = (v) => JSON.stringify((function n(x) { return Array.isArray(x) ? x.map(n) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, n(x[k])])) : x; })(v));
+  const { body: rc } = await retry(async () => { const r = await j(`${API}/api/pq/receipt/${PAY}`); if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`); return r; });
+  const rec = rc?.record;
+  const recSha = rec ? createHash('sha256').update(canon(rec)).digest('hex') : null;
+  const pin = (of) => rec?.history_pins?.find((p) => p.of === of);
+  const [pp, bp] = [pin('payment'), pin('payee_binding')];
+  const [{ body: ps }, { body: bs }] = [await retry(() => j(`${WP}/v0/submissionStatus/${PAY}`)), await retry(() => j(`${WP}/v0/submissionStatus/${bp?.tx}`))];
+  const algs = (rc?.signatures ?? []).map((x) => x.alg).join('+');
+  const ok = recSha === rc?.record_sha256 && rc?.message === `PVOPQ2|${recSha}|${rc?.ledger?.seq}|${pp?.block_hash}|${bp?.block_hash}`
+    && ps?.blockHashes?.[0] === pp?.block_hash && bs?.blockHashes?.[0] === bp?.block_hash
+    && rec?.pq_keys_sha256?.ml_dsa_65 === PIN_ML && rec?.pq_keys_sha256?.slh_dsa_sha2_128f === PIN_SLH && algs === 'ML-DSA-65+SLH-DSA-SHA2-128f' && rec?.verdict?.verdict === 'MATCH';
+  return { ok, detail: `record ${String(recSha).slice(0, 12)}… seq ${rc?.ledger?.seq} pins pay=${ps?.blockHashes?.[0] === pp?.block_hash} bind=${bs?.blockHashes?.[0] === bp?.block_hash} sigs=${algs} verdict=${rec?.verdict?.verdict}/${rec?.verdict?.verified_name}` };
+});
 const out = [];
 for (const c of claims) {
   let r; try { r = await c.fn(); } catch (e) { r = { ok: false, detail: `error: ${e.message}` }; }

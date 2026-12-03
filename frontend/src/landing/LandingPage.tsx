@@ -15,6 +15,7 @@ import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
 import './landing.css'
 import { Baselines } from './Baselines'
+import { Quantum } from './Quantum'
 
 /** Smooth scroll, landing only. Off under reduced motion and with ?nolenis. */
 function useLenis() {
@@ -49,6 +50,7 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
           <TrySection />
           <InboxSection />
           <Baselines />
+          <Quantum />
           <Story snapshot={data.snapshot} />
           <Tamper snapshot={data.snapshot} />
           <Proof snapshot={data.snapshot} />

@@ -31,7 +31,7 @@ Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census 
 
 The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`, CCDExplorer “Verified”). v2 is not.
 
-## Twelve hard questions
+## Thirteen hard questions
 
 1. **“No rival checks the receiving account.”** That wording is false. VeriFlow checks that `payTo` equals the on-chain `agentWallet`. x402-doctor checks whether a payTo is bound to the seller’s agent. Our unique claim is narrower and true: we check that the receiving account belongs to the *name on the invoice*, with the four EU outcomes.
 
@@ -55,6 +55,7 @@ The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`,
 
 11. **Why not just check that payTo is the agent's registered wallet?** Because that proves the wallet belongs to *an* agent, not to the *company you meant to pay*. Executed baselines on the same 12 live scenarios (3 repeats): naive 2/12, wallet binding 4/12, PayOnce 12/12 — wallet binding pays a validly badged agent that bills another company's name to its own wallet (`node api/scripts/baselines.mjs`, [latest](docs/proof/baselines-latest.json); live claim L31 in `check-live.mjs`). Wallet binding is still useful; it answers a different question.
 12. **Why not just require that a verified business owns the wallet?** Because a business identity proves *a* business stands behind the account, not *which* business the invoice names. In the baselines that owner gate scores 9/12: a validly badged agent owned by a Global FinReg business (#1297) bills "PayOnce Labs" to its own wallet and the gate pays it, 3 times out of 3 (live claim L33). PayOnce compares the proven `legalName` with the name on the invoice, in the payee's own signed binding, and refuses. It also refuses the real business under a lookalike ("devm0").
+13. **Is the quantum part a gimmick?** It is evidence durability, not payment safety, and we say so. Concordium's own roadmap adds a PQC Attestation Layer (Jan 2027) so quantum computers cannot rewrite chain history ([roadmap](https://www.concordium.com/roadmap), [CTO AMA 26 Nov 2026, 22:28](https://youtu.be/NGkM5ZhC3Uk?t=1348)). A VoP decision must stay provable for years (AML: 5–10). Each PayOnce payment record pins the payment and the payee's binding to their block hashes and is signed with ML-DSA-65 *and* SLH-DSA (two independent PQ families; hash-based is the backup Concordium's Bluepaper names). Verify one in your browser at [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) or `node api/scripts/verify-pq-receipt.mjs --q-day`; live claim L35. Payments and identity proofs stay Ed25519/discrete-log until Concordium migrates.
 
 ## How names are compared (one rule, everywhere)
 
