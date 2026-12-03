@@ -9,7 +9,7 @@ export const PRICE_MICRO = '10000'; // 0.01 CCD
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
 const unb64 = (s) => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR, NOT_AN_ADDRESS } from './addr.mjs';
 
 export class SellerError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 
@@ -30,7 +30,7 @@ export function createX402Seller(deps) {
 
   async function handle({ query = {}, headers = {} }) {
     const payee = String(query.payee ?? ''); const name = String(query.name ?? query.legal_name ?? '').trim();
-    if (!ADDR.test(payee)) throw new SellerError(400, 'bad_address', 'payee must be a Concordium account address.');
+    if (!ADDR.test(payee)) throw new SellerError(400, 'bad_address', `payee: ${NOT_AN_ADDRESS}`);
     if (!name || name.length > 200) throw new SellerError(400, 'bad_name', 'name (the payee name you were told to pay) is required, up to 200 characters.');
     const network = String(query.network ?? '').toLowerCase() === 'mainnet' ? 'mainnet' : undefined;
     const url = deps.resourceUrl(query);

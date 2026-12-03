@@ -27,6 +27,7 @@
 //   POST /api/relay/submit      { transaction }                   sender-signed -> sponsor co-signs -> submit once
 //   GET  /api/check-payee?seller=&payee=&legal_name=               alias of /api/vop/check (+ epc_verdict lower case)
 // The MCP / npm / GitHub Action packaging wraps GET /api/vop/check (see the handoff).
+import { isAccountAddress } from './addr.mjs';
 import { progressFor } from './demo-progress.mjs';
 import { VerifiablePresentationV1, AccountAddress as AccountAddressV, getEmbeddedModuleSchema, getUpdateContractParameterSchema, ContractName, EntrypointName } from '@concordium/web-sdk';
 import { readFileSync } from 'node:fs';
@@ -411,7 +412,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/vop\/proofs\/([0-9a-f]{64})$/, wrap(async (req, res, m) => { await limited('vop:proofget', 30)(req); return vop.getProof(m[1]); })],
     ['GET', /^\/api\/vop\/payee$/, wrap(async (req) => {
       await limited('vop:payee', 30)(req); const q = qs(req);
-      if (!/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(q.seller ?? '') || !/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(q.payee ?? '')) throw new VopError(400, 'bad_address', 'seller and payee are account addresses.');
+      if (!isAccountAddress(q.seller) || !isAccountAddress(q.payee)) throw new VopError(400, 'bad_address', 'seller and payee are account addresses.');
       return { contract: v3Label(), record: await getPayeeRecord(vClient(), q.seller, q.payee) };
     })],
     ['GET', /^\/api\/vop\/payable$/, wrap(async (req) => {

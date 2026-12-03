@@ -26,7 +26,7 @@ export const DASH_POLICY = Object.freeze({
 });
 export const PAYER_LABEL = 'reference payer run by PayOnce';
 export const ERR_NAMES = { '-5': 'WrongStatus', ...V3_ERRORS };
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR } from './addr.mjs';
 const HOUR = 3_600_000; const DAY = 86_400_000;
 const TERMINAL = new Set(['paid', 'refused', 'failed']);
 
@@ -65,7 +65,7 @@ export function createDashboard(deps) {
 
   function addr(a, what = 'account') {
     const s = String(a ?? '').trim();
-    if (!ADDR.test(s)) throw new DashError(400, 'bad_account', `That is not a Concordium ${what} address.`);
+    if (!ADDR.test(s)) throw new DashError(400, 'bad_account', `Not a valid Concordium ${what} address. Check it for a typo: the last characters are a checksum.`);
     return s;
   }
   async function budget(key, windowMs, limit, msg) {

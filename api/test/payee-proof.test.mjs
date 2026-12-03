@@ -100,3 +100,15 @@ test('a proof from another account, a wrong challenge or a failed verification f
     assert.equal((await p.get(A)).proof, null);
   }
 });
+
+test('name policy: lookalikes are Close match, a one-sided legal form is ignored, two different legal forms are Close match', async () => {
+  const { nameMatch: m } = await import('../src/payee-proof.mjs');
+  assert.equal(m('devm0', 'devmo').verdict, 'close_match');            // 0/o
+  assert.equal(m('PayOnce 1abs', 'PayOnce Labs').verdict, 'close_match'); // 1/l
+  assert.equal(m('rnicrosoft', 'microsoft').verdict, 'close_match');    // rn/m
+  assert.equal(m('PayOnce Lab', 'PayOnce Labs').verdict, 'close_match');
+  assert.equal(m('devmo Ltd', 'devmo').verdict, 'match');               // form on one side only
+  assert.equal(m('devmo Ltd', 'devmo GmbH').verdict, 'close_match');    // conflicting forms
+  assert.equal(m('devmo Limited', 'devmo Ltd').verdict, 'match');       // same form, two spellings
+  assert.equal(m('Acme Corp', 'PayOnce Labs').verdict, 'no_match');
+});

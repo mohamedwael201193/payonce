@@ -20,7 +20,7 @@ import { credentials } from '@grpc/grpc-js';
 import { decideVop, evidenceHash } from './vop.mjs';
 import { VopError } from './vop-service.mjs';
 
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR, NOT_AN_ADDRESS } from './addr.mjs';
 export const MAINNET_IDPS = Object.freeze({ 1: 'Notabene', 2: 'Digital Trust Solutions', 3: 'Global FinReg' });
 const IDP_BY_NAME = Object.fromEntries(Object.entries(MAINNET_IDPS).map(([i, n]) => [n, Number(i)]));
 const REGISTRY_MCP = process.env.AGENT_REGISTRY_MCP_URL ?? 'https://agent-registry-mcp.concordium.com/mcp';
@@ -86,7 +86,7 @@ export function createMainnetCheck(deps = {}) {
   return async function checkMainnet(input) {
     const payee = String(input?.payee ?? '');
     const legalName = String(input?.legal_name ?? input?.name ?? '').trim();
-    if (!ADDR.test(payee)) throw new VopError(400, 'bad_address', 'payee must be a Concordium account address.');
+    if (!ADDR.test(payee)) throw new VopError(400, 'bad_address', `payee: ${NOT_AN_ADDRESS}`);
     if (!legalName || legalName.length > 200) throw new VopError(400, 'bad_name', 'legal_name (the payee name on the invoice) is required, up to 200 characters.');
     let account; let nodeError = null;
     try { account = await identityFromNode(node(), payee); } catch (e) { nodeError = String(e?.message ?? e).slice(0, 120); }

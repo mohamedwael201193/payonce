@@ -13,7 +13,7 @@ export class AgeError extends Error {
 }
 export const AGE_TTL_MS = 10 * 60_000;
 export const AGE_FRESH_MS = 10 * 60_000;
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR } from './addr.mjs';
 const SELLER_ID = /^[a-zA-Z0-9_.:-]{1,48}$/;
 
 const ymd = (nowMs, years, plusDays = 0) => {

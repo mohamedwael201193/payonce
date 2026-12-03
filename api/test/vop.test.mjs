@@ -281,7 +281,10 @@ test('identityFor (R15b): the /p card name resolves like check_payee: stand-in o
 });
 test('check_payee: input validation', async () => {
   const svc = fakeService({});
-  await assert.rejects(svc.check({ seller: 'x', payee: PAYEE, legal_name: 'A' }), /addresses/);
+  await assert.rejects(svc.check({ seller: 'x', payee: PAYEE, legal_name: 'A' }), /Not a valid Concordium address/);
+  // A well-shaped address with a broken checksum is a 400, never a node round-trip (was a 502 "Invalid checksum").
+  const bad = `${PAYEE.slice(0, -1)}${PAYEE.at(-1) === 'a' ? 'b' : 'a'}`;
+  await assert.rejects(svc.check({ seller: SELLER, payee: bad, legal_name: 'A' }), (e) => e.status === 400 && /Not a valid Concordium address/.test(e.message));
   await assert.rejects(svc.check({ seller: SELLER, payee: PAYEE, legal_name: '' }), /legal_name/);
 });
 test('submitProof: verifies, checks the holder, stores by anchor, returns the identity tuple', async () => {
@@ -347,4 +350,13 @@ test('relay prepare: refuses calls the contract would reject, non-whitelisted en
   await assert.rejects(fakeRelayer().prepare({ ...p, entrypoint: 'set_config' }), (e) => e.code === 'entrypoint_not_sponsored');
   await assert.rejects(fakeRelayer({ sponsorMicro: 10n }).prepare(p), (e) => e.code === 'sponsor_low');
   await assert.rejects(fakeRelayer({ allowed: false }).prepare(p), (e) => e.code === 'rate_limited');
+});
+
+test('privacy: a person\'s proven name is never echoed on a Close match or No match', async () => {
+  const { redactPerson } = await import('../src/vop.mjs');
+  const out = { verdict: 'NO_MATCH', identity_kind: 'person', verified_name: 'Elin Berglund', verified_country: 'SE', reasons: ['No match: the payee account belongs to "Elin Berglund"'], checks: [{ id: 'legal_name', ok: false, detail: 'invoice "Acme" vs proven "Elin Berglund"' }] };
+  const r = redactPerson(out, 'Elin Berglund', 'Acme');
+  assert.equal(r.verified_name, null); assert.equal(r.verified_country, null);
+  assert.doesNotMatch(JSON.stringify(r), /Elin|Berglund|SE"/);
+  assert.match(r.reasons[0], /not shown to an anonymous checker/);
 });

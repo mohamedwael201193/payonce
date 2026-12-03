@@ -8,11 +8,11 @@
 // first and last name, or of a company legal name). Testnet identities are self-asserted mock identities.
 import { VopError } from './vop-service.mjs';
 
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR, NOT_AN_ADDRESS } from './addr.mjs';
 
 export function createPayeeCards({ kv, vop, readBook, readAccount, bookSellers, extraBooks = [], primaryLabel = null, findBindTx, now = Date.now, appBase = '', apiBase = '' }) {
   function need(account) {
-    if (!ADDR.test(String(account ?? ''))) throw new VopError(400, 'bad_address', 'That is not a Concordium account address.');
+    if (!ADDR.test(String(account ?? ''))) throw new VopError(400, 'bad_address', NOT_AN_ADDRESS);
   }
 
   async function card(account) {

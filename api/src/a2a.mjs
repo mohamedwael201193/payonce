@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { parseInvoice } from './invoice-parse.mjs';
 
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR } from './addr.mjs';
 const ERR = { parse: -32700, invalid: -32600, method: -32601, params: -32602, internal: -32603, taskNotFound: -32001, notCancelable: -32002, unsupported: -32004 };
 const ADVICE = {
   MATCH: 'Match: pay once, to this account only.',

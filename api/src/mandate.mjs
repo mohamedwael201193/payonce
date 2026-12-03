@@ -19,7 +19,7 @@ import { sha256Hex } from './vop.mjs';
 
 export const NS = 'buyer_mandate';
 export const ANCHOR_PREFIX = Buffer.from('PMD1');
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR } from './addr.mjs';
 const HASH = /^[0-9a-f]{64}$/;
 
 export class MandateError extends Error { constructor(status, code, message, extra) { super(message); this.status = status; this.code = code; this.extra = extra; } }

@@ -1326,7 +1326,8 @@ async function handleTxStatus(req, res, hash) {
   } catch (e) {
     // A busy node is a retryable 503, not "unknown transaction" (that would let a rate limit read as a missing tx).
     if (isNodeError(e)) return chainUnreachable(res, e);
-    return notFound(res, `No transaction ${hash.slice(0, 8)}… is known to the testnet yet.`);
+    // Not seen yet is the normal state right after a wallet sends: answer 200 "pending" (clients poll), not a 404 per poll.
+    return sendJson(res, 200, { tx_hash: hash.toLowerCase(), status: 'pending', known: false, reject: null, fee_testnet_ccd: '0', explorer_url: txUrl(hash.toLowerCase()), note: 'Not on the chain yet. Poll again; a hash that stays pending for minutes was probably never sent.' });
   }
   const rr = rejectOf(status);
   sendJson(res, 200, {

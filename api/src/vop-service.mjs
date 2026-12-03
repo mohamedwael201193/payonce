@@ -21,7 +21,7 @@ import { CredentialRegistrationId } from '@concordium/web-sdk';
 export class VopError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR, NOT_AN_ADDRESS } from './addr.mjs';
 
 /** Public facts of a presentation JSON (V1 or V0): credential ids, issuers, revealed values, Nonce. */
 export function factsFromPresentation(pres) {
@@ -113,7 +113,7 @@ export function createVopService(deps) {
     const payee = String(input?.payee ?? ''); const seller = String(input?.seller || payee);
     const legalName = String(input?.legal_name ?? input?.name ?? '').trim();
     const buyer = input?.buyer ? String(input.buyer) : null;
-    if (!ADDR.test(seller) || !ADDR.test(payee)) throw new VopError(400, 'bad_address', 'seller and payee must be Concordium account addresses.');
+    if (!ADDR.test(seller) || !ADDR.test(payee)) throw new VopError(400, 'bad_address', `seller and payee: ${NOT_AN_ADDRESS}`);
     if (buyer && !ADDR.test(buyer)) throw new VopError(400, 'bad_address', 'buyer must be a Concordium account address.');
     if (!legalName || legalName.length > 200) throw new VopError(400, 'bad_name', 'legal_name (the payee name on the invoice) is required, up to 200 characters.');
     const c = await deps.grpc();

@@ -193,7 +193,8 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
     out.verdict = proofBusiness ? VERDICT.UNVERIFIED : VERDICT.NO_MATCH;
     reasons.push(proofBusiness
       ? 'The business proof does not reveal a legal name.'
-      : `No match: the proof comes from a personal identity (provider ${f.idpIndexes.join(', ')}${f.revealed.nationality ? `, nationality ${f.revealed.nationality}` : ''}), not from a business identity named "${invoice.legal_name}".`);
+      : `No match: the proof comes from a personal identity (provider ${f.idpIndexes.join(', ')}), not from a business identity named "${invoice.legal_name}".`);
+    if (!proofBusiness) out.verified_country = null;
     return out;
   }
   const cmp = compareLegalNames(invoice.legal_name, provenName);
@@ -214,6 +215,20 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
     if (!bookAgrees) reasons.push('The payee book was bound to a different name than the one proven: not payable.');
   }
   out.payable = verdict === VERDICT.MATCH && bookAgrees && bookPayable(book, nowMs);
+  return out.identity_kind === 'person' && verdict !== VERDICT.MATCH ? redactPerson(out, provenName, invoice.legal_name) : out;
+}
+
+/** Privacy (THREAT_MODEL "Personal names"): the check is anonymous, so a PERSON's proven name and nationality are only
+ *  ever echoed on a MATCH, i.e. to someone who already typed that exact name. On a Close match or No match the checker
+ *  learns the verdict, not the name. Business legal names are register data and are still returned ("Did you mean…"). */
+export function redactPerson(out, provenName, asked) {
+  const hide = (t) => (provenName ? String(t).split(provenName).join('the verified name') : String(t));
+  out.verified_name = null; out.verified_country = null; out.name_withheld = 'person';
+  for (const c of out.checks) c.detail = hide(c.detail);
+  out.reasons.length = 0;
+  out.reasons.push(out.verdict === VERDICT.CLOSE_MATCH
+    ? `Close match: "${asked}" is close to the verified person's name, but not the same. Their name is not shown to an anonymous checker; confirm it with them before paying.`
+    : `No match: the payee account belongs to a verified person whose name is not "${asked}". Their name is not shown to an anonymous checker.`);
   return out;
 }
 

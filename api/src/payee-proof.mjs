@@ -46,9 +46,12 @@ export function provenName(kind, attrs) {
 
 // ---- EPC-style name matching (match / close_match / no_match) ----
 const STOP = new Set(['ltd', 'limited', 'llc', 'inc', 'gmbh', 'ag', 'sa', 'bv', 'nv', 'plc', 'co', 'company', 'corp', 'corporation', 'the', 'and', 'aps', 'ab', 'oy', 'srl', 'spa', 'sarl']);
-export function normalizeName(s) {
+function rawWords(s) {
   // German/Nordic letters transliterated (Müller = Mueller), dots dropped so G.m.b.H. = GmbH.
-  return String(s ?? '').normalize('NFC').replace(/[äÄ]/g, 'ae').replace(/[öÖøØ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[åÅ]/g, 'aa').replace(/\./g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w));
+  return String(s ?? '').normalize('NFC').replace(/[äÄ]/g, 'ae').replace(/[öÖøØ]/g, 'oe').replace(/[üÜ]/g, 'ue').replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[åÅ]/g, 'aa').replace(/\./g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+}
+export function normalizeName(s) {
+  return rawWords(s).filter((w) => !STOP.has(w));
 }
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -56,17 +59,32 @@ function lev(a, b) {
   for (let i = 1; i <= a.length; i += 1) for (let j = 1; j <= b.length; j += 1) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-/** match: same words after normalization; close_match: one small typo or a missing/extra word; else no_match. */
+// Legal forms, folded to one spelling each. Policy (stated in JUDGES.md): a legal form on only ONE side is ignored
+// ("devmo" = "devmo Ltd": the proof often omits it); two DIFFERENT forms are a close match ("Acme Ltd" vs "Acme GmbH"
+// may be two companies), never an automatic match.
+const FORM = { limited: 'ltd', ltd: 'ltd', llc: 'llc', inc: 'inc', gmbh: 'gmbh', ag: 'ag', sa: 'sa', bv: 'bv', nv: 'nv', plc: 'plc', co: 'co', company: 'co', corp: 'corp', corporation: 'corp', aps: 'aps', ab: 'ab', oy: 'oy', srl: 'srl', spa: 'spa', sarl: 'sarl' };
+const formsOf = (s) => [...new Set(rawWords(s).map((w) => FORM[w]).filter(Boolean))].sort().join(' ');
+/** Visual skeleton: characters people misread as each other (0/o, 1/l/i, 5/s, rn/m, vv/w). Equal skeletons = a lookalike. */
+export const skeleton = (s) => s.replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/0/g, 'o').replace(/[1i|]/g, 'l').replace(/5/g, 's').replace(/8/g, 'b');
+/** match: same words after normalization (and no conflicting legal forms);
+ *  close_match: a lookalike (0/o, 1/l, rn/m…), one typo, a ≥85 % similar name, one missing/extra word, or conflicting legal forms;
+ *  else no_match. A close match is never paid automatically: a person decides. */
 export function nameMatch(claimed, proven) {
   const a = normalizeName(claimed); const b = normalizeName(proven);
   if (!a.length || !b.length) return { verdict: 'no_match', score: 0 };
   const ja = a.join(' '); const jb = b.join(' ');
-  if (ja === jb || [...a].sort().join(' ') === [...b].sort().join(' ')) return { verdict: 'match', score: 1 };
+  if (ja === jb || [...a].sort().join(' ') === [...b].sort().join(' ')) {
+    const fa = formsOf(claimed); const fb = formsOf(proven);
+    if (fa && fb && fa !== fb) return { verdict: 'close_match', score: 0.95, why: 'legal_form_differs' };
+    return { verdict: 'match', score: 1 };
+  }
   const dist = lev(ja, jb);
   const sim = 1 - dist / Math.max(ja.length, jb.length);
   const sa = new Set(a); const common = b.filter((w) => sa.has(w)).length;
   const subset = common === Math.min(a.length, b.length) && Math.abs(a.length - b.length) === 1;
-  if (sim >= 0.85 || subset) return { verdict: 'close_match', score: Number(sim.toFixed(3)) };
+  const lookalike = skeleton(ja) === skeleton(jb);
+  const oneTypo = dist === 1 && Math.min(ja.length, jb.length) >= 4;
+  if (lookalike || oneTypo || sim >= 0.85 || subset) return { verdict: 'close_match', score: Number(sim.toFixed(3)), ...(lookalike ? { why: 'lookalike' } : {}) };
   return { verdict: 'no_match', score: Number(sim.toFixed(3)) };
 }
 

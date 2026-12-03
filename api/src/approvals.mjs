@@ -8,7 +8,7 @@ import { verifyMessageSignature, AccountAddress } from '@concordium/web-sdk';
 import { canonicalJson, sha256Hex } from './vop.mjs';
 
 export class ApprovalError extends Error { constructor(status, code, message, extra) { super(message); this.status = status; this.code = code; this.extra = extra; } }
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+import { ADDR } from './addr.mjs';
 const micro = (m) => { const v = BigInt(m); const f = (v % 1_000_000n).toString().padStart(6, '0').replace(/0+$/, ''); return `${v / 1_000_000n}${f ? `.${f}` : ''} CCD`; };
 
 export function approvalMessage(r) {

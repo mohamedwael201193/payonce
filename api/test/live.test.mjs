@@ -141,7 +141,8 @@ test('GET /api/payables/:id returns live facts; matrix doc hashes match', async 
   assert.equal(p11.json.status.payment_tx, '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214');
   assert.equal(p11.json.status.payment_tx_source, 'chain');
   const missing = await get('/api/payables/99999');
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.json.status, 'pending');
   assert.equal(missing.json.error.code, 'not_found');
 });
 
@@ -156,7 +157,8 @@ test('GET /api/payables/:id/document serves the exact registered bytes', async (
   const d11 = await get('/api/payables/11/document');
   assert.equal(sha256(Buffer.from(d11.text, 'utf8')), 'f02ed5c9305f7334ebf73d5797eeb21dd941508c7c09fb947cb1699201e2938d');
   const missing = await get('/api/payables/99999/document');
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.json.status, 'pending');
 });
 
 test('POST /api/payables/:id/verify before_pay: ready / blocked / paid', async () => {
@@ -214,7 +216,7 @@ test('POST /api/payables/:id/verify after_pay: 10/10 CCD, 14/14 EUDemo', async (
   assert.equal(unpaid.json.blocked_reason, 'status');
 });
 
-test('GET /api/tx/:hash/status reads a real finalized tx; unknown hash 404s', async () => {
+test('GET /api/tx/:hash/status reads a real finalized tx; an unseen hash is 200 pending', async () => {
   const { status, json } = await get('/api/tx/7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197/status');
   assert.equal(status, 200);
   assert.equal(json.status, 'finalized');
@@ -222,7 +224,8 @@ test('GET /api/tx/:hash/status reads a real finalized tx; unknown hash 404s', as
   assert.equal(typeof json.fee_testnet_ccd, 'string');
   assert.ok(Number(json.fee_testnet_ccd) > 0);
   const missing = await get(`/api/tx/${'00'.repeat(32)}/status`);
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.json.status, 'pending');
   const bad = await get('/api/tx/not-a-hash/status');
   assert.equal(bad.status, 400);
 });
@@ -306,7 +309,8 @@ test('GET /api/recorded/:id returns the recorded run; unknown 404s', async () =>
   const r11 = await get('/api/recorded/11');
   assert.ok(r11.json.steps.some((s) => s.txHash === '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214'));
   const missing = await get('/api/recorded/99999');
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.json.status, 'pending');
 });
 
 test('GET /api/judges/files lists real files with real SHA-256; download serves bytes', async () => {
@@ -323,7 +327,8 @@ test('GET /api/judges/files lists real files with real SHA-256; download serves 
   assert.equal(dl.status, 200);
   assert.equal(sha256(Buffer.from(dl.text, 'utf8')), v2.sha256);
   const missing = await get('/api/judges/files/nope.txt');
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 200);
+  assert.equal(missing.json.status, 'pending');
 });
 
 test('GET /api/jobs/:id 404s for an unknown job', async () => {

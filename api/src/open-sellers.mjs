@@ -20,6 +20,7 @@
 //      only to the registered payee, under the on-chain caps.
 //
 // All chain / MCP / store access comes in through `deps`, so the decisions are unit-testable offline.
+import { isAccountAddress } from './addr.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 
 export const OPEN_POLICY = Object.freeze({
@@ -34,7 +35,7 @@ export const OPEN_POLICY = Object.freeze({
 });
 
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
-export const isAddress = (a) => typeof a === 'string' && ADDR_RE.test(a);
+export const isAddress = (a) => typeof a === 'string' && ADDR_RE.test(a) && isAccountAddress(a);
 export const sha256Hex = (s) => createHash('sha256').update(typeof s === 'string' ? Buffer.from(s, 'utf8') : s).digest('hex');
 
 export class OpenError extends Error {
