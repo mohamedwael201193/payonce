@@ -72,7 +72,8 @@ if (cmd === 'status') {
 if (cmd === 'deploy') {
   const file = fs.readFileSync(args[0]);
   const ref = sha(file).toString('hex');
-  try { await c.getModuleSource(ModuleReference.fromHexString(ref)); console.log('module already on chain', ref); run.module_ref = ref; save(); process.exit(0); } catch {}
+  try { await c.getModuleSource(ModuleReference.fromHexString(ref)); console.log('module already on chain', ref); run.module_ref = ref; save(); process.exit(0); }
+  catch (e) { if (!/NOT_FOUND|not found/i.test(`${e?.code} ${e?.message}`)) { console.log('module lookup failed (not NOT_FOUND):', e?.code, '- not deploying'); process.exit(1); } }
   const wasm = file.subarray(8);
   const r = await send(c, operator(), (header) => Transaction.deployModule({ source: new Uint8Array(wasm), version: 1 }).addMetadata(header).build(), 'deploy-module');
   run.module_ref = ref; run.module_file_sha256 = ref; step({ step: 'deploy_module', module_ref: ref, ...summary(r) });

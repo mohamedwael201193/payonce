@@ -13,10 +13,20 @@ export const J = (o) => JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.t
 export const hex = (b) => Buffer.from(b).toString('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Reads are retried on rate limiting (the public node rate-limits shared egress IPs). sendTransaction is
+// never retried: its outcome is handled once by send() below.
+const RETRYABLE = /RESOURCE_EXHAUSTED|Too Many|UNAVAILABLE|502|503|ECONNRESET|fetch failed/i;
+function withReadRetry(c) {
+  return new Proxy(c, { get(t, k) {
+    const v = t[k];
+    if (typeof v !== 'function' || k === 'sendTransaction' || k === 'sendBlockItem' || k === 'sendRawAccountTransaction') return typeof v === 'function' ? v.bind(t) : v;
+    return async (...a) => { for (let i = 0; ; i++) { try { return await v.apply(t, a); } catch (e) { if (i >= 8 || !RETRYABLE.test(`${e?.code} ${e?.message}`)) throw e; await sleep(1500 * (i + 1)); } } };
+  } });
+}
 export function client() {
-  if (process.env.PAYONCE_GRPC_HOST) return new ConcordiumGRPCNodeClient(process.env.PAYONCE_GRPC_HOST, Number(process.env.PAYONCE_GRPC_PORT ?? 20000), credentials.createSsl());
+  if (process.env.PAYONCE_GRPC_HOST) return withReadRetry(new ConcordiumGRPCNodeClient(process.env.PAYONCE_GRPC_HOST, Number(process.env.PAYONCE_GRPC_PORT ?? 20000), credentials.createSsl()));
   const relay = new URL(process.env.PAYONCE_NODE_RELAY ?? 'https://payonce-api-n98a.onrender.com');
-  return new ConcordiumGRPCWebClient(`${relay.protocol}//${relay.hostname}`, Number(relay.port || 443), { timeout: 60000 });
+  return withReadRetry(new ConcordiumGRPCWebClient(`${relay.protocol}//${relay.hostname}`, Number(relay.port || 443), { timeout: 60000 }));
 }
 
 function readEnvFile(p) {
@@ -52,8 +62,8 @@ const JOURNAL = process.env.PQV_JOURNAL ?? new URL('../../../docs/proof/cpqr-vau
 /** Sign, send once, journal, wait for finalization. Exits(2) on an unknown outcome (never resends).
  *  `make(header)` returns the built (unsigned) transaction for this header. */
 export async function send(c, op, make, label) {
-  const info = await c.getAccountInfo(op.address);
-  const nonce = info.accountNonce;
+  // next nonce including pending txs (the operator account may be used by other PayOnce jobs)
+  const nonce = (await c.getNextAccountNonce(op.address)).nonce;
   const header = { sender: op.address, nonce, expiry: TransactionExpiry.fromDate(new Date(Date.now() + 10 * 60 * 1000)) };
   const fin = await Transaction.signAndFinalize(make(header), op.signer);
   let h;

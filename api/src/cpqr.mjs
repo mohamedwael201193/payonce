@@ -18,6 +18,7 @@ import * as P from '../../packages/payonce-pq-verify/src/cpqr.mjs';
 const RUN_FILE = new URL('../../docs/proof/cpqr1-testnet-run.json', import.meta.url);
 const CCDSCAN = 'https://api-ccdscan.testnet.concordium.com/api/graphql';
 const NAME = 'concordium_pq_vault';
+const OWNER = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
 export class CpqrError extends Error { constructor(status, code, msg) { super(msg); this.status = status; this.code = code; } }
 
 export function runFacts() {
@@ -29,7 +30,7 @@ const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); r
 async function invoke(method, param = Buffer.alloc(0), c = vClient()) {
   const run = runFacts();
   if (!run?.vault) throw new CpqrError(503, 'not_deployed', 'The CPQR-1 vault is not deployed yet.');
-  const r = await c.invokeContract({ contract: addrOf(run.vault), method: ReceiveName.fromString(`${NAME}.${method}`), parameter: Parameter.fromBuffer(param), amount: CcdAmount.fromMicroCcd(0n), invoker: AccountAddress.fromBase58(run.owner ?? '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB') });
+  const r = await c.invokeContract({ contract: addrOf(run.vault), method: ReceiveName.fromString(`${NAME}.${method}`), parameter: Parameter.fromBuffer(param), amount: CcdAmount.fromMicroCcd(0n), invoker: AccountAddress.fromBase58(run.owner ?? OWNER) });
   if (r.tag !== 'success') throw new CpqrError(502, 'invoke_failed', `${method} failed: ${JSON.stringify(r.reason ?? {}).slice(0, 200)}`);
   const rv = r.returnValue; return Buffer.from(rv instanceof Uint8Array ? rv : rv?.buffer ?? []);
 }
