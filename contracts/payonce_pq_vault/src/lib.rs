@@ -13,7 +13,7 @@
 //!       owner's registered Merkle tree of one-time keys (XMSS-style, height <= 20),
 //!       verified in this contract with Concordium's `hash_sha2_256`, over the domain-
 //!       separated digest of (vault, owner, root, leaf, lock, seller, payee, amount,
-//!       payable_ref). The leaf index must be the owner's next unused leaf: every leaf
+//!       payable_ref). A refund to the lock owner itself needs (b) only. The leaf index must be the owner's next unused leaf: every leaf
 //!       authorizes at most one release (replay protection on chain).
 //!
 //! There is no admin, no upgrade entrypoint and no classical withdrawal path: the owner's
@@ -227,7 +227,8 @@ pub enum Event {
         amount: Amount,
         leaf: u32,
         digest: [u8; 32],
-        /// From the book: the payee's identity proof anchor and the owner's VoP evidence hash.
+        /// From the book: the payee's identity proof anchor and the owner's VoP evidence hash
+        /// (both zero for a refund to the owner).
         proof_anchor: [u8; 32],
         vop_evidence: [u8; 32],
     },
@@ -504,7 +505,9 @@ fn check_release<C: HasCryptoPrimitives>(ctx: &ReceiveContext, host: &Host<State
     check_leaf(&key, p.leaf)?;
     ensure!(p.sig.len() == LEN && p.path.len() == key.height as usize, Error::BadSignatureShape);
     let now = ctx.metadata().slot_time();
-    let gate = vop_gate(host, now, lock.owner, p.seller, p.payee)?;
+    // Refund: back to the lock owner itself needs only the PQ signature (the owner cannot hold a
+    // VoP Match on itself). Any other destination must pass the VoP gate.
+    let gate = if p.payee == lock.owner { Gate { proof_anchor: [0; 32], vop_evidence: [0; 32] } } else { vop_gate(host, now, lock.owner, p.seller, p.payee)? };
     let s = HostSha(crypto);
     let d = release_digest(&s, ctx.self_address(), &lock.owner, &key.root, p.leaf, p.lock_id, &p.seller, &p.payee, lock.amount, &lock.payable_ref);
     ensure!(verify(&s, &key.seed, &key.root, key.height, p.leaf, &d, sig_arrays(&p.sig), sig_arrays(&p.path)), Error::BadSignature);

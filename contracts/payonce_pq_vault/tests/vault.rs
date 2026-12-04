@@ -313,3 +313,19 @@ fn t19_energy_of_one_release_height_10() {
     println!("PQREL1 release energy h=10 over 8 releases: min {min} avg {} max {max} (execution NRG, excl. tx size/sig base)", total / 8);
     assert!(max < 200_000);
 }
+
+#[test]
+fn t20_refund_to_owner_needs_pq_signature_only() {
+    let mut e = Env::new();
+    let t = Tree::new(1, 3);
+    e.register(owner(), &t).unwrap();
+    let id = e.lock(owner(), 4_000, REF);
+    let before = e.balance(owner());
+    let mut forged = e.signed(&t, id, owner(), owner(), 0);
+    forged.sig[0][0] ^= 1;
+    assert_eq!(reject_code(e.release(attacker(), &forged)), BAD_SIG);
+    let p = e.signed(&t, id, owner(), owner(), 0);
+    e.release(attacker(), &p).unwrap();
+    assert_eq!(e.balance(owner()), before + Amount::from_micro_ccd(4_000));
+    assert_eq!(e.vault_balance(), Amount::zero());
+}

@@ -1,0 +1,92 @@
+name: pqrel-vault
+# PQREL1 PQ-gated release vault (contracts/payonce_pq_vault):
+#   tests      : cargo concordium test (behaviour vs the real v3 book, properties, fuzz, JS<->Rust vector) + the
+#                bench (WOTS+ vs Lamport energy) + the JS signer tests
+#   verifiable : reproducible build in Concordium's pinned image. If verifiable/ is committed, rebuild it from
+#                the committed source archive (cargo concordium verify-build) and check the archive == repo source.
+#                Otherwise build it and upload it as an artifact.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/payonce_pq_vault/**'
+      - 'contracts/pq_bench/**'
+      - 'packages/payonce-pq-verify/**'
+      - '.github/workflows/pqrel-vault.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */12 * * *'
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32-unknown-unknown, wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-concordium
+          key: cargo-concordium-5.0.0
+      - name: Install cargo-concordium 5.0.0
+        run: command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
+      - name: vault tests (behaviour, properties, seeded fuzz, cross-implementation vector)
+        working-directory: contracts/payonce_pq_vault
+        shell: bash
+        run: cargo concordium test --out out/payonce_pq_vault.wasm.v1 2>&1 | tee ../../pqrel-vault.log
+      - name: extended fuzz (200 rounds x 60 ops, run-number seed)
+        working-directory: contracts/payonce_pq_vault
+        shell: bash
+        env:
+          PQREL1_FUZZ_ROUNDS: "200"
+          PQREL1_FUZZ_SEED: ${{ github.run_number }}
+          CARGO_CONCORDIUM_TEST_MODULE_OUTPUT_PATH: out/payonce_pq_vault.wasm.v1
+        run: cargo test --release --test props f01 -- --nocapture
+      - name: bench (WOTS+ vs Lamport energy)
+        working-directory: contracts/pq_bench
+        shell: bash
+        run: |
+          cargo concordium build --out out/pq_bench.wasm.v1
+          CARGO_CONCORDIUM_TEST_MODULE_OUTPUT_PATH=out/pq_bench.wasm.v1 cargo test --release --test bench -- --nocapture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JS signer / verifier tests
+        working-directory: packages/payonce-pq-verify
+        run: npm ci --no-audit --no-fund && npm test
+
+  verifiable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-concordium
+          key: cargo-concordium-5.0.0
+      - name: Install cargo-concordium 5.0.0
+        run: command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
+      - name: verify committed build, or build and upload
+        shell: bash
+        run: |
+          set -e
+          D=contracts/payonce_pq_vault
+          M=$D/verifiable/payonce_pq_vault.wasm.v1
+          if [ -f "$M" ]; then
+            mkdir -p /tmp/src && tar -xf $M.tar -C /tmp/src
+            for f in src/lib.rs src/wots.rs Cargo.toml Cargo.lock; do cmp $D/$f /tmp/src/payonce_pq_vault-0.1.0/$f && echo "same $f"; done
+            (cd $D && cargo concordium verify-build --module verifiable/payonce_pq_vault.wasm.v1 --source verifiable/payonce_pq_vault.wasm.v1.tar)
+            echo "module sha256 (= on-chain module reference): $(sha256sum $M | cut -d' ' -f1)"
+          else
+            bash scripts/verifiable-build.sh $D
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pqrel-vault-verifiable
+          path: contracts/payonce_pq_vault/verifiable/
+          if-no-files-found: ignore
