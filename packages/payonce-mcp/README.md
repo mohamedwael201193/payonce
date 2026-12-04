@@ -30,3 +30,9 @@ Env: `PAYONCE_MCP_URL` to point at another deployment. Source: github.com/mohame
 
 Listed as [`io.github.mohamedwael201193/payonce-check-payee`](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (v0.2.1). Hosted MCP at `https://payonce-api-n98a.onrender.com/mcp`, or local stdio via `npx -y payonce-mcp`.
 
+
+## 0.2.1
+
+- `verify_pq_receipt` accepts `tx` and `tx_hash` as aliases of `payment_tx`.
+- An argument a tool does not know returns an error (`bad_argument`) instead of being ignored, so a call never answers about a different receipt.
+- The hosted server reports `serverInfo.version` 0.2.1 on `initialize`.
