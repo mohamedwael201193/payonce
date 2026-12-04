@@ -77,94 +77,9 @@
       "skipped": 0
     }
   ],
-  "commit": "3c032356568c88a26334f0693a98d348229bc7bc",
-  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/47337638092",
-  "generated_at": "2026-12-04T12:53:05.484Z",
-  "ci_status": "failure",
-  "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)",
-  "failed_jobs": [
-    "agent",
-    "frontend"
-  ],
-  "checked_commit": "2e0af3971e5357010c5fffce7f2d86ed646d80da",
-  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/47338575054",
-  "checked_at": "2026-12-04T12:57:56.052Z",
-  "red_run_counts": {
-    "total": 1368,
-    "passing": 1357,
-    "failing": 3,
-    "skipped": 8,
-    "suites": [
-      {
-        "suite": "agent",
-        "runner": "node",
-        "tests": 47,
-        "pass": 46,
-        "fail": 1,
-        "skipped": 0
-      },
-      {
-        "suite": "api",
-        "runner": "node",
-        "tests": 377,
-        "pass": 375,
-        "fail": 0,
-        "skipped": 2
-      },
-      {
-        "suite": "backend",
-        "runner": "node",
-        "tests": 210,
-        "pass": 204,
-        "fail": 0,
-        "skipped": 6
-      },
-      {
-        "suite": "contracts-v2",
-        "runner": "cargo",
-        "tests": 80,
-        "pass": 80,
-        "fail": 0,
-        "skipped": 0
-      },
-      {
-        "suite": "contracts-v2_1",
-        "runner": "cargo",
-        "tests": 83,
-        "pass": 83,
-        "fail": 0,
-        "skipped": 0
-      },
-      {
-        "suite": "contracts-v3",
-        "runner": "cargo",
-        "tests": 104,
-        "pass": 104,
-        "fail": 0,
-        "skipped": 0
-      },
-      {
-        "suite": "cosigner",
-        "runner": "node",
-        "tests": 35,
-        "pass": 35,
-        "fail": 0,
-        "skipped": 0
-      },
-      {
-        "suite": "frontend",
-        "runner": "vitest",
-        "tests": 432,
-        "pass": 430,
-        "fail": 2,
-        "skipped": 0
-      }
-    ]
-  },
-  "last_green": {
-    "commit": "3c032356568c88a26334f0693a98d348229bc7bc",
-    "run": "https://github.com/mohamedwael201193/payonce/actions/runs/47337638092",
-    "passing": 1370,
-    "total": 1378
-  }
+  "commit": "e59165d1c5c63c15e5e445ad37c065b0dc2d6b87",
+  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/47339829831",
+  "generated_at": "2026-12-04T13:07:22.105Z",
+  "ci_status": "success",
+  "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)"
 }
