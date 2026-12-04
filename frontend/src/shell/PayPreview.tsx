@@ -4,16 +4,18 @@ import { contractOutcome } from './preview'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from './contractPreview'
 import './shell-pages.css'
 
-export function PayPreview({ verdict, payable, seller, payee, name }: { verdict: CheckPayee['verdict']; payable: boolean; seller?: string | null; payee?: string | null; name?: string | null }) {
-  const o = contractOutcome(verdict, payable)
-  const q = useContractPreview(seller ?? null, payee ?? null, name?.trim() || null, { payer: PREVIEW_PAYER })
+export function PayPreview({ verdict, payable, seller, payee, name, paid, payableId }: { verdict: CheckPayee['verdict']; payable: boolean; seller?: string | null; payee?: string | null; name?: string | null; paid?: boolean; payableId?: number | null }) {
+  const o = paid
+    ? { title: 'This invoice is already paid', text: 'A second payment is refused by the contract (reject -5). Nothing more will be sent.', tone: 'ok' as const }
+    : contractOutcome(verdict, payable)
+  const q = useContractPreview(seller ?? null, payee ?? null, name?.trim() || null, { payer: PREVIEW_PAYER, payable: payableId ?? null })
   const d = q.data
   const dk = d ? decisionKey(d) : undefined
   const dec = dk ? DECISION[dk] : null
   const runs = d?.contract?.dry_runs ?? []
   return (
     <div className={`po-app pv pv--${o.tone}`} style={{ minHeight: 0, background: 'none' }} data-testid="preview-before-pay">
-      <p className="pv__k">Preview before you pay · nothing is signed or sent</p>
+      <p className="pv__k">{paid ? 'Preview after pay · nothing more is signed or sent' : 'Preview before you pay · nothing is signed or sent'}</p>
       <p className="pv__t">{o.title}</p>
       <p className="pv__s">{o.text}</p>
       {payee && name?.trim() ? (

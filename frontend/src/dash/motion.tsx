@@ -26,25 +26,25 @@ export function Stamp({ verdict, sub, word, tone }: { verdict: Verdict; sub?: st
   )
 }
 
-export function CheckTicks({ items, step = 0.06 }: { items: { ok: boolean; text: string; wait?: boolean; skip?: boolean; warn?: boolean }[]; step?: number }) {
+export function CheckTicks({ items, step = 0.06 }: { items: { ok: boolean; text: string; wait?: boolean; skip?: boolean; warn?: boolean; notice?: boolean }[]; step?: number }) {
   const still = useReducedMotion()
   return (
     <ul className="ds-ticks" style={{ minHeight: items.length * 30 }}>
       {items.map((c, i) => (
         <motion.li
           key={`${c.text}-${i}`}
-          className={c.ok ? 'is-ok' : c.warn ? 'is-warn' : c.wait ? 'is-wait' : c.skip ? 'is-skip' : 'is-bad'}
+          className={c.notice ? 'is-skip' : c.ok ? 'is-ok' : c.warn ? 'is-warn' : c.wait ? 'is-wait' : c.skip ? 'is-skip' : 'is-bad'}
         >
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden>
             <motion.circle cx="10" cy="10" r="9" fill="none" strokeWidth="1.6" pathLength={1} strokeDasharray="1 1" initial={still ? false : { strokeDashoffset: 1 }} animate={{ strokeDashoffset: 0 }} transition={{ delay: i * step, duration: 0.4 }} />
             <motion.path
-              d={c.ok ? 'M5.5 10.5l3 3 6-7' : c.warn ? 'M5.5 9q2.2-2 4.5 0t4.5 0M5.5 13q2.2-2 4.5 0t4.5 0' : c.wait ? 'M10 5.5v5l3 2' : c.skip ? 'M5.5 10h9' : 'M6.5 6.5l7 7M13.5 6.5l-7 7'}
+              d={c.notice ? 'M5.5 10h9' : c.ok ? 'M5.5 10.5l3 3 6-7' : c.warn ? 'M5.5 9q2.2-2 4.5 0t4.5 0M5.5 13q2.2-2 4.5 0t4.5 0' : c.wait ? 'M10 5.5v5l3 2' : c.skip ? 'M5.5 10h9' : 'M6.5 6.5l7 7M13.5 6.5l-7 7'}
               fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1"
               initial={still ? false : { strokeDashoffset: 1 }} animate={{ strokeDashoffset: 0 }} transition={{ delay: i * step + 0.2, duration: 0.3 }}
             />
           </svg>
           <span>{c.text}</span>
-          <span className="sr-only">{c.ok ? ' (passed)' : c.warn ? ' (close, not exact)' : c.wait ? ' (waiting)' : c.skip ? ' (not started)' : ' (failed)'}</span>
+          <span className="sr-only">{c.notice ? ' (notice)' : c.ok ? ' (passed)' : c.warn ? ' (close, not exact)' : c.wait ? ' (waiting)' : c.skip ? ' (not started)' : ' (failed)'}</span>
         </motion.li>
       ))}
     </ul>

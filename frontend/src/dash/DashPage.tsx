@@ -6,6 +6,7 @@ import { JourneyStepper } from '../shell/Journey'
 // Every PLANNED call (contracts.ts) shows "not live yet" when the API answers 404; nothing is faked.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { receiptPath } from '../app/keys'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { WalletProvider, useWallet } from '../wallet/WalletContext'
@@ -238,7 +239,7 @@ export function checksOf(c: CheckPayee) {
     proof_issuer: 'The proof is from an identity provider',
     book_name_matches_proof: 'The book name matches the proof',
   }
-  const rows: { ok: boolean; text: string; wait?: boolean; skip?: boolean; warn?: boolean }[] = []
+  const rows: { ok: boolean; text: string; wait?: boolean; skip?: boolean; warn?: boolean; notice?: boolean }[] = []
   const bound = c.checks.some((x) => x.id === 'payee_book_bound' && x.ok)
   const seen = new Map<string, number>()
   const push = (ok: boolean, text: string) => {
@@ -248,6 +249,10 @@ export function checksOf(c: CheckPayee) {
   }
   let nameOk: boolean | null = null
   for (const x of c.checks) {
+    if (/stand-?in/i.test(`${x.id} ${x.detail ?? ''}`) || /TESTNET STAND-IN/i.test(x.detail ?? '')) {
+      rows.push({ ok: false, notice: true, text: x.detail?.replace(/TESTNET STAND-IN:?\s*/i, '').trim() || 'Testnet test name: legal name declared by PayOnce' })
+      continue
+    }
     if (NAME_VS_INVOICE.has(x.id)) {
       // Close match is not a pass on "Name matches the invoice"
       const exact = x.ok && c.verdict === 'MATCH'
@@ -614,7 +619,7 @@ function Flow() {
         await dashApi.approvalVerify(req.approval_id, signature)
         approvalId = req.approval_id
       }
-      setOutPay({ s: 'busy', note: 'Building the payment…' })
+      setOutPay({ s: 'busy', note: 'Building the payment… Approve in your Concordium Wallet window (it may open behind this page).' })
       const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, approvalId, payRail)
       if (t.invoice) setPaidInvoice({ seller: t.invoice.seller, id: t.invoice.payable_id })
       const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
@@ -854,8 +859,9 @@ function Flow() {
               <State a={outCheck.s === 'busy' && lastCheck ? { s: 'idle' } : outCheck} onRetry={() => void checkOut(lastAsk?.name ?? payName, lastAsk?.to ?? payTo)}>{(c) => (
                 <>
                   <VerdictBlock check={c} onDismiss={dismissCheck} />
-                  <PayPreview verdict={c.verdict} payable={c.payable} seller={DEMO_SELLER} payee={lastAsk?.to ?? payTo} name={lastAsk?.name ?? payName} />
-                  {c.payable ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()}>Pay {amountLabel(payRail)}</button> : null}
+                  <PayPreview verdict={c.verdict} payable={c.payable} seller={DEMO_SELLER} payee={lastAsk?.to ?? payTo} name={lastAsk?.name ?? payName} paid={outPay.s === 'done'} payableId={outPay.s === 'done' ? paidInvoice?.id ?? null : null} />
+                  {c.payable && outPay.s !== 'done' ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()} data-testid="pay-btn">Pay {amountLabel(payRail)}</button> : null}
+                  {outPay.s === 'done' ? <p className="ds-note" data-testid="paid-state"><b>Paid once.</b> {paidInvoice ? <Link to={receiptPath({ seller: paidInvoice.seller, id: paidInvoice.id }, { tx: outTx ?? undefined, book: 'demo' })}>Open your receipt</Link> : 'Open the receipt to verify it on the chain.'}</p> : null}
                   {c.payable && !acct ? <p className="ds-note" data-testid="pay-needs-wallet">Connect your wallet above to pay. The check and the preview work without it.</p> : null}
                   {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
                   {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx ? (
@@ -903,7 +909,7 @@ function Flow() {
           {paidInvoice && (outSt.phase === 'finalized' || outPay.s === 'done') && !outSt.reject ? (
             <div className="ds-next" data-testid="to-receipt">
               <p className="ds-note"><b>Paid once.</b> The receipt is printed from the chain and anyone can verify it.</p>
-              <Link className="ds-btn" to={`/app/receipt/${encodeURIComponent(paidInvoice.seller)}/${paidInvoice.id}`}>Open your receipt</Link>
+              <Link className="ds-btn" to={receiptPath({ seller: paidInvoice.seller, id: paidInvoice.id }, { tx: outTx ?? undefined, book: 'demo' })}>Open your receipt</Link>
             </div>
           ) : null}
           <button className="ds-btn ds-btn--ghost" onClick={() => setStep(5)}>Your record</button>

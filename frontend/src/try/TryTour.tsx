@@ -1,13 +1,14 @@
 // /try: the no-wallet interactive tour. The checks here are live testnet checks through the PayOnce API
 // (GET /api/check-payee and GET /api/vop/preview); attack and baseline numbers come from the live scorecard
 // and the recorded baselines. The tour ends at the door to the real wallet product.
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import { dashApi, type CheckPayee } from '../dash/contracts'
+import { API } from '../docs/data'
 import { PREVIEW_EXAMPLES, DEMO_ACCOUNT } from '../shell/previewExamples'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from '../shell/contractPreview'
 import { Stamp } from '../shell/parts'
@@ -104,7 +105,7 @@ function LivePreview() {
 }
 
 function Attacks() {
-  const q = useQuery({ queryKey: ['try-attacks'], queryFn: async () => { const r = await fetch('/api/proof/attacks'); if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<{ passed: number; total: number }> }, staleTime: 300_000, retry: 1 })
+  const q = useQuery({ queryKey: ['try-attacks'], queryFn: async () => { const r = await fetch(`${API}/api/proof/attacks`); if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<{ passed: number; total: number }> }, staleTime: 300_000, retry: 1 })
   const b = baselines as unknown as { score: Record<string, { scenarios_correct: number; scenarios: number }> }
   return (
     <div className="tt-proof" data-testid="try-proof">
@@ -122,15 +123,33 @@ export function TryTour() {
   useDocumentTitle('Try PayOnce, no wallet needed')
   const still = useReducedMotion()
   const [i, setI] = useState(0)
+  const [busy, setBusy] = useState(false)
   const ch = CHAPTERS[i]
-  const go = (n: number) => setI(Math.max(0, Math.min(CHAPTERS.length - 1, n)))
+  const lock = useRef(0)
+  const go = (n: number) => {
+    const next = Math.max(0, Math.min(CHAPTERS.length - 1, n))
+    if (next === i || busy) return
+    if (still) { setI(next); return }
+    const token = ++lock.current
+    setBusy(true)
+    setI(next)
+    window.setTimeout(() => { if (lock.current === token) setBusy(false) }, 400)
+  }
+  const controls = (
+        <div className="tt-ctl">
+          <button type="button" className="sx-cta sx-cta--ghost" onClick={() => go(i - 1)} disabled={busy || i === 0}><ArrowLeft size={16} aria-hidden /> Back</button>
+          {i < CHAPTERS.length - 1
+            ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} disabled={busy} data-testid="try-next" aria-busy={busy}>Next: {CHAPTERS[i + 1].t} <ArrowRight size={16} aria-hidden /></button>
+            : <Link to="/app/pay" className="sx-cta" data-testid="try-to-wallet"><Wallet size={16} aria-hidden /> Use with your wallet</Link>}
+        </div>
+  )
   return (
     <div className="po-app tt" data-testid="try-tour">
       <header className="tt-top">
         <Link to="/" className="tt-brand">PayOnce</Link>
         <nav className="tt-nav" aria-label="Tour chapters">
           {CHAPTERS.map((c, n) => (
-            <button key={c.k} type="button" className={`tt-dot${n === i ? ' is-now' : n < i ? ' is-done' : ''}`} onClick={() => go(n)} aria-label={`${n + 1} of ${CHAPTERS.length}: ${c.t}`} aria-current={n === i ? 'step' : undefined} />
+            <button key={c.k} type="button" className={`tt-dot${n === i ? ' is-now' : n < i ? ' is-done' : ''}`} onClick={() => go(n)} disabled={busy} aria-label={`${n + 1} of ${CHAPTERS.length}: ${c.t}`} aria-current={n === i ? 'step' : undefined} />
           ))}
         </nav>
         <Link to="/app/pay" className="tt-open" aria-label="Use with your wallet"><Wallet size={16} aria-hidden /> <span className="tt-open__full">Use with your wallet</span><span className="tt-open__short">Your wallet</span></Link>
@@ -196,14 +215,9 @@ export function TryTour() {
               <p className="tt-lead">Every attack runs against the live contract as a dry run. The baselines compare PayOnce with other ways to approve a supplier.</p>
               <Attacks />
             </> : null}
+            {controls}
           </motion.section>
         </AnimatePresence>
-        <div className="tt-ctl">
-          <button type="button" className="sx-cta sx-cta--ghost" onClick={() => go(i - 1)} disabled={i === 0}><ArrowLeft size={16} aria-hidden /> Back</button>
-          {i < CHAPTERS.length - 1
-            ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} data-testid="try-next">Next: {CHAPTERS[i + 1].t} <ArrowRight size={16} aria-hidden /></button>
-            : <Link to="/app/pay" className="sx-cta" data-testid="try-to-wallet"><Wallet size={16} aria-hidden /> Use with your wallet</Link>}
-        </div>
       </main>
     </div>
   )

@@ -32,6 +32,7 @@
 // read the SAME snapshot and can never disagree in the same minute.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import type { PayableLookup } from '../lib/api'
 import { fetchLiveSnapshot, type LiveSnapshot, type PrevSnapshot } from '../lib/snapshot'
 
 export const POLL_MS = 30_000
@@ -111,10 +112,10 @@ export function useInvoices() {
 }
 
 /** poll: keep re-reading (every 4 s, at most 15 times) while the payable is not Paid yet, for a receipt opened right after paying. */
-export function usePayable(id: number | null, seller?: string, poll = false) {
+export function usePayable(id: number | null, seller?: string, poll = false, lookup?: PayableLookup) {
   return useQuery({
-    queryKey: ['payable', id, seller ?? null],
-    queryFn: () => api.getPayable(id as number, seller),
+    queryKey: ['payable', id, seller ?? null, lookup?.book ?? null, lookup?.tx ?? null],
+    queryFn: () => api.getPayable(id as number, seller, undefined, lookup),
     enabled: id !== null,
     retry: 2,
     retryDelay: (n) => 600 * 2 ** n,
@@ -123,10 +124,10 @@ export function usePayable(id: number | null, seller?: string, poll = false) {
   })
 }
 
-export function useReceipt(id: number | null, seller?: string) {
+export function useReceipt(id: number | null, seller?: string, lookup?: PayableLookup) {
   return useQuery({
-    queryKey: ['receipt', id, seller ?? null],
-    queryFn: () => api.getReceipt(id as number, seller),
+    queryKey: ['receipt', id, seller ?? null, lookup?.book ?? null, lookup?.tx ?? null],
+    queryFn: () => api.getReceipt(id as number, seller, lookup),
     enabled: id !== null,
     retry: 2,
     retryDelay: (n) => 600 * 2 ** n,

@@ -565,8 +565,15 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function sellerQuery(seller?: string): string {
-  return seller ? `?seller=${encodeURIComponent(seller)}` : ''
+export type PayableLookup = { book?: string; tx?: string }
+
+function sellerQuery(seller?: string, lookup?: PayableLookup): string {
+  const q = new URLSearchParams()
+  if (seller) q.set('seller', seller)
+  if (lookup?.book) q.set('book', lookup.book)
+  if (lookup?.tx) q.set('tx', lookup.tx)
+  const s = q.toString()
+  return s ? `?${s}` : ''
 }
 
 export const api = {
@@ -590,11 +597,11 @@ export const api = {
   // seller string, fix-back-9 per-id verification passes a
   // RequestInit (deadline signal). Both are accepted: a string is
   // the seller, an object is the init. Callers stay unchanged.
-  getPayable: (id: number, sellerOrInit?: string | RequestInit, init?: RequestInit) => {
+  getPayable: (id: number, sellerOrInit?: string | RequestInit, init?: RequestInit, lookup?: PayableLookup) => {
     const seller = typeof sellerOrInit === 'string' ? sellerOrInit : undefined
     const requestInit = typeof sellerOrInit === 'string' ? init : sellerOrInit
     return request<PayableFacts>(
-      `/api/payables/${id}${seller ? `?seller=${encodeURIComponent(seller)}` : ''}`,
+      `/api/payables/${id}${sellerQuery(seller, lookup)}`,
       payableSchema,
       requestInit,
     )
@@ -653,8 +660,8 @@ export const api = {
       attackSchema,
       { method: 'POST', body: JSON.stringify({ payable_id, ...(seller ? { seller } : {}), ...(mode ? { mode } : {}) }) },
     ),
-  getReceipt: (id: number, seller?: string) =>
-    request<Receipt>(`/api/receipts/${id}${seller ? `?seller=${encodeURIComponent(seller)}` : ''}`, receiptSchema),
+  getReceipt: (id: number, seller?: string, lookup?: PayableLookup) =>
+    request<Receipt>(`/api/receipts/${id}${sellerQuery(seller, lookup)}`, receiptSchema),
   getRecorded: (id: number, seller?: string) =>
     request<RecordedRun>(`/api/recorded/${id}${seller ? `?seller=${encodeURIComponent(seller)}` : ''}`, recordedSchema),
   getJudgeFiles: () =>

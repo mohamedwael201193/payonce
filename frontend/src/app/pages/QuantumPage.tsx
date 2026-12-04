@@ -32,6 +32,11 @@ export const PLAIN: Record<string, { t: string; c: string }> = {
 }
 
 type State = 'ok' | 'fail' | 'gone' | 'rejected'
+export function pqRowTitle(id: string, st: State, fallback: string): string {
+  if (st === 'rejected' && id === 'ml') return 'Post-quantum signature #1 does not match this record'
+  if (st === 'rejected' && id === 'slh') return 'Post-quantum signature #2 does not match this record'
+  return fallback
+}
 function stateOf(row: PqRow, qday: boolean, tampered: boolean): State {
   if (tampered && (row.id === 'ml' || row.id === 'slh')) return 'rejected'
   if (qday && !survives(row)) return 'gone'
@@ -41,13 +46,14 @@ function stateOf(row: PqRow, qday: boolean, tampered: boolean): State {
 function Row({ row, qday, tampered }: { row: PqRow; qday: boolean; tampered: boolean }) {
   const st = stateOf(row, qday, tampered)
   const p = PLAIN[row.id] ?? { t: row.label, c: row.rests.join(' + ') }
+  const title = pqRowTitle(row.id, st, p.t)
   const note = st === 'gone' ? 'Broken on Q-day' : st === 'rejected' ? 'Signed a different hash: rejected' : st === 'fail' ? (row.id === 'record' ? 'Does not match: edited' : 'Failed') : qday ? 'Still holds on Q-day' : 'Holds today'
   return (
     <li className={`pq2-row is-${st}`} data-testid={`pq-row-${row.id}`} data-state={st}>
       <span className="pq2-row__mark" aria-hidden>
         <svg viewBox="0 0 20 20" width="20" height="20">{st === 'ok' ? <path d="M5 10.5l3.2 3.2L15 6.8" /> : st === 'gone' ? <path d="M5 10h10" /> : <path d="M6 6l8 8M14 6l-8 8" />}</svg>
       </span>
-      <span className="pq2-row__text"><b>{p.t}</b><small>{p.c}</small></span>
+      <span className="pq2-row__text"><b>{title}</b><small>{p.c}</small></span>
       <span className="pq2-row__note">{note}</span>
     </li>
   )

@@ -275,6 +275,20 @@ describe('checksOf', () => {
     expect(rows.filter((r) => r.text === 'Name matches the invoice')).toEqual([{ ok: true, text: 'Name matches the invoice' }])
     expect(rows.filter((r) => r.text === 'Name proven by the payee')).toHaveLength(1)
   })
+  it('renders a testnet stand-in row as a notice, not a failed check', () => {
+    const rows = checksOf({
+      ...baseCheck, verdict: 'NO_MATCH', payable: false, standin: true,
+      checks: [
+        chk('account_exists', true),
+        chk('legal_name', false, 'invoice vs proven name'),
+        chk('standin', false, 'TESTNET STAND-IN: legal name declared by PayOnce'),
+      ],
+    })
+    const notice = rows.filter((r) => r.notice)
+    expect(notice).toHaveLength(1)
+    expect(notice[0].ok).toBe(false)
+    expect(notice[0].text).toMatch(/legal name declared by PayOnce/i)
+  })
 })
 
 describe('pay progress shows every sponsored transaction (R13 #10)', () => {

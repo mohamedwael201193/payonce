@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ccdPayFeeSentence, CCD_PAY_FEE, formatDay, recordedLabel } from './fees'
-import { parseKeyPath, payPath, receiptPath, resolveSeller, sellerName } from './keys'
+import { parseKeyPath, parseReceiptInput, payPath, receiptPath, resolveSeller, sellerName } from './keys'
 import { tidyAmount } from './format'
 import { paymentTxOf, verifierCommand } from './verifier'
 
 const sellers = [
-  { seller: 'AAA', label: 'Seller 1 — PayOnce Seller' },
-  { seller: 'BBB', label: 'Seller 2 — PayOnce Seller 2' },
+  { seller: 'AAA', label: 'PayOnce Seller' },
+  { seller: 'BBB', label: 'PayOnce Seller 2' },
 ]
 
 describe('seller key', () => {
@@ -28,7 +28,17 @@ describe('seller key', () => {
     // A full address resolves even when the seller list is empty or failed to load (receipt links never break).
     expect(resolveSeller('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr', [])).toBe('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr')
     expect(resolveSeller('3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uEx0', [])).toBeNull()
-    expect(sellerName('BBB', sellers)).toBe('Seller 2')
+    expect(sellerName('BBB', sellers)).toBe('PayOnce Seller 2')
+    expect(sellerName('AAA', [{ seller: 'AAA', label: 'Seller 1 — PayOnce Seller' }])).toBe('PayOnce Seller')
+  })
+  it('parses a pasted receipt path or id', () => {
+    expect(parseReceiptInput('/app/receipt/42jaZZ/187742641995')).toEqual({ sellerParam: '42jaZZ', id: 187742641995 })
+    expect(parseReceiptInput('187742641995')).toEqual({ id: 187742641995 })
+    expect(parseReceiptInput('  ')).toBeNull()
+    expect(parseReceiptInput('/app/receipt/42jaZZ/187742641995?tx=720f15ac0581568873e9ceaaa2f21e329bd9ad7ae72dd3bdbe126acea74d1b46&book=demo')).toEqual({
+      sellerParam: '42jaZZ', id: 187742641995, tx: '720f15ac0581568873e9ceaaa2f21e329bd9ad7ae72dd3bdbe126acea74d1b46', book: 'demo',
+    })
+    expect(receiptPath({ seller: 'AAA', id: 187742641995 }, { tx: 'abc', book: 'demo' })).toBe('/app/receipt/AAA/187742641995?tx=abc&book=demo')
   })
 })
 
@@ -51,5 +61,14 @@ describe('derived labels and one source of truth', () => {
   it('amounts are tidied', () => {
     expect(tidyAmount('0.500000 CCD')).toBe('0.5 CCD')
     expect(tidyAmount('10.00 EUDemo')).toBe('10 EUDemo')
+  })
+})
+
+import { pqRowTitle } from './pages/QuantumPage'
+
+describe('quantum tamper headings', () => {
+  it('does not say a rejected signature checks out', () => {
+    expect(pqRowTitle('ml', 'rejected', 'Post-quantum signature #1 checks out')).toBe('Post-quantum signature #1 does not match this record')
+    expect(pqRowTitle('ml', 'ok', 'Post-quantum signature #1 checks out')).toBe('Post-quantum signature #1 checks out')
   })
 })

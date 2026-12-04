@@ -13,6 +13,10 @@
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://payonce-api-n98a.onrender.com/api/:path*"
+    },
+    {
       "source": "/docs",
       "destination": "/index.html"
     },
@@ -176,11 +180,6 @@
       "source": "/judges",
       "destination": "/app/proof/judges",
       "permanent": true
-    },
-    {
-      "source": "/app/receipt",
-      "destination": "/app",
-      "permanent": false
     },
     {
       "source": "/claim",

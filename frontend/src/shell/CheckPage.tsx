@@ -28,20 +28,20 @@ function verdictTone(v: CheckPayee['verdict']): Tone {
 }
 const VERDICT_WORD: Record<CheckPayee['verdict'], string> = { MATCH: 'Match', CLOSE_MATCH: 'Close match', NO_MATCH: 'No match', UNVERIFIED: 'Not possible' }
 
-function Checklist({ rows, keyId }: { rows: { ok: boolean; text: string; warn?: boolean; wait?: boolean; skip?: boolean }[]; keyId: string }) {
+function Checklist({ rows, keyId }: { rows: { ok: boolean; text: string; warn?: boolean; wait?: boolean; skip?: boolean; notice?: boolean }[]; keyId: string }) {
   const still = useReducedMotion()
   return (
     <ol className="ck" key={keyId} data-testid="check-list">
       {rows.map((r, i) => (
         <motion.li
           key={`${r.text}-${i}`}
-          className={r.warn || r.wait ? 'is-warn' : r.skip ? 'is-skip' : r.ok ? 'is-ok' : 'is-bad'}
+          className={r.notice ? 'is-skip' : r.warn || r.wait ? 'is-warn' : r.skip ? 'is-skip' : r.ok ? 'is-ok' : 'is-bad'}
           initial={still ? false : { opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.12 + i * 0.09, duration: 0.35 }}
         >
           <motion.span className="ck__i" aria-hidden initial={still ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2 + i * 0.09, type: 'spring', stiffness: 500, damping: 24 }}>
-            {r.warn || r.wait ? '!' : r.skip ? '–' : r.ok ? '✓' : '✕'}
+            {r.notice ? '–' : r.warn || r.wait ? '!' : r.skip ? '–' : r.ok ? '✓' : '✕'}
           </motion.span>
           <span>{r.text}</span>
         </motion.li>
@@ -52,6 +52,46 @@ function Checklist({ rows, keyId }: { rows: { ok: boolean; text: string; warn?: 
 
 function agentChecklist(r: ActivityRow) {
   return r.checks.map((c) => ({ ok: c.status === 'ok', warn: c.status === 'warn', text: c.label }))
+}
+
+
+function OwnPayeeForm() {
+  const [payee, setPayee] = useState('')
+  const [name, setName] = useState('')
+  const [live, setLive] = useState<{ s: 'idle' | 'busy' | 'done' | 'error'; v?: CheckPayee; msg?: string }>({ s: 'idle' })
+  const run = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!payee.trim() || !name.trim()) return
+    setLive({ s: 'busy' })
+    try {
+      const v = await dashApi.checkPayee(DEMO_ACCOUNT, payee.trim(), name.trim())
+      setLive({ s: 'done', v })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      setLive({ s: 'error', msg: /429|busy|503/i.test(msg) ? 'The test network is busy for a moment. Try again.' : msg })
+    }
+  }
+  return (
+    <section id="own-payee" className="sx-card chk-own" aria-labelledby="own-h" data-testid="own-payee">
+      <div className="sx-card__head">
+        <h2 id="own-h">Check your own payee</h2>
+        <span className="sx-muted">live on Concordium testnet</span>
+      </div>
+      <p className="sx-muted">The list above is from a recorded agent run. Use this form to check any account and invoice name live.</p>
+      <form onSubmit={(e) => void run(e)} className="chk-own__form">
+        <label>Account<input value={payee} onChange={(e) => setPayee(e.target.value)} spellCheck={false} placeholder="Concordium account" aria-label="Payee account" /></label>
+        <label>Name on the invoice<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Company or person name" aria-label="Name on the invoice" /></label>
+        <button type="submit" className="sx-cta" disabled={!payee.trim() || !name.trim() || live.s === 'busy'} data-testid="own-payee-submit">{live.s === 'busy' ? 'Checking…' : 'Check payee'}</button>
+      </form>
+      {live.s === 'done' && live.v ? (
+        <div className="chk-own__out">
+          <p className="chk-line" data-testid="own-payee-line">{headlineFor(live.v)}</p>
+          <Checklist rows={checksOf(live.v)} keyId={live.v.verdict + (live.v.verified_name ?? '')} />
+        </div>
+      ) : null}
+      {live.s === 'error' ? <p className="chk-err" role="alert">{live.msg} <button type="button" className="sx-link" onClick={() => void run()}>Retry</button></p> : null}
+    </section>
+  )
 }
 
 export function CheckPage() {
@@ -96,6 +136,7 @@ export function CheckPage() {
       <div className="chk-panes">
         <section className="sx-card chk-list" aria-labelledby="pl-h">
           <div className="sx-card__head"><h2 id="pl-h">Payees &amp; invoices</h2></div>
+          <p className="chk-own-link"><a className="sx-cta sx-cta--ghost" href="#own-payee" data-testid="check-own-payee">Check your own payee</a></p>
           <label className="chk-search">
             <Search size={16} aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search payees and invoices" />
@@ -182,6 +223,7 @@ export function CheckPage() {
           <Link className="sx-cta sx-cta--ghost" to="/app/guide?claim=1" data-testid="company-checklist">Company checklist (Test IDP Business)</Link>
         </div>
       </section>
+      <OwnPayeeForm />
       <PreviewStep
         seller={DEMO_ACCOUNT}
         payee={DEMO_ACCOUNT}

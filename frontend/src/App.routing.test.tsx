@@ -32,8 +32,8 @@ const CONFIG = {
     { seller: S2, label: 'Second seller' },
   ],
   sellers: [
-    { seller: S1, label: 'Seller 1 — PayOnce Seller', agent_token: 1476, badge: 'b1', badge_url: 'https://example.test/b1', agent_card_url: 'https://example.test/c1' },
-    { seller: S2, label: 'Seller 2 — PayOnce Seller 2', agent_token: 1506, badge: 'b2', badge_url: 'https://example.test/b2', agent_card_url: 'https://example.test/c2' },
+    { seller: S1, label: 'PayOnce Seller', agent_token: 1476, badge: 'b1', badge_url: 'https://example.test/b1', agent_card_url: 'https://example.test/c1' },
+    { seller: S2, label: 'PayOnce Seller 2', agent_token: 1506, badge: 'b2', badge_url: 'https://example.test/b2', agent_card_url: 'https://example.test/c2' },
   ],
   build: { vendor_list_enforced_by_co_signer: true, named_payer_on_invoice: true, confirm_by: 'payer', header_expiry_bound: true, co_signer_runs_as: 'x' },
   limits: { new_invoices_per_hour: 3, attempts_per_minute_per_ip: 10 },
