@@ -1,6 +1,6 @@
 # PQ-gated release on Concordium: CPQR-1 live run
 
-CPQR-1 (Concordium PQ Release) vault `concordium_pq_vault` on Concordium testnet. CCD held by the contract is released only when the contract verifies a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of 1,024 one-time keys) from the lock owner's registered key **and** the payee has a VoP Match on the PayOnce book. Spec: [CPQR-1](../CPQR-1.md). Reference implementation by PayOnce, built by devmo.
+CPQR-1 (Concordium PQ Release) reference vault `concordium_pq_vault` on Concordium testnet: a public break-it challenge holding a testnet bounty, separate from the PayOnce payment flow (which never routes through it). In production CPQR is a release condition on Protocol-Level Locks ([CPQR-1 §10](../CPQR-1.md#10-production-path-protocol-level-locks)). CCD held by the contract is released only when the contract verifies a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of 1,024 one-time keys) from the lock owner's registered key **and** the payee has a VoP Match on the PayOnce book. Spec: [CPQR-1](../CPQR-1.md). Reference implementation by PayOnce, built by devmo.
 
 | | |
 | --- | --- |
@@ -60,7 +60,7 @@ cd contracts/concordium_pq_vault && cargo concordium verify-build --module verif
 | WOTS+ h=10 verify | 4,348 – 4,956 NRG (375–660 chain steps; max 990), parameter 2,573 B |
 | Lamport-SHA256 h=10 verify | 19,671 NRG, parameter 16,816 B |
 | Full release (local, h=10) | 6,655 – 6,866 NRG; ReleaseParam 2,548 B |
-| Full release (testnet tx) | 6,866 NRG, charged 57.255581 testnet CCD; ≈ 57.3 CCD on mainnet at the 4 Dec 2026 rate of 8,340.69 µCCD/NRG (from finalized mainnet tx fees on CCDScan) |
+| Full release (testnet tx) | 6,866 NRG ≈ €0.14 (estimate: chain energy price €1 per 50,000 NRG, the same as 13.7 simple transfers at about €0.01 each) |
 
 WOTS+ was chosen: 4× cheaper than Lamport and 6.5× smaller parameters, both well inside Concordium's 65,535-byte parameter limit.
 

@@ -7,15 +7,17 @@
 | Contract | [`contracts/concordium_pq_vault`](../contracts/concordium_pq_vault) (`concordium_pq_vault`), verifiable build in `verifiable/` |
 | Signer + verifier (JS) | [`packages/payonce-pq-verify/src/cpqr.mjs`](../packages/payonce-pq-verify/src/cpqr.mjs), exported as `concordiumPqRelease` |
 | Agent tools (MCP) | `concordium_pq_keygen`, `concordium_pq_sign_register`, `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
-| Live vault | testnet `<13228,0>`, module `040750ad1c6db7045143a3f34f2f76c54025c723c15b51d6535858737590daa5` |
+| Reference vault (public break-it challenge, testnet bounty) | testnet `<13228,0>`, module `040750ad1c6db7045143a3f34f2f76c54025c723c15b51d6535858737590daa5` |
 | Test vectors | [`packages/payonce-pq-verify/test/cpqr.vector.json`](../packages/payonce-pq-verify/test/cpqr.vector.json), checked by both the Rust and JS suites |
 | Live run | [`docs/proof/PQ_GATED_RELEASE.md`](proof/PQ_GATED_RELEASE.md) |
 
 ## 1. What CPQR-1 does
 
-A CPQR-1 vault holds CCD in a Concordium smart contract. Funds leave a lock only when the contract itself verifies a **hash-based post-quantum signature** over the exact release (vault, lock, seller, payee, amount, payable reference) from the lock owner's registered PQ key, and, for any payee other than the owner, the payee has a **Verification-of-Payee Match** recorded on the PayOnce book. The signature check runs inside the contract on every release; there is no admin key, no upgrade path and no classical withdrawal entrypoint.
+CPQR-1 is a **release condition**: a post-quantum signed yes/no on one exact payment. The PayOnce payment flow never routes through a vault and its payment contract never holds funds (`pay_ccd` forwards in the same transaction). The v1 reference vault below is a separate public break-it challenge that holds a testnet bounty; in production the same verdict becomes the condition of a Protocol-Level Lock on a PLT (§10), and v1.1 (§11) applies it to an AI agent's spend mandate without holding anything.
 
-Release authorization rests on SHA-256 preimage and second-preimage resistance only (WOTS+ one-time signatures under a Merkle tree, XMSS-style). Concordium account keys, transaction signatures and consensus are Concordium's own (Ed25519); CPQR-1 adds the post-quantum release condition on top of them.
+In the reference vault, funds leave a lock only when the contract itself verifies a **hash-based post-quantum signature** over the exact release (vault, lock, seller, payee, amount, payable reference) from the lock owner's registered PQ key, and, for any payee other than the owner, the payee has a **Verification-of-Payee Match** recorded on the PayOnce book. The signature check runs inside the contract on every release; there is no admin key, no upgrade path and no classical withdrawal entrypoint.
+
+Release authorization rests on SHA-256 preimage and second-preimage resistance only (WOTS+ one-time signatures under a Merkle tree, XMSS-style). Concordium account keys, transaction signatures and consensus are Concordium's own (Ed25519); CPQR-1 adds a post-quantum signed release condition on top of them; it complements Concordium's own PQC roadmap (PQC Attestation Layer, January 2027) as a second witness for payment history, not a replacement.
 
 ## 2. Roles and flow
 
@@ -185,9 +187,30 @@ Measured with `concordium-smart-contract-testing` (same energy accounting as the
 | Full `release` on testnet (VoP cross-calls + verify + transfer), tx total | **6,866** ([`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28)) |
 | `register_pq_key` with PoP | 5,248 |
 
-The testnet release used 6,866 NRG and was charged 57.255581 testnet CCD (8,339 µCCD/NRG). Concordium prices energy in EUR and converts it to CCD with on-chain exchange-rate parameters; on 4 Dec 2026 finalized **mainnet** transactions were charged 8,340.69 µCCD per NRG (fee ÷ energy of the latest mainnet transactions on CCDScan), so the same release costs about 57.3 CCD on mainnet at that rate, the same as 13.7 simple transfers (501 NRG).
+**A release costs about €0.14** (estimate): 6,866 NRG at the chain's energy price of €1 per 50,000 NRG (`euroPerEnergy = 1/50000`, read from the chain parameters on 4 Dec 2026), the same as 13.7 simple transfers (501 NRG, about €0.01 each). Concordium prices energy in EUR and converts to CCD with the on-chain exchange rate, so the CCD amount moves with the CCD price while the EUR cost stays put. `register_pq_key` is about €0.10 (5,248 NRG).
 
-## 10. Standards this builds on
+## 10. Production path: Protocol-Level Locks
+
+The reference vault holds CCD only because it is a testnet challenge. Production does not put funds in a CPQR contract:
+
+* Concordium's Protocol-Level Locks (PLLs) hold **PLTs, not CCD**: Simple locks are scheduled for January 2027 and Enhanced locks for March 2027, where a smart contract outputs a true or false value that decides the release.
+* Migration: the funds sit in a PLL on a PLT such as EUDemo (or EURQ), and the CPQR check (registered PQ key, one-time leaf, VoP Match on the payee, exact amount and reference) is that Enhanced-lock contract. It keeps no balance; it answers true or false.
+* What carries over unchanged: the key format, digests (§4), leaf rules (§5) and the VoP gate. What goes away: the contract-held balance and the `lock` / `refund` entrypoints.
+
+Until PLLs ship, nothing here is claimed as chain-enforced except a payment that actually executes through a contract.
+
+## 11. v1.1: the PQ Agent Mandate (non-custodial)
+
+`contracts/cpqr_mandate` applies the same verdict to an AI agent's spending. The verified human behind the agent signs **one** mandate twice: the Ed25519 signature of the owner's own identity-backed account (the contract requires the owner to send it) and a CPQR-1 post-quantum signature. Fields: per-payment cap, total cap, expiry, allowed payee accounts (each must hold a VoP Match), owner, agent account and the agent's Agent Registry token id; only hashes and accounts are stored, no personal data. The contract never holds funds.
+
+| Path | What the chain enforces |
+| --- | --- |
+| `pay` (CCD) | Everything: the agent pays from its own account, the contract forwards in the same transaction on green and rejects on red; nothing stays in the contract. |
+| `authorize` (x402, PLT transfers) | The decision is recorded on chain (green consumes budget, red is logged with its code). Enforcement is the agent's small balance plus the sponsor / relayer refusing to co-sign without a green verdict, until Protocol-Level Locks ship. |
+
+Revocation is one post-quantum signed transaction by the owner and takes effect on the next decision. A committed next key allows planned rotation and a time-locked emergency recovery that bumps the key epoch and voids every mandate signed under the old key. An optional ML-DSA-65 (FIPS 204) co-signature can be attached to the mandate; the contract only anchors its hash, and ML-DSA **verification happens off chain** (SDK / MCP against a pinned key).
+
+## 12. Standards this builds on
 
 | Standard | Link | Used for |
 | --- | --- | --- |
