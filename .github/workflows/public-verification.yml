@@ -1,0 +1,46 @@
+# Public verification (R22). Runs on GitHub's runners, in public logs, with no keys and no transactions:
+#   - api unit + handler tests, delivery-reference tests
+#   - v3 contract tests, including the property/fuzz sequences fz01-fz03
+#   - static analysis: clippy (wasm32 target), cargo-audit, cargo-deny (advisories), npm audit (api, backend), semgrep
+#   - live reads: hosted attack catalogue, live claims (tools/census/check-live.mjs), api/test/live.test.mjs against testnet
+# One command locally: bash qa/verify/verify.sh
+name: public-verification
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: public verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - run: npm ci --prefix backend && npm ci --prefix api
+      - name: Install cargo-concordium, cargo-audit, cargo-deny, semgrep
+        run: |
+          command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
+          command -v cargo-audit || cargo install cargo-audit --locked
+          command -v cargo-deny || cargo install cargo-deny --locked
+          pipx install semgrep
+      - name: Run the verification script
+        env:
+          PAYONCE_SKIP_RECONCILE: '1'   # startup reconcile re-reads hundreds of lab rows; the live tests read the chain directly
+        run: bash qa/verify/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-verification
+          path: verify-out/

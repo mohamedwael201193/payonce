@@ -20,3 +20,6 @@ concordium-out/
 api/data/scan.json
 api/data-local-*/
 api/data/kv.json
+
+# local output of qa/verify/verify.sh (CI uploads it as an artifact)
+verify-out/

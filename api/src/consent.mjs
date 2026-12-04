@@ -1,3 +1,4 @@
+import { withNodeFallback, nodeRelayUrl } from './node-fallback.mjs';
 // PayOnce API — V&A consent anchor (workshops W1 §1.7 + §3.1, W-01/W-11).
 //
 // MODEL (judge-corrected, 2026-11-25): consent anchors on the LAB's
@@ -51,6 +52,7 @@ import {
   VerifiablePresentationV1,
 } from '@concordium/web-sdk';
 import { ConcordiumGRPCNodeClient } from '@concordium/web-sdk/nodejs';
+import { ConcordiumGRPCWebClient } from '@concordium/web-sdk';
 import { credentials } from '@grpc/grpc-js';
 import { PAYER_ADDRESS } from './config.mjs';
 import { loadConsents, saveConsent, consentKey } from './store.mjs';
@@ -69,7 +71,10 @@ import { waitFinalized } from './chain-v2.mjs';
 let vClientCache = null;
 export function vClient() {
   if (!vClientCache) {
-    vClientCache = new ConcordiumGRPCNodeClient('grpc.testnet.concordium.com', 20000, credentials.createSsl());
+    vClientCache = withNodeFallback(
+      new ConcordiumGRPCNodeClient('grpc.testnet.concordium.com', 20000, credentials.createSsl()),
+      () => new ConcordiumGRPCWebClient(nodeRelayUrl(), 443, { timeout: 30000 }),
+    );
   }
   return vClientCache;
 }

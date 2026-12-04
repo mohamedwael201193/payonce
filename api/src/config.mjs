@@ -61,6 +61,8 @@ export const SELLER2_AGENT_CARD_URL =
 //   payee   = per-invoice (payee1 for CCD, payee2 for EUDemo in the demo;
 //             seller 2's own payables pay seller 2 itself)
 export const OWNER_ADDRESS = env.PAYONCE_OWNER ?? '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
+// devmo: Test IDP (Business) identity (provider 2), business-owned registry agent #1714; bound as its own payee on the live book <13172,0> (tx 1946b8c3…).
+export const DEVMO_ADDRESS = env.PAYONCE_DEVMO ?? '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
 export const PAYER_ADDRESS = env.PAYONCE_PAYER ?? '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs';
 export const PAYEE_CCD = env.PAYONCE_PAYEE_CCD ?? '4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin';
 export const PAYEE_EUDEMO = env.PAYONCE_PAYEE_EUDEMO ?? '4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg';

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { server, refreshScan } from '../src/server.mjs';
+import { server, refreshScan, warmScanFromStore } from '../src/server.mjs';
 import { DATA_DIR } from '../src/config.mjs';
 
 const SELLER1 = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
@@ -23,6 +23,9 @@ const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 before(async () => {
   await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
   // stats/invoices are cache-only: run the first complete scan up front (what the boot loop does).
+  // Warm from the persisted last complete scan first, as the server does at boot (its terminal and
+  // past-due rows seed the read caches, so this scan reads only rows that can still change).
+  await warmScanFromStore();
   await refreshScan();
 }, { timeout: 300_000 });
 after(() => new Promise((resolve) => server.close(resolve)));
@@ -140,9 +143,10 @@ test('GET /api/payables/:id returns live facts; matrix doc hashes match', async 
   assert.equal(p11.json.status.kind, 'paid');
   assert.equal(p11.json.status.payment_tx, '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214');
   assert.equal(p11.json.status.payment_tx_source, 'chain');
+  // An id that is not on the registry is 404 not_found (only an unseen TX hash is 200 pending, below).
   const missing = await get('/api/payables/99999');
-  assert.equal(missing.status, 200);
-  assert.equal(missing.json.status, 'pending');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.json.error.code, 'not_found');
   assert.equal(missing.json.error.code, 'not_found');
 });
 
@@ -157,14 +161,16 @@ test('GET /api/payables/:id/document serves the exact registered bytes', async (
   const d11 = await get('/api/payables/11/document');
   assert.equal(sha256(Buffer.from(d11.text, 'utf8')), 'f02ed5c9305f7334ebf73d5797eeb21dd941508c7c09fb947cb1699201e2938d');
   const missing = await get('/api/payables/99999/document');
-  assert.equal(missing.status, 200);
-  assert.equal(missing.json.status, 'pending');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.json.error.code, 'not_found');
 });
 
 test('POST /api/payables/:id/verify before_pay: ready / blocked / paid', async () => {
   const ready = await post('/api/payables/1/verify', { mode: 'before_pay' });
   assert.equal(ready.status, 200);
-  assert.equal(ready.json.verdict, 'ready');
+  // Payable 1 is Unpaid and past its due date (1 Dec 2026), so before_pay is blocked on `due`.
+  assert.equal(ready.json.verdict, 'blocked');
+  assert.equal(ready.json.blocked_reason, 'due');
   assert.equal(ready.json.mode, 'before_pay');
   assert.equal(ready.json.total, 9);
   const byId = Object.fromEntries(ready.json.checks.map((c) => [c.id, c]));
@@ -172,7 +178,7 @@ test('POST /api/payables/:id/verify before_pay: ready / blocked / paid', async (
   assert.equal(byId.doc.status, 'ok');
   assert.equal(byId.agent.status, 'ok');
   assert.equal(byId.identity.status, 'info');
-  assert.equal(byId.due.status, 'ok');
+  assert.equal(byId.due.status, 'fail'); // payable 1 is past its due date (1 Dec 2026)
   assert.equal(byId.status.status, 'ok');
   assert.equal(byId.balance.status, 'ok');
 
@@ -182,7 +188,9 @@ test('POST /api/payables/:id/verify before_pay: ready / blocked / paid', async (
 
   const voided = await post('/api/payables/4/verify', { mode: 'before_pay' });
   assert.equal(voided.json.verdict, 'blocked');
-  assert.equal(voided.json.blocked_reason, 'status');
+  // Payable 4 is Voided and past its due date (1 Dec 2026); the due check is reported first.
+  assert.equal(voided.json.blocked_reason, 'due');
+  assert.equal(voided.json.checks.find((c) => c.id === 'status').status, 'fail');
 
   const paid = await post('/api/payables/10/verify', { mode: 'before_pay' });
   assert.equal(paid.json.verdict, 'paid');
@@ -231,8 +239,7 @@ test('GET /api/tx/:hash/status reads a real finalized tx; an unseen hash is 200 
 });
 
 test('POST /api/cosigner/dry-run decides live (no tx sent)', async () => {
-  // Payable 3 is Unpaid EUDemo: a transfer dry run refuses `not-reserved`
-  // (the transfer gate needs a Reserved payable) — the real decision.
+  // Payable 3 is Unpaid EUDemo and past its due date (1 Dec 2026): the co-signer refuses `past-due`.
   const r = await post('/api/cosigner/dry-run', {
     payable_id: 3,
     to: '4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg',
@@ -241,7 +248,7 @@ test('POST /api/cosigner/dry-run decides live (no tx sent)', async () => {
   });
   assert.equal(r.status, 200);
   assert.equal(r.json.decision, 'REFUSE');
-  assert.equal(r.json.reason, 'not-reserved');
+  assert.equal(r.json.reason, 'past-due');
   assert.equal(r.json.tx_sent, false);
   // Payable 11 is Paid: the same dry run refuses `already-paid`.
   const r2 = await post('/api/cosigner/dry-run', {
@@ -259,7 +266,7 @@ test('POST /api/cosigner/dry-run decides live (no tx sent)', async () => {
 test('POST /api/attacks/pay_twice precheck_only sends nothing', async () => {
   const { status, json } = await post('/api/attacks/pay_twice', { payable_id: 10, mode: 'precheck_only' });
   assert.equal(status, 200);
-  assert.equal(json.live, false);
+  assert.equal(json.live, true); // a live read of the chain; nothing is sent
   assert.equal(json.tx_sent, false);
   assert.equal(json.layer, 'app');
   assert.match(json.plain, /already Paid/);
@@ -309,8 +316,8 @@ test('GET /api/recorded/:id returns the recorded run; unknown 404s', async () =>
   const r11 = await get('/api/recorded/11');
   assert.ok(r11.json.steps.some((s) => s.txHash === '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214'));
   const missing = await get('/api/recorded/99999');
-  assert.equal(missing.status, 200);
-  assert.equal(missing.json.status, 'pending');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.json.error.code, 'not_found');
 });
 
 test('GET /api/judges/files lists real files with real SHA-256; download serves bytes', async () => {
@@ -327,8 +334,8 @@ test('GET /api/judges/files lists real files with real SHA-256; download serves 
   assert.equal(dl.status, 200);
   assert.equal(sha256(Buffer.from(dl.text, 'utf8')), v2.sha256);
   const missing = await get('/api/judges/files/nope.txt');
-  assert.equal(missing.status, 200);
-  assert.equal(missing.json.status, 'pending');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.json.error.code, 'not_found');
 });
 
 test('GET /api/jobs/:id 404s for an unknown job', async () => {
@@ -410,23 +417,27 @@ test('unknown ?seller= fails closed with 400 on read endpoints', async () => {
   }
 });
 
-test('write endpoints 400 on ?seller= naming seller 2 (never silently seller 1)', async () => {
+test('writes naming seller 2 act on seller 2 only (never silently seller 1); consent stays seller 1', async () => {
+  // Seller 2's payable 1 is Paid on chain; seller 1's payable 1 is Unpaid. A pay request that names seller 2 and
+  // answers 409 already_paid therefore read seller 2's payable, not seller 1's.
   const pay = await post(`/api/payables/1/pay?seller=${SELLER2}`, { rail: 'ccd', doc_sha256: '6b6a232426a6bbd1f8b5467c17e379e92e53248a383aa707b4a78387b630900f' });
-  assert.equal(pay.status, 400);
-  assert.equal(pay.json.error.code, 'invalid');
+  assert.equal(pay.status, 409);
+  assert.equal(pay.json.error.code, 'already_paid');
   const atk = await post(`/api/attacks/pay_twice?seller=${SELLER2}`, { payable_id: 1, mode: 'precheck_only' });
-  assert.equal(atk.status, 400);
-  assert.equal(atk.json.error.code, 'invalid');
+  assert.equal(atk.status, 200);
+  assert.equal(atk.json.seller, SELLER2);
+  assert.equal(atk.json.tx_sent, false);
   const dry = await post(`/api/cosigner/dry-run?seller=${SELLER2}`, { payable_id: 1, to: SELLER2, amount: '10000', memo: `payable:${SELLER2}:1` });
-  assert.equal(dry.status, 400);
-  assert.equal(dry.json.error.code, 'invalid');
+  assert.equal(dry.status, 200);
+  assert.equal(dry.json.decision, 'REFUSE');
+  // Consent is signed by seller 1 only: naming seller 2 is refused with 400.
   const consent = await post('/api/consent/request?seller=' + SELLER2, { payable_id: 1 });
   assert.equal(consent.status, 400);
   assert.equal(consent.json.error.code, 'invalid');
-  // A body `seller` naming seller 2 is refused the same way.
+  // A body `seller` naming seller 2 is resolved the same way as the query.
   const payBody = await post('/api/payables/1/pay', { rail: 'ccd', seller: SELLER2 });
-  assert.equal(payBody.status, 400);
-  assert.equal(payBody.json.error.code, 'invalid');
+  assert.equal(payBody.status, 409);
+  assert.equal(payBody.json.error.code, 'already_paid');
 });
 
 test('recorded runs are seller-aware: seller 2 gets its own runs, never seller 1’s v1 run', async () => {

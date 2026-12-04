@@ -2945,3 +2945,119 @@ fn vop18_pay_exactly_once_still_holds_on_a_verified_payee() {
     assert_reject(env.pay(buyer(), seller(), 120, 3_000_000), WRONG_STATUS);
     assert_eq!(env.contract_balance(), 0);
 }
+
+// =====================================================================
+// v3 — property / fuzz pass on the payee book (R22, fixed seeds)
+// Random sequences of propose / accept / revoke / acknowledge / register / pay_ccd / time ticks over
+// 4 sellers x 4 payees x 4 payers. After EVERY operation the invariants below are checked against a shadow model.
+// =====================================================================
+
+#[derive(Clone, Debug, PartialEq)]
+enum BStatus { None, Proposed(u32), Bound(u32, u64), Revoked(u32) }
+
+struct BookModel {
+    b: std::collections::BTreeMap<(AccountAddress, AccountAddress), BStatus>,
+    ack: std::collections::BTreeMap<(AccountAddress, AccountAddress, AccountAddress), u32>,
+    paid: std::collections::BTreeMap<(AccountAddress, u64), AccountAddress>, // (seller, id) -> payee
+    registered: std::collections::BTreeMap<(AccountAddress, u64), (AccountAddress, u32)>,
+}
+
+fn fz_sellers() -> [AccountAddress; 4] { [seller(), seller_b(), stranger(), other()] }
+fn fz_payees() -> [AccountAddress; 4] { [payee(), payee2(), buyer(), seller()] }
+fn fz_payers() -> [AccountAddress; 4] { [buyer(), payer2(), owner(), payee()] }
+fn fz_agent(s: AccountAddress) -> u64 { if s == seller_b() { AGENT_SELLER_B } else { AGENT_SELLER } }
+
+fn run_payee_book_fuzz(seed: u64, seqs: usize, ops: usize) {
+    let mut rng = Rng(seed);
+    let mut stats = (0usize, 0usize); // (successful pays, refused pays)
+    for _ in 0..seqs {
+        let mut env = Env::new();
+        let mut m = BookModel { b: Default::default(), ack: Default::default(), paid: Default::default(), registered: Default::default() };
+        // Env::new() pre-binds payee() for seller() and seller_b() and acknowledges it for every buyer.
+        for s in [seller(), seller_b()] {
+            let rec = env.get_payee(s, payee()).unwrap();
+            m.b.insert((s, payee()), BStatus::Bound(rec.version, rec.mature_at.map(|t| t.timestamp_millis()).unwrap_or(0)));
+        }
+        for b in [owner(), buyer(), payer2(), other(), stranger()] {
+            for s in [seller(), seller_b()] {
+                if let Some(a) = env.get_ack(b, s, payee()) { m.ack.insert((b, s, payee()), a.version); }
+            }
+        }
+        let mut next_id = 1000u64;
+        for _ in 0..ops {
+            let s = rng.pick(&fz_sellers());
+            let p = rng.pick(&fz_payees());
+            let b = rng.pick(&fz_payers());
+            match rng.below(7) {
+                0 => { let _ = env.propose(s, p, fz_agent(s), identity(ANCHOR_B)); }
+                1 => {
+                    let v = env.get_payee(s, p).map(|r| r.version).unwrap_or(1);
+                    let v = if rng.chance(80) { v } else { v + 1 };
+                    let _ = env.accept(p, s, v, ANCHOR_B);
+                }
+                2 => { let who = if rng.chance(50) { s } else { p }; let _ = env.revoke_payee(who, s, p); }
+                3 => {
+                    let v = env.get_payee(s, p).map(|r| r.version).unwrap_or(1);
+                    let verdict = if rng.chance(85) { 0 } else { rng.pick(&[1u8, 2, 3]) };
+                    let _ = env.ack(b, s, p, v, verdict);
+                }
+                4 => {
+                    next_id += 1;
+                    let due = env.now_ms + DAY_MS;
+                    let agent = fz_agent(s);
+                    let r = env.register(s, next_id, p, 1_000_000, Asset::Ccd, due, agent, None, None);
+                    if r.is_ok() {
+                        let v = env.get_payee(s, p).map(|x| x.version).unwrap_or(0);
+                        m.registered.insert((s, next_id), (p, v));
+                    }
+                }
+                5 => {
+                    if m.registered.is_empty() { continue; }
+                    let keys: Vec<_> = m.registered.keys().copied().collect();
+                    let (ks, kid) = rng.pick(&keys);
+                    let payer = rng.pick(&fz_payers());
+                    let before = env.get_payable(ks, kid);
+                    let r = env.pay(payer, ks, kid, 1_000_000);
+                    if r.is_ok() {
+                        stats.0 += 1;
+                        // Invariant P1: a successful pay_ccd requires a Bound payee, matured, the invoice's payee version
+                        // current, and this payer's acknowledgment of that version.
+                        let (p_of_inv, v_of_inv) = m.registered[&(ks, kid)];
+                        let rec = env.get_payee(ks, p_of_inv).expect("paid invoice has a payee record");
+                        assert_eq!(rec.status, PayeeStatus::Bound, "P1 paid to a payee that is not Bound");
+                        assert_eq!(rec.version, v_of_inv, "P1 paid an invoice whose payee version changed");
+                        let mature = rec.mature_at.map(|t| t.timestamp_millis()).unwrap_or(u64::MAX);
+                        assert!(env.now_ms >= mature, "P1 paid during cooling-off");
+                        let a = env.get_ack(payer, ks, p_of_inv).expect("P1 paid without an acknowledgment");
+                        assert_eq!(a.version, rec.version, "P1 acknowledgment is for another version");
+                        assert!(payer != ks && payer != p_of_inv, "P1 self-payment accepted");
+                        // Invariant P2: pay once.
+                        assert!(!m.paid.contains_key(&(ks, kid)), "P2 invoice paid twice");
+                        m.paid.insert((ks, kid), p_of_inv);
+                        let _ = before;
+                    } else {
+                        stats.1 += 1;
+                    }
+                }
+                _ => { env.tick(rng.pick(&[1_000u64, 60_000, 300_000, 600_000, 1_200_000])); }
+            }
+            // Invariant B: the contract never holds CCD.
+            assert_eq!(env.contract_balance(), 0, "B contract balance is not zero");
+            // Invariant S: once Paid, always Paid.
+            for (k, _) in m.paid.iter() {
+                let pv = env.get_payable(k.0, k.1).expect("paid payable exists");
+                assert!(matches!(pv.status, Status::Paid { .. }), "S paid payable left Paid");
+            }
+        }
+    }
+    assert!(stats.0 > 0, "fuzz produced no successful payment (seed {seed:#x})");
+}
+
+#[test]
+fn fz01_payee_book_random_sequences_seed_1() { run_payee_book_fuzz(0xF001, 40, 30); }
+
+#[test]
+fn fz02_payee_book_random_sequences_seed_2() { run_payee_book_fuzz(0xF002, 40, 30); }
+
+#[test]
+fn fz03_payee_book_random_sequences_seed_3() { run_payee_book_fuzz(0xF003, 40, 30); }

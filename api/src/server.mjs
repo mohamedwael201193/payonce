@@ -95,8 +95,13 @@ function ready() {
       if (process.env.PAYONCE_SKIP_RECONCILE === '1') {
         console.log('[startup] reconcile skipped (PAYONCE_SKIP_RECONCILE=1, local testing)');
       } else {
-        const summary = await reconcile();
-        console.log(`[startup] reconcile: ${summary.line}`);
+        // R22: reconcile re-reads the chain (fresh-id discovery + payment-tx recovery for paid rows whose
+        // receipt is missing). It runs in the background so requests are served from the persisted store
+        // while it works, instead of every request waiting for it (from a network that reaches the node only
+        // through the gRPC-web relay, those reads take minutes). It never throws.
+        void reconcile()
+          .then((summary) => console.log(`[startup] reconcile: ${summary.line}`))
+          .catch((e) => console.error('[startup] reconcile failed:', e?.message ?? e));
       }
     })();
   }
@@ -120,7 +125,7 @@ const chainUnreachable = (res, e) =>
 export function isNodeError(e) {
   const msg = String(e?.message ?? e ?? '');
   if ([4, 8, 14].includes(Number(e?.code))) return true; // gRPC DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, UNAVAILABLE
-  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|node busy/i.test(msg);
+  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|node busy|Too Many Requests/i.test(msg);
 }
 const internal = (res, e) => {
   console.error('[api] internal error:', e?.message ?? e);
@@ -383,6 +388,18 @@ export async function warmScanFromStore() {
     const saved = await loadScan();
     if (saved && Array.isArray(saved.rows) && Number.isFinite(saved.at) && (!served || saved.at > served.at)) {
       served = { at: saved.at, rows: saved.rows };
+      // R22: seed the per-row read caches from the persisted complete scan, so the next scan re-reads only
+      // rows that can still change (a cold process used to re-read all ~540 rows and hit the node's 429s).
+      // Paid/Voided are terminal on chain. An Unpaid row past its due date is re-read every EXPIRED_REREAD_MS,
+      // counted from when the persisted scan was taken.
+      if (!chainReaderOverride) {
+        for (const row of saved.rows) {
+          if (!row || row.seller == null || row.id == null) continue;
+          const ck = `${row.seller}:${row.id}`;
+          if (row.status === 'Paid' || row.status === 'Voided') { if (!terminalRows.has(ck)) terminalRows.set(ck, row); }
+          else if (row.status === 'Unpaid' && Number(row.dueMs) < Date.now() - 3_600_000 && !expiredRows.has(ck)) expiredRows.set(ck, { view: row, at: saved.at });
+        }
+      }
     }
   } catch (e) {
     console.error('[scan] could not read the persisted scan:', e?.message ?? e);

@@ -1,7 +1,8 @@
 // PayOnce backend — shared chain access (testnet only, read-only unless a
 // caller explicitly passes a signer; no keys are read or stored here).
 import { ConcordiumGRPCNodeClient } from '@concordium/web-sdk/nodejs';
-import { TransactionHash, BlockHash, ContractAddress, AccountAddress } from '@concordium/web-sdk';
+import { TransactionHash, BlockHash, ContractAddress, AccountAddress, ConcordiumGRPCWebClient } from '@concordium/web-sdk';
+import { withNodeFallback, nodeRelayUrl } from '../../api/src/node-fallback.mjs';
 import { credentials } from '@grpc/grpc-js';
 
 export const GRPC_HOST = 'grpc.testnet.concordium.com';
@@ -12,7 +13,10 @@ export const CIS8004_OFFICIAL = { index: 12802n, subindex: 0n };
 export const EUDEMO_DECIMALS = 6;
 
 export function grpcClient() {
-  return new ConcordiumGRPCNodeClient(GRPC_HOST, GRPC_PORT, credentials.createSsl());
+  return withNodeFallback(
+    new ConcordiumGRPCNodeClient(GRPC_HOST, GRPC_PORT, credentials.createSsl()),
+    () => new ConcordiumGRPCWebClient(nodeRelayUrl(), 443, { timeout: 30000 }),
+  );
 }
 
 export const toJson = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? x.toString() : x)));

@@ -15,7 +15,6 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@x402/concordium": "^2.32.0",
     "dotenv": "^18.0.10",
-    "easypost": "^0.1.1",
-    "x402": "^1.2.0"
+    "easypost": "^0.1.1"
   }
 }

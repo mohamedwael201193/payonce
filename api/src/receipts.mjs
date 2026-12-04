@@ -39,6 +39,7 @@ import { docForPayable, docForPayableForSeller, recordedPaymentTx, recordedPayme
 import { loadReceipts, saveReceipt, updateCounters, loadConsents, receiptKey, consentKey } from './store.mjs';
 import { REGISTRY, OWNER_ADDRESS, txUrl } from './config.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
+import { withRetry } from './node-retry.mjs';
 
 export const ART12_RETENTION =
   'Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.';
@@ -306,10 +307,14 @@ export async function buildReceiptFor(payableId, seller = SELLER) {
   const { txs, source } = await paymentTxsFor(payableId, view);
   if (txs.length === 0) return null;
   const docBytes = await docForPayableForSeller(seller, payableId);
-  const balance = await getRegistryBalance(c);
+  const balance = await withRetry(() => getRegistryBalance(c));
 
   let verifier = null;
-  try {
+  // R22: a rate-limited node read (429 / Too Many Requests) inside the verifier is retried with backoff
+  // before the receipt reports a null verifier.
+  for (let verifierAttempt = 0; verifierAttempt < 3 && verifier === null; verifierAttempt += 1) {
+   if (verifierAttempt > 0) await new Promise((r) => setTimeout(r, 1500 * verifierAttempt));
+   try {
     if (view.asset === 'CCD') {
       const payHash = txs.find(([l]) => l === 'Payment')?.[1] ?? txs[0][1];
       const summary = await getTx(c, payHash);
@@ -376,10 +381,11 @@ export async function buildReceiptFor(payableId, seller = SELLER) {
       else counters.verifierFailed += 1;
       counters.lastVerifierRunAt = new Date().toISOString();
     });
-  } catch (e) {
+   } catch (e) {
     // The verifier failing to run is reported as a null verifier, never as
     // a fake pass — the receipt still names its transactions.
     verifier = null;
+   }
   }
 
   const amountDisplay = view.asset === 'CCD'

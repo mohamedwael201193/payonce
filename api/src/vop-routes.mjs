@@ -82,10 +82,12 @@ import { mainnetGrpc } from './vop-mainnet.mjs';
 import { BACKEND_DIR } from './backend.mjs';
 import { retryingReads } from './node-retry.mjs';
 import { createPreview, PreviewError } from './preview.mjs';
+import { createDeliveryRefs, DeliveryRefError } from './delivery-ref.mjs';
+import { parsePayment as parseDeliveryPayment } from './pq-attest.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
-import { OWNER_ADDRESS, OWNER_TOKEN } from './config.mjs';
+import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS } from './config.mjs';
 
 const toPlain = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
@@ -360,7 +362,7 @@ const API_BASE = process.env.PAYONCE_API_URL ?? 'https://payonce-api-n98a.onrend
 
 /** Sellers built by other teams that answer a real x402 402 on Concordium testnet (tiny prices). Purchases are recorded. */
 export const X402_SELLERS = [
-  { id: 'payonce-agents', name: 'PayOnce Labs', team: 'PayOnce check_payee, agents-only (two-way gate)', url: `${API_BASE}/api/x402/agent-check-payee?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour%20Design%20Studio`, method: 'GET', price_ccd: '0.01', price_display: '0.01 CCD', pay_to: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', needs_age: false, note: 'The merchant verifies the BUYER before it settles: registry agent + valid badge + a signed, anchored spend mandate.' },
+  { id: 'payonce-agents', name: 'devmo', team: 'PayOnce check_payee, agents-only (two-way gate); payTo is devmo, Test IDP (Business)', url: `${API_BASE}/api/x402/agent-check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo`, method: 'GET', price_ccd: '0.01', price_display: '0.01 CCD', pay_to: DEVMO_ADDRESS, needs_age: false, note: 'The merchant verifies the BUYER before it settles: registry agent + valid badge + a signed, anchored spend mandate.' },
   { id: 'oracle-scout', name: 'Oracle Scout', team: 'Oracle Scout (agent #1253)', url: 'https://web-gilt-phi-11.vercel.app/api/packs/rehearsal-btc-150k', method: 'GET', price_ccd: '2', price_display: '2 CCD', pay_to: '3u319bYkSSU3CeoMqyzt5nd72VpL5qF4oqmZoVTQQPLdBEqyL1', needs_age: false, note: 'Evidence pack for a prediction market.' },
   { id: 'mainsmarker', name: 'MainsMarker', team: 'MainsMarker (agent #990)', url: 'https://mainsmarker.sites.tab.bot/x402/review', method: 'POST', body: { question: 'Explain why the sky appears blue during the day.', answer: 'Sunlight is scattered by air molecules, and short blue wavelengths scatter far more than red ones (Rayleigh scattering), so blue light reaches us from every direction.', marks: 10, mode: 'cloud' }, price_ccd: '0.5', price_display: '0.5 CCD', pay_to: '4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2', needs_age: false, note: 'AI answer review.' },
 ];
@@ -438,6 +440,12 @@ const previewSvc = createPreview({
   check: (input) => { const i = { ...input, book: 'demo' }; return cachedCheck('vop-check', i, () => runCheck(i)); }, // same book as the dry runs: the v3 demo book
 });
 
+const deliveryRefs = createDeliveryRefs({
+  kv: { get: kvGet, put: kvPut }, ledger,
+  payment: async (tx) => { const p = parseDeliveryPayment(await wpStatus(tx), [v3Label(V3), v3Label(DEMO_V3)]); return p ? { ok: true, payer: p.payer } : null; },
+  accountInfo: (a) => vClient().getAccountInfo(AccountAddressV.fromBase58(a)),
+});
+
 const nodeProbe = (getClient) => async () => { const c = await getClient(); const s = await c.getConsensusStatus(); return { detail: `finalized height ${String(s.lastFinalizedBlockHeight)}` }; };
 const statusFn = createStatus({ loadCensus, testnetNode: nodeProbe(async () => vClient()), mainnetNode: nodeProbe(async () => mainnetGrpc()) });
 // ---- PayOnce sells its own check over x402 (paid check_payee, 0.01 CCD, testnet, fee sponsored by PayOnce) ----
@@ -465,7 +473,8 @@ export const x402Seller = createX402Seller({
 // The agents-only twin: same product, but the merchant verifies the buyer first (registry agent + signed, anchored spend mandate).
 export const x402SellerAgents = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
-  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('required'),
+  // payTo = devmo (Test IDP (Business), self-bound on the live book <13172,0>): a buyer's check_payee on this payTo is MATCH and payable.
+  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('required'),
   resourceUrl: (q) => `${sellerBase()}/api/x402/agent-check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -670,7 +679,11 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { return await pqAttest.get(m[1]); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { const r = await pqAttest.get(m[1]); const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    // ---- delivery/receipt reference (R22): only the account that signed the payment can attach it (wallet signature) ----
+    ['POST', /^\/api\/delivery-ref\/message$/, wrap(async (req) => { await limited('delivery:msg', 20)(req); try { return await deliveryRefs.message(await readBody(req, 4096)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
+    ['POST', /^\/api\/delivery-ref$/, wrap(async (req) => { await limited('delivery:submit', 10)(req); try { return await deliveryRefs.submit(await readBody(req, 16 * 1024)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/delivery-ref\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('delivery:get', 60)(req); try { return await deliveryRefs.get(m[1]); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
     // Server-side convenience verifiers (agents that want zero trust run `npx payonce-pq-verify` instead).
     ['GET', /^\/api\/pq\/verify\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => {
       await limited('pq:verify', 20)(req);
