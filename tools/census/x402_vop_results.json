@@ -1,6 +1,6 @@
 [
  {
-  "endpoint": "https://api.sentinelagent.pro/x402/verdict",
+  "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
   "network": "testnet",
   "payTo": "4XB5Fr1jgcp9SuqTQQwyfiY7L6CncUQuvG1dY83ASpN9S4ZDhh",
   "amount": "1000000",
@@ -10,13 +10,13 @@
   "owner_ne_payTo": false,
   "payTo_idp": "Concordium testnet IP",
   "payTo_business_id": false,
-  "invoice_name_used": "Sentinel",
+  "invoice_name_used": "Paid service 14",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Sentinel\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 14\".",
   "evidence_hash": "8b9a3e5666b5a792cbd0c5b798101db427f8692ba72b93808b10105ff47db64a"
  },
  {
-  "endpoint": "https://api.sentinelagent.pro/x402/verdict",
+  "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
   "network": "testnet",
   "payTo": "47jp7qLdXqug9E2f4o32YMRLY8SyftB67gVqEbvx1YKbfq29nw",
   "amount": "10000",
@@ -26,13 +26,13 @@
   "owner_ne_payTo": false,
   "payTo_idp": "Concordium testnet IP",
   "payTo_business_id": false,
-  "invoice_name_used": "api.sentinelagent.pro",
+  "invoice_name_used": "paid-service-14.example.invalid",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"api.sentinelagent.pro\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"paid-service-14.example.invalid\".",
   "evidence_hash": "5ae492d832bf2e24db3c2f9ca775678c39b8dbad3c04db44a1b13cad401268af"
  },
  {
-  "endpoint": "https://mainsmarker.sites.tab.bot/x402/review",
+  "endpoint": "https://paid-service-13.example.invalid/x402/review",
   "network": "testnet",
   "payTo": "4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2",
   "amount": "500000",
@@ -42,13 +42,13 @@
   "owner_ne_payTo": false,
   "payTo_idp": "Concordium testnet IP",
   "payTo_business_id": false,
-  "invoice_name_used": "MainsMarker",
+  "invoice_name_used": "Paid service 13",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"MainsMarker\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 13\".",
   "evidence_hash": "dc3a77e83f7d1b0bfb7e05c9dbf6065542ff8b8126b71a9fdaa291df51bc8a03"
  },
  {
-  "endpoint": "https://veriflow-yrhp.onrender.com/signal/BTC",
+  "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
   "network": "testnet",
   "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
   "amount": "1000000",
@@ -58,13 +58,13 @@
   "owner_ne_payTo": true,
   "payTo_idp": "Concordium testnet IP",
   "payTo_business_id": false,
-  "invoice_name_used": "VeriFlow",
+  "invoice_name_used": "Paid service 1",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VeriFlow\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 1\".",
   "evidence_hash": "d187cc628b3962789987900808699c54c9e63f680eba6b0e7656401e7b4f59a9"
  },
  {
-  "endpoint": "https://veriflow-yrhp.onrender.com/signal/ETH",
+  "endpoint": "https://paid-service-1.example.invalid/signal/ETH",
   "network": "testnet",
   "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
   "amount": "1000000",
@@ -74,13 +74,13 @@
   "owner_ne_payTo": true,
   "payTo_idp": "Concordium testnet IP",
   "payTo_business_id": false,
-  "invoice_name_used": "VeriFlow",
+  "invoice_name_used": "Paid service 1",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VeriFlow\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 1\".",
   "evidence_hash": "d187cc628b3962789987900808699c54c9e63f680eba6b0e7656401e7b4f59a9"
  },
  {
-  "endpoint": "https://x402-doctor.fizzl.eu/api/v1/fix",
+  "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
   "network": "mainnet",
   "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
   "amount": "19000000",
@@ -90,9 +90,9 @@
   "owner_ne_payTo": false,
   "payTo_idp": "Notabene",
   "payTo_business_id": false,
-  "invoice_name_used": "x402 Doctor",
+  "invoice_name_used": "Paid service 2",
   "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 1) and has presented no name proof, so nothing stands behind \"x402 Doctor\".",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 1) and has presented no name proof, so nothing stands behind \"Paid service 2\".",
   "evidence_hash": "b79c8747457165103bf40e97e5707efb43e0141763b34a51427b12a1f2cee494"
  }
 ]

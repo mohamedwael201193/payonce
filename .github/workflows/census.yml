@@ -28,6 +28,7 @@ jobs:
         working-directory: tools/census
         env:
           FULL: ${{ inputs.full && '1' || '0' }}
+          X402_FIELD_URLS: ${{ secrets.X402_FIELD_URLS }}
         run: ./refresh.sh
       - uses: actions/setup-node@v4
         with:

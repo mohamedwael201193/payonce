@@ -21,8 +21,17 @@ for n,uri,card in loaded:
         if isinstance(sv,dict) and ("x402" in json.dumps(sv).lower()): add(sv.get("endpoint") or sv.get("url"),f"card:{n}:{uri}")
     for k in ("x402","x402Endpoint","paymentEndpoint"):
         if isinstance(card.get(k),str): add(card[k],f"card:{n}:{uri}")
-# field repos (competitor/other-team x402 endpoints named in their READMEs)
-for u in open("x402_field_urls.txt").read().split() if os.path.exists("x402_field_urls.txt") else []: add(u,"field")
+# outside seller
+# Optional extra endpoints: x402_field_urls.txt (one URL per line) and X402_FIELD_URLS (whitespace-separated).
+def field_urls():
+    urls=[]
+    if os.path.exists("x402_field_urls.txt"):
+        for line in open("x402_field_urls.txt"):
+            u=line.split("#",1)[0].strip()
+            if u: urls.append(u)
+    urls.extend((os.environ.get("X402_FIELD_URLS") or "").split())
+    return urls
+for u in field_urls(): add(u,"field")
 print("candidates",len(cands),flush=True)
 def probe(u):
     rec={"url":u,"source":cands[u]}

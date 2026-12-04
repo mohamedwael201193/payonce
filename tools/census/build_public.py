@@ -84,3 +84,7 @@ out["wording"]={
  "does_not_claim":["that any agent is fraudulent","that a business identity belongs to the company named on an invoice","that accounts outside the registry or x402 sellers we did not probe behave the same","a count of all Concordium agents: only registered, listed tokens"]}
 json.dump(out,open("census_public.json","w"),indent=1)
 print(json.dumps(out,indent=1)[:3500])
+
+# Generic labels on published snapshots (hosts and display names).
+import redact_public as _redact_public
+_redact_public.main()

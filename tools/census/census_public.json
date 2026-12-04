@@ -76,7 +76,7 @@
   "concordium_endpoints_checked": 6,
   "rows": [
    {
-    "endpoint": "https://api.sentinelagent.pro/x402/verdict",
+    "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
     "network": "testnet",
     "payTo": "4XB5Fr1jgcp9SuqTQQwyfiY7L6CncUQuvG1dY83ASpN9S4ZDhh",
     "amount": "1000000",
@@ -88,7 +88,7 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://api.sentinelagent.pro/x402/verdict",
+    "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
     "network": "testnet",
     "payTo": "47jp7qLdXqug9E2f4o32YMRLY8SyftB67gVqEbvx1YKbfq29nw",
     "amount": "10000",
@@ -100,7 +100,7 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://mainsmarker.sites.tab.bot/x402/review",
+    "endpoint": "https://paid-service-13.example.invalid/x402/review",
     "network": "testnet",
     "payTo": "4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2",
     "amount": "500000",
@@ -112,7 +112,7 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://veriflow-yrhp.onrender.com/signal/BTC",
+    "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
     "network": "testnet",
     "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
     "amount": "1000000",
@@ -124,7 +124,7 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://veriflow-yrhp.onrender.com/signal/ETH",
+    "endpoint": "https://paid-service-1.example.invalid/signal/ETH",
     "network": "testnet",
     "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
     "amount": "1000000",
@@ -136,7 +136,7 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://x402-doctor.fizzl.eu/api/v1/fix",
+    "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
     "network": "mainnet",
     "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
     "amount": "19000000",

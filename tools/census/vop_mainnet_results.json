@@ -711,7 +711,7 @@
   "network": "mainnet",
   "payee": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
   "agents": 3,
-  "invoice_name_used": "x402 Doctor",
+  "invoice_name_used": "Paid service 2",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "payable": false,

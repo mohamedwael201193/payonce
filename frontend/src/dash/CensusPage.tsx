@@ -69,6 +69,8 @@ const THIRD_PARTY_HOST = new RegExp([[118,101,114,105,102,108,111,119],[99,108,1
 function sellerHost(endpoint: string, i: number): string {
   let host = endpoint
   try { host = new URL(endpoint).host } catch { /* keep raw */ }
+  const paid = /^paid-service-(\d+)\.example\.invalid$/i.exec(host)
+  if (paid) return `Paid service ${paid[1]}`
   return THIRD_PARTY_HOST.test(host) ? `Paid service ${i + 1}` : host
 }
 
