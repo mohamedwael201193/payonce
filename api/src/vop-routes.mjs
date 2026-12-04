@@ -467,6 +467,8 @@ const nodeProbe = (getClient) => async () => { const c = await getClient(); cons
 const statusFn = createStatus({ loadCensus, testnetNode: nodeProbe(async () => vClient()), mainnetNode: nodeProbe(async () => mainnetGrpc()) });
 // ---- PayOnce sells its own check over x402 (paid check_payee, 0.01 CCD, testnet, fee sponsored by PayOnce) ----
 const sellerSeen = new Set();
+// Settled x402 payments, persisted: a replayed PAYMENT-SIGNATURE after a restart is still refused.
+const sellerSeenStore = { has: async (tx) => Boolean(await kvGet('x402_seen', String(tx).toLowerCase()).catch(() => null)), add: async (tx) => { await kvPut('x402_seen', String(tx).toLowerCase(), { at: new Date().toISOString() }); } };
 let facilitatorP = null;
 const ownFacilitator = () => (facilitatorP ??= (async () => {
   // @x402/concordium is a dependency of backend/, so the facilitator is built there (same module as the PayOnce Rail A facilitator).
@@ -503,7 +505,7 @@ const sellerBase = () => process.env.PAYONCE_PUBLIC_API ?? 'https://payonce-api-
 const buyerGate = (mode) => createBuyerGate({ mode, mandates: { verifyForSale: async (a) => (await mandates()).verifyForSale(a) }, checkBuyer: async ({ tokenId, payer }) => merchantCheckBuyer({ grpcClient: await chainGrpc(), tokenId, expectedOwner: payer }) });
 export const x402Seller = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
-  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('optional'), confirmPayment: confirmX402Payment,
+  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('optional'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -512,7 +514,7 @@ export const x402Seller = createX402Seller({
 export const x402SellerAgents = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
   // payTo = devmo (Test IDP (Business), self-bound on the live book <13172,0>): a buyer's check_payee on this payTo is MATCH and payable.
-  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('required'), confirmPayment: confirmX402Payment,
+  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('required'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/agent-check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });

@@ -78,3 +78,25 @@ test('facilitator finalization failed and the chain read-back does not confirm: 
   const r = await s.handle({ query: q, headers: { 'payment-signature': pay() } });
   assert.equal(r.status, 402);
 });
+
+test('replay after a restart: the persisted replay guard refuses a settled tx that the new process has never seen', async () => {
+  const store = new Map();
+  const seenStore = { has: async (tx) => store.has(tx), add: async (tx) => { store.set(tx, 1); } };
+  const first = mk({ seenStore });
+  assert.equal((await first.s.handle({ query: q, headers: { 'payment-signature': pay() } })).status, 200);
+  // "restart": a fresh seller (empty in-memory set), same persistent store; the facilitator's read-back confirms the old tx again
+  const again = mk({ seenStore, facilitator: { verify: async () => ({ isValid: true, payer: PAYEE }), settle: async () => ({ success: false, transaction: 'ab'.repeat(32), errorReason: 'duplicate' }) }, confirmPayment: async () => ({ confirmed: true }) });
+  const r = await again.s.handle({ query: q, headers: { 'payment-signature': pay() } });
+  assert.equal(r.status, 402); assert.match(r.body.error, /already used/); assert.equal(again.log.rows.length, 0);
+});
+
+test('two concurrent requests with the same payment proof: only one can reach settlement', async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const { s, log } = mk({ facilitator: { verify: async () => ({ isValid: true, payer: PAYEE }), settle: async () => { log.settle++; await gate; return { success: true, transaction: 'cd'.repeat(32), payer: PAYEE }; } } });
+  const a = s.handle({ query: q, headers: { 'payment-signature': pay() } });
+  await new Promise((r) => setTimeout(r, 5));
+  const b = await s.handle({ query: q, headers: { 'payment-signature': pay() } });
+  assert.equal(b.status, 402); assert.match(b.body.error, /already being processed/);
+  release();
+  assert.equal((await a).status, 200); assert.equal(log.settle, 1);
+});

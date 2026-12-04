@@ -10,6 +10,7 @@ export const PRICE_MICRO = '10000'; // 0.01 CCD
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
 const unb64 = (s) => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
 import { ADDR, NOT_AN_ADDRESS } from './addr.mjs';
+import { createHash } from 'node:crypto';
 
 export class SellerError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 
@@ -21,6 +22,11 @@ export class SellerError extends Error { constructor(status, code, message) { su
 export function createX402Seller(deps) {
   const { facilitator, check, payTo, feePayer, amountMicro = PRICE_MICRO, record = async () => {}, now = Date.now, gate = null } = deps;
   const seen = deps.seen ?? new Set();
+  // Persistent replay guard (survives restarts and spans instances): { has(tx) -> bool, add(tx) }.
+  const seenStore = deps.seenStore ?? null;
+  // One payment proof is processed at a time: a concurrent duplicate never reaches settlement.
+  const inflight = new Set();
+  const used = async (tx) => seen.has(tx) || Boolean(seenStore && await seenStore.has(tx));
 
   const requirements = () => ({ scheme: 'exact', network: TESTNET_CAIP2, amount: String(amountMicro), asset: 'CCD', payTo, maxTimeoutSeconds: 300, extra: { feePayer } });
   const paymentRequired = (url, error) => {
@@ -38,6 +44,13 @@ export function createX402Seller(deps) {
     const sig = headers['payment-signature'] ?? headers['x-payment'];
     if (!sig) return paymentRequired(url, 'Payment required');
 
+    const sigKey = createHash('sha256').update(String(sig)).digest('hex');
+    if (inflight.has(sigKey)) return paymentRequired(url, 'This payment is already being processed.');
+    inflight.add(sigKey);
+    try { return await paid({ sig, payee, name, network, url, headers }); } finally { inflight.delete(sigKey); }
+  }
+
+  async function paid({ sig, payee, name, network, url, headers }) {
     let payload;
     try { payload = unb64(sig); } catch { return paymentRequired(url, 'PAYMENT-SIGNATURE is not base64 JSON'); }
     const req = requirements();
@@ -69,8 +82,9 @@ export function createX402Seller(deps) {
       if (readBack?.confirmed) s = { ...s, success: true };
     }
     if (!s?.success || !s?.transaction) return paymentRequired(url, `Payment not settled: ${s?.errorReason ?? 'unknown'}`);
-    if (seen.has(s.transaction)) return paymentRequired(url, 'This payment was already used.');
+    if (await used(s.transaction)) return paymentRequired(url, 'This payment was already used.');
     seen.add(s.transaction);
+    if (seenStore) await seenStore.add(s.transaction);
     await record({ at: new Date(now()).toISOString(), payee, name, verdict: result.verdict, tx_hash: s.transaction, payer: s.payer ?? v.payer ?? null, amount_micro: req.amount, ...(buyer ? { buyer_verified: buyer.verified, buyer_agent: buyer.agent?.token ?? null, buyer_mandate: buyer.mandate?.hash ?? null, gate_mode: buyer.mode } : {}) });
     const settlement = { success: true, transaction: s.transaction, network: TESTNET_CAIP2, payer: s.payer ?? v.payer ?? null };
     return { status: 200, headers: { 'PAYMENT-RESPONSE': b64(settlement) }, body: { ...result, epc_verdict: String(result.verdict).toLowerCase(), paid: { amount_ccd: '0.01', tx_hash: s.transaction, explorer_url: `https://ccdexplorer.io/testnet/transaction/${s.transaction}` }, ...(buyer ? { buyer } : {}) } };
