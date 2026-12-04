@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-04T12:32:11.895Z",
+ "checked_at": "2026-12-04T18:30:22.322Z",
  "pass": 41,
  "total": 41,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 1727/5697 vs indexer 1737/5730"
+   "detail": "census 1737/5730 vs indexer 1754/5730"
   },
   {
    "id": "L12",
@@ -79,13 +79,13 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 5.3 h"
+   "detail": "HTTP 200 source github age 5.2 h"
   },
   {
    "id": "L14",
    "claim": "npm: payonce-check-payee and payonce-mcp are published (>= 0.1.2)",
    "result": "PASS",
-   "detail": "payonce-check-payee 0.1.2, payonce-mcp 0.2.1"
+   "detail": "payonce-check-payee 0.1.2, payonce-mcp 0.2.2"
   },
   {
    "id": "L15",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "10288 entries, 39 anchors"
+   "detail": "11298 entries, 39 anchors"
   },
   {
    "id": "L18",
@@ -169,7 +169,7 @@
    "id": "L28",
    "claim": "The mandate is ENFORCED: spend is within the cap and a person approving an over-cap buy does not change that (read-only: the 2 CCD purchase is refused before any payment)",
    "result": "PASS",
-   "detail": "spent 20000 of 1000000 micro, 2 settled"
+   "detail": "spent 110000 of 1000000 micro, 4 settled"
   },
   {
    "id": "L29",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1370 passing, 8 skipped of 1378 at d2ec8e64"
+   "detail": "1370 passing, 8 skipped of 1378 at e59165d1"
   },
   {
    "id": "L31",
@@ -247,9 +247,9 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized ccb668e1, wallet=payTo true"
+   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized c5790092, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47335104354",
- "commit": "6ac2f9848fa644ec9f00ac7aa8338af7307c225f"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47398299562",
+ "commit": "da4bcf0990e779c4165ac6d018edcfb8d8a7500d"
 }
