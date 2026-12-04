@@ -26,14 +26,14 @@ import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, rejectOf, feeOf } from './jobs.mjs';
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
-import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL } from './receipts.mjs';
+import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL, lastVerifiedAfterPay } from './receipts.mjs';
 import { resolvePayableOrNull, missingPayableMessage } from './payable-resolve.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
   recordedRefusals, judgeFiles,
 } from './docs.mjs';
 import {
-  loadJobs, loadCounters, updateCounters,
+  loadJobs, loadCounters, updateCounters, loadReceipts, receiptKey,
   hitWindow, leftInWindow, loadConsents, loadBuyerAgent, loadScan, saveScan, kvGet, kvPut,
 } from './store.mjs';
 import {
@@ -177,7 +177,7 @@ function sendFailure(res, e) {
 
 /** Retry a read that failed on a transient node error (gRPC UNAVAILABLE / 429 / timeout), so one
     busy moment on the public node does not become a 503 for the caller (B8). */
-async function retryNode(fn, attempts = 4) {
+async function retryNode(fn, attempts = 6) {
   let last;
   for (let i = 0; i < attempts; i += 1) {
     try { return await fn(); } catch (e) {
@@ -1156,6 +1156,7 @@ async function handleVerify(req, res, id) {
   }
 
   // after_pay: hinted ?tx= / ?book= first, then store / chain recover.
+  try {
   const { txs } = await retryNode(() => paymentTxsFor(id, view, { tx: q.get('tx') }));
   const balance = await withFreshNode((c) => getRegistryBalance(c, view));
   if (view.status !== 'Paid') {
@@ -1229,6 +1230,15 @@ async function handleVerify(req, res, id) {
     checks: result.checks,
     checked_at: new Date().toISOString(), read_ms: Date.now() - started,
   });
+  } catch (e) {
+    if (!isNodeError(e)) throw e;
+    const stored = (await loadReceipts())[receiptKey(seller, id)];
+    const last = lastVerifiedAfterPay(stored, q.get('tx'));
+    if (!last) throw e;
+    last.checks = last.checks ?? stored?.checks ?? [];
+    last.read_ms = Date.now() - started;
+    return sendJson(res, 200, last);
+  }
 }
 
 /** Register a fresh lab payable for seller 1 or seller 2 (the server holds their keys). `expected` is the only

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { listBlockTransactionEvents } from '../src/recover.mjs';
 import { isStoreError, isNodeError } from '../src/server.mjs';
 import { isTransient } from '../src/node-retry.mjs';
+import { lastVerifiedAfterPay } from '../src/receipts.mjs';
 
 async function* gen(items) { for (const x of items) yield x; }
 
@@ -66,4 +67,19 @@ test('isTransient treats a quiet gRPC INTERNAL the same way so retries can open 
   numeric.code = 13;
   assert.equal(isTransient(numeric), true);
   assert.equal(isTransient(new Error('not a node problem')), false);
+});
+
+test('lastVerifiedAfterPay returns a paid after_pay when the stored receipt already passed', () => {
+  const receipt = {
+    payable_id: 187742641995,
+    txs: [{ label: 'Payment', tx_hash: '720f15ac0581568873e9ceaaa2f21e329bd9ad7ae72dd3bdbe126acea74d1b46' }],
+    verifier: { passed: 10, total: 10, checked_at: '2026-12-04T06:09:13.649Z' },
+  };
+  const last = lastVerifiedAfterPay(receipt, '720f15ac0581568873e9ceaaa2f21e329bd9ad7ae72dd3bdbe126acea74d1b46');
+  assert.equal(last.verdict, 'paid');
+  assert.equal(last.passed, 10);
+  assert.equal(last.total, 10);
+  assert.equal(last.checked_at, '2026-12-04T06:09:13.649Z');
+  assert.equal(lastVerifiedAfterPay(receipt, 'aa'.repeat(32)), null);
+  assert.equal(lastVerifiedAfterPay({ ...receipt, verifier: { passed: 9, total: 10 } }, receipt.txs[0].tx_hash), null);
 });

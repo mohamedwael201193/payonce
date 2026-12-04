@@ -45,6 +45,24 @@ import { withRetry, isTransient } from './node-retry.mjs';
 
 /** The account that paid, plus a short label only when it is the seeded test payer. */
 export const SEEDED_PAYER_LABEL = 'PayOnce test payer';
+
+/** When the node is unreachable, a just-verified after_pay can still be returned as paid. */
+export function lastVerifiedAfterPay(receipt, hintedTx = null) {
+  const v = receipt?.verifier;
+  if (!v || v.passed !== v.total || !v.total) return null;
+  const pay = receipt.txs?.find((t) => t.label === 'Payment')?.tx_hash ?? receipt.txs?.[0]?.tx_hash ?? null;
+  if (hintedTx && pay && String(hintedTx).toLowerCase() !== String(pay).toLowerCase()) return null;
+  return {
+    payable_id: receipt.payable_id,
+    mode: 'after_pay',
+    verdict: 'paid',
+    passed: v.passed,
+    total: v.total,
+    blocked_reason: null,
+    checked_at: v.checked_at,
+  };
+}
+
 export function receiptPayerFields(view) {
   const payer = view?.record?.payer ?? null;
   if (!payer) return { payer: null, payer_label: '' };
