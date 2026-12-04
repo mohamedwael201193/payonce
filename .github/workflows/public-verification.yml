@@ -33,7 +33,7 @@ jobs:
         run: |
           command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
           command -v cargo-audit || cargo install cargo-audit --version 0.22.1 --locked   # 0.23 needs rustc 1.88; this job pins 1.85
-          command -v cargo-deny || cargo install cargo-deny --version 0.18.9 --locked   # builds on the pinned rustc 1.85
+          command -v cargo-deny || cargo install cargo-deny --version 0.18.2 --locked   # 0.18.2 rust-version 1.85; 0.18.9+ needs 1.88
           pipx install semgrep
       - name: Run the verification script
         env:
