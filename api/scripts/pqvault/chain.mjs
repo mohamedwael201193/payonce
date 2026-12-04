@@ -89,7 +89,7 @@ export async function send(c, op, make, label) {
   const sum = s.outcome?.summary ?? {};
   const ok = !sum.rejectReason && sum.transactionType !== 'failed';
   fs.appendFileSync(JOURNAL, J({ at: new Date().toISOString(), label, tx: hashHex, state: 'finalized', ok, energy: sum.energyCost, cost: sum.cost, block: s.outcome?.blockHash }) + '\n');
-  console.log(`[${label}] finalized ${hashHex} ok=${ok} energy=${sum.energyCost} cost=${(Number(sum.cost ?? 0) / 1e6).toFixed(6)} CCD`);
+  console.log(`[${label}] finalized ${hashHex} ok=${ok} energy=${sum.energyCost?.value ?? sum.energyCost} cost=${(Number(sum.cost ?? 0) / 1e6).toFixed(6)} CCD`);
   return { hash: hashHex, s, sum, ok };
 }
 

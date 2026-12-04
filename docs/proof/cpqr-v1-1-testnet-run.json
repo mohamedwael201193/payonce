@@ -1,0 +1,802 @@
+{
+  "network": "testnet",
+  "network_id": "4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796",
+  "module": "cpqr_v1_1",
+  "spec": "CPQR-1 v1.1 (docs/CPQR-1.md)",
+  "custody": "mandate payments are never held (pay forwards in the same transaction); the reference vault holds only the public testnet bounty",
+  "steps": [
+    {
+      "at": "2026-12-04T03:44:25.779Z",
+      "step": "deploy_module",
+      "module_ref": "564af2bd374b131e91cb8768cde6c7c886a909945634ac50fdf04256148e640d",
+      "verifiable": "contracts/cpqr_1_1/verifiable/",
+      "tx": "9b1e5694fabefbd5205d00f9da70ebcf2416b446d9b00e368f20863953c7cecb",
+      "ok": true,
+      "block": "f3c573e84bb0c1279e78baea2ff1d70e3d507a9c8258e042a52f258508bf79e9",
+      "energy": {
+        "value": "129896",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "1081340586"
+    },
+    {
+      "at": "2026-12-04T03:44:51.487Z",
+      "step": "init",
+      "contract": "<13231,0>",
+      "book": "<13172,0>",
+      "cis8004": "<12802,0>",
+      "tx": "c431a13c1c39ccc90f0cac3fd511f1f000b1900763603e3cf3ac73744df29252",
+      "ok": true,
+      "block": "8beabcccfbe4700c4cfa5adf979e01ba9755ed3e6340b167e6b6a32d4a35ce95",
+      "energy": {
+        "value": "1448",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "12054114"
+    },
+    {
+      "at": "2026-12-04T03:45:52.772Z",
+      "step": "register_pq_key",
+      "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "alg": 1,
+      "root": "75137c0be759213503f14e6063cba464c2f857383d92655a6f6e30f4c1505d8e",
+      "seed": "cdd3b3170f66cfd9c6f7086974a4b5c81c54d1125c54af3079702704be13e565",
+      "height": 10,
+      "next_commit": "8892a4b6aeae5238040f4683ef59d795e0d24a38f409bb4366cc6fadd557a08b",
+      "recovery_delay_ms": 60000,
+      "pop_digest": "68d5f685ef3dc6c5f3512279b005faa68bdcfa4bf54c7160f55b293136500bb8",
+      "tx": "f6af2899d9c555ad6b2bab8910303bae0828001c281008d3e0c2f68dbe3da381",
+      "ok": true,
+      "block": "50986852d25d39176b30dd6433ba92ecc682f81689bbe58bc44678b048474907",
+      "energy": {
+        "value": "5602",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "46634770"
+    },
+    {
+      "at": "2026-12-04T03:46:57.511Z",
+      "step": "lock_challenge",
+      "lock_id": "0",
+      "amount_micro": "100000000",
+      "tx": "72bcf0cc4adb6b06ae5db373e87bb43a2cc97c79ffa866f61abb6d92cd223d13",
+      "ok": true,
+      "block": "fb42958573242839a015e43c7b204c440962ba5a208ba9d49ef9a7a5ce2df302",
+      "energy": {
+        "value": "1309",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "10896986"
+    },
+    {
+      "at": "2026-12-04T03:47:23.707Z",
+      "step": "lock_demo",
+      "lock_id": "1",
+      "amount_micro": "1000000",
+      "tx": "bbe0ba327109773d773ea0883cbff9e4b95916f9488a950f3736c89a7ecf950e",
+      "ok": true,
+      "block": "0f90c13ac5884c488ebf490564f56b24ee3fc0aad4dd40955c26c7cb187cca1c",
+      "energy": {
+        "value": "1342",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "11171700"
+    },
+    {
+      "at": "2026-12-04T03:47:31.686Z",
+      "step": "release_lock_1",
+      "leaf": 1,
+      "digest": "ceb514d16b16a638be263e5c670456051f2dd08a2ce3ca56a879ca55726f5a32",
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "gate_dry_run": {
+        "outcome": "refused",
+        "code": -13,
+        "reason": "BadSignature",
+        "leaf_consumed": false
+      },
+      "outcome": {
+        "outcome": "released"
+      },
+      "tx": "0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb",
+      "ok": true,
+      "block": "dcd46aaea0248c66876e9f52cd06aff3d5b3727c939716e13d2b461253d3245e",
+      "energy": {
+        "value": "7660",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "63766929"
+    },
+    {
+      "at": "2026-12-04T03:47:47.308Z",
+      "step": "attack_replay_exact",
+      "kind": "replay_exact",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "1",
+      "lock_amount_micro": "1000000",
+      "code": -9,
+      "reason": "LeafUsed",
+      "leaf_consumed": false,
+      "note": "byte-for-byte replay of our own release 0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb",
+      "tx": "16b21a5b1019f460d388791f7d3db7bff43f1305a8462f267433241d594292f3",
+      "ok": true,
+      "block": "a522249c994a328a672bfa1e36506c965afcb0dedd32eb6507dec4777fb7f1b9",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    },
+    {
+      "at": "2026-12-04T03:47:58.037Z",
+      "step": "attack_payee_swap",
+      "kind": "payee_swap",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -9,
+      "reason": "LeafUsed",
+      "leaf_consumed": false,
+      "note": "our published leaf-1 signature, re-aimed at lock 0 with payee 3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "tx": "d22817777a619210aefbf496cd46b78999653c7476a82b7b9c65bb26fee64c6c",
+      "ok": true,
+      "block": "1a6e35bab6da8b0c8d7660f407ee606f44d74aa86b3139c21fe447a69b890bc0",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    },
+    {
+      "at": "2026-12-04T03:48:07.261Z",
+      "step": "attack_forged_sig",
+      "kind": "forged_sig",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -13,
+      "reason": "BadSignature",
+      "leaf_consumed": false,
+      "note": "next unused leaf, VoP-matched payee, forged WOTS+ signature",
+      "tx": "ce82ef4509130e4685a526d058374b5b571ff96c47555220cc50de2e5e0a2128",
+      "ok": true,
+      "block": "e631d36e6c41c2f81105fe2dd8eea81000dac6cdd87b994cff10bb07be3ff37f",
+      "energy": {
+        "value": "5154",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "42905320"
+    },
+    {
+      "at": "2026-12-04T03:48:13.750Z",
+      "step": "attack_last_leaf",
+      "kind": "last_leaf",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -10,
+      "reason": "LeafOutOfOrder",
+      "leaf_consumed": false,
+      "note": "release at the reserved last leaf (2^h - 1)",
+      "tx": "48b43c67459c0756bca53bd21ffefc0427bfdafffff26809d0238baaac0ec706",
+      "ok": true,
+      "block": "b2e537fd313451a8e80205454827e4017f57da4c23b31a22d20934997d3d0ca6",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    },
+    {
+      "at": "2026-12-04T03:48:31.078Z",
+      "step": "set_mandate_A",
+      "mandate_id": "0",
+      "leaf": 2,
+      "cosign_verified_off_chain": true,
+      "tx": "7841d4f66d3b3b36d86cb83e7087c52b0a8f9f33aed2b7c8d9d6bcc8866d090b",
+      "ok": true,
+      "block": "ae3e800267d030bf00ca433bc6f6b9b98464eb68d7d4287ebbc72ac1e96148f1",
+      "energy": {
+        "value": "6838",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "56924055"
+    },
+    {
+      "at": "2026-12-04T03:48:40Z",
+      "step": "pay_green-ccd-1",
+      "label": "green-ccd-1",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 0,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "green",
+      "code": 0,
+      "contract_balance_micro_after": "100000000 (the challenge bounty only; the 1 CCD was forwarded in the same transaction)",
+      "tx": "68c73751df248bcac23bddc3426845db2dee9c3c7c86eb9a5d1741cee0cdda35",
+      "ok": true,
+      "block": "8adc6e3c22875184c5d967d02f3384cdcdb48acc1e86d5c4e79baf11c6c1baff",
+      "energy": "3742",
+      "cost_micro_ccd": "31150894"
+    },
+    {
+      "at": "2026-12-04T03:49:23.070Z",
+      "step": "authorize_green-x402-1",
+      "label": "green-x402-1",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 1,
+      "rail": "x402",
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "500000",
+      "verdict": "green",
+      "tx": "b5c5a7897a62654eb072db8f3d7ec7c7ac19edfa95df3619431667ab688a8463",
+      "ok": true,
+      "block": "5026e4a0d8113b1618100bbb8130ccff88a56ba215b8d3b851460fd1f38fc58c",
+      "energy": {
+        "value": "3448",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "28703443"
+    },
+    {
+      "at": "2026-12-04T03:49:29.861Z",
+      "step": "pay_red-over-cap",
+      "label": "red-over-cap",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 2,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "3000000",
+      "verdict": "red",
+      "code": -32,
+      "reason": "OverCap",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "97ca42c5267ad6244a429db71936a204e8f11d980d95ce58429905045c4d2a33",
+      "ok": false,
+      "block": "0cdd298b1dc21cdeebfe55284ba7e7459cb03346b92dfb175ffff492d49d15e3",
+      "energy": {
+        "value": "863",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7184186",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-32,\"parameter\":\"00000000000000000200000000813e"
+    },
+    {
+      "at": "2026-12-04T03:49:38.753Z",
+      "step": "authorize_red-not-allowed",
+      "label": "red-not-allowed",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 2,
+      "rail": "x402",
+      "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "payee": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "amount_micro": "500000",
+      "verdict": "red",
+      "code": -34,
+      "reason": "NotAllowed",
+      "tx": "0a596b509881ea6b3418ab66a63f78725370793bda699050f4feb0551bbad23c",
+      "ok": true,
+      "block": "ad4101bc93188d2a9454e5c76b0905f53baea74715d8cf717337ed9b4f5a515e",
+      "energy": {
+        "value": "1793",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "14926123"
+    },
+    {
+      "at": "2026-12-04T03:49:51.320Z",
+      "step": "authorize_red-no-vop-match",
+      "label": "red-no-vop-match",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 2,
+      "rail": "x402",
+      "seller": "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "payee": "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "amount_micro": "500000",
+      "verdict": "red",
+      "code": -15,
+      "reason": "PayeeNotInBook",
+      "tx": "68b883942c952fb2cd5648dcb9e3b4522bc556b10f3688e454054a35ae3799d7",
+      "ok": true,
+      "block": "4ea2b650c8c11446fc545c29469503977e29d2b608ce2073c09e6e7296ae5bd3",
+      "energy": {
+        "value": "2909",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "24216449"
+    },
+    {
+      "at": "2026-12-04T03:50:05.478Z",
+      "step": "revoke_mandate_0",
+      "leaf": 3,
+      "digest": "67e52af8b6ddf1f26ca92d460f73f2241abedb456378fbcec3b7cb0f896ac9a0",
+      "tx": "8666642e70bb9f78d499aa51c967eab6f756a8ed08d8b6a645302773dd905f4d",
+      "ok": true,
+      "block": "c131caa3231b71297bdda5fc329e3eb07ad11592a02f8180304887247382fc92",
+      "energy": {
+        "value": "5577",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "46426653"
+    },
+    {
+      "at": "2026-12-04T03:50:23.104Z",
+      "step": "pay_red-after-revoke",
+      "label": "red-after-revoke",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 2,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "red",
+      "code": -30,
+      "reason": "Inactive",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "978ac48a9e9a9698a19216622e52a10d487112106aa44b28c66e7e154d6d3426",
+      "ok": false,
+      "block": "8f67aac38f436eed0717339647aefe2d5e73d24863f9bb44752cadcf11168eb7",
+      "energy": {
+        "value": "848",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7059316",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-30,\"parameter\":\"00000000000000000200000000813e"
+    },
+    {
+      "at": "2026-12-04T03:50:59.335Z",
+      "step": "set_mandate_B",
+      "mandate_id": "1",
+      "leaf": 4,
+      "cosign_verified_off_chain": true,
+      "tx": "5b421456d372d3b07beeda3c4d4ad300a1a5a70ec244bc75bc843be3a086d06a",
+      "ok": true,
+      "block": "c365e4520f9afd48c9a54a81610b7b3b763e3ff32b68c09ca441fa136ee494e6",
+      "energy": {
+        "value": "6606",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "54992732"
+    },
+    {
+      "at": "2026-12-04T03:51:11.182Z",
+      "step": "rotate",
+      "old_leaf": 5,
+      "new_root": "1f4ed8879e6d9adcc8c1c284a1eedad3937391b0593c1e345ce0a60e214de2a6",
+      "next_commit": "92aca4b9894246515462392f0988ebae46620076a3a99b1657e420e792868155",
+      "epoch": 0,
+      "tx": "b4a1e01cc0f37fdf73b5cbb38c073e6f05c95322756e87ba6705826b54ed2b90",
+      "ok": true,
+      "block": "39cc20dd3af549aca4241cc4dc2386fac77d38192dc4944b35849bd3c47bf12c",
+      "energy": {
+        "value": "9518",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "79234155"
+    },
+    {
+      "at": "2026-12-04T03:51:29.313Z",
+      "step": "begin_recovery",
+      "revealed_root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+      "note": "no signature: preimage of the committed next key only",
+      "recovery": {
+        "root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+        "unlock_at_ms": "1796356346605",
+        "started_at_ms": "1796356286605"
+      },
+      "tx": "559b333eed83949ec2874a024858f5039457ec1ab0ecef35b55123030a6ce9d2",
+      "ok": true,
+      "block": "747c4cd047fdd203a308d655414e2277650b7b189adba9d1d2ab242d6e19b543",
+      "energy": {
+        "value": "1626",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "13535905"
+    },
+    {
+      "at": "2026-12-04T03:51:59.938Z",
+      "step": "cancel_recovery",
+      "leaf": 1,
+      "tx": "1b94111602b2077687b5d760b301b9a582c68250701f87962c1644d3ffab13a4",
+      "ok": true,
+      "block": "3f69c9ed0bb34d7f84612e0f6ef95632a956ef6e80ef88864c9791a6f0240569",
+      "energy": {
+        "value": "5335",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "44412084"
+    },
+    {
+      "at": "2026-12-04T03:52:22.086Z",
+      "step": "begin_recovery",
+      "revealed_root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+      "note": "no signature: preimage of the committed next key only",
+      "recovery": {
+        "root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+        "unlock_at_ms": "1796356382605",
+        "started_at_ms": "1796356322605"
+      },
+      "tx": "1bcc8502c16cd28edd9be66b4bdd4909b56076f4e0c0baa08c7ff70953acfe38",
+      "ok": true,
+      "block": "64aaae401284ac9701aabc3f5e08afad5103f7562a2ef95d438f89317decc536",
+      "energy": {
+        "value": "1626",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "13535905"
+    },
+    {
+      "at": "2026-12-04T03:55:33.101Z",
+      "step": "finish_recovery",
+      "new_root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+      "epoch": 1,
+      "next_commit": "1812a41fc934008649b8d093d1053adcc0cd2a60fdd0c6c1139f0221ea6a052e",
+      "tx": "0e5c817ee84116d94cbf783aa51810d318fd908c087eb2017ff795dc71cbc012",
+      "ok": true,
+      "block": "e713a1eec3cb2d0317f7f7f8d90e58f5c88cb510fb494f506e84437f1b7eff14",
+      "energy": {
+        "value": "5776",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "48057863"
+    },
+    {
+      "at": "2026-12-04T03:55:53.789Z",
+      "step": "pay_red-after-recovery",
+      "label": "red-after-recovery",
+      "entrypoint": "pay",
+      "mandate_id": "1",
+      "nonce": 0,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "red",
+      "code": -35,
+      "reason": "StaleEpoch",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "59a62c1f67ca4f0d74373e366677ec6268401e60ed32a5f5ce49f6fb1f5f1083",
+      "ok": false,
+      "block": "eb539dc2330321905fc8dc6d0d4cc7f8185d510e7da7690d9dfec8da74a48710",
+      "energy": {
+        "value": "862",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7172071",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-35,\"parameter\":\"01000000000000000000000000813e"
+    }
+  ],
+  "module_ref": "564af2bd374b131e91cb8768cde6c7c886a909945634ac50fdf04256148e640d",
+  "contract": "<13231,0>",
+  "book": "<13172,0>",
+  "cis8004": "<12802,0>",
+  "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+  "pq_key": {
+    "alg": 1,
+    "root": "75137c0be759213503f14e6063cba464c2f857383d92655a6f6e30f4c1505d8e",
+    "seed": "cdd3b3170f66cfd9c6f7086974a4b5c81c54d1125c54af3079702704be13e565",
+    "height": 10,
+    "next_commit": "8892a4b6aeae5238040f4683ef59d795e0d24a38f409bb4366cc6fadd557a08b",
+    "recovery_delay_ms": 60000
+  },
+  "locks": {
+    "challenge": {
+      "lock_id": "0",
+      "amount_micro": "100000000",
+      "payable_ref": "6904ff4b786b5ec609834761ddea372436f3090911c52b5f2c1d33fcce29fa0d",
+      "payable_ref_preimage": "PayOnce CPQR-1.1 lock: challenge"
+    },
+    "demo": {
+      "lock_id": "1",
+      "amount_micro": "1000000",
+      "payable_ref": "06a4ff8c5e6f952fd456af19db4c7f6e4767feaa35c76f8798437b6e687b4c49",
+      "payable_ref_preimage": "PayOnce CPQR-1.1 lock: demo"
+    }
+  },
+  "releases": [
+    {
+      "lock_id": "1",
+      "leaf": 1,
+      "digest": "ceb514d16b16a638be263e5c670456051f2dd08a2ce3ca56a879ca55726f5a32",
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "outcome": {
+        "outcome": "released"
+      },
+      "tx": "0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb",
+      "param_hex": "0100000000000000813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c0813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c001000000430000002c32d03e671393084f59386611c1c84d5b69cbc29e2df4f01f7b6c5d87722eeb0c14a87ece4bf27c0fb0fe641e436faeb611901cf01d5935f220c91a8e4be3ecd815ab15450ea47499e6523ba184d453e549da343dc8b35797697ba09f47c3debb29f2dc6c9e7089f398cc50a58a2a9262dd8217a2e47495a135fe7f5c753820a48f1908f260aac43dc90323582b54a849e6029cfb19bd8b4c273dbd4b8714a06ff584e6d2fe8435dd40653be38a37e0880771c32d70e1c9f6e81417e4ba631d811eb4423d70c959b3460037dd9ef5e974bf3f4b38502825db16a754543616f802a7c984d59a93ca28ef3664f6eb4d6aac925ba8962ca05cf068ad8fa3dbd85a646752a8bc92e25a742d7cddf116b083344e21cb22b802c835884abd966963f37d0c082a2bd467cf4fb9fba6ce5e66cc4dfb7c21d09ab987b00b0f4d9c08516555a3497f8bacf5e94eb790f2a198b3de713831b796f23c3859cde735a557310f53309ff711cb8e68306d6141acc28124c0c96d3e6b2c62d04a7bf457f973f543028c845982c2bb478e7c52b134780ebce0281f13862cdb2d24aebdf6579dbadcdf611e2efb64efda7a2e4b95d69dc6c2b5dc4eee4ed6c25728976e48d203be28611cfea3694e0ba97f9b7a7d3ef5b5f27f3eff1ba579ee9f3addd48ee2920bea7d44791d3749b92e38ef55cc0d7fb8bb4e11b908fd03aa516b555c9eb9ee350c88a1ce9846400100b010a4c4ef57764068b28c2a5c093d479f5a64b8bc25c1351510cba52846db6228e634b28e1825d2f27ae9b0fb5ca21b2c1b8a514a7e71c8ec49c19ea2ecf3b445182f884344575cc8f6eb51ad61ea7a0e5ea1885b3686846f63bee16b13f004564e2e1dc882183e4aa75d3fa32b208493a8f0cdb8a454f0fb8f1314213d45c608b07e4c19a0fcbb7e3cf24f4d66b9212e93aa2a94e4870affc783a926c7ed0e5562bd24763b547d8ef07540817bcf5ee70ceeaf10225ade91d39a03f7247419b7e191682543f83529d0b2ed0cbe8f825e8c9c96cf655b409861dc61a63c059a00ae720299fd724c202b6ec40fa4cd57c4258dbf7845a3e5e524455af5946465605f4624116999baa347609fc9d3dc25d6ade727c18b52aebd4a8a3529f445e0ca0c140f51e89a04d9431d4d6557e6078658d55f0c0d34883ff8faab9fd0928e93f723fc2d323a97fd303c5b935b8947f5858bcefc390a5d097e9adedb396908e9a26db3136f57328eb65c2c75004bf41d25584dd6c7bd947cc4521dec669ab6a3ebdb831e0a863be9926e397164788f46ad0eadcffe5ac7af2697aa8d8a50491a745dba5d0ecb7b4587bfc8ca449e78a3260a7d0f20a5d048d1989bab57daf3910d02b0e079440eab40a55195986f2f38c1247c45ad6fdb6fcc5ed04bb2d15603f95533f15181d248300785591cdae1bd10a5a3dd1e11a3c269ad3e677674911c6b4de1808c07e8c70c41b3843828166dec2b5e76b7b86249679f563b0b62d437c91542b5d146035ed37f482f22d3ebe608513eea4f19384937f0cbde8c344149ac4f7107417b12bb26d114f5089494b7b666367a57110a1fdef86f5c81b4efe4408ab79c1b85f17deffc1fe11117561479b323755d6f035604a42eb9223fab3e2af9a394d48c0db0b219ba7996b53495900be16c9af1d51659c1bcb9fe1ca7155855f995a57fc856c9bac69d2ca25ddbe435a72dc9edac3b7f50d3c609e5d06a77618998084336f8d314a48bcee5ad2b0f4001517b65380c4423c7231a4f4d347404cc168ca2d61b58ffa6521ae0f5b90e74b69529c438658d4641da0e43ce4a07572ba30e517a87a471c39a9f229fe47b19f3f6cc669398bcb805b2724c0defe1a79950271bf8eda9448f18bf093e446aeb06bdce4a71ca750df24473b836a41ecbc5e93ba081b5429b7fd33839209c953d1b3d39621d98fde6e8f4232548c8eba866ea49d5aa68e3fd8a0fe419e4c4d52a698f1f3a99359c64ce84bb78e2753e0e47e7e7a40d99a4d10376283982a6a906f1163cfe39e87a410f27f18b1c044b932922b03960bdfe5519dd004a09a049afcdb058f716cf3b51282d343c44bc09ff92622db38fa2f441b0f643099403de3c4595919da719a98301fc5c891dc6f3d95d77eeec58d2e75fb25e2c796f3d92b8d476fd50c0dc9a69e2525924af1acf4e1333ce9f862b11565520d86bd1ea62f73dd9343c612d43a16bb1bbc9606f2d62b88a0f0f71bd6174514e27c8ff923cd5426d138f4c0684488a8f12e33fdbbb375dab2e11a78b6bdaec966b4baf7f489bbce3cff4ba2b04768d8fe66a09ff3480c8798daeb3890d06e912ff218e198d49f14b532d43b2875b87c7d4e6a1227b1f251d4ee12f65df76d8b096578b2623ad490a1e855ad0cee2afbf17c01a62756141e6de0a31e1935148c7935507c80ccdfcb349134addc36385823c6608403796889b93d63d780f08a9c882f98bcf52fef7a9c3a9197ff463986033df6f4aa1e61c572984d8724863fef886081a09273b1054f7060d83772e21c7f426329260623061a3d0147b95c1bb66e825be97f3e1116f69c9ec7562fc08acc1ce2589d6c865cb1a45f75ecf9cdb7e6a06d9ec81d8121b2ec942068753bc3c0719503120e72ee63666754fab47daba3377b16e67b9d41cf5d75f2466a0939ce08cc5fd927cd34edb160b0b4f57a364ac8b5d92315de46669eabc96a06097237855b5dff6037b09ddccd4b16c1af82311e865218ae2c0617803309bf632ec513690a52fb48fade4881f20c99e3a558ad96fd681bfb4a456a5145bc0bc182712f183edee61b14c8fff004adc8f9caf4c8918ce16c4202a4de45ff83653f0d2e90f3435724d53216d347816bab58d960a1853fa99db0955dd6e104beb18489e0ea7414380310ba7a15a3e0f0de3c8d6a2e731c0842522fbb36345f403c6a4fb4703060a22ad51fa8eb6559102c5c371d4e2c731dac053e5b7a8057c805a37618a6da5e29b09e41105b3664a34947224c5b8c9dd2366ea9ee776f64f0a00000082bcf2d8434f41652b014c08319f79353d7cc96b0a4844332ed89fde67715aaee312ae6b29b9a4e010ec1d1941dcbda170d6011f6443a3e7e06e904c4db1c6e76e6e42f4279a78213c1956308a0b7fa21f5502a9c16880e8c337fcdc42249029b40634f59a6c92336155045c619d06386dcbe3f4a71a7abd744fe8dead4120045725fe3e70142c25e323bd0acb3f74543f20ebe094b068796ff3f3c9e93f905873b35b7d5b9fbaf01ed3205ac392d62292af244dabe87572bb1b7c8982f2b88cebb3a9aaaa9ba0cb6a6d7cd3370008d63dc4c056139d8a31758fb629f9126586f9b714e8ff0f3bf066c1451c3fe8415b046d60fe50046c587900a619fcb497f770531ca960f2ee70570cdc7917a6471cd5eda18891c849828d5e08e7815ab7141f99f9ddd60d6a5004845dd668f01e83d27cd2437c88cef776229955f18f468d"
+    }
+  ],
+  "attacks": [
+    {
+      "kind": "replay_exact",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "1",
+      "lock_amount_micro": "1000000",
+      "code": -9,
+      "reason": "LeafUsed",
+      "leaf_consumed": false,
+      "note": "byte-for-byte replay of our own release 0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb",
+      "tx": "16b21a5b1019f460d388791f7d3db7bff43f1305a8462f267433241d594292f3",
+      "ok": true,
+      "block": "a522249c994a328a672bfa1e36506c965afcb0dedd32eb6507dec4777fb7f1b9",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    },
+    {
+      "kind": "payee_swap",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -9,
+      "reason": "LeafUsed",
+      "leaf_consumed": false,
+      "note": "our published leaf-1 signature, re-aimed at lock 0 with payee 3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "tx": "d22817777a619210aefbf496cd46b78999653c7476a82b7b9c65bb26fee64c6c",
+      "ok": true,
+      "block": "1a6e35bab6da8b0c8d7660f407ee606f44d74aa86b3139c21fe447a69b890bc0",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    },
+    {
+      "kind": "forged_sig",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -13,
+      "reason": "BadSignature",
+      "leaf_consumed": false,
+      "note": "next unused leaf, VoP-matched payee, forged WOTS+ signature",
+      "tx": "ce82ef4509130e4685a526d058374b5b571ff96c47555220cc50de2e5e0a2128",
+      "ok": true,
+      "block": "e631d36e6c41c2f81105fe2dd8eea81000dac6cdd87b994cff10bb07be3ff37f",
+      "energy": {
+        "value": "5154",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "42905320"
+    },
+    {
+      "kind": "last_leaf",
+      "entrypoint": "cpqr_v1_1.attempt_release",
+      "lock_id": "0",
+      "lock_amount_micro": "100000000",
+      "code": -10,
+      "reason": "LeafOutOfOrder",
+      "leaf_consumed": false,
+      "note": "release at the reserved last leaf (2^h - 1)",
+      "tx": "48b43c67459c0756bca53bd21ffefc0427bfdafffff26809d0238baaac0ec706",
+      "ok": true,
+      "block": "b2e537fd313451a8e80205454827e4017f57da4c23b31a22d20934997d3d0ca6",
+      "energy": {
+        "value": "3866",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "32183152"
+    }
+  ],
+  "mandates": {
+    "A": {
+      "label": "A",
+      "mandate_id": "0",
+      "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "agent": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "agent_token": "1476",
+      "per_payment_cap_micro": "2000000",
+      "max_total_micro": "5000000",
+      "expiry_ms": "1796442502991",
+      "allow": [
+        [
+          "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+          "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue"
+        ],
+        [
+          "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+          "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB"
+        ]
+      ],
+      "core": "acf5232e92474490168f4455326e8f2dfb227eb9edcb7bc1656d14cc7fc675ad",
+      "leaf": 2,
+      "digest": "6357137319fa2ae216299eb2be8b4f1114072bbf428cef2599e4f0f364152c73",
+      "mldsa65": {
+        "message": "CPQR1-COSIGN-v1|mandate|acf5232e92474490168f4455326e8f2dfb227eb9edcb7bc1656d14cc7fc675ad",
+        "signature_b64": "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",
+        "public_key_sha256": "f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985",
+        "anchored_hash": "fc8d65e767ee1ab9e6e45e505fe0c78cd58285910ad0317b810584b5cb790f7f",
+        "verified_off_chain": true
+      },
+      "param_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106c405000000000000404b4c000000000080841e00000000004f375144a201000002000000813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c0813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c05b22021a5a27dc3a25d9cde2887e208f818b5a55dcfc6b2c3c0271634ab331c95b22021a5a27dc3a25d9cde2887e208f818b5a55dcfc6b2c3c0271634ab331c9fc8d65e767ee1ab9e6e45e505fe0c78cd58285910ad0317b810584b5cb790f7f020000004300000026a46bdb443604b741eae8745b693297c785256a42cdfef2009baa1533d9977cfc59cdf94989808f548f5e4edcd6cd86d41928f454df9877db014d71c0077e9df057b6e151e4b1da1c943e9fe47281c5f988b7306e305ee473ed3d0501b4032b34acf596030bff96789a8e605aa40f2c6c1eb69c02e012aac3f73be799dd749e42313eb2c0f81cc85493a557553cf47454339cc7a9795bba825f7a18a89b744f0ca292c051cb11e2ac1d649a2825ddc06f51296010f68730a0485240e5b9a29fe259d0c1282da5bb2e9993004d3def248abf80cbe11d2f02b2966f32552dacf9fbd4a96cb54fd2686af202fcf0d84052a812dec7b3710d0d8e8d4f87c76c4ff62f0a658f7ed0cdd76c1b9d40c12a71f159a0eaa47796cc100a2a2b78a36f1f39efd1a1d7c1c56f125247dce0bef92afbf8b338455eada6d4399abd6e93c9db44d81599d3315d265c0d5e500994ed14f2ea4346b7e08837764cc31d47bb6545bdff8a1f9e0f22860c30cfba5522f5003e117953ede1aec98fcf5505bd4c3a6487e0e007b05fc0728564363ea11d16bab65946766e29d762abc4230d38cb1dbce563b4c2e260933f6072351e4a63872deddaf3a54978d0864824282438a6ccb985bff8cb619de0b9316c1a0931d1baa6977a2e46796858c089cd13be7d5c00d14f11801184d0930c161a07e9a97d4d2833e15065cadca112b50894f594df9959dc3a99f452f30e0dc186f3ffc3fee3672b34bf2a1909c94ea4daf0c53742208d64e901dce5c67fd5c291be2bbd8b69a9722db3fd1e40902d1c8fd9ca2b80ef94b1d4f9b8454e7d146fea7c6eed08adfdd80a557aab2c5a1a0a931c93317c990bfd815246d1f654b22f7538564a3dcfcd9c53437f0cab5a67235dd6a3e5fb83c2218396149ad9fc5f550e435ee3e5fd67d2eab6fcd11e8662553e662f8f3cdf6850932ab2b0bf5dca554481e7189a3f7be9fd5239a5fdd5f2ed47652c2ff319ec35352925c3547709b951db322bd93dbc2a4d96e6f6efe728a23c76beeb7f5050a91e6bf3fb00b6de5211b0cdb2cae49d3454ebf6a445a21eb51f65fd52aeb490ad0a2209372f1b92ca9e1747b16f9a1bf78a5b7ad0dd30187aa4a394ac34a85d4e53faff684b72420338958676f73dfde6321a77580a6ff6b03e60af802e339369da0f15c37778b727d4f7640cbacdac6d558f489b5685c83e3d071d76262c40684b2220d69e3d28ceceb1a6fa5217b57a95e8ffc788b19cd8f4faf2c686b4603b70144ebdd13e6b3ba075dfba197f275cd58b25be9633e5ef901d96213130d8213e3b0246b05b2103cbe4b4bee277b10466223e44748b848cf22f15485d919ca9b522ff747d0cb9da1e576ddbc1923ee5620ef7f78cd4bd38dc25ae9bd7600147e288f04b7253e34f773ea840b091c3afe345ba8d383a8a554f7410d6fd424220e637592f1064e64b8e2b27bc42782eba3c02db3e55c9408c10d29279970c01dbd410a424bcd71650be0225f006dcd0d08b1d10cc0a51281d81ea4322a7f15331e9a57f559f83bfcf051634ca9e7a7194635dc166f8b2ee9148e5412bd56d7abc1e85d18f682b57ffc63c96c55b5a4dd64788bf2f796dcf91809600fb3efcad193852ab51f40018ca9a972cde03b08eee48ec0cebba574b4ba951eafa483bdff3097d639a89c4b39ed9814249d2e9e675e393792772d4e6ed5a87864e00dad49f09d07bd784b690de9342e332cc9f6dc291a97aeddea1ef728dcf052edb1885462fec2ec70a67f2256ce3a3009741108073f565b70fc6a1804bb2651d27d0eaafbb29c267988fc275ad85ea636646e44d1a8ca381f9aef5faeed43a4ef5a9e20bdb2ab8181985974b10df0da2f5170b7142a9c9cceca8bc4d8bec0206b578717c66fc1e8fcd79b389a3e6d33f8017a751251f1e0e771c37fd0381bb1b565a326eabd3c91834c25b23300d9f03b742e55c51d507a783b27c94e578eb6f8205f9a479903d72704dda2cdcb22d594ccc6c7cd1c00fe01a430b1decb986f9010df6e70ca4e940ba492dd150c7a290a60b9962b121a70aa85e79addea706b488c8a88e183f94bdd4c77dc22ef7c39939e640d5aea2caa20824960445abafe5bcf24db00a5e7b4694a4c711bcfd8020ef1eff281704389184920ea8becd5bbf112c0a4c28ce12274c3307e4e20a6439e6b52f1d7c8915ead24335e028391afc362247900f26a6dca58160acd619853eeb57e4f02b1c83fa2261df8795083e7d66e1e2996eb105264844d996055db58c1f05ef99c540e09d7683c519b9e4d0221a0fd06305796311994b63b52e87d83970c9623637027ffcec475dcda20b501582b93b013c86a0f7dc5b25cdd374db95a50408838c89f2cd2c7a6767dd51f92749fd371a36b635fdd044b28b31368321ad925abf8625114709bc552641bc49306e8501aaf3303575faf05cc9345bd7e738699d1902c71662d4554c1620f52d3ff8200ab7fcf18fd7ac417020ee6c3cf3a865abde5767a607f08b5f2b45ce997bb217b7eed9b58537d802ed20ad179f0b842e48a4752603e2ebdd020eb3dfa4cff186be039ebf04390223bc1fb58962df530ee40bb8a97a0e52a19f180fb116542b282aee6b5d5a24dd8ea259c8da2648bd411d766fa93936f1e91c55bbb38f5ab6312dc2725ef99aec4e8ab255538ebbac178c8b2ab6cee381ab74bfcac54779904e3f36ca538533e445169ca4343419b6538168bdd902ea34d23fd8875d1c74b772076afd1e5ae226b1d216e9de4bd17c34bd1cbf2205f128e8c9f229cd6c8132aba3b211d3f701102c41a51366cf97fbb56f0a328607a8a5eddaec977711cd1d6fe2274a8d7d6a2a1c9a72b5121b896a368278f7e6f49f27f3f660c2c048b0e4a0a29240aa171a75649d7083a2e3a93cb4848e07663ca8147a05f981467202c24931bac8ff255a470ba83ec09c4964c8c027de90d6516a1dd009f9e3730181d302dd916129a1979c0a3ab9b378e38c7bf4fe3c8eebc61c13ae2a95d5d65e22450b5c090a000000254be065b5475e619e93b1e0dc8b4caeb431fb4878b8e30aa559448853cc45129698a1493ca43c09942ce52c2fa1ab49fe038e94f9721483383271d40214a31f6e6e42f4279a78213c1956308a0b7fa21f5502a9c16880e8c337fcdc42249029b40634f59a6c92336155045c619d06386dcbe3f4a71a7abd744fe8dead4120045725fe3e70142c25e323bd0acb3f74543f20ebe094b068796ff3f3c9e93f905873b35b7d5b9fbaf01ed3205ac392d62292af244dabe87572bb1b7c8982f2b88cebb3a9aaaa9ba0cb6a6d7cd3370008d63dc4c056139d8a31758fb629f9126586f9b714e8ff0f3bf066c1451c3fe8415b046d60fe50046c587900a619fcb497f770531ca960f2ee70570cdc7917a6471cd5eda18891c849828d5e08e7815ab7141f99f9ddd60d6a5004845dd668f01e83d27cd2437c88cef776229955f18f468d"
+    },
+    "B": {
+      "label": "B",
+      "mandate_id": "1",
+      "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "agent": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "agent_token": "1476",
+      "per_payment_cap_micro": "2000000",
+      "max_total_micro": "5000000",
+      "expiry_ms": "1796442637911",
+      "allow": [
+        [
+          "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+          "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue"
+        ]
+      ],
+      "core": "6ef3da0c4e32fa0d1cab8562f194cb749409328d75d2ccde274001ed1da63194",
+      "leaf": 4,
+      "digest": "fe9b39123c10755f9b10bf9914b05b72f96395ccb8ac9fee396357af8494ba55",
+      "mldsa65": {
+        "message": "CPQR1-COSIGN-v1|mandate|6ef3da0c4e32fa0d1cab8562f194cb749409328d75d2ccde274001ed1da63194",
+        "signature_b64": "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",
+        "public_key_sha256": "f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985",
+        "anchored_hash": "654fc5b09351f4c2944a9fa0ed6fdd0b6bde858a7502bb6e39d0f28bcff14b53",
+        "verified_off_chain": true
+      },
+      "param_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106c405000000000000404b4c000000000080841e000000000057465344a201000001000000813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c0813e06a09dd2de596d4448cdb54e4e93bb141db64a40603ac6382dfdf6e920c0654fc5b09351f4c2944a9fa0ed6fdd0b6bde858a7502bb6e39d0f28bcff14b530400000043000000a98df34f4172bf7c75c29f2fde7583d5d629d46345b4b2ef7f33246f6101ecfdd02bbd3789941eee207e2653ba0e9a3dca171e11cd8f09eb295a0eb0fe3c58a95ab34ef6c20765de89398a4635d2a1790bc50bfb2df920642e4b7c6fac9ad07126e5d53ac476eedb41260b6921fd7fbeced4ad7e63cb93a10bde68d0df4ad7f6e17486be62a9d7a24cf95b4533a1e0d97be32a7a3124b70312cdf4f8d65c6ac61a5cda8a999a3e3a93ac26407583d153c52ca8e584328fac57bbf5717df929f7033477162ca98de5da6d627102e0127f63a03b3eab62729afc2f57ba034ee78c8d0bf15b00b0ed1f6bfb010c6bf5f1a5dbc24d50af97d60db4ed71122b9b47fe6a0fa6ff2b5cdf73b009d83ba7de4223ac82a76317c2db110bb5452e11ba5dca40affafc11e16195ce049c39d4b9acfdedb2e68887dfec54c9491634339506e1d0b81cb65933c0bd7b0c668ae9d52e0f153504e0d11cf4369f4c74280736551ca43e274857c7cefef946f67996b0dc1a2c60b3479b28ad56d0713add770953589780f70b2f0453c3478892580cbe6f1cc888c00a436388a765cd39a6f0cc662b53eb50be6e682ca1c3ce950a94f60183cda69fee1d0589b211df9539d61cb24bcc0720ad870e339f0bf1001c12a2e30f8953fc8cff3339473e786529360e06b59a0ad97fd921da255c8a128b2ed00fead329d8bde6d9eae6867067956a741d7e638f826a5bfce31d85970fdd164dc4a0cfcf01a8b3cdb0701057d11ea40085470327f43c221510d6aa866a86665fffd9a7f7b63b13e1fac4891dd85ec2013baebeee984c3bef82ae34b2c3fd9abed080480114dafa383e9a265dbb2d6d978d140d28e10fa845c688c9cf57b6e341d347d573f42f972bfc613dfd6fc71958a1bd8fa70dd46ff87d5637964496b25375336080c1e129aa1ac505fe47564683a76d8a6b9eb6a8f3f15ab2d656baf03c315d40e8fef887d65085de3986bea76f98bb78459901ea1e65aaa1e61e0f6e18a47a03edfec1eca012b416113de83c20f091d22b65564dfacc7b3399acb23dabe35cf4ea858a23238fa531039e94b855687af1bcbff9a0051eb6c92626d6411e4a2f912096ed9ffc9e8e697cb2816848d09da54592ec316176cf9b7a2d97c409a5e3402cacd1a9472fbe863a6e1bf076492669e467c6971d77b062c00a5c0799a84a1b2a4501a09f81a9eb9f2b3e7402fc30d7ac1ce21d93b7081cba6f1dec7a247a651e83eccee4eb1b8201048e05d6e62dee4d8bc5e8c767829a2cfe3de24eb15a367fdaf924346f195bab7a20eea598b1e6c5f3cb49383befe027d6636569be96f21f81e51cf49a6b2b132518039e8ce8f5805cc5981a1b6bac102a7479b24ca2608e5ec62c7cf3e00f7b10026341a664d8931cce2fd9f19db79d56f3801b936630238b1ebcff62d87e11a800355369548effd274e080820842929900fd1ced3e25cc91060cd872fa899a7021403ca8ca2833b44d5a6952b5bfdf6a9ba51121c63c9e59d568e512071c9cc7aaee3af35a44a92324bc98d5e30824c6aaa754f47ff469b20df1cb092d3a3c498a896ca293c8bbfb1cd3765b683a57576229d1bf7a77299717d62ba24624a3d16b6bd34e1dd4b1c917e9931daf7888376654b8c3336441fd6ed69385dc4916054284c1cf3071f3d7f3d4b5bc7b2ed16163d72ded0719cdab380b264ca4db4f481c419f0114e82f5ebfae89c9c7cf1b1bd7e8acfedb6f71e0f42b9b3f6703b45bffb576827f83db9682f26ddb9248267436deea7d68b8599d4a67da8f12114ca1f848e94b49d8fdc93d97df016e940fd06f842408b198530c8599f2e0a22a1ba77c4c871c97ececa1a445c87b4f33a537d2ea041aba41a8feaa3abcea9945a11a85444d5529ff4c464aa4597667944c918d8bd9cc70973ee4a5691a580f833df62232e41144a9ebba07de994541e3ad8b0c9f43ebad02e16bbb5cd85d9c8031f45205e455a24cda66c00855ac40b47f4fc844ecce17e42759f37799679fbd68a79bfc481c23d971c02c96621551c737aa231f9f78ebe4ab09ce0375cf0a1a2753551901ce61c4fb41b1500a389275da06f80d126c1de174b41880671778e2fa35369b0f94829e78f81b7fdac8eba7bd7cf9f3e19f94ba537a339ad0a301c22cc12a6c7ddb8b4162c6ae14b6ff9f23792d4893cd66dd6f1682c6cecc347d1f8763ccd211153a9349b8cf77701b4da5d768a4b603b6e1979da8125771adfea8eeee8caa82aa0702242373d19c3a1cb5d00af6c2ac307dc372f2c833a524fbbf2ed2271f41386c40665f2fdb6b2b0cd8dab24c66d1850e889f55b47bc938c71f12c14d78650a06ad305c2b95467b33b739814d153aba84c63a869087d8c0b09278aaed14298cf77916edfa27d03496cf139ec7c28d8cb277ff09a09e4ba936558db18597dd5ce2fb0275fa68b1b6da1c4801f074a629aa88c3bc9d6031975736ec17feccb50100fe3dea76e39d92f24f9a3c7eb9b36a5416ffc002c045041d79dc29f874bee46c2227d531538782378ac37adf5b8fa3b7d8644ae75423e77c8c49035265d322f2a208863dfe295b0f4f8257a9afff22c9cdd9e7b27e1f6d3c726517780f823270ebf49b4ebb5baf8cc4d741fde8dc652327d9b7e5251d6628d062f45660f9959111f84a6c26ef5eb3bcadb5503ff48845defc0a782d464e6e6931b6a9c5d7359fccccaa3f29d92a9eee9d6431734e60096c8d01889c198557073ad161397d4bdb111c4b099c4cb2db707cb08f6745a7ae6b3fb15fd70a2d53ea4b68358a0b798f3571bd1d128972cbe3b4df09e55c97cd3750e3d8270438ba4aa77fbce1aef27417232c2904c938b01c063c736203f4281ee77f6a316275842264f116e288ce94564ee0c548a0c66d22b6981b9f986968f775061de3891f4b2be7ebc44a8e2fb389c06953b6a22edd20c5b026a6c84d074b3c78b0cf06f0352c391f7d744b17f603b646201c3c941bf84bb91506fd719c44b5f623c912267a16e182bf9604f3630a000000aca1f866fbbe9de4215860df775164f17a73a6a21247b885ba1df8f706be01f95ecd5b358d3d1238289c4891c746aedd30856500a51fc690b21b0e5148888dc5f0db7e1b3e357d3d98338ff992b9a5562190f5962389a5960d24ea36afa2fdc0b40634f59a6c92336155045c619d06386dcbe3f4a71a7abd744fe8dead4120045725fe3e70142c25e323bd0acb3f74543f20ebe094b068796ff3f3c9e93f905873b35b7d5b9fbaf01ed3205ac392d62292af244dabe87572bb1b7c8982f2b88cebb3a9aaaa9ba0cb6a6d7cd3370008d63dc4c056139d8a31758fb629f9126586f9b714e8ff0f3bf066c1451c3fe8415b046d60fe50046c587900a619fcb497f770531ca960f2ee70570cdc7917a6471cd5eda18891c849828d5e08e7815ab7141f99f9ddd60d6a5004845dd668f01e83d27cd2437c88cef776229955f18f468d"
+    }
+  },
+  "decisions": [
+    {
+      "label": "green-ccd-1",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 0,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "green",
+      "code": 0,
+      "contract_balance_micro_after": "100000000 (the challenge bounty only; the 1 CCD was forwarded in the same transaction)",
+      "tx": "68c73751df248bcac23bddc3426845db2dee9c3c7c86eb9a5d1741cee0cdda35",
+      "ok": true,
+      "block": "8adc6e3c22875184c5d967d02f3384cdcdb48acc1e86d5c4e79baf11c6c1baff",
+      "energy": "3742",
+      "cost_micro_ccd": "31150894"
+    },
+    {
+      "label": "green-x402-1",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 1,
+      "rail": "x402",
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "500000",
+      "verdict": "green",
+      "tx": "b5c5a7897a62654eb072db8f3d7ec7c7ac19edfa95df3619431667ab688a8463",
+      "ok": true,
+      "block": "5026e4a0d8113b1618100bbb8130ccff88a56ba215b8d3b851460fd1f38fc58c",
+      "energy": {
+        "value": "3448",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "28703443"
+    },
+    {
+      "label": "red-over-cap",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 2,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "3000000",
+      "verdict": "red",
+      "code": -32,
+      "reason": "OverCap",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "97ca42c5267ad6244a429db71936a204e8f11d980d95ce58429905045c4d2a33",
+      "ok": false,
+      "block": "0cdd298b1dc21cdeebfe55284ba7e7459cb03346b92dfb175ffff492d49d15e3",
+      "energy": {
+        "value": "863",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7184186",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-32,\"parameter\":\"00000000000000000200000000813e"
+    },
+    {
+      "label": "red-not-allowed",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 2,
+      "rail": "x402",
+      "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "payee": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "amount_micro": "500000",
+      "verdict": "red",
+      "code": -34,
+      "reason": "NotAllowed",
+      "tx": "0a596b509881ea6b3418ab66a63f78725370793bda699050f4feb0551bbad23c",
+      "ok": true,
+      "block": "ad4101bc93188d2a9454e5c76b0905f53baea74715d8cf717337ed9b4f5a515e",
+      "energy": {
+        "value": "1793",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "14926123"
+    },
+    {
+      "label": "red-no-vop-match",
+      "entrypoint": "authorize",
+      "mandate_id": "0",
+      "nonce": 2,
+      "rail": "x402",
+      "seller": "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "payee": "3dt3UMPzRASZndjmKpSWgCP2HhmoxZrgs8FDPtZjNHZzj13hhB",
+      "amount_micro": "500000",
+      "verdict": "red",
+      "code": -15,
+      "reason": "PayeeNotInBook",
+      "tx": "68b883942c952fb2cd5648dcb9e3b4522bc556b10f3688e454054a35ae3799d7",
+      "ok": true,
+      "block": "4ea2b650c8c11446fc545c29469503977e29d2b608ce2073c09e6e7296ae5bd3",
+      "energy": {
+        "value": "2909",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "24216449"
+    },
+    {
+      "label": "red-after-revoke",
+      "entrypoint": "pay",
+      "mandate_id": "0",
+      "nonce": 2,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "red",
+      "code": -30,
+      "reason": "Inactive",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "978ac48a9e9a9698a19216622e52a10d487112106aa44b28c66e7e154d6d3426",
+      "ok": false,
+      "block": "8f67aac38f436eed0717339647aefe2d5e73d24863f9bb44752cadcf11168eb7",
+      "energy": {
+        "value": "848",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7059316",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-30,\"parameter\":\"00000000000000000200000000813e"
+    },
+    {
+      "label": "red-after-recovery",
+      "entrypoint": "pay",
+      "mandate_id": "1",
+      "nonce": 0,
+      "seller": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro": "1000000",
+      "verdict": "red",
+      "code": -35,
+      "reason": "StaleEpoch",
+      "payee_received_micro": "0",
+      "contract_balance_micro": "100000000",
+      "tx": "59a62c1f67ca4f0d74373e366677ec6268401e60ed32a5f5ce49f6fb1f5f1083",
+      "ok": false,
+      "block": "eb539dc2330321905fc8dc6d0d4cc7f8185d510e7da7690d9dfec8da74a48710",
+      "energy": {
+        "value": "862",
+        "__type": "ccd_energy"
+      },
+      "cost_micro_ccd": "7172071",
+      "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-35,\"parameter\":\"01000000000000000000000000813e"
+    }
+  ]
+}
