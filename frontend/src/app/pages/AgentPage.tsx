@@ -393,7 +393,7 @@ export function AgentPage() {
               <li className="po-card p-5 sm:p-6" data-testid="agent-step-discover">
                 <h3 className="text-xl font-medium text-po-ink">Found the work</h3>
                 <p className="mt-1 text-[15px] text-po-grey">
-                  {run.decisions.length} emails in the inbox, each naming a payable. The agent listed the open payables through the PayOnce tools, then checked them one by one. Emails are seed data written for this testnet run; the payables are real registry rows.
+                  {run.decisions.length} emails in the inbox, each naming a payable. The agent listed the open payables through the PayOnce tools, then checked them one by one. Emails are sample data written for this testnet run; the payables are real registry rows.
                 </p>
               </li>
               {run.decisions.map((d, i) => (

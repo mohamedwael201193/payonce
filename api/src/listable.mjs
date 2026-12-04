@@ -82,7 +82,7 @@ export function statsBody({
 // ---- demo vs automated test runs (2026-11-27) ----
 // The chain has no "test" flag, so provenance is recorded server-side:
 //   demo    curated demo invoices (seller 1 ids 10, 11; seller 2 ids 1, 2),
-//           the open payables seeded for judges (SEEDED_DEMO, evidence
+//           the open payables listed for judges (SEEDED_DEMO, evidence
 //           qa/out/seed-open-payables.json), and every payable a visitor
 //           registers through POST /api/payables (its id is appended to the
 //           persisted counters.demoIds list as "<seller>:<id>")
@@ -92,7 +92,7 @@ export function statsBody({
 // matrix + lab are the "automated test runs", ALWAYS counted in the
 // headline totals. Kind never depends on status, so a row cannot change
 // bucket when it is paid.
-export const KIND_RULE = 'demo = curated demo invoices (seller 1 ids 10, 11; seller 2 ids 1, 2), the open payables seeded for judges (seller 1 ids 1095-1098, seller 2 ids 5002-5005) and every payable registered through the app (recorded in the server list counters.demoIds); matrix = seller 1 ids 1-5 (contract-matrix tests); lab = every other row (automated test runs, registered with x-payonce-run: test or before provenance was recorded). Never depends on status.'
+export const KIND_RULE = 'demo = curated demo invoices (seller 1 ids 10, 11; seller 2 ids 1, 2), the open payables listed for judges (seller 1 ids 1095-1098, seller 2 ids 5002-5005) and every payable registered through the app (recorded in the server list counters.demoIds); matrix = seller 1 ids 1-5 (contract-matrix tests); lab = every other row (automated test runs, registered with x-payonce-run: test or before provenance was recorded). Never depends on status.'
 export const SEEDED_DEMO = [
   ...[1095, 1096, 1097, 1098].map((id) => ({ seller: OWNER_ADDRESS, id })),
   ...[5002, 5003, 5004, 5005].map((id) => ({ seller: SELLER2_ADDRESS, id })),

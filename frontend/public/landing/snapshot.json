@@ -79,7 +79,7 @@
     "total": 423,
     "paid": 194
    },
-   "rule": "demo = curated demo invoices (seller 1 ids 10, 11; seller 2 ids 1, 2), the open payables seeded for judges (seller 1 ids 1095-1098, seller 2 ids 5002-5005) and every payable registered through the app (recorded in the server list counters.demoIds); matrix = seller 1 ids 1-5 (contract-matrix tests); lab = every other row (automated test runs, registered with x-payonce-run: test or before provenance was recorded). Never depends on status."
+   "rule": "demo = curated demo invoices (seller 1 ids 10, 11; seller 2 ids 1, 2), the open payables listed for judges (seller 1 ids 1095-1098, seller 2 ids 5002-5005) and every payable registered through the app (recorded in the server list counters.demoIds); matrix = seller 1 ids 1-5 (contract-matrix tests); lab = every other row (automated test runs, registered with x-payonce-run: test or before provenance was recorded). Never depends on status."
   }
  },
  "invoices": [
