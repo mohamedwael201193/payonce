@@ -41,6 +41,7 @@ const AGENT_ACCOUNT: i32 = -40;
 const REGISTRY_DOWN: i32 = -41;
 const BAD_NONCE: i32 = -42;
 const BAD_RAIL: i32 = -43;
+const NOT_OWNER: i32 = -44;
 
 fn red(code: i32) -> Verdict {
     Verdict::Red { code }
@@ -55,6 +56,7 @@ fn c00_error_codes_stable() {
     assert_eq!(Error::OwnerPaySellerMismatch.code(), OWNER_SELLER);
     assert_eq!(Error::RegistryUnavailable.code(), REGISTRY_DOWN);
     assert_eq!(Error::BadRail.code(), BAD_RAIL);
+    assert_eq!(Error::NotOwner.code(), NOT_OWNER);
 }
 
 // ------------------------------------------------------------------ the mandate, end to end
@@ -240,12 +242,14 @@ fn m06_mandate_shape_tamper_expiry() {
     assert_eq!(reject_code(e.send(owner(), "set_mandate", &mp)), BAD_SIG);
     let mut mp = e.mandate_param(&t, 1, base.clone());
     mp.owner = owner2();
-    assert_eq!(reject_code(e.send(owner(), "set_mandate", &mp)), NO_KEY);
+    assert_eq!(reject_code(e.send(owner2(), "set_mandate", &mp)), NO_KEY);
     assert_eq!(e.key(owner()).unwrap().next_leaf, 1);
-    // anyone may submit a valid mandate; the PQ signature is the authority
+    // only the owner's own account may submit it (account signature + PQ signature)
     let mp = e.mandate_param(&t, 1, base);
-    let id: u64 = e.send(attacker(), "set_mandate", &mp).unwrap().parse_return_value().unwrap();
-    assert_eq!(reject_code(e.send(attacker(), "set_mandate", &mp)), LEAF_USED);
+    assert_eq!(reject_code(e.send(attacker(), "set_mandate", &mp)), NOT_OWNER);
+    assert_eq!(reject_code(e.send(agent(), "set_mandate", &mp)), NOT_OWNER);
+    let id: u64 = e.send(owner(), "set_mandate", &mp).unwrap().parse_return_value().unwrap();
+    assert_eq!(reject_code(e.send(owner(), "set_mandate", &mp)), LEAF_USED);
     e.tick(60_001);
     assert_eq!(reject_code(e.pay_now(id, seller(), payee(), 1)), EXPIRED);
 }
@@ -422,10 +426,10 @@ fn a02_cross_instance_and_cross_owner_replay() {
     e.call_at(other, Address::Account(owner()), owner(), "register_pq_key", OwnedParameter::from_serial(&rp).unwrap(), Amount::zero()).unwrap();
     let mp = e.mandate_param(&t, 1, e.terms(1_000, 1_000, 3_600_000));
     // the instance address is inside the mandate core: a mandate for A is not valid in B
-    assert_eq!(reject_code(e.call_at(other, Address::Account(attacker()), attacker(), "set_mandate", OwnedParameter::from_serial(&mp).unwrap(), Amount::zero())), BAD_SIG);
+    assert_eq!(reject_code(e.call_at(other, Address::Account(owner()), owner(), "set_mandate", OwnedParameter::from_serial(&mp).unwrap(), Amount::zero())), BAD_SIG);
     let rp_a = register_param(e.vault, owner2(), &Tree::new(9, 2), &Tree::new(10, 2));
     assert_eq!(reject_code(e.call_at(other, Address::Account(owner2()), owner2(), "register_pq_key", OwnedParameter::from_serial(&rp_a).unwrap(), Amount::zero())), POP);
-    e.send(attacker(), "set_mandate", &mp).unwrap();
+    e.send(owner(), "set_mandate", &mp).unwrap();
 }
 
 #[test]
@@ -441,12 +445,12 @@ fn a03_forward_chaining_malleability_refused() {
         }
         let mut q = mp.clone();
         q.auth.sig[i] = chain(&Sha, &t.seed, 1, i as u32, q.auth.sig[i], m[i], 1);
-        assert_eq!(reject_code(e.send(attacker(), "set_mandate", &q)), BAD_SIG, "chain {i}");
+        assert_eq!(reject_code(e.send(owner(), "set_mandate", &q)), BAD_SIG, "chain {i}");
     }
     let mut short = mp.clone();
     short.auth.path.pop();
-    assert_eq!(reject_code(e.send(attacker(), "set_mandate", &short)), SHAPE);
-    e.send(attacker(), "set_mandate", &mp).unwrap();
+    assert_eq!(reject_code(e.send(owner(), "set_mandate", &short)), SHAPE);
+    e.send(owner(), "set_mandate", &mp).unwrap();
 }
 
 #[test]

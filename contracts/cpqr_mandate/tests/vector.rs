@@ -23,7 +23,7 @@ fn v01_js_signer_parameters_accepted_by_contract() {
     let k = e.key(owner()).unwrap();
     assert_eq!(hex::encode(k.key.root), fx["current_root"].as_str().unwrap());
     assert_eq!(hex::encode(k.next_commit), fx["next_commit"].as_str().unwrap());
-    let id: u64 = e.call_raw(attacker(), "set_mandate", hx(&fx["mandate_hex"])).unwrap().parse_return_value().unwrap();
+    let id: u64 = e.call_raw(owner(), "set_mandate", hx(&fx["mandate_hex"])).unwrap().parse_return_value().unwrap();
     let m = e.mandate(id).unwrap();
     assert_eq!(hex::encode(m.core), fx["mandate_core"].as_str().unwrap());
     assert_eq!(hex::encode(m.mldsa_hash), fx["mldsa_hash"].as_str().unwrap());

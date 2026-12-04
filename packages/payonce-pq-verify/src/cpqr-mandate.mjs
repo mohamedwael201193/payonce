@@ -36,7 +36,7 @@ export const ERRORS_V11 = Object.freeze({
   [-25]: 'UnsupportedAlg', [-26]: 'BadProofOfPossession', [-27]: 'OwnerPaySellerMismatch', [-28]: 'CommitMismatch', [-29]: 'NotAgent',
   [-30]: 'Inactive', [-31]: 'Expired', [-32]: 'OverCap', [-33]: 'OverBudget', [-34]: 'NotAllowed', [-35]: 'StaleEpoch', [-36]: 'RecoveryState',
   [-37]: 'Timelocked', [-38]: 'BadShape', [-39]: 'AgentNotActive', [-40]: 'AgentAccountMismatch', [-41]: 'RegistryUnavailable',
-  [-42]: 'BadNonce', [-43]: 'BadRail',
+  [-42]: 'BadNonce', [-43]: 'BadRail', [-44]: 'NotOwner',
 });
 
 const sha = (...parts) => { const h = createHash('sha256'); for (const p of parts) h.update(p); return h.digest(); };

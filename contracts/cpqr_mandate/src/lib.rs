@@ -8,7 +8,8 @@
 //!
 //! * The human registers a CPQR-1 key (WOTS+ w=16, n=32, SHA-256, Merkle tree of one-time keys) with
 //!   a proof of possession and a commitment to the NEXT key.
-//! * `set_mandate`: ONE post-quantum signature gives an AI agent a scoped spend mandate: total budget,
+//! * `set_mandate`: sent BY the human's own identity-backed account (its Ed25519 transaction
+//!   signature) and carrying ONE post-quantum signature, gives an AI agent a scoped spend mandate: total budget,
 //!   per-payment cap, allowlist of (seller, payee) pairs, expiry. The agent is named by its account
 //!   AND its CIS-8004 Agent Registry token; the token must be Active and its wallet (or owner, when
 //!   no wallet is set) must be the agent account, at set time and on EVERY decision. The mandate also
@@ -18,17 +19,20 @@
 //!   pair on the allowlist, payee Bound + matured + acknowledged with a VoP **Match** by the human
 //!   for the current payee version in the PayOnce payee book.
 //!     - `check`     read-only verdict (pre-execution intent validation; free to call).
-//!     - `authorize` records the verdict on chain (green consumes budget, red is logged with its code)
-//!                   for payments that settle elsewhere: x402, PLT transfers.
 //!     - `pay`       CCD paid by the agent from ITS OWN account, forwarded to the payee in the same
-//!                   transaction on green; on red the transaction is rejected and nothing moves.
+//!                   transaction on green; on red the transaction is rejected and nothing moves. This is
+//!                   the only path where the limits are enforced by the chain itself.
+//!     - `authorize` records the verdict on chain (green consumes budget, red is logged with its code)
+//!                   for payments that settle elsewhere (x402, PLT transfers). There the chain records
+//!                   the decision; enforcement is the agent's small balance plus the sponsor / relayer
+//!                   refusing to co-sign without a green verdict, until Protocol-Level Locks ship.
 //! * `revoke_mandate` needs a post-quantum signature. Revoking the agent in the registry, or
 //!   downgrading the payee's VoP verdict, turns every later verdict red without any signature.
 //!
 //! NON-CUSTODIAL: this contract never holds funds. It has no balances, no deposits and no withdraw
 //! path; `pay` forwards exactly the attached amount in the same transaction or rejects. The contract
 //! is the red light / green light; custody stays with the accounts (and, once Protocol-Level Locks
-//! ship, the CPQR verdict is meant to become the condition on a protocol-level lock).
+//! ship, the CPQR verdict is meant to become the true/false condition of an Enhanced lock on a PLT).
 //!
 //! Key management: the last leaf of every tree is reserved for `rotate` (a tree can always be
 //! rotated); `rotate` reveals the committed next key, signed by the current key; `begin_recovery`
@@ -272,6 +276,8 @@ pub enum Error {
     BadNonce,
     /// -43 unknown rail
     BadRail,
+    /// -44 a mandate must be submitted by the owner's own (identity-backed) account
+    NotOwner,
 }
 
 impl Error {
@@ -722,6 +728,8 @@ fn finish_recovery(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Lo
 #[receive(contract = "cpqr_mandate", name = "set_mandate", parameter = "SetMandateParam", error = "Error", mutable, enable_logger, crypto_primitives, return_value = "u64")]
 fn set_mandate(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, crypto: &impl HasCryptoPrimitives) -> Result<u64, Error> {
     let p: SetMandateParam = parse(ctx)?;
+    // the verified human signs twice: the account's Ed25519 transaction signature and the PQ signature
+    ensure!(ctx.sender() == Address::Account(p.owner), Error::NotOwner);
     let t = &p.terms;
     ensure!(!t.allow.is_empty() && t.allow.len() <= MAX_ALLOW && p.mldsa_hash != [0; 32] && t.agent_token != 0, Error::BadShape);
     ensure!(t.max_total > Amount::zero() && t.per_payment_cap > Amount::zero() && t.per_payment_cap <= t.max_total, Error::BadShape);
