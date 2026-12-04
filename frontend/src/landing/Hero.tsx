@@ -74,7 +74,7 @@ export function Hero(_props: { data: LandingData }) {
             Use with your wallet
           </Link>
         </div>
-        <Link to="/app/proof/quantum" className="po-hero__pq" data-testid="hero-pq"><ShieldCheck size={16} aria-hidden /> Every verdict also signed post-quantum. Verify it yourself <ArrowRight size={14} aria-hidden /></Link>
+        <Link to="/app/proof/quantum" className="po-hero__pq" data-testid="hero-pq"><ShieldCheck size={16} aria-hidden /> Every payment record also signed post-quantum. Verify it yourself <ArrowRight size={14} aria-hidden /></Link>
         <VerdictChips dark />
       </div>
       <div className="po-hero__stage">

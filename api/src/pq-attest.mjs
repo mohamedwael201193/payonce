@@ -210,12 +210,11 @@ export function createPqAttest(deps) {
       record, record_sha256, message, signatures,
       ledger: { seq: led.seq, entry_hash: led.entry_hash, prev_hash: led.prev_hash },
       key_url: '/api/pq/key', verify: `node api/scripts/verify-pq-receipt.mjs --tx ${pay.tx}`,
-      limits: 'Scope: post-quantum signatures cover this record; the payment and binding use Concordium\'s standard signatures (Ed25519), with Concordium\'s PQC layer on its roadmap, and the identity proof is discrete-log ZK pinned by its proof_anchor. One signer (PayOnce), not validator consensus.',
+      scope: SCOPE,
     };
     if (store) {
       await deps.kv.put('pq_attest', pay.tx, out);
-      const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
-      await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq }, ...idx.filter((x) => x.tx !== pay.tx)].slice(0, 200) }).catch(() => {});
+      await indexPut({ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq });
     }
     deps.ledger.anchorHead({ urgent: true }).catch(() => {});
     return out;
@@ -247,8 +246,7 @@ export function createPqAttest(deps) {
           supersedes_seq: have.ledger?.seq ?? null,
           prior_url: `/api/pq/receipt/${h}?record=${have.record_sha256}`,
         };
-        const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
-        await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: h, payee: built.record?.payment?.payee, verdict: built.record?.verdict?.verdict, name: built.record?.verdict?.verified_name, at: built.record?.attested_at, seq: built.ledger?.seq }, ...idx.filter((x) => x.tx !== h)].slice(0, 200) }).catch(() => {});
+        await indexPut({ tx: h, payee: built.record?.payment?.payee, verdict: built.record?.verdict?.verdict, name: built.record?.verdict?.verified_name, at: built.record?.attested_at, seq: built.ledger?.seq });
         await deps.kv.put('pq_attest', h, out);
         return out;
       })().finally(() => inflight.delete(key)));
@@ -256,7 +254,21 @@ export function createPqAttest(deps) {
     return inflight.get(key);
   }
 
-  async function latest() { return (await deps.kv.get('pq_attest_index', 'latest').catch(() => null)) ?? { items: [] }; }
+  // Listings and counts show payment records that carry the invoice's payee name; nameless records stay readable by tx.
+  async function indexPut(entry) {
+    for (const k of entry.name ? ['latest', 'named'] : ['latest']) {
+      const idx = (await deps.kv.get('pq_attest_index', k).catch(() => null))?.items ?? [];
+      await deps.kv.put('pq_attest_index', k, { items: [entry, ...idx.filter((x) => x.tx !== entry.tx)].slice(0, 200) }).catch(() => {});
+    }
+  }
+  async function latest() {
+    const named = (await deps.kv.get('pq_attest_index', 'named').catch(() => null))?.items;
+    const all = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
+    const seen = new Set();
+    const items = [...(named ?? []), ...all].filter((x) => x?.name && !seen.has(x.tx) && seen.add(x.tx)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const match = items.find((x) => x.verdict === 'MATCH') ?? null;
+    return { items, featured: match ? { tx: match.tx, seq: match.seq, name: match.name, verdict: match.verdict } : null };
+  }
 
   return { attest, get, priors, latest };
 }
@@ -299,6 +311,8 @@ export function createKeyAnchor(deps) {
 
 // ---- Sweep: attest every successful pay_ccd on the PayOnce books, whoever's wallet sent it (/claim, landing, dashboard) ----
 /** deps: { attest, kv, listPayTxs() -> [hash] newest first, nameFor(payee) -> {name, source}|null, txStatus, books } */
+export const SCOPE = 'The two post-quantum signatures (ML-DSA-65, SLH-DSA) cover this record. The payment and the payee binding are signed with the Concordium account keys (Ed25519); the identity proof is pinned by its proof_anchor. Signer: PayOnce, key fingerprints anchored on chain (PVOK1).';
+
 export function createPqSweep(deps) {
   let running = null;
   async function sweep({ max = 12 } = {}) {
@@ -313,7 +327,7 @@ export function createPqSweep(deps) {
         try {
           const pay = parsePayment(await deps.txStatus(tx), deps.books);
           if (!pay) { await deps.kv.put('pq_attest_skip', tx, { reason: 'not a successful PayOnce payment', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
-          const who = await deps.nameFor(pay.payee).catch(() => null);
+          const who = await deps.nameFor(pay.payee, { seller: pay.seller, payable_id: pay.payable_id }).catch(() => null);
           const r = await deps.attest({ payment_tx: tx, name: who?.name ?? null, name_source: who?.source ?? (who?.name ? 'payee_name' : 'invoice_has_no_legal_name'), supersede: 'fallback' });
           out.attested.push({ tx, seq: r.ledger?.seq });
         } catch (e) { out.errors.push(`${tx.slice(0, 10)}: ${String(e?.message ?? e).slice(0, 100)}`); }
@@ -322,7 +336,23 @@ export function createPqSweep(deps) {
     })().finally(() => { running = null; });
     return running;
   }
-  return { sweep };
+  /** Pay-time hook: wait for this payment to finalize, then issue its record once. Never resends anything. */
+  async function watch(tx, { tries = 20, everyMs = 6000 } = {}) {
+    const h = String(tx ?? '').toLowerCase(); if (!HEX64.test(h)) return null;
+    for (let i = 0; i < tries; i += 1) {
+      if (await deps.kv.get('pq_attest', h).catch(() => null)) return { tx: h, state: 'issued' };
+      const s = await deps.txStatus(h).catch(() => null);
+      if (s?.status === 'finalized') {
+        const pay = parsePayment(s, deps.books); if (!pay) return { tx: h, state: 'not_a_payment' };
+        const who = await deps.nameFor(pay.payee, { seller: pay.seller, payable_id: pay.payable_id }).catch(() => null);
+        const r = await deps.attest({ payment_tx: h, name: who?.name ?? null, name_source: who?.source ?? (who?.name ? 'payee_name' : 'invoice_has_no_legal_name') });
+        return { tx: h, state: 'issued', seq: r?.ledger?.seq ?? null };
+      }
+      await new Promise((r) => setTimeout(r, everyMs));
+    }
+    return { tx: h, state: 'pending' };
+  }
+  return { sweep, watch };
 }
 
 /** CCDScan: recent pay_ccd transaction hashes on a contract instance, newest first. */

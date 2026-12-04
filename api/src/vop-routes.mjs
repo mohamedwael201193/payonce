@@ -53,7 +53,7 @@ import { verifyReceipt as verifyPqReceipt } from './pq-verify.mjs';
 import { LEDGER_NS } from './vop-ledger.mjs';
 import { createXBind, XBindError, verifyForeign, xbindAnchorHex, evmAddress, b58encode } from './xchain-bind.mjs';
 import { verifyMessageSignature, TransactionHash as TransactionHashV } from '@concordium/web-sdk';
-import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
+import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs, SCOPE } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { applyLastGood, LAST_GOOD_KEY } from './attack-last-good.mjs';
 import { createFees } from './fees.mjs';
@@ -330,11 +330,11 @@ export const pqSweep = createPqSweep({
     ...await ccdscanPayTxs(REGISTRY.index).catch(() => []),
     ...await listStoredPaymentTxs().catch(() => []),
   ])],
-  nameFor: (payee) => pqNameFor(payee),
+  nameFor: (payee, extra) => pqNameFor(payee, extra),
 });
 if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !process.env.PQ_SWEEP_OFF) {
   setTimeout(() => { pqKeyAnchor.ensure().catch(() => {}); pqSweep.sweep({ max: 24 }).catch(() => {}); }, 45_000).unref?.();
-  setInterval(() => { pqSweep.sweep({ max: 12 }).catch(() => {}); }, 10 * 60_000).unref?.();
+  setInterval(() => { pqSweep.sweep({ max: 12 }).catch(() => {}); }, 90_000).unref?.(); // finalization watcher: records are issued at pay time
 }
 // Public payee checks: 60 s shared answers, retry with backoff on node 429s, last-good fallback (check-cache.mjs).
 export const checkCache = createCheckCache({ kv: { get: kvGet, put: kvPut } });
@@ -823,23 +823,16 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
         const withExtras = async (r) => {
           const d = await deliveryRefs.get(m[1]).catch(() => null);
           const listed = r && !r.superseded_by ? await pqAttest.priors(m[1]).catch(() => null) : null;
-          return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
+          const { limits, ...rest } = r ?? {};
+          return { ...rest, scope: SCOPE, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
         };
         if (q.record || q.seq) return withExtras(await pqAttest.get(m[1], { record: q.record, seq: q.seq }));
+        // Read-only: records are issued when the payment finalizes (pay-time watcher), never by reading.
         let r;
         try { r = await pqAttest.get(m[1]); }
         catch (e) {
           if (!(e instanceof PqAttestError) || e.status !== 404) throw e;
-          const pay = parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS);
-          if (!pay) throw e;
-          const who = await pqNameFor(pay.payee, { seller: pay.seller, payable_id: pay.payable_id });
-          r = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source });
-        }
-        if (r && isFallbackRecord(r)) {
-          const pay = r.record?.payment ?? parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS);
-          const who = await pqNameFor(pay?.payee, { seller: pay?.seller, payable_id: pay?.payable_id });
-          const fresh = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source, supersede: 'fallback' });
-          if (fresh && !fresh.existing) r = fresh;
+          throw new PqAttestError(404, 'no_record_yet', 'No record yet for this transaction. Records are issued when a PayOnce payment finalizes; the watcher runs every 90 seconds.');
         }
         return withExtras(r);
       } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; }
@@ -931,6 +924,6 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/plt-confirm$/, wrap(async (req, res, m) => { await limited('dash:paytx', 12)(req); return (await dashboard()).pltConfirm(m[1], await readBody(req, 4096)); })],
     ['GET', /^\/api\/record\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('dash:record', 30)(req); return (await dashboard()).record(m[1]); })],
     ['POST', /^\/api\/relay\/build$/, wrap(async (req) => { await relayLimited(req); return relayer.build(await readBody(req)); })],
-    ['POST', /^\/api\/relay\/submit$/, wrap(async (req) => { await relayLimited(req); return relayer.submit(await readBody(req, 128 * 1024)); })],
+    ['POST', /^\/api\/relay\/submit$/, wrap(async (req) => { await relayLimited(req); const out = await relayer.submit(await readBody(req, 128 * 1024)); const h = out?.tx_hash ?? out?.txHash; if (h) pqSweep.watch(h).catch(() => {}); return out; })],
   ];
 }

@@ -74,13 +74,13 @@ export function QuantumPage() {
   const [qday, setQday] = useState(false)
   const [tampered, setTampered] = useState(false)
   const key = useQuery({ queryKey: ['pq-key'], queryFn: () => walletApi<PqKey>('/api/pq/key'), staleTime: 3_600_000 })
-  const list = useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: { tx: string; name: string | null; verdict: string }[] }>('/api/pq/receipts'), staleTime: 60_000 })
+  const list = useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: { tx: string; name: string | null; verdict: string }[]; featured?: { tx: string } | null }>('/api/pq/receipts'), staleTime: 60_000 })
   const want = (params.get('tx') ?? '').toLowerCase()
   const wantRecord = (params.get('record') ?? '').toLowerCase()
   const wantSeq = (params.get('seq') ?? '').trim()
   const recordQ = /^[0-9a-f]{64}$/.test(wantRecord) ? wantRecord : null
   const seqQ = /^\d+$/.test(wantSeq) ? wantSeq : null
-  const tx = (/^[0-9a-f]{64}$/.test(want) ? want : null) ?? list.data?.items.find((i) => i.tx === DEVMO_PAY)?.tx ?? list.data?.items[0]?.tx ?? null
+  const tx = (/^[0-9a-f]{64}$/.test(want) ? want : null) ?? list.data?.featured?.tx ?? list.data?.items.find((i) => i.verdict === 'MATCH' && i.name)?.tx ?? list.data?.items.find((i) => i.tx === DEVMO_PAY)?.tx ?? null
   const rc = useQuery({
     queryKey: ['pq-receipt', tx, recordQ, seqQ],
     enabled: !!tx,
@@ -174,7 +174,7 @@ export function QuantumPage() {
           <h2 id="pq-what" className="pq2-h2">What the PayOnce PQ Bridge adds</h2>
           <p>Concordium calls quantum readiness a “collective responsibility” and targets its PQC Attestation Layer for January 2027. Until it ships, PayOnce does its part: it signs its evidence with two NIST post-quantum signature families and anchors the hashes on chain:</p>
           <ul className="pq2-list">
-            <li><b>Payments</b> · every PayOnce payment gets a record pinned to its blocks, signed with ML-DSA-65 and SLH-DSA.</li>
+            <li><b>Payments</b> · every PayOnce payment gets a record when it finalizes, pinned to its blocks, signed with ML-DSA-65 and SLH-DSA.</li>
             <li><b>Payee keys</b> · a payee can bind its own ML-DSA-65 key; its wallet signs too, and the hash is anchored on chain.</li>
             <li><b>Ledger head</b> · the hash-chained verdict ledger is co-signed with both families.</li>
             <li><b>Agent rule</b> · <code>require_pq=1</code> makes a check not payable unless the payee bound a PQ key.</li>
