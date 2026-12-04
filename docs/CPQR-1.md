@@ -185,7 +185,7 @@ Measured with `concordium-smart-contract-testing` (same energy accounting as the
 | Full `release` on testnet (VoP cross-calls + verify + transfer), tx total | **6,866** ([`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28)) |
 | `register_pq_key` with PoP | 5,248 |
 
-A release costs about 14 simple CCD transfers (501 NRG each). For comparison, Ethereum WOTS+ verifiers report 47.8k gas (QVault, Keccak) to 222k gas (poqeth).
+The testnet release used 6,866 NRG and was charged 57.255581 testnet CCD (8,339 µCCD/NRG). Concordium prices energy in EUR and converts it to CCD with on-chain exchange-rate parameters; on 4 Dec 2026 finalized **mainnet** transactions were charged 8,340.69 µCCD per NRG (fee ÷ energy of the latest mainnet transactions on CCDScan), so the same release costs about 57.3 CCD on mainnet at that rate, the same as 13.7 simple transfers (501 NRG). For comparison, Ethereum WOTS+ verifiers report 47.8k gas (QVault, Keccak) to 222k gas (poqeth).
 
 ## 10. Prior art and what CPQR-1 takes from it
 

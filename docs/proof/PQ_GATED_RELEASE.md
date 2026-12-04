@@ -60,7 +60,7 @@ cd contracts/concordium_pq_vault && cargo concordium verify-build --module verif
 | WOTS+ h=10 verify | 4,348 – 4,956 NRG (375–660 chain steps; max 990), parameter 2,573 B |
 | Lamport-SHA256 h=10 verify | 19,671 NRG, parameter 16,816 B |
 | Full release (local, h=10) | 6,655 – 6,866 NRG; ReleaseParam 2,548 B |
-| Full release (testnet tx) | 6,866 NRG, about 14 simple transfers |
+| Full release (testnet tx) | 6,866 NRG, charged 57.255581 testnet CCD; ≈ 57.3 CCD on mainnet at the 4 Dec 2026 rate of 8,340.69 µCCD/NRG (from finalized mainnet tx fees on CCDScan) |
 
 WOTS+ was chosen: 4× cheaper than Lamport and 6.5× smaller parameters, both well inside Concordium's 65,535-byte parameter limit.
 

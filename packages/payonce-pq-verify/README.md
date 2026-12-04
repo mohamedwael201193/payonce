@@ -22,6 +22,8 @@ npx payonce-pq-verify cpqr verify <param_hex> --lock 0
 npx payonce-pq-verify cpqr status
 ```
 
+`--vault` defaults to the PayOnce testnet vault `<13228,0>`; for it, `sign` first checks the digest against the contract's `release_digest` view and the on-chain next one-time key, and refuses on any difference. Pass `--vault <index,0>` for your own CPQR-1 vault.
+
 ```js
 import { concordiumPqRelease as cpqr } from 'payonce-pq-verify';   // also 'payonce-pq-verify/cpqr'
 const rel = cpqr.signRelease({ file, vault: '<13228,0>', owner, lockId: 0n, seller, payee, amountMicroCcd: 10000n, payableRef });

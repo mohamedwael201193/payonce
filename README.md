@@ -57,7 +57,7 @@ Others check that a payout address is the agent’s registered wallet (for examp
 | Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
 | Post-quantum release of contract-held CCD | **CPQR-1** (Concordium PQ Release): vault `<13228,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ root, verified on chain, to a payee with a VoP Match. 6,866 NRG per release | [spec](docs/CPQR-1.md) · [live run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
 
-Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.1.1`](https://www.npmjs.com/package/payonce-pq-verify).
+Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.2.0`](https://www.npmjs.com/package/payonce-pq-verify).
 
 ```sh
 npx payonce-pq-verify receipt --tx 816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f   # 11/11
@@ -140,7 +140,7 @@ Open [/demo](https://payonce-tau.vercel.app/demo). Six screens, one button each:
 | PayOnce sells `check_payee` over x402 | 402 for 0.01 CCD (fee sponsored), then the verdict; two-way gate verifies the buyer before settling | [sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [`d7899b4f…`](https://ccdexplorer.io/testnet/transaction/d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61) · [/app/proof/x402](https://payonce-tau.vercel.app/app/proof/x402) |
 | x402 delivery read-back | A paid check is delivered for a confirmed payment by reading the submitted transfer back from the chain, one delivery per payment (a repeat read returns the same recorded delivery) | [`e0af30e1…`](https://ccdexplorer.io/testnet/transaction/e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f) · `GET /api/x402/delivery?tx=e0af30e1…&payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo` → `delivered: true`, MATCH · [proof](docs/proof/X402_PAID_CHECK.md) |
 | Hosted MCP and A2A | 11 MCP tools (check_payee, preview_payment, check_x402_seller, get_payee_card, verify_pq_receipt, verify_pq_binding, buy_x402, pay_payable, …); A2A `message/send` | `https://payonce-api-n98a.onrender.com/mcp` · `/a2a` |
-| npm and GitHub Action | `payonce-check-payee` 0.1.2, `payonce-mcp` 0.1.2, `payonce-pq-verify` 0.1.1; Action fails the step unless the payee matches; listed in the official MCP Registry | [npm](https://www.npmjs.com/package/payonce-check-payee) · [Action](https://github.com/mohamedwael201193/payonce-check-payee-action) |
+| npm and GitHub Action | `payonce-check-payee` 0.1.2, `payonce-mcp` 0.1.2, `payonce-pq-verify` 0.2.0; Action fails the step unless the payee matches; listed in the official MCP Registry | [npm](https://www.npmjs.com/package/payonce-check-payee) · [Action](https://github.com/mohamedwael201193/payonce-check-payee-action) |
 
 ### Proof
 
