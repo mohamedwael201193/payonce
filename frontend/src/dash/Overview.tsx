@@ -17,17 +17,41 @@ import type { CheckPayee } from './contracts'
 import '../design/design.css'
 
 export const CHECKS_KEY = 'po.dash.checks'
-export type CheckLog = { at: string; to: string; name: string; verdict: CheckPayee['verdict']; payable: boolean }
+export type CheckLog = { at: string; to: string; name: string; verdict: CheckPayee['verdict']; payable: boolean; sid?: string; earlier?: boolean }
 
-export function readChecks(): CheckLog[] {
+export function checksKey(account?: string | null): string {
+  return account ? `${CHECKS_KEY}:${account}` : `${CHECKS_KEY}:anon`
+}
+
+function sessionId(): string {
   try {
-    const v = JSON.parse(localStorage.getItem(CHECKS_KEY) ?? '[]')
-    return Array.isArray(v) ? v.slice(0, 6) : []
+    let s = sessionStorage.getItem('po.dash.sid')
+    if (!s) {
+      s = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      sessionStorage.setItem('po.dash.sid', s)
+    }
+    return s
+  } catch { return 'anon' }
+}
+
+export function readChecks(account?: string | null): CheckLog[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(checksKey(account)) ?? '[]')
+    if (!Array.isArray(v)) return []
+    const sid = sessionId()
+    return v.slice(0, 6).map((c: CheckLog) => ({
+      ...c,
+      earlier: !!c.earlier || (!!c.sid && c.sid !== sid),
+    }))
   } catch { return [] }
 }
-export function logCheck(c: CheckLog) {
-  markJourney('check')
-  try { localStorage.setItem(CHECKS_KEY, JSON.stringify([c, ...readChecks()].slice(0, 6))) } catch { /* private mode */ }
+export function logCheck(c: CheckLog, account?: string | null) {
+  markJourney('check', account)
+  try {
+    const entry = { ...c, sid: sessionId(), earlier: false }
+    const prev = readChecks(account).map(({ earlier: _e, ...rest }) => rest)
+    localStorage.setItem(checksKey(account), JSON.stringify([entry, ...prev].slice(0, 6)))
+  } catch { /* private mode */ }
 }
 /** Everything the demo remembers in this browser, except the dashboard flag itself. */
 export function resetDemoStorage() {
@@ -75,7 +99,7 @@ export function Overview({ acct, done, next, claim, proofKind, checks, onStart }
               {checks.map((c) => (
                 <li key={c.at}>
                   <VerdictGlyph kind={glyphOf(c.verdict)} size={22} />
-                  <span><b>{VERDICT_WORD[c.verdict]}</b><small>“{c.name}” to {midTruncate(c.to, 5, 4)}</small></span>
+                  <span><b>{VERDICT_WORD[c.verdict]}</b><small>“{c.name}” to {midTruncate(c.to, 5, 4)}</small>{c.earlier ? <small data-testid="check-earlier">Earlier on this account</small> : null}</span>
                   <time dateTime={c.at}>{new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
                 </li>
               ))}

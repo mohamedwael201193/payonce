@@ -9,12 +9,24 @@ import { walletApi } from '../wallet/api'
 import { survives, verifyInBrowser, walletProxyStatus, type PqKey, type PqReceipt } from './pq'
 
 export type PqListItem = { at: string; tx: string; seq: number; name: string | null; verdict: string }
-export const usePqReceipts = () =>
-  useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: PqListItem[] }>('/api/pq/receipts'), staleTime: 60_000, retry: 1 })
+export const usePqReceipts = (opts?: { pollUntilTxs?: string[] }) =>
+  useQuery({
+    queryKey: ['pq-receipts'],
+    queryFn: () => walletApi<{ items: PqListItem[] }>('/api/pq/receipts'),
+    staleTime: 15_000,
+    retry: 1,
+    refetchInterval: (q) => {
+      const wanted = (opts?.pollUntilTxs ?? []).map((t) => t.toLowerCase())
+      if (!wanted.length) return false
+      const items = q.state.data?.items ?? []
+      if (items.some((i) => wanted.includes(i.tx.toLowerCase()))) return false
+      return 3_000
+    },
+  })
 
 /** Find a PQ receipt for any of the given transaction hashes. */
 export function usePqVerify(txs: string[]) {
-  const list = usePqReceipts()
+  const list = usePqReceipts({ pollUntilTxs: txs })
   const wanted = txs.map((t) => t.toLowerCase())
   const hit = list.data?.items.find((i) => wanted.includes(i.tx.toLowerCase())) ?? null
   const key = useQuery({ queryKey: ['pq-key'], queryFn: () => walletApi<PqKey>('/api/pq/key'), staleTime: 3_600_000 })
@@ -34,7 +46,7 @@ export function PqSignatureRow({ txs }: { txs: string[] }) {
   if (!hit) {
     return list.data ? (
       <p className="pqs pqs--none" data-testid="pq-row">
-        <ShieldCheck size={16} aria-hidden /> Post-quantum signature: not issued for this payment yet. <Link to="/app/proof/quantum">See the PQ Bridge</Link>
+        <ShieldCheck size={16} aria-hidden /> Post-quantum signature: not issued for this payment yet. Checking again… <Link to="/app/proof/quantum">See the PQ Bridge</Link>
       </p>
     ) : null
   }

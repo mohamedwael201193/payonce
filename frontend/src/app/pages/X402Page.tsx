@@ -142,14 +142,14 @@ export function X402Page() {
                 ))}
             </ul>
             <p className="text-[15px] text-po-grey">
-              The recorded run had the invoice file, so its document check passed (14 of 14). That test file was not kept in the repo, so a fresh run prints <code className="po-hash">ALL RUNNABLE CHECKS PASS (13/14)</code> with the document check reported as not run, never as passed. Run it yourself (read-only, no keys):
+              The recorded run had the invoice file, so its document check passed (14 of 14). That test file was not kept in the repo, so a fresh run prints <code className="po-code">ALL RUNNABLE CHECKS PASS (13/14)</code> with the document check reported as not run, never as passed. Run it yourself (read-only, no keys):
             </p>
             <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-white">{`cd api && npm ci && cd ../backend && npm ci && cd ../api\n${cmd}`}</pre>
             <div>
               <CopyButton value={cmd} label="verifier command" />
             </div>
             <p className="text-[15px] text-po-grey">
-              The raw record is <a className="font-medium text-po-accent-ink underline decoration-po-line-strong" href={X402_EVIDENCE_URL}>x402-hosted-settle-2026-11-26.json</a>. It was produced by the run in <code className="po-hash">qa/x402-settle-live.mjs</code>.
+              The raw record is <a className="font-medium text-po-accent-ink underline decoration-po-line-strong" href={X402_EVIDENCE_URL}>x402-hosted-settle-2026-11-26.json</a>. It was produced by the run in <code className="po-code">qa/x402-settle-live.mjs</code>.
             </p>
           </Card>
         </>

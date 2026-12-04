@@ -37,7 +37,7 @@
 .ds-rail button { transition: background-color .2s ease, color .2s ease; }
 .ds-rail button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-.ds-body { position: relative; z-index: 2; margin: -56px auto 0; max-width: 880px; padding: 0 clamp(12px, 3vw, 24px) 48px; }
+.ds-body { position: relative; z-index: 2; margin: -56px auto 0; max-width: 1120px; padding: 0 clamp(12px, 3vw, 24px) 48px; }
 .ds-card { background: var(--po-surface); border-radius: 24px; padding: clamp(22px, 4vw, 40px); box-shadow: 0 2px 4px rgba(16, 24, 40, .06), 0 30px 70px rgba(16, 24, 40, .16); display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .ds-h2 { margin: 0; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.025em; font-weight: 600; }
 .ds-h2 + * { margin-top: 2px; }
@@ -225,7 +225,7 @@
 }
 
 /* /app/sell in the dashboard design: a timeline of steps. The old po-* atoms inside a step are restyled here, scoped. */
-.ds-body--wide { max-width: 920px; }
+.ds-body--wide { max-width: 1120px; }
 .ds-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; position: relative; }
 .ds-step { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
 .ds-step::before { content: ''; position: absolute; left: 21px; top: 44px; bottom: -14px; width: 2px; background: var(--po-line); }
@@ -263,7 +263,7 @@
   .ds-h1 { font-size: clamp(28px, 9vw, 40px); }
 }
 .ds-fulltx { display: grid; gap: 4px; margin: 10px 0; }
-.ds-fulltx small { color: var(--po-muted, #5b6470); }
+.ds-fulltx small { color: var(--po-sub, #3d4656); }
 .ds-fulltx__hash { overflow-wrap: anywhere; word-break: break-all; font-size: 12px; line-height: 1.4; user-select: all; }
 
 .ds-verdict__stamp { display: grid; gap: 10px; align-content: start; max-width: 28rem; }

@@ -116,7 +116,7 @@ describe('api seller threading (second-seller fix-back §4.3/§4.5)', () => {
       seller: S2,
       amount_display: '0.500000 CCD',
       payee: S2,
-      payer_label: 'Demo payer account (lab)',
+      payer_label: 'PayOnce test payer',
       txs: [{ label: 'Payment', tx_hash: '51'.repeat(32), explorer_url: 'https://example.invalid/tx' }],
       verifier: { passed: 10, total: 10, checked_at: '2026-11-25T17:11:16.000Z' },
       payment_tx_source: 'server_store',

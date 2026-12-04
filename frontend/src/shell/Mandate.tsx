@@ -38,14 +38,29 @@ export function ccd(micro?: string | null): string {
   return `${n.toLocaleString('en-US', { maximumFractionDigits: 6 })} CCD`
 }
 
+/** True when this payment was made under the buyer-agent spend mandate (same payer and amount within the cap). */
+export function mandateGovernsPayment(m: MandateDoc, receipt: { payer?: string | null; amount_display?: string }): boolean {
+  if (!receipt.payer || m.account !== receipt.payer) return false
+  const num = receipt.amount_display?.replace(/,/g, '').match(/([0-9]*\.?[0-9]+)/)
+  const paid = num ? Math.round(Number(num[1]) * 1_000_000) : null
+  const cap = Number(m.per_purchase_micro)
+  if (paid != null && Number.isFinite(cap) && paid > cap) return false
+  return true
+}
+
+
 const day = (iso: string) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })} ${d.getUTCFullYear()}`
 }
 
-export function MandateCaps({ compact = false }: { compact?: boolean }) {
+export function MandateCaps({ compact = false, receipt }: { compact?: boolean; receipt?: { payer?: string | null; amount_display?: string } }) {
   const q = useMandate()
   const m = q.data
+  if (receipt) {
+    if (q.isLoading || q.isError) return null
+    if (!m || !mandateGovernsPayment(m, receipt)) return null
+  }
   return (
     <section className={`sx-card mnd-card${compact ? ' is-compact' : ''}`} aria-labelledby="mnd-h" data-testid="mandate-caps">
       <div className="sx-card__head">

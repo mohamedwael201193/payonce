@@ -36,11 +36,21 @@ import './dash.css'
 export const DEMO_SELLER = AGENTS[0].owner
 const EXPLORER_TX = 'https://ccdexplorer.io/testnet/transaction/'
 const short = (a: string) => midTruncate(a, 6, 6)
-const CCD_MICRO = '1000000'
 const EUDEMO_MICRO = '10000'
 type PayRail = 'ccd' | 'eudemo'
-const amountMicro = (rail: PayRail) => (rail === 'eudemo' ? EUDEMO_MICRO : CCD_MICRO)
-const amountLabel = (rail: PayRail) => (rail === 'eudemo' ? '0.01 EUDemo' : '1 CCD')
+const MIN_PAY_CCD_MICRO = 100_000
+const MAX_PAY_CCD_MICRO = 1_000_000
+export function ccdAmountLabel(micro: number): string {
+  const n = micro / 1_000_000
+  const extra = Number.isInteger(n) ? 0 : 1
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: extra })} CCD`
+}
+const amountMicroOf = (rail: PayRail, ccdMicro: number) => (rail === 'eudemo' ? EUDEMO_MICRO : String(ccdMicro))
+const amountLabelOf = (rail: PayRail, ccdMicro: number) => (rail === 'eudemo' ? '0.01 EUDemo' : ccdAmountLabel(ccdMicro))
+const clampPayCcdMicro = (n: number) => {
+  if (!Number.isFinite(n)) return MAX_PAY_CCD_MICRO
+  return Math.min(MAX_PAY_CCD_MICRO, Math.max(MIN_PAY_CCD_MICRO, Math.round(n)))
+}
 /** First completed EUDemo VoP run, 28 Nov 2026. Re-reserve was refused -16. */
 const EUDEMO_REPLAY_TX = '5fac785d9174277ef182a427242c3fb6fc8fadfaa0e8d68799f075d48c012fbd'
 const EUDEMO_EVIDENCE = '/evidence/eudemo-vop-run-2026-11-28.json'
@@ -48,9 +58,13 @@ const EUDEMO_EVIDENCE = '/evidence/eudemo-vop-run-2026-11-28.json'
 const CCD_STAGE = {
   ack: 'First, acknowledge this payee in your wallet. PayOnce pays the fee.',
   'ack-wait': 'Acknowledged. Waiting for the chain to finalise it (about 10 seconds).',
-  pay: 'Approve the payment in your wallet: 1 CCD to the payee. PayOnce pays the network fee.',
+  pay: 'Approve the payment in your wallet. PayOnce pays the network fee.',
   'pay-wait': 'Sent. The chain takes about 10 seconds to finalise it.',
 } as const
+const ccdStage = (amount: string) => ({
+  ...CCD_STAGE,
+  pay: `Approve the payment in your wallet: ${amount} to the payee. PayOnce pays the network fee. The wallet window may open behind this page.`,
+})
 
 function rejectOf(e: unknown): { code: number; name?: string } | null {
   const msg = e instanceof Error ? e.message : String(e)
@@ -75,11 +89,20 @@ export function PayLegs({ legs }: { legs: Pick<OutLegs, 'reserve' | 'confirm'> }
 }
 
 /** The CCD rail's note: the fee in CCD and euros, with its source. */
-export function CcdRailNote() {
+export function CcdRailNote({ amount = '1 CCD' }: { amount?: string }) {
   return (
     <>
-      <p className="ds-note" data-testid="fee-free"><b>Free for you: PayOnce sponsors the fee.</b> You send only the 1 CCD, once. Your wallet shows the sponsor before you sign.</p>
+      <p className="ds-note" data-testid="fee-free"><b>Free for you: PayOnce sponsors the fee.</b> You send only the {amount}, once. Your wallet shows the sponsor before you sign.</p>
     </>
+  )
+}
+
+/** Stays visible from the pay click until the transaction is submitted, and on the confirm step. */
+export function WalletWindowHint() {
+  return (
+    <p className="ds-nowallet" data-testid="wallet-window-hint" role="status">
+      Approve in your Concordium Wallet window — it may open behind this page. Leave this message on screen until the wallet has submitted the transaction.
+    </p>
   )
 }
 
@@ -412,12 +435,13 @@ function Flow() {
   // /app/pay opens the payer path ("Your turn to pay"); /app/get-verified opens the payee path.
   const routeStep = /^\/app\/pay\/?$/.test(pathname) ? 4 : null
   const payerRoute = /^\/app\/pay\/?$/.test(pathname)
-  const journeyProgress = useJourneyProgress()
+  const journeyProgress = useJourneyProgress(acct)
   const [step, setStep] = useState(payParam ? 4 : routeStep ?? 0)
   // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
   // R21: /app/guide?flow=1 opens the guided wizard straight away (the shell's Check page links here).
   const [view, setView] = useState<'home' | 'flow'>(payParam || routeStep !== null || params.get('flow') === '1' ? 'flow' : 'home')
-  const [checks, setChecks] = useState<CheckLog[]>(() => readChecks())
+  const [checks, setChecks] = useState<CheckLog[]>(() => readChecks(acct))
+  const [payCcdMicro, setPayCcdMicro] = useState(MAX_PAY_CCD_MICRO)
   // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
   const claim = params.get('claim') === '1' || /^\/app\/(get-verified|get-paid)\/?$/.test(pathname)
   const [kind, setKind] = useState<'person' | 'business'>(claim || params.get('kind') === 'business' ? 'business' : 'person')
@@ -468,7 +492,8 @@ function Flow() {
     if (proof && !invoice) setInvoice(`Invoice to: PayOnce reference payer\nFrom: ${proof.name}\nPay to: ${proof.account}\nAmount: 1 CCD`)
   }, [proof]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useMarkJourney('pay', outSt.phase === 'finalized')
+  useMarkJourney('pay', outSt.phase === 'finalized', acct)
+  useEffect(() => { setChecks(readChecks(acct)) }, [acct])
   const done = [!!acct, !!proof, bound, job.s === 'done' && job.v.stage === 'paid', outSt.phase === 'finalized', record.s === 'done' && record.v.length > 0]
 
   const proveGen = useRef(0)
@@ -565,8 +590,8 @@ function Flow() {
       setOutCheck({ s: 'done', v })
       setLastCheck(v)
       const entry: CheckLog = { at: new Date().toISOString(), to: to.trim(), name: name.trim(), verdict: v.verdict, payable: v.payable }
-      logCheck(entry)
-      setChecks(readChecks())
+      logCheck(entry, acct)
+      setChecks(readChecks(acct))
     } catch (e) {
       if (my !== checkGen.current) return
       const a = errOf(e)
@@ -612,7 +637,7 @@ function Flow() {
       if (approved && outCheck.v.verdict === 'CLOSE_MATCH') {
         // G11: a page click is not evidence. The API answers 409 needs_signed_approval without a wallet-signed id.
         setOutPay({ s: 'busy', note: 'Preparing an approval for your wallet to sign…' })
-        const req = await dashApi.approvalRequest(acct, payTo.trim(), payName.trim(), amountMicro(payRail))
+        const req = await dashApi.approvalRequest(acct, payTo.trim(), payName.trim(), amountMicroOf(payRail, payCcdMicro))
         setOutPay({ s: 'busy', note: 'Sign the approval in your wallet. This is not a payment, and there is no fee.' })
         const signature = await w.session.signMessage(req.message)
         setOutPay({ s: 'busy', note: 'Checking the signature…' })
@@ -620,14 +645,14 @@ function Flow() {
         approvalId = req.approval_id
       }
       setOutPay({ s: 'busy', note: 'Building the payment… Approve in your Concordium Wallet window (it may open behind this page).' })
-      const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, approvalId, payRail)
+      const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicroOf(payRail, payCcdMicro), approved, payName.trim() || undefined, approvalId, payRail)
       if (t.invoice) setPaidInvoice({ seller: t.invoice.seller, id: t.invoice.payable_id })
       const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
       if (ccd) {
         // Contract v3, sponsored: acknowledge (when needed), then pay_ccd. The payer sends only 1 CCD; PayOnce pays the fee.
         if (t.sponsored) setLastPay({ parameter: t.sponsored.parameter, amount: t.sponsored.amount_micro_ccd })
         setAgain({ s: 'idle' })
-        await payCcdV3(w.session, acct, t, (st) => setOutPay({ s: 'busy', note: CCD_STAGE[st] }), (l) => {
+        await payCcdV3(w.session, acct, t, (st) => setOutPay({ s: 'busy', note: ccdStage(amountLabelOf(payRail, payCcdMicro))[st] }), (l) => {
           if (l.ack) setOutLegs((x) => ({ ...x, ack: l.ack }))
           if (l.pay) { setOutAt(Date.now()); setOutTx(l.pay) }
         })
@@ -839,10 +864,17 @@ function Flow() {
               {payRail === 'eudemo' ? (
                 <p className="ds-note">0.01 EUDemo, once. Reserve, then a token transfer whose memo names the payable, then confirm. PayOnce pays the fees. Both accounts must be on Concordium’s EUDemo allow list (lab accounts are; a new wallet needs to be added first). <a href={EUDEMO_EVIDENCE} target="_blank" rel="noreferrer">A completed run</a> was refused on re-reserve (−16).</p>
               ) : (
-                <CcdRailNote />
+                <CcdRailNote amount={ccdAmountLabel(payCcdMicro)} />
               )}
               <label className="ds-field"><span>Account you pay</span><input value={payTo} onChange={(e) => setPayTo(e.target.value)} placeholder="Paste a Concordium account" spellCheck={false} /></label>
               <label className="ds-field"><span>Name on the invoice</span><input value={payName} onChange={(e) => setPayName(e.target.value)} placeholder="PayOnce Labs" /></label>
+              {payRail === 'ccd' ? (
+                <label className="ds-field" data-testid="pay-amount">
+                  <span>Amount (CCD)</span>
+                  <input type="number" min={0.1} max={1} step={0.1} value={payCcdMicro / 1_000_000} onChange={(e) => setPayCcdMicro(clampPayCcdMicro(Number(e.target.value) * 1_000_000))} />
+                  <small>From 0.1 CCD up to the 1 CCD invoice. A 0.1 CCD invoice is created when you choose 0.1.</small>
+                </label>
+              ) : null}
               <div className="ds-examples" role="group" aria-label="Examples">
                 {PAY_EXAMPLES.map((x) => {
                   const to = x.to ?? DEMO_SELLER
@@ -860,7 +892,8 @@ function Flow() {
                 <>
                   <VerdictBlock check={c} onDismiss={dismissCheck} />
                   <PayPreview verdict={c.verdict} payable={c.payable} seller={DEMO_SELLER} payee={lastAsk?.to ?? payTo} name={lastAsk?.name ?? payName} paid={outPay.s === 'done'} payableId={outPay.s === 'done' ? paidInvoice?.id ?? null : null} />
-                  {c.payable && outPay.s !== 'done' ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()} data-testid="pay-btn">Pay {amountLabel(payRail)}</button> : null}
+                  {c.payable && outPay.s !== 'done' ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()} data-testid="pay-btn">Pay {amountLabelOf(payRail, payCcdMicro)}</button> : null}
+                  {(outPay.s === 'busy' && !outTx) || (!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx) ? <WalletWindowHint /> : null}
                   {outPay.s === 'done' ? <p className="ds-note" data-testid="paid-state"><b>Paid once.</b> {paidInvoice ? <Link to={receiptPath({ seller: paidInvoice.seller, id: paidInvoice.id }, { tx: outTx ?? undefined, book: 'demo' })}>Open your receipt</Link> : 'Open the receipt to verify it on the chain.'}</p> : null}
                   {c.payable && !acct ? <p className="ds-note" data-testid="pay-needs-wallet">Connect your wallet above to pay. The check and the preview work without it.</p> : null}
                   {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
@@ -872,9 +905,9 @@ function Flow() {
                         { label: 'Name on invoice', value: payName.trim() },
                         { label: 'Proven name', value: c.verified_name ?? 'none' },
                         { label: 'Account', value: short(payTo.trim()) },
-                        { label: 'Amount', value: `${amountLabel(payRail)}, once` },
+                        { label: 'Amount', value: `${amountLabelOf(payRail, payCcdMicro)}, once` },
                       ]}
-                      confirmLabel={c.verdict === 'CLOSE_MATCH' ? `Sign and pay ${amountLabel(payRail)} anyway` : `Pay ${amountLabel(payRail)} anyway`}
+                      confirmLabel={c.verdict === 'CLOSE_MATCH' ? `Sign and pay ${amountLabelOf(payRail, payCcdMicro)} anyway` : `Pay ${amountLabelOf(payRail, payCcdMicro)} anyway`}
                       busy={outPay.s === 'busy' || !acct}
                       onApprove={() => void payOut(true)}
                       onDecline={() => setDeclined(true)}
@@ -962,9 +995,9 @@ function Flow() {
             <p className="ds-lead">{STEPS[step]?.group === 'pay' ? 'You are the payer now. Check first, then pay.' : 'Your wallet, your name, real testnet money.'}</p>
           </>
         )}
-        {view === 'flow' ? (payerRoute ? <JourneyStepper compact doneUpTo={journeyDoneUpTo(!!acct, journeyProgress)} /> : <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || n === 4 || bound} />) : null}
+        {view === 'flow' ? (payerRoute ? <JourneyStepper compact doneUpTo={journeyDoneUpTo(!!acct, journeyProgress.done)} earlierSteps={journeyProgress.earlier} /> : <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || n === 4 || bound} />) : null}
       </header>
-      <div className="ds-body">
+      <div className="ds-body ds-body--wide">
         {view === 'home'
           ? <Overview acct={acct} done={done} next={next} claim={claim} proofKind={proof?.kind ?? null} checks={checks} onStart={startFlow} />
           : <AnimatePresence mode="wait">{card}</AnimatePresence>}

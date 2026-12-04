@@ -16,7 +16,7 @@ describe('fees in euros', () => {
     expect(eur(0)).toBe('€0')
   })
   it('states the headline and the source with the date', () => {
-    expect(PAID_INVOICE_FEE_TEXT).toBe('about 20 CCD (€0.05)')
+    expect(PAID_INVOICE_FEE_TEXT).toBe('20.1 CCD (€0.05)')
     expect(FEE_EUR_SOURCE).toMatch(/euroPerEnergy/)
     expect(FEE_EUR_SOURCE).toMatch(/28 Nov 2026/)
     expect(FEE_EUR_SOURCE).toMatch(/no market value/)

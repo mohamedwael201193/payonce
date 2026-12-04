@@ -126,6 +126,12 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
               <li>
                 <Link to="/app/proof/judges">For judges</Link>
               </li>
+              <li>
+                <a href="/llms.txt">For agents</a>
+              </li>
+              <li>
+                <Link to="/app/agents/tools">Agent tools</Link>
+              </li>
             </ul>
           </nav>
           <nav aria-label="Sources">

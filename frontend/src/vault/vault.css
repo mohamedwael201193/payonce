@@ -9,7 +9,7 @@
 .vt-table-wrap { overflow-x: auto; }
 .vt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .vt-table th, .vt-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eceef3; white-space: nowrap; }
-.vt-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; }
+.vt-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #475066; }
 .vt-try { display: grid; gap: 14px; }
 .vt-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .vt-opt { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #d7dbe6; background: #fff; font-weight: 600; cursor: pointer; }
@@ -26,6 +26,6 @@
 .vt-result b { display: block; margin-bottom: 4px; }
 .vt-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: #3b4354; }
 .vt-scope { font-size: 14px; color: #5b6475; }
-.vt-foot { font-size: 13px; color: #6b7280; text-align: center; padding: 8px 0 4px; }
+.vt-foot { font-size: 13px; color: #475066; text-align: center; padding: 8px 0 4px; }
 @media (max-width: 900px) { .vt-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .vt-kpi b { font-size: 24px; } }

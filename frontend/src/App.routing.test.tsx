@@ -24,7 +24,7 @@ const CONFIG = {
   reservation_secs: 3600,
   co_signer_margin_secs: 60,
   assets: { ccd: { decimals: 6, label: 'CCD (testnet)' }, eudemo: { decimals: 6, label: 'EUDemo (testnet demo token)' } },
-  payer_label: 'Demo payer account (lab)',
+  payer_label: 'PayOnce test payer',
   sponsor_label: 'Lab seller account',
   explorer: { tx: 'https://ccdexplorer.io/testnet/transaction/', instance: 'https://ccdexplorer.io/testnet/instance/' },
   vendor_list: [
@@ -129,7 +129,7 @@ function mockApi() {
           seller,
           amount_display: '0.500000 CCD',
           payee: 'PAYEE',
-          payer_label: 'Demo payer account (lab)',
+          payer_label: 'PayOnce test payer',
           txs: [{ label: 'Payment', tx_hash: 'ef'.repeat(32), explorer_url: 'x' }],
           verifier: null,
           payment_tx_source: 'chain',

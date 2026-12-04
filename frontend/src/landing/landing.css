@@ -1160,7 +1160,7 @@ html.lenis body {
   font-size: 14px;
   color: var(--po-on-dark-grey);
 }
-.po-hash {
+.po-hash:has(.po-hash__c) {
   display: grid;
   grid-template-columns: repeat(32, minmax(0, 1fr));
   font-size: 15px;

@@ -2,6 +2,7 @@
 // (node dry runs), plus the decision (pay | pay_after_acknowledgment | person_decides | do_not_pay | retry).
 // Nothing is signed or sent. The same answer is available to agents as the MCP tool preview_payment.
 import { useState } from 'react'
+import { useWallet } from '../wallet/WalletContext'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from './contractPreview'
@@ -27,7 +28,10 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
   const dk = d ? decisionKey(d) : undefined
   const dec = dk ? DECISION[dk] ?? { label: dk, tone: 'neutral' as const } : null
   const runs = d?.contract?.dry_runs ?? []
-  useMarkJourney('preview', !!d && !q.isError)
+  const acct = useWallet().session?.account ?? null
+  // Only mark when the user asked for a preview (tapped an example). The default
+  // example must not mark the step done for a first-time visitor.
+  useMarkJourney('preview', !!d && !q.isError && pick !== null, acct)
   return (
     <section id="preview" className="sx-card pvstep" aria-label={title} data-testid="preview-step">
       <div className="sx-card__head">

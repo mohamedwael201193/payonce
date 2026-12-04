@@ -132,7 +132,7 @@ export function ReceiptView({
         ) : null}
       </div>
 
-      <MandateCaps compact />
+      <MandateCaps compact receipt={receipt} />
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -170,7 +170,7 @@ export function ReceiptView({
         <div className="receipt-cli min-w-0 w-full">
           <h3 className="text-lg font-medium text-po-ink">Check it without us</h3>
           <p className="mt-1 text-[15px] text-po-grey">
-            Run these from the <code className="po-hash">api/</code> folder of the repository (after <code className="po-hash">npm install</code> there and in <code className="po-hash">backend/</code>). The first line downloads the registered invoice text. It reads the chain and needs no keys.
+            Run these from the <code className="po-code">api/</code> folder of the repository (after <code className="po-code">npm install</code> there and in <code className="po-code">backend/</code>). The first line downloads the registered invoice text. It reads the chain and needs no keys.
           </p>
           <pre className="receipt-cli__pre mt-3" data-testid="verifier-command">
             {cmd}

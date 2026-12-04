@@ -50,6 +50,10 @@ export function Nav() {
           ))}
         </nav>
         <div className="po-nav__end">
+          <a href="/llms.txt" className="po-nav__judges" data-testid="nav-agents">
+            For agents
+            <small>llms.txt and tools</small>
+          </a>
           <Link to="/app/proof/judges" className="po-nav__judges" data-testid="nav-judges">
             <i aria-hidden />
             For judges
@@ -96,6 +100,9 @@ export function Nav() {
             <Link to="/app/proof/judges" onClick={() => setOpen(false)}>
               For judges · Try to break it
             </Link>
+            <a href="/llms.txt" onClick={() => setOpen(false)} data-testid="nav-agents-sheet">
+              For agents · llms.txt and tools
+            </a>
             <Link to="/app" onClick={() => setOpen(false)}>
               Open the app
             </Link>

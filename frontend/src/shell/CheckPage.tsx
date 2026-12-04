@@ -14,6 +14,7 @@ import { activityOf, useRun, stamp, type ActivityRow } from './shellData'
 import { Stamp, ThermalPrinter, VerifyLink, type Tone } from './parts'
 import { PreviewStep } from './PreviewStep'
 import { useMarkJourney } from './journeyProgress'
+import { useWallet } from '../wallet/WalletContext'
 import { PREVIEW_EXAMPLES, DEMO_ACCOUNT } from './previewExamples'
 import './shell-pages.css'
 
@@ -128,7 +129,8 @@ export function CheckPage() {
 
   const tone: Tone = selected ? (selected.kind === 'paid' ? 'ok' : 'bad') : 'neutral'
   const stampText = selected ? (selected.kind === 'paid' ? 'Paid once' : 'Stopped') : ''
-  useMarkJourney('check', live.s === 'done' && !!live.v)
+  const acct = useWallet().session?.account ?? null
+  useMarkJourney('check', live.s === 'done' && !!live.v, acct)
   const rowsForList = live.s === 'done' && live.v ? checksOf(live.v) : selected ? agentChecklist(selected) : []
 
   return (

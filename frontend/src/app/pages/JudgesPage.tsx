@@ -382,7 +382,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       <Section id="verify-it" title="Verify one payment yourself" fold hint="ALL CHECKS PASS (10/10) and (14/14)">
         <p className="text-[15px] text-po-grey">
           The verifier is read-only. It re-reads the registry, the badge and the transfer from the chain. Without{' '}
-          <code className="po-hash">--doc</code> the document check is reported as not run, not as a failure.
+          <code className="po-code">--doc</code> the document check is reported as not run, not as a failure.
         </p>
         <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-paper" data-testid="judges-commands">
           {commands}
@@ -391,8 +391,8 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
           <CopyButton value={commands} label="commands" />
         </div>
         <p className="text-[15px] text-po-grey">
-          Expected output: <code className="po-hash">ALL CHECKS PASS (10/10)</code> for payable 10 and{' '}
-          <code className="po-hash">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}.
+          Expected output: <code className="po-code">ALL CHECKS PASS (10/10)</code> for payable 10 and{' '}
+          <code className="po-code">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}.
         </p>
         <p className="text-[15px] text-po-grey">
           To check a payment from this app, open its receipt: it prints the same command with that payment&apos;s hash.{' '}

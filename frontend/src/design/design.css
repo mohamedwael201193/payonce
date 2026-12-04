@@ -21,9 +21,9 @@
 .pvc--dark li small { color: rgba(255, 255, 255, 0.82); }
 .pvc--dark .pvg--match, .pvc--dark .pvg--close, .pvc--dark .pvg--no, .pvc--dark .pvg--unverified { stroke: #fff; }
 
-/* Glossary term */
-.pt-term { position: relative; display: inline; }
-.pt-term__word { all: unset; cursor: help; border-bottom: 1px dotted currentColor; text-underline-offset: 3px; }
+/* Glossary term: always inline, even inside .ds button { display:flex } rules. */
+.pt-term { position: relative; display: inline !important; vertical-align: baseline; }
+.pt-term__word { all: unset; display: inline !important; vertical-align: baseline; cursor: help; border-bottom: 1px dotted currentColor; text-underline-offset: 3px; }
 .pt-term__word:focus-visible { outline: 2px solid var(--po-accent, #e8541a); outline-offset: 2px; border-radius: 3px; }
 .pt-term__tip { position: absolute; z-index: 40; left: 50%; bottom: calc(100% + 8px); width: min(300px, 80vw); padding: 10px 12px; border-radius: 10px;
   background: #0e1219; color: #f1f3f8; font: 400 13px/1.45 var(--po-body, Inter, system-ui, sans-serif); text-align: left; letter-spacing: 0; text-transform: none;

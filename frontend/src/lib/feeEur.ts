@@ -20,9 +20,10 @@ export const eurOfNrg = (nrg: number): string => eur(nrg * EUR_PER_NRG)
 export const eurOfCcd = (ccd: number): string => eur(ccd / CCD_PER_EUR)
 
 /** One sentence, used wherever a paid invoice's fee is shown. */
-export const PAID_INVOICE_FEE_TEXT = `about 20 CCD (${eurOfNrg(NRG.pay_ccd)})`
+export const PAID_INVOICE_FEE_CCD = 20.1
+export const PAID_INVOICE_FEE_TEXT = `${PAID_INVOICE_FEE_CCD} CCD (${eurOfNrg(NRG.pay_ccd)})`
 
 /** How the euro figure is made: shown under the fee in a "How is this computed?" disclosure. */
 export const FEE_EUR_SOURCE =
   `Concordium prices energy in euros on chain (euroPerEnergy: 1 EUR per 50,000 NRG, the same price on every Concordium network). A payment uses about ${NRG.pay_ccd.toLocaleString('en-US')} NRG, so ${eurOfNrg(NRG.pay_ccd)}. ` +
-  `At the chain's CCD/EUR rate of about ${CCD_PER_EUR} CCD per EUR (${FEE_RATE_DATE}), that is about 20 CCD. Testnet CCD has no market value; the euro figure is what the same energy costs on a Concordium network that uses real CCD. Source: GET /api/fees and docs/FEES.md.`
+  `At the chain's CCD/EUR rate of about ${CCD_PER_EUR} CCD per EUR (${FEE_RATE_DATE}), that is 20.1 CCD. Testnet CCD has no market value; the euro figure is what the same energy costs on a Concordium network that uses real CCD. Source: GET /api/fees and docs/FEES.md.`

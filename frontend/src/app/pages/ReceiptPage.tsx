@@ -6,6 +6,8 @@ import { markJourney } from '../../shell/journeyProgress'
 // (no seller-list dependency), and if a live read fails the last good copy is shown
 // (saved in this browser, or bundled for the receipts the landing links to) with a Retry.
 import { useEffect, useState } from 'react'
+import { useWallet } from '../../wallet/WalletContext'
+import { readSessionJourney } from '../../shell/journeyProgress'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useReceipt } from '../../hooks/useApi'
 import { usePayable } from '../../hooks/useApi'
@@ -73,6 +75,22 @@ function ReceiptHome() {
   )
 }
 
+
+function ReceiptSkeleton({ id, facts }: { id: number; facts?: { status?: { kind: string }; amount_display?: string } | null }) {
+  return (
+    <div className="flex flex-col gap-4" data-testid="receipt-skeleton" aria-busy="true">
+      <p className="m-0 text-[15px] text-po-ink">
+        {facts?.status?.kind === 'paid'
+          ? <>Paid once{facts.amount_display ? <> · {facts.amount_display}</> : null} · payable {id}. Loading the verified receipt…</>
+          : <>Loading receipt for payable {id}…</>}
+      </p>
+      <Skeleton className="h-[72px] w-full" />
+      <Skeleton className="h-[200px] w-full" />
+      <Skeleton className="h-[140px] w-full" />
+    </div>
+  )
+}
+
 export function ReceiptPage() {
   const [params] = useSearchParams()
   const lookup = { tx: params.get('tx') || undefined, book: params.get('book') || undefined }
@@ -86,11 +104,17 @@ export function ReceiptPage() {
   const payable = usePayable(key?.id ?? null, key?.seller, true, lookup)
   const receipt = useReceipt(key?.id ?? null, key?.seller, lookup)
   const paid = payable.data?.status.kind === 'paid'
+  const acct = useWallet().session?.account ?? null
 
   useEffect(() => {
-    if (paid && receipt.data) { markMilestone('receipt'); markJourney('receipt') }
+    if (paid && receipt.data) {
+      markMilestone('receipt')
+      if (receipt.data.payer && acct && receipt.data.payer === acct) {
+        markJourney('receipt', acct, { earlier: !readSessionJourney(acct).includes('pay') })
+      }
+    }
     if (key && paid && receipt.data && payable.data && payable.data.seller === key.seller) saveReceipt(key.seller, key.id, payable.data, receipt.data)
-  }, [paid, receipt.data, payable.data, key?.seller, key?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paid, receipt.data, payable.data, key?.seller, key?.id, acct]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const saved = key ? savedReceipt(key.seller, key.id) : null
   const liveFailed = (payable.isError && !payable.data) || (paid && receipt.isError && !receipt.data)
@@ -137,7 +161,7 @@ export function ReceiptPage() {
       </div>
     )
   } else if (payable.isLoading) {
-    body = <Skeleton className="h-[320px] w-full" />
+    body = <ReceiptSkeleton id={parsed.id} />
   } else if (payable.isError || !payable.data) {
     body = (
       <Notice
@@ -171,7 +195,7 @@ export function ReceiptPage() {
       </EmptyState>
     )
   } else if (receipt.isLoading) {
-    body = <Skeleton className="h-[320px] w-full" />
+    body = <ReceiptSkeleton id={parsed.id} facts={payable.data} />
   } else if (receipt.isError || !receipt.data) {
     body = (
       <Notice

@@ -312,7 +312,12 @@ describe('pay progress shows every sponsored transaction (R13 #10)', () => {
   it('the CCD rail says plainly that the fee is free for the payer', () => {
     render(<CcdRailNote />)
     expect(screen.getByTestId('fee-free')).toHaveTextContent('Free for you: PayOnce sponsors the fee.')
+    expect(screen.getByTestId('fee-free')).toHaveTextContent('You send only the 1 CCD, once.')
     expect(screen.queryByText(/20 CCD/)).toBeNull()
+  })
+  it('the CCD rail names the amount the payer chose', () => {
+    render(<CcdRailNote amount="0.1 CCD" />)
+    expect(screen.getByTestId('fee-free')).toHaveTextContent('You send only the 0.1 CCD, once.')
   })
 })
 
