@@ -37,7 +37,7 @@ const LedgerPage = page(() => import('./nav/LedgerPage'), 'LedgerPage')
 // Standalone docs and the CPQR-1 protocol page (src/docs, own chunk).
 const DocsPage = page(() => import('./docs/DocsPage'), 'DocsPage')
 const ProtocolPage = page(() => import('./docs/ProtocolPage'), 'ProtocolPage')
-const docsFallback = <div style={{ minHeight: '100vh', background: '#f7f2e9' }} aria-busy="true" />
+const docsFallback = <div style={{ minHeight: '100vh', background: '#0b0d10' }} aria-busy="true" />
 
 // The landing lives in src/landing and is the only route outside the app
 // shell. It is loaded on demand, so /app visitors never download it.
