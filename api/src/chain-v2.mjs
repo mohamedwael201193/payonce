@@ -108,14 +108,25 @@ export async function getUsage(c, buyer, seller, periodIndex, blockHashHex = nul
   return raw.readBigUInt64LE(0).toString();
 }
 
-export async function agentOf(c, tokenId) {
-  const { v2reg } = await backend();
+/** Finalized-block read of CIS-8004.agentOf: pass { finalized: true } to pin the dry run to the last finalized block. */
+export async function agentOf(c, tokenId, { finalized = false } = {}) {
+  const { v2reg, chain } = await backend();
   const param = Buffer.concat([Buffer.from([8]), u64le(tokenId)]);
-  const res = await c.invokeContract({
+  const ctx = {
     contract: ContractAddress.create(BigInt(CIS8004_OFFICIAL.index), BigInt(CIS8004_OFFICIAL.subindex)),
     method: ReceiveName.fromString('CIS-8004.agentOf'),
     parameter: Parameter.fromBuffer(param),
-  });
+  };
+  let res;
+  if (finalized) {
+    const consensus = chain.toJson(await c.getConsensusStatus());
+    const bh = consensus.lastFinalizedBlock;
+    res = await c.invokeContract(ctx, BlockHash.fromHexString(bh));
+    const parsed = v2reg.parseAgentOf(Buffer.from(res.returnValue?.buffer ?? res.returnValue ?? []));
+    if (parsed && typeof parsed === 'object') Object.defineProperty(parsed, '_finalizedBlock', { value: bh, enumerable: false });
+    return parsed;
+  }
+  res = await c.invokeContract(ctx);
   return v2reg.parseAgentOf(Buffer.from(res.returnValue?.buffer ?? res.returnValue ?? []));
 }
 

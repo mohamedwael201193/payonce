@@ -42,7 +42,8 @@ import {
   LAB_VA_ANCHORS, verifyV1PresentationWithNode, anchorConsentVaa,
   extractPresentationNonce, assertPresentationNonceMatches, vClient,
 } from './consent.mjs';
-import { mcpToolsList, mcpCheckBadge, mcpAgentOf, mcpAgentsByOwner, MCP_URL } from './mcp-client.mjs';
+import { mcpToolsList, mcpCheckBadge, mcpAgentOf, mcpAgentsByOwner, mcpVerifyAgentCard, mcpCallTool, mcpToolJson, MCP_URL } from './mcp-client.mjs';
+import { agentBadgeA2A } from './agent-badge-a2a.mjs';
 import { checkBalances, topUpPayer, BALANCE_OK_MICROCCD } from './balance-watch.mjs';
 import { ensureFunded, startGuardLoop, guardHealth, FEE_HEADROOM_MICROCCD } from './balance-guard.mjs';
 import { registerBuyerAgent, merchantCheckBuyer, buyerAgent, BUYER_ACCOUNT } from './buyer-agent.mjs';
@@ -1668,6 +1669,29 @@ async function handleMcpTools(req, res) {
   }
 }
 
+/** Canonical CIS-2 token address of a CIS-8004 token id (registry MCP `token_address`, pure encoding). */
+async function registryTokenAddress(tokenId) {
+  try {
+    const { message } = await mcpCallTool({ name: 'token_address', arguments: { contract_index: Number(CIS8004_OFFICIAL.index), contract_subindex: Number(CIS8004_OFFICIAL.subindex ?? 0), token_id: tokenId } });
+    const p = mcpToolJson(message);
+    return typeof p === 'string' ? p : (p?.token_address ?? p?.address ?? null);
+  } catch { return null; }
+}
+
+/**
+ * GET /api/mcp/agent-card/:id - the official registry MCP `verify_agent_card`: fetch the agent card at
+ * agent_uri, hash it, compare with the on-chain metadata hash. Read-only.
+ */
+async function handleMcpAgentCard(req, res, id) {
+  if (!/^\d+$/.test(String(id ?? ''))) return badRequest(res, 'agent card check needs a numeric CIS-8004 token id.');
+  try {
+    const out = await mcpVerifyAgentCard({ tokenId: Number(id) });
+    return sendJson(res, 200, out);
+  } catch (e) {
+    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+  }
+}
+
 async function handleMcpBadge(req, res, id) {
   if (!id) return badRequest(res, 'badge id (token address or numeric token id) is required.');
   try {
@@ -1675,7 +1699,7 @@ async function handleMcpBadge(req, res, id) {
     if (/^\d+$/.test(id)) {
       // Numeric token id: resolve the badge token address via agent_of first.
       const agent = await mcpAgentOf({ tokenId: Number(id) });
-      tokenAddress = agent?.payload?.token_address;
+      tokenAddress = agent?.payload?.token_address ?? (await registryTokenAddress(Number(id)));
       if (!tokenAddress) throw new Error(`agent_of ${id} returned no token_address`);
     }
     const out = await mcpCheckBadge({ id: tokenAddress });
@@ -1688,7 +1712,7 @@ async function handleMcpBadge(req, res, id) {
 async function handleBuyerAgentGet(req, res) {
   const record = await buyerAgent();
   if (!record) {
-    return sendJson(res, 200, { account: BUYER_ACCOUNT, token_id: null, status: 'not_registered', note: 'The buyer agent is not registered yet. POST /api/buyer-agent/register to mint its CIS-8004 token from the payer account.' });
+    return sendJson(res, 200, { account: BUYER_ACCOUNT, token_id: null, status: 'not_registered', token_id_expected: BUYER_TOKEN_ID, registry: `<${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>`, note: 'No buyer-agent token owned by the payer account was found in this server record or on the official CIS-8004 registry right now. Re-check in a moment, or register one with POST /api/buyer-agent/register.' });
   }
   return sendJson(res, 200, record);
 }
@@ -1857,6 +1881,17 @@ const routes = [
   ['POST', /^\/api\/consent\/(\d+)\/verify-presentation$/, (req, res, m) => handleConsentVerifyPresentation(req, res, Number(m[1]))],
   ['GET', /^\/api\/mcp\/tools$/, handleMcpTools],
   ['GET', /^\/api\/mcp\/badge\/([^/]+)$/, (req, res, m) => handleMcpBadge(req, res, decodeURIComponent(m[1]))],
+  ['GET', /^\/api\/mcp\/agent-card\/([^/]+)$/, (req, res, m) => handleMcpAgentCard(req, res, decodeURIComponent(m[1]))],
+  ['GET', /^\/api\/a2a\/agent-check$/, async (req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const agent = u.searchParams.get('agent');
+    const payTo = u.searchParams.get('pay_to') ?? u.searchParams.get('payTo');
+    if (!agent || !/^[A-Za-z0-9]{1,64}$/.test(agent)) return badRequest(res, 'agent-check needs ?agent=<CIS-8004 token id | badge token address | owner account>.');
+    if (payTo && !/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(payTo)) return badRequest(res, 'pay_to must be a Concordium account address.');
+    try { return sendJson(res, 200, await agentBadgeA2A({ agent, payTo })); } catch (e) {
+      return apiError(res, 502, 'agent_check_failed', 'node', `The agent check did not complete (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+    }
+  }],
   ['GET', /^\/api\/buyer-agent$/, handleBuyerAgentGet],
   ['POST', /^\/api\/buyer-agent\/register$/, handleBuyerAgentRegister],
   ['POST', /^\/api\/fulfilment\/check$/, handleFulfilmentCheck],

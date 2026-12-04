@@ -25,7 +25,7 @@
 // the layer (W-58), not an external merchant (no external merchant exists;
 // see the fix-back report).
 import { AccountAddress, Transaction, TransactionExpiry, ContractAddress, ReceiveName, Parameter, CcdAmount, Energy, SequenceNumber } from '@concordium/web-sdk';
-import { CIS8004_OFFICIAL, PAYER_ADDRESS, txUrl } from './config.mjs';
+import { CIS8004_OFFICIAL, PAYER_ADDRESS, txUrl, BUYER_TOKEN_ID, EXPLORER_INSTANCE } from './config.mjs';
 import { agentOf, getAccount, microCcdOf, nextNonce, waitFinalized } from './chain-v2.mjs';
 import { mcpAgentOf, mcpAgentsByOwner, mcpCheckBadge } from './mcp-client.mjs';
 import { loadBuyerAgent, saveBuyerAgent } from './store.mjs';
@@ -57,9 +57,9 @@ export function parseRegisteredTokenId(events) {
  * Refuses when a buyer token is already recorded (registration is once).
  */
 export async function registerBuyerAgent({ grpcClient, signers }) {
-  const existing = await loadBuyerAgent();
+  const existing = (await loadBuyerAgent()) ?? (await buyerAgentFromRegistry());
   if (existing?.tokenId) {
-    throw new Error(`registerBuyerAgent: buyer agent already registered (token ${existing.tokenId}, tx ${existing.txHash})`);
+    throw new Error(`registerBuyerAgent: buyer agent already registered (token ${existing.tokenId}${existing.txHash ? `, tx ${existing.txHash}` : ', official registry'})`);
   }
   const { sellerB } = await signers();
   const sender = AccountAddress.fromBase58(BUYER_ACCOUNT);
@@ -227,5 +227,47 @@ export async function merchantCheckBuyer({ grpcClient, tokenId, expectedOwner = 
 
 /** Load the recorded buyer agent, or null. */
 export async function buyerAgent() {
-  return loadBuyerAgent();
+  const local = await loadBuyerAgent();
+  if (local?.tokenId) return { ...local, source: local.source ?? 'local_record' };
+  return (await buyerAgentFromRegistry()) ?? local ?? null;
+}
+
+/**
+ * The buyer agent as the official CIS-8004 registry has it (MCP agents_by_owner for the payer
+ * account, then the 15-check badge). Used when this server instance has no local record, e.g. after
+ * a redeploy on a host without a persistent store: the chain is the source of truth.
+ */
+export async function buyerAgentFromRegistry({ tokenId = BUYER_TOKEN_ID, fetchImpl } = {}) {
+  try {
+    const owned = await mcpAgentsByOwner({ owner: BUYER_ACCOUNT, ...(fetchImpl ? { fetchImpl } : {}) });
+    const list = owned?.payload?.agents ?? owned?.payload?.tokens ?? [];
+    const mine = (Array.isArray(list) ? list : []).find((a) => Number(a?.token_id) === Number(tokenId) && a?.owner_account === BUYER_ACCOUNT);
+    if (!mine) return null;
+    let badge = null;
+    let tokenAddress = mine.token_address ?? null;
+    try {
+      if (!tokenAddress) tokenAddress = (await mcpAgentOf({ tokenId: Number(mine.token_id), ...(fetchImpl ? { fetchImpl } : {}) }))?.payload?.token_address ?? null;
+      if (tokenAddress) badge = (await mcpCheckBadge({ id: tokenAddress, ...(fetchImpl ? { fetchImpl } : {}) }))?.payload ?? null;
+    } catch { /* badge is extra evidence */ }
+    return {
+      account: BUYER_ACCOUNT,
+      tokenId: Number(mine.token_id),
+      token_id: Number(mine.token_id),
+      token_address: tokenAddress ?? badge?.token_address ?? null,
+      registry: `<${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>`,
+      registry_url: `${EXPLORER_INSTANCE}${CIS8004_OFFICIAL.index}/${CIS8004_OFFICIAL.subindex}`,
+      status: String(mine.status ?? '').toLowerCase() === 'active' ? 'registered' : String(mine.status ?? 'unknown').toLowerCase(),
+      on_chain_status: mine.status ?? null,
+      agent_card_url: mine.agent_uri ?? null,
+      metadata_hash_hex: mine.metadata_hash_hex ?? null,
+      agent_wallet: mine.agent_wallet ?? null,
+      registeredAt: mine.registered_at ?? null,
+      badge_valid: badge?.badge_valid ?? null,
+      role: 'buyer agent (demo payer account)',
+      source: 'official_registry_mcp',
+      checked_at: new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
 }

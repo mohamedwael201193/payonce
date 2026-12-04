@@ -1,0 +1,154 @@
+// Agent-to-agent badge check (workshop 6 five checks + Concordium custody article, 1 Dec 2026).
+// The authority is the registry contract read at the last FINALIZED block (CIS-8004.agentOf on <12802,0>).
+// The hosted registry MCP (check_badge / agent_of / verify_agent_card) is a convenience that adds the card
+// and badge checks. When a payTo is given, the agent's payment wallet (agentWallet) is compared to it:
+// "who receives its payments?" must be the agent that was checked.
+// Read-only: nothing is signed or sent. Testnet only.
+import { CIS8004_OFFICIAL, instanceUrl } from './config.mjs';
+import { agentOf, grpc } from './chain-v2.mjs';
+import { mcpAgentOf, mcpAgentsByOwner, mcpCheckBadge, mcpVerifyAgentCard, mcpCallTool, mcpToolJson } from './mcp-client.mjs';
+
+const ACCOUNT_RE = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+
+async function tokenAddressFor(tokenId) {
+  try {
+    const { message } = await mcpCallTool({ name: 'token_address', arguments: { contract_index: Number(CIS8004_OFFICIAL.index), contract_subindex: Number(CIS8004_OFFICIAL.subindex ?? 0), token_id: tokenId } });
+    const p = mcpToolJson(message);
+    return typeof p === 'string' ? p : (p?.token_address ?? p?.address ?? null);
+  } catch { return null; }
+}
+
+/**
+ * @param o.agent   numeric CIS-8004 token id, badge token address or owner account
+ * @param o.payTo   optional: the account that would receive the payment
+ */
+export async function agentBadgeA2A({ agent, payTo = null } = {}) {
+  const id = String(agent ?? '').trim();
+  const checks = [];
+  const push = (n, check, status, detail, source) => checks.push({ n, check, status, detail, source });
+  let tokenId = /^\d{1,20}$/.test(id) ? Number(id) : null;
+  let tokenAddress = null;
+  let mcpAgent = null;
+  let resolvedAs = tokenId != null ? 'token_id' : null;
+  let ownedCount = null;
+
+  if (tokenId != null) {
+    try { mcpAgent = (await mcpAgentOf({ tokenId })).payload; } catch { /* chain read below decides */ }
+    tokenAddress = mcpAgent?.token_address ?? (await tokenAddressFor(tokenId));
+  } else if (ACCOUNT_RE.test(id)) {
+    // An owner account: the registry MCP lists the agents it owns (agents_by_owner).
+    resolvedAs = 'owner_account';
+    try {
+      const owned = (await mcpAgentsByOwner({ owner: id })).payload;
+      const list = (Array.isArray(owned?.agents) ? owned.agents : []).filter((a) => a?.owner_account === id);
+      const pick = list.find((a) => String(a?.status ?? '').toLowerCase() === 'active') ?? list[0] ?? null;
+      if (pick?.token_id != null) tokenId = Number(pick.token_id);
+      ownedCount = list.length;
+    } catch { /* chain read below decides */ }
+    if (tokenId != null) {
+      try { mcpAgent = (await mcpAgentOf({ tokenId })).payload; } catch { /* */ }
+      tokenAddress = mcpAgent?.token_address ?? (await tokenAddressFor(tokenId));
+    }
+  } else {
+    resolvedAs = 'badge_token_address';
+    tokenAddress = id;
+    try {
+      const b = (await mcpCheckBadge({ id })).payload;
+      const t = b?.token_id ?? b?.badges?.[0]?.token_id;
+      if (t != null) tokenId = Number(t);
+    } catch { /* resolved below */ }
+    if (tokenId != null) { try { mcpAgent = (await mcpAgentOf({ tokenId })).payload; } catch { /* */ } }
+  }
+
+  // 1–2. Finalized chain read: the authority.
+  let chain = null; let chainErr = null;
+  let chainBusy = false;
+  if (tokenId != null) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try { chain = await agentOf(await grpc(), tokenId, { finalized: true }); chainErr = null; break; } catch (e) {
+        chainErr = String(e?.message ?? e).slice(0, 160);
+        chainBusy = /RESOURCE_EXHAUSTED|UNAVAILABLE|Too Many Requests|HTTP status code (429|502|503|504)|ECONNRESET|ETIMEDOUT|DEADLINE/i.test(chainErr) || [8, 14, 4].includes(Number(e?.code));
+        if (!chainBusy) break;
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+      }
+    }
+  }
+  const finalizedBlock = chain?._finalizedBlock ?? null;
+  push(1, 'Agent exists on the official CIS-8004 registry (finalized block)', chain ? 'ok' : (tokenId == null || chainBusy ? 'not_run' : 'fail'),
+    chain ? `token ${tokenId}, finalized block ${finalizedBlock}` : (tokenId == null ? 'could not resolve a token id from the given id' : (chainBusy ? 'the node is busy; the finalized read did not complete, retry in a few seconds' : `agentOf(${tokenId}) returned nothing${chainErr ? ` (${chainErr})` : ''}`)),
+    'chain: CIS-8004.agentOf at last finalized block');
+  push(2, 'Agent status is Active (not revoked)', chain ? (chain.statusName === 'Active' ? 'ok' : 'fail') : 'not_run',
+    chain ? `status=${chain.statusName}` : 'no finalized record', 'chain: finalized block');
+
+  // Badge + card via the registry MCP.
+  let badge = null; let card = null;
+  if (tokenAddress && tokenId != null) { try { badge = (await mcpCheckBadge({ id: tokenAddress })).payload; } catch { /* */ } }
+  if (tokenId != null) { try { card = (await mcpVerifyAgentCard({ tokenId })).payload; } catch { /* */ } }
+
+  const cardHash = card?.fetched?.sha256_hex ?? badge?.card_sha256 ?? null;
+  const onChainHash = card?.on_chain_hash_hex ?? badge?.on_chain?.metadata_hash_hex ?? null;
+  const hashOk = cardHash && onChainHash ? cardHash.toLowerCase() === onChainHash.toLowerCase() : null;
+  push(3, 'Agent card hash equals the on-chain metadata hash', hashOk == null ? 'not_run' : (hashOk ? 'ok' : 'fail'),
+    hashOk == null ? 'card or on-chain hash not available' : `card ${cardHash.slice(0, 12)}… / on-chain ${onChainHash.slice(0, 12)}…`, 'registry MCP verify_agent_card');
+
+  const ownerChain = chain?.owner ?? null;
+  const ownerMcp = mcpAgent?.owner_account ?? badge?.on_chain?.owner_account ?? null;
+  const ownerOk = ownerChain && ownerMcp ? ownerChain === ownerMcp : null;
+  push(4, 'Owner on the registry MCP equals the owner in finalized chain state', ownerOk == null ? 'not_run' : (ownerOk ? 'ok' : 'fail'),
+    `chain owner=${ownerChain ?? '?'}, MCP owner=${ownerMcp ?? '?'}`, 'chain + registry MCP');
+
+  const agentWallet = mcpAgent?.agent_wallet ?? null;
+  if (payTo) {
+    const ok = agentWallet ? agentWallet === payTo : null;
+    push(5, "Agent's payment wallet (agentWallet) is the payTo that would receive the payment", ok == null ? 'not_run' : (ok ? 'ok' : 'fail'),
+      `agentWallet=${agentWallet ?? 'none'}, payTo=${payTo}`, 'registry MCP agent_of (agentWallet)');
+  } else {
+    push(5, "Agent's payment wallet (agentWallet)", agentWallet ? 'info' : 'not_run',
+      agentWallet ? `agentWallet=${agentWallet}${ownerChain && agentWallet === ownerChain ? ' (same as the owner account)' : ' (separate from the owner account)'}` : 'no agentWallet returned', 'registry MCP agent_of (agentWallet)');
+  }
+
+  const moduleRef = badge?.expected?.contracts?.cis8004 ?? `${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}`;
+  const moduleOk = String(moduleRef).replace(/\s/g, '') === `${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}` || String(moduleRef).toLowerCase() === String(CIS8004_OFFICIAL.moduleRef ?? '').toLowerCase();
+  push(6, 'Registry module reference is the official CIS-8004 registry', badge ? (moduleOk ? 'ok' : 'fail') : 'info',
+    `registry <${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>${badge?.expected?.chain ? `, chain ${badge.expected.chain}` : ''}`, 'registry MCP check_badge');
+
+  const badgeValid = badge?.badge_valid === true;
+  push(7, 'Concordium Badge check (15 checks)', badge ? (badgeValid ? 'ok' : 'fail') : 'not_run',
+    badge ? `badge_valid=${badge.badge_valid}, issues=${JSON.stringify(badge.issues ?? [])}` : 'badge check not available', 'registry MCP check_badge');
+
+  const failed = checks.filter((c) => c.status === 'fail');
+  const core = checks.filter((c) => [1, 2].includes(c.n)).every((c) => c.status === 'ok');
+  const verdict = failed.length ? 'refuse' : (core ? 'pass' : 'retry');
+  let advice;
+  if (verdict === 'pass' && payTo) advice = 'The agent is registered and Active in finalized chain state, and its payment wallet is the payTo. Run check_payee on the payTo for the name on the invoice before paying.';
+  else if (verdict === 'pass') advice = 'The agent is registered and Active in finalized chain state. Pass pay_to to compare its payment wallet with the account that would be paid.';
+  else if (verdict === 'retry' && tokenId == null) advice = 'No agent on the official CIS-8004 registry was found for this id. Check the token id, badge token address or owner account before dealing with this agent.';
+  else if (verdict === 'retry') advice = 'The finalized registry read did not complete (node busy). Retry in a few seconds before deciding.';
+  else advice = `Do not treat this agent as verified: ${failed.map((c) => c.check).join('; ') || 'no finalized registry record'}.`;
+
+  return {
+    agent: id,
+    token_id: tokenId,
+    token_address: tokenAddress,
+    resolved_as: resolvedAs,
+    ...(ownedCount != null && ownedCount > 1 ? { agents_owned_by_account: ownedCount, note: `This account owns ${ownedCount} agents; the Active one is checked. Pass a token id to check another.` } : {}),
+    network: 'testnet',
+    registry: `<${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>`,
+    registry_url: instanceUrl(CIS8004_OFFICIAL.index, CIS8004_OFFICIAL.subindex ?? 0),
+    authority: 'finalized chain state (CIS-8004.agentOf); the registry MCP adds the badge and card checks',
+    finalized_block: finalizedBlock,
+    on_chain: chain ? { owner_account: ownerChain, status: chain.statusName } : null,
+    agent_wallet: agentWallet,
+    pay_to: payTo ?? null,
+    payment_wallet_matches_pay_to: payTo && agentWallet ? agentWallet === payTo : null,
+    badge_valid: badge?.badge_valid ?? null,
+    card_match: typeof card?.match === 'boolean' ? card.match : hashOk,
+    agent_uri: mcpAgent?.agent_uri ?? card?.on_chain_uri ?? null,
+    checks,
+    verdict,
+    agent_advice: advice,
+    checked_at: new Date().toISOString(),
+  };
+}
+
+export const isAccount = (s) => ACCOUNT_RE.test(String(s ?? ''));

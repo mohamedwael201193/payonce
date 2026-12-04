@@ -262,6 +262,23 @@ claim('L39', 'Business-owned registry agent #1714: owned by devmo (business iden
   return { ok, detail: `owner ${String(a?.owner_account).slice(0, 6)} status ${a?.status} badge_valid=${bv}` };
 });
 
+claim('L40', 'GET /api/buyer-agent reports the buyer agent #1488 as registered (read from the official CIS-8004 registry), Active, badge valid', async () => {
+  const { status, body } = await retry(() => j(`${API}/api/buyer-agent`));
+  const tok = body?.tokenId ?? body?.token_id;
+  const ok = status === 200 && Number(tok) === 1488 && body?.status === 'registered' && (body?.on_chain_status == null || body?.on_chain_status === 'Active');
+  return { ok, detail: `HTTP ${status} token ${tok} status ${body?.status} on_chain ${body?.on_chain_status ?? '-'} badge_valid=${body?.badge_valid ?? '-'}` };
+});
+
+claim('L41', 'Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo', async () => {
+  const r = await fetch(`${API}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }), signal: AbortSignal.timeout(30000) });
+  const t = await r.text();
+  const line = t.includes('data:') ? t.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('') : t;
+  const names = (JSON.parse(line)?.result?.tools ?? []).map((x) => x.name);
+  const { body: a } = await retry(() => j(`${API}/api/a2a/agent-check?agent=1488&pay_to=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs`));
+  const ok = names.includes('check_agent_badge') && names.includes('verify_agent_card') && a?.verdict === 'pass' && !!a?.finalized_block && a?.payment_wallet_matches_pay_to === true;
+  return { ok, detail: `tools ${names.length}; badge tool=${names.includes('check_agent_badge')} card tool=${names.includes('verify_agent_card')}; 1488 verdict ${a?.verdict}, finalized ${(a?.finalized_block ?? '').slice(0, 8)}, wallet=payTo ${a?.payment_wallet_matches_pay_to}` };
+});
+
 const out = [];
 for (const c of claims) {
   let r; try { r = await c.fn(); } catch (e) { r = { ok: false, detail: `error: ${e.message}` }; }

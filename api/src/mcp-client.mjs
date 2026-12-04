@@ -194,5 +194,16 @@ export async function mcpAgentsByOwner({ owner, network = MCP_NETWORK, sessionId
   return { owner, network, via: 'mcp:agents_by_owner', payload: mcpToolJson(message), sessionId: sid ?? sessionId };
 }
 
+/** verify_agent_card through the MCP tool protocol: the card at agent_uri, re-hashed and compared to the on-chain anchor. */
+export async function mcpVerifyAgentCard({ tokenId, network = MCP_NETWORK, sessionId = null, fetchImpl = fetch, timeoutMs = MCP_TIMEOUT_MS } = {}) {
+  assertTestnet(network);
+  const id = Number(tokenId);
+  if (!Number.isInteger(id) || id < 0) throw new Error('mcpVerifyAgentCard: tokenId must be a non-negative integer');
+  const { message, sessionId: sid } = await mcpCallTool({ name: 'verify_agent_card', arguments: { token_id: id, fetch: true, network }, network, sessionId, fetchImpl, timeoutMs });
+  const payload = mcpToolJson(message);
+  if (payload && typeof payload === 'object' && payload.fetched && typeof payload.fetched === 'object') delete payload.fetched.body_preview;
+  return { tokenId: id, network, via: 'mcp:verify_agent_card', payload, sessionId: sid ?? sessionId };
+}
+
 /** The official CIS-8004 registry this client always checks against. */
 export const MCP_REGISTRY = { index: CIS8004_OFFICIAL.index, subindex: CIS8004_OFFICIAL.subindex };
