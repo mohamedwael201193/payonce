@@ -40,6 +40,7 @@ import { docForPayableForSeller } from './docs.mjs';
 import { checkVendorForCcd } from './vendor-gate.mjs';
 import { loadJobs, saveJob, saveReceipt, updateCounters, runningJobFor } from './store.mjs';
 import { REGISTRY, OWNER_ADDRESS, PAYER_ADDRESS, txUrl, fmtCcd, fmtEudemo, shortHash } from './config.mjs';
+import { receiptPayerFields } from './receipts.mjs';
 
 export const CCD_STEPS = ['check_status', 'check_agent', 'submit', 'wait_finality', 'read_back', 'verify'];
 export const EUDEMO_STEPS = ['check_wallet', 'reserve', 'co_sign_decide', 'submit_transfer', 'wait_finality', 'confirm', 'verify'];
@@ -192,7 +193,7 @@ function buildReceipt(job, view, txs, verifier, paymentTxSource) {
     seller: view.seller,
     amount_display: amountDisplay,
     payee: view.payee,
-    payer_label: 'Demo payer account (lab)',
+    ...receiptPayerFields(view),
     txs: txs.map(([label, hash]) => ({ label, tx_hash: hash, explorer_url: txUrl(hash) })),
     verifier: verifier ? { passed: verifier.passed, total: verifier.total, checked_at: new Date().toISOString() } : null,
     payment_tx_source: paymentTxSource,

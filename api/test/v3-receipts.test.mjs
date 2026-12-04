@@ -57,10 +57,10 @@ test('every known paid v3 payable builds a receipt naming its payment and the re
     const payTx = receipt.txs.find((x) => x.label === 'Payment')?.tx_hash ?? receipt.txs[0]?.tx_hash;
     assert.equal(String(payTx).toLowerCase(), String(recovered).toLowerCase());
     if (receipt.payer === PAYER_ADDRESS) {
-      assert.equal(receipt.payer_label, 'Demo payer account (lab)');
+      assert.equal(receipt.payer_label, 'PayOnce test payer');
     } else {
-      assert.equal(receipt.payer_label, receipt.payer);
-      assert.notEqual(receipt.payer_label, 'Demo payer account (lab)');
+      assert.equal(receipt.payer_label, '');
+      assert.notEqual(receipt.payer_label, 'PayOnce test payer');
     }
   }
 }, { timeout: 180_000 });
@@ -69,7 +69,10 @@ test('receiptPayerFields shows the real payer account', () => {
   const visitor = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
   const r = receiptPayerFields({ record: { payer: visitor } });
   assert.equal(r.payer, visitor);
-  assert.equal(r.payer_label, visitor);
+  assert.equal(r.payer_label, '');
+  const seeded = receiptPayerFields({ record: { payer: PAYER_ADDRESS } });
+  assert.equal(seeded.payer, PAYER_ADDRESS);
+  assert.equal(seeded.payer_label, 'PayOnce test payer');
 });
 
 test('store integer overflow is a store error, not a raw 500', () => {

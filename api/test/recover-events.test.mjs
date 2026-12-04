@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listBlockTransactionEvents } from '../src/recover.mjs';
 import { isStoreError, isNodeError } from '../src/server.mjs';
+import { isTransient } from '../src/node-retry.mjs';
 
 async function* gen(items) { for (const x of items) yield x; }
 
@@ -54,4 +55,15 @@ test('isNodeError treats an empty-message gRPC INTERNAL as a node error, not a r
   const numeric = new Error('');
   numeric.code = 13;
   assert.equal(isNodeError(numeric), true);
+});
+
+test('isTransient treats a quiet gRPC INTERNAL the same way so retries can open a new client', () => {
+  const e = new Error('');
+  e.code = 'INTERNAL';
+  e.methodName = 'GetBlockItemStatus';
+  assert.equal(isTransient(e), true);
+  const numeric = new Error('');
+  numeric.code = 13;
+  assert.equal(isTransient(numeric), true);
+  assert.equal(isTransient(new Error('not a node problem')), false);
 });

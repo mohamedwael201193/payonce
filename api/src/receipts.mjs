@@ -31,7 +31,7 @@ import { randomBytes } from 'node:crypto';
 import { Transaction, DataBlob, TransactionExpiry, AccountAddress, SequenceNumber } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
 import {
-  grpc, getPayableOrNull, getRegistryBalance, getTx, getBlockTime, updatedEvent, signers,
+  grpc, resetGrpc, getPayableOrNull, getRegistryBalance, getTx, getBlockTime, updatedEvent, signers,
   nextNonce, withNonceRetry,
   SELLER, SELLER2,
 } from './chain-v2.mjs';
@@ -41,15 +41,16 @@ import { loadReceipts, saveReceipt, updateCounters, loadConsents, receiptKey, co
 import { REGISTRY, OWNER_ADDRESS, PAYER_ADDRESS, txUrl } from './config.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
 import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
-import { withRetry } from './node-retry.mjs';
+import { withRetry, isTransient } from './node-retry.mjs';
 
-/** The account that paid, plus a short label only when it is the lab payer. */
+/** The account that paid, plus a short label only when it is the seeded test payer. */
+export const SEEDED_PAYER_LABEL = 'PayOnce test payer';
 export function receiptPayerFields(view) {
   const payer = view?.record?.payer ?? null;
   if (!payer) return { payer: null, payer_label: '' };
   return {
     payer,
-    payer_label: payer === PAYER_ADDRESS ? 'Demo payer account (lab)' : payer,
+    payer_label: payer === PAYER_ADDRESS ? SEEDED_PAYER_LABEL : '',
   };
 }
 
@@ -78,7 +79,10 @@ export function buildArt12Core({ payableId, view, txs, verifier, consent }) {
     agent: view.seller === SELLER2 ? ART12_AGENT_SELLER2 : ART12_AGENT,
     model: ART12_MODEL,
     task: `Verify & Pay payable ${payableId} (${view.asset === 'CCD' ? `${(Number(view.amount) / 1e6).toFixed(6)} CCD` : `${(Number(view.amount) / 1e6).toFixed(2)} EUDemo`})`,
-    task_giver: `Demo payer account (lab) ${view.record?.payer ?? 'unknown'}`,
+    task_giver: (() => {
+      const payer = view.record?.payer ?? 'unknown';
+      return payer === PAYER_ADDRESS ? `${SEEDED_PAYER_LABEL} ${payer}` : String(payer);
+    })(),
     authoriser: 'Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key',
     decisions: {
       verifier: verifier ? `after-pay verifier ${verifier.passed}/${verifier.total} (checked ${verifier.checked_at})` : 'verifier did not run on this build',
@@ -302,8 +306,10 @@ export async function paymentTxsFor(payableId, view, opts = {}) {
   try {
     const hinted = typeof opts.tx === 'string' && /^[0-9a-f]{64}$/i.test(opts.tx) ? opts.tx.toLowerCase() : null;
     if (hinted) {
-      const c = await grpc();
-      const summary = await getTx(c, hinted);
+      const summary = await withRetry(async () => {
+        const c = await grpc();
+        return getTx(c, hinted);
+      }, { onRetry: () => resetGrpc() });
       if (paymentTxMatches(summary, view)) return { txs: [['Payment', hinted]], source: 'chain' };
     }
     if (view.asset === 'EUDemo' && view.record?.txHash) return { txs: [['Transfer', view.record.txHash]], source: 'chain' };
@@ -314,8 +320,7 @@ export async function paymentTxsFor(payableId, view, opts = {}) {
     }
   } catch (e) {
     // A node or store blip must surface (503), not look like "no receipt".
-    const msg = String(e?.message ?? e ?? '');
-    if (/UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE|429|502|503|504|ECONN|ETIMEDOUT|socket|TLS|Too Many Requests|node busy/i.test(msg)) throw e;
+    if (isTransient(e)) throw e;
     /* other errors: fall through rather than invent a hash */
   }
   return found;

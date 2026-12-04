@@ -7,8 +7,13 @@ export const READ_METHODS = Object.freeze(new Set([
   'getBlockTransactionEvents', 'getBlocksAtHeight',
 ]));
 
-const TRANSIENT = /\b429\b|UNAVAILABLE|RESOURCE_EXHAUSTED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|Too Many Requests|socket disconnected|No connection established|DEADLINE_EXCEEDED/i;
-export const isTransient = (e) => TRANSIENT.test(`${e?.message ?? e} ${e?.code ?? ''} ${e?.details ?? ''}`);
+const TRANSIENT = /\b429\b|UNAVAILABLE|RESOURCE_EXHAUSTED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|Too Many Requests|socket disconnected|No connection established|DEADLINE_EXCEEDED|INTERNAL|serialization failure/i;
+export const isTransient = (e) => {
+  if ([2, 4, 8, 13, 14].includes(Number(e?.code))) return true;
+  if (/^(UNAVAILABLE|INTERNAL|UNKNOWN|DEADLINE_EXCEEDED|RESOURCE_EXHAUSTED|CANCELLED)$/i.test(String(e?.code ?? ''))) return true;
+  if (e?.methodName || e?.serviceName) return true;
+  return TRANSIENT.test(`${e?.message ?? e} ${e?.code ?? ''} ${e?.details ?? ''}`);
+};
 
 /** Run an idempotent read with exponential backoff and jitter. Non-transient errors are thrown at once. */
 export async function withRetry(fn, { tries = 5, baseMs = 500, maxMs = 6000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, onRetry } = {}) {

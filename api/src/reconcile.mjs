@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { grpc, getPayableOrNull, SELLER } from './chain-v2.mjs';
 import { FRESH_ID_START, txUrl } from './config.mjs';
 import { loadCounters, saveCounters, loadReceipts, saveReceipt, receiptKey } from './store.mjs';
-import { buildReceiptFor } from './receipts.mjs';
+import { buildReceiptFor, receiptPayerFields } from './receipts.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
 import { docForPayable, generateLabDocument, storeDocument } from './docs.mjs';
 
@@ -87,7 +87,7 @@ export async function reconcile() {
             seller: view.seller,
             amount_display: '',
             payee: view.payee,
-            payer_label: 'Demo payer account (lab)',
+            ...receiptPayerFields(view),
             txs: [{ label: 'Payment', tx_hash: txHash, explorer_url: txUrl(txHash) }],
             verifier: null,
             payment_tx_source: 'server_store',

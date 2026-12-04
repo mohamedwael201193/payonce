@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { CredentialRegistrationId } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
 import {
-  grpc, chainNow, getPayable, getPayableOrNull, getConfig as getChainConfig,
+  grpc, resetGrpc, chainNow, getPayable, getPayableOrNull, getConfig as getChainConfig,
   getVendor, getAccount, getTx, getRegistryBalance, getBlockTime, microCcdOf,
   sendUpdate, waitFinalized, signers, updatedEvent, SELLER, SELLER2, PAYER,
 } from './chain-v2.mjs';
@@ -26,7 +26,7 @@ import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, rejectOf, feeOf } from './jobs.mjs';
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
-import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized } from './receipts.mjs';
+import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL } from './receipts.mjs';
 import { resolvePayableOrNull, missingPayableMessage } from './payable-resolve.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
@@ -183,10 +183,18 @@ async function retryNode(fn, attempts = 4) {
     try { return await fn(); } catch (e) {
       last = e;
       if (!isNodeError(e) || i === attempts - 1) throw e;
+      // A cached gRPC client that has already dropped its TLS session will
+      // fail every retry unless we drop it and open a new one.
+      resetGrpc();
       await new Promise((r) => setTimeout(r, 400 * (i + 1)));
     }
   }
   throw last;
+}
+
+/** Like retryNode, but each attempt uses a freshly acquired chain client. */
+async function withFreshNode(fn) {
+  return retryNode(async () => fn(await grpc()));
 }
 
 function sendJson(res, status, obj) {
@@ -700,7 +708,7 @@ async function handleConfig(req, res) {
       ccd: { decimals: 6, label: 'CCD (testnet)' },
       eudemo: { decimals: 6, label: 'EUDemo (testnet demo token, not a euro stablecoin)' },
     },
-    payer_label: 'Demo payer account (lab)',
+    payer_label: SEEDED_PAYER_LABEL,
     sponsor_label: 'Lab seller account (pays agent-wallet gas)',
     explorer: { tx: EXPLORER_TX, instance: EXPLORER_INSTANCE },
     vendor_list: live.vendorList,
@@ -1100,14 +1108,13 @@ async function handleVerify(req, res, id) {
   const started = Date.now();
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
-  const c = await grpc();
   const q = requestQuery(req);
-  const view = await retryNode(() => resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') }));
+  const view = await withFreshNode((c) => resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') }));
   if (!view) return notFound(res, missingPayableMessage(id));
-  const now = await retryNode(() => chainNow(c));
+  const now = await withFreshNode((c) => chainNow(c));
   const docBytes = docSha256 ? null : await docForPayableForSeller(seller, id);
   const { chain } = await backend();
-  const payerInfo = await retryNode(() => getAccount(c, PAYER_ADDRESS));
+  const payerInfo = await withFreshNode((c) => getAccount(c, PAYER_ADDRESS));
   const payerBalances = {
     ccdAvailableMicro: microCcdOf(payerInfo.accountAvailableBalance ?? payerInfo.accountAmount),
     eudemoBase: chain.tokenBalance(payerInfo, 'EUDemo'),
@@ -1115,7 +1122,7 @@ async function handleVerify(req, res, id) {
 
   if (BigInt(payerBalances.ccdAvailableMicro) < FEE_HEADROOM_MICROCCD && !chainReaderOverride) void ensureFunded({ reason: 'verify' });
   if (mode === 'before_pay') {
-    const result = await verifyBeforePay(c, { view, docBytes, docSha256, chainTimeMs: now.slotMs, payerBalances });
+    const result = await withFreshNode((c) => verifyBeforePay(c, { view, docBytes, docSha256, chainTimeMs: now.slotMs, payerBalances }));
     await updateCounters((counters) => {
       counters.verifierRuns += 1;
       if (result.allPass) counters.verifierPassed += 1; else counters.verifierFailed += 1;
@@ -1129,7 +1136,7 @@ async function handleVerify(req, res, id) {
     const consent = consentRecord
       ? {
           ...publicConsent(consentRecord),
-          anchor_verified: consentRecord.vraTx ? (await verifyConsentVra({ grpcClient: c, record: consentRecord })).ok : false,
+          anchor_verified: consentRecord.vraTx ? (await withFreshNode((c) => verifyConsentVra({ grpcClient: c, record: consentRecord }))).ok : false,
         }
       : {
           payable_id: id,
@@ -1149,8 +1156,8 @@ async function handleVerify(req, res, id) {
   }
 
   // after_pay: hinted ?tx= / ?book= first, then store / chain recover.
-  const { txs } = await paymentTxsFor(id, view, { tx: q.get('tx') });
-  const balance = await retryNode(() => getRegistryBalance(c, view));
+  const { txs } = await retryNode(() => paymentTxsFor(id, view, { tx: q.get('tx') }));
+  const balance = await withFreshNode((c) => getRegistryBalance(c, view));
   if (view.status !== 'Paid') {
     return sendJson(res, 200, {
       payable_id: id, mode, verdict: 'blocked',
@@ -1181,7 +1188,7 @@ async function handleVerify(req, res, id) {
       checked_at: new Date().toISOString(), read_ms: Date.now() - started,
     });
   }
-  const summary = await retryNode(() => getTx(c, payHash));
+  const summary = await withFreshNode((c) => getTx(c, payHash));
   if (!summary?.blockHash) {
     return sendJson(res, 200, {
       payable_id: id, mode, verdict: 'blocked',
@@ -1195,20 +1202,20 @@ async function handleVerify(req, res, id) {
       checked_at: new Date().toISOString(), read_ms: Date.now() - started,
     });
   }
-  const blockTime = await retryNode(() => getBlockTime(c, summary.blockHash));
+  const blockTime = await withFreshNode((c) => getBlockTime(c, summary.blockHash));
   // MF-3: the EUDemo run supplies the stored reserve/confirm evidence
   // (pltEvidenceFor) — without it the fail-closed rows would fail every
   // PLT verification, including real paid payables.
-  const pltEvidence = view.asset === 'EUDemo' ? await retryNode(() => pltEvidenceFor(c, txs)) : { reserve: null, confirm: null };
+  const pltEvidence = view.asset === 'EUDemo' ? await withFreshNode((c) => pltEvidenceFor(c, txs)) : { reserve: null, confirm: null };
   const result = view.asset === 'CCD'
-    ? await verifyCcdV2(c, { payableId: id, txHash: payHash, summary, blockTime, view, balance, docBytes, docSha256 })
+    ? await withFreshNode((c) => verifyCcdV2(c, { payableId: id, txHash: payHash, summary, blockTime, view, balance, docBytes, docSha256 }))
     // G7 fix-back-7 MF-1: the registryIndex/gen pair below is passed
     // for interface stability only — the verifier no longer reads any
     // generation signal (fix-back-6's caller threading let a '13149' /
     // 'v1' signal lift the seller + expiry requirements). This run is
     // v2 because the view comes from the v2 registry <13150,0> and the
     // verifier is v2-only unconditionally.
-    : await verifyPltV2(c, { payableId: id, txHash: payHash, summary, blockTime, view, balance, docBytes, docSha256, reserve: pltEvidence.reserve, confirm: pltEvidence.confirm, registryIndex: String(REGISTRY.index), gen: 'v2' });
+    : await withFreshNode((c) => verifyPltV2(c, { payableId: id, txHash: payHash, summary, blockTime, view, balance, docBytes, docSha256, reserve: pltEvidence.reserve, confirm: pltEvidence.confirm, registryIndex: String(REGISTRY.index), gen: 'v2' }));
   await updateCounters((counters) => {
     counters.verifierRuns += 1;
     if (result.allPass) counters.verifierPassed += 1; else counters.verifierFailed += 1;
