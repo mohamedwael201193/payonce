@@ -13,6 +13,18 @@
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
   "rewrites": [
     {
+      "source": "/docs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/docs/:rest*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/protocol",
+      "destination": "/index.html"
+    },
+    {
       "source": "/faq",
       "destination": "/index.html"
     },

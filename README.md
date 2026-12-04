@@ -14,6 +14,8 @@
 
 Runs on Concordium testnet. Built for the Encode Club × Concordium Trusted Agents Hackathon.
 
+**Docs:** [payonce-tau.vercel.app/docs](https://payonce-tau.vercel.app/docs) · **Protocol:** [payonce-tau.vercel.app/protocol](https://payonce-tau.vercel.app/protocol)
+
 ## Judge path (3 stops, about 3 minutes)
 
 | Stop | Open | What you see |
@@ -35,6 +37,8 @@ Then, with a Concordium testnet wallet (Browser Wallet 2.10+ or CryptoX): the **
 Others check that a payout address is the agent’s registered wallet (for example VeriFlow’s `payTo == agentWallet`, and x402-doctor’s payee check). PayOnce checks a different thing: that the account belongs to the *name on the invoice*.
 
 **Live:**
+- [Docs](https://payonce-tau.vercel.app/docs): interactive guide, API reference, MCP tools, SDK and a 5-minute quickstart
+- [CPQR-1 protocol page](https://payonce-tau.vercel.app/protocol): live vault, attack playground, WOTS+ and Merkle figures
 - [60-second demo](https://payonce-tau.vercel.app/demo)
 - [app](https://payonce-tau.vercel.app/app)
 - [Q-day switch](https://payonce-tau.vercel.app/app/proof/quantum)

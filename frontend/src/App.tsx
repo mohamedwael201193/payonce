@@ -34,6 +34,10 @@ const SellPage = page(() => import('./app/pages/SellPage'), 'SellPage')
 const VaultPage = page(() => import('./vault/VaultPage'), 'VaultPage')
 const AgentsToolsPage = page(() => import('./nav/AgentsToolsPage'), 'AgentsToolsPage')
 const LedgerPage = page(() => import('./nav/LedgerPage'), 'LedgerPage')
+// Standalone docs and the CPQR-1 protocol page (src/docs, own chunk).
+const DocsPage = page(() => import('./docs/DocsPage'), 'DocsPage')
+const ProtocolPage = page(() => import('./docs/ProtocolPage'), 'ProtocolPage')
+const docsFallback = <div style={{ minHeight: '100vh', background: '#f7f2e9' }} aria-busy="true" />
 
 // The landing lives in src/landing and is the only route outside the app
 // shell. It is loaded on demand, so /app visitors never download it.
@@ -183,6 +187,9 @@ export function AppRoutes() {
       <Route path="/how" element={<HowPage />} />
       <Route path="/proof" element={<ProofLandingPage />} />
       <Route path="/for-judges" element={<JudgesLandingPage />} />
+      <Route path="/docs" element={<Suspense fallback={docsFallback}><DocsPage /></Suspense>} />
+      <Route path="/docs/:slug" element={<Suspense fallback={docsFallback}><DocsPage /></Suspense>} />
+      <Route path="/protocol" element={<Suspense fallback={docsFallback}><ProtocolPage /></Suspense>} />
       <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
