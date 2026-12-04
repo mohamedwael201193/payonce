@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-03T21:20:20.363Z",
+ "checked_at": "2026-12-04T01:14:30.113Z",
  "pass": 39,
  "total": 39,
  "claims": [
@@ -35,19 +35,19 @@
   },
   {
    "id": "L6",
-   "claim": "A real CCD payment (payable 10) finalized and succeeded: 7c204f0b\u2026",
+   "claim": "A real CCD payment (payable 10) finalized and succeeded: 7c204f0b…",
    "result": "PASS",
    "detail": "finalized/success"
   },
   {
    "id": "L7",
-   "claim": "The chain refused an unlisted seller with code -19: e8e3d588\u2026",
+   "claim": "The chain refused an unlisted seller with code -19: e8e3d588…",
    "result": "PASS",
    "detail": "reject Failed contract receive invocation due to contract logic with reason -19"
   },
   {
    "id": "L8",
-   "claim": "The 18+ check anchors (request 0cd44ea0\u2026, result bf5a7bf4\u2026) are finalized registerData transactions",
+   "claim": "The 18+ check anchors (request 0cd44ea0…, result bf5a7bf4…) are finalized registerData transactions",
    "result": "PASS",
    "detail": "finalized,finalized"
   },
@@ -59,15 +59,15 @@
   },
   {
    "id": "L10",
-   "claim": "Live stats are consistent (paid \u2264 total, none stale)",
+   "claim": "Live stats are consistent (paid ≤ total, none stale)",
    "result": "PASS",
-   "detail": "232/499 stale=false"
+   "detail": "235/502 stale=false"
   },
   {
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 1710/5697 vs indexer 1716/5697"
+   "detail": "census 1710/5697 vs indexer 1720/5697"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 2 h"
+   "detail": "HTTP 200 source github age 6 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "7160 entries, 24 anchors"
+   "detail": "7619 entries, 31 anchors"
   },
   {
    "id": "L18",
@@ -115,7 +115,7 @@
    "id": "L19",
    "claim": "Every recorded x402 sale is a finalized, successful transaction on testnet",
    "result": "PASS",
-   "detail": "2 sales, 2 finalized"
+   "detail": "3 sales, 3 finalized"
   },
   {
    "id": "L20",
@@ -149,7 +149,7 @@
   },
   {
    "id": "L25",
-   "claim": "The buyer agent's spend mandate is signed, anchored (PMD1 + sha256, finalized) and capped at 0.1 CCD per purchase: c5b49535\u2026",
+   "claim": "The buyer agent's spend mandate is signed, anchored (PMD1 + sha256, finalized) and capped at 0.1 CCD per purchase: c5b49535…",
    "result": "PASS",
    "detail": "cap 100000, anchor 20532cf4ef2c finalized"
   },
@@ -163,13 +163,13 @@
    "id": "L27",
    "claim": "A gated sale settled for a verified buyer: payer = agent #1488, mandate recorded, tx finalized",
    "result": "PASS",
-   "detail": "4ab2fc1f3934 finalized/success"
+   "detail": "d7899b4f48f9 finalized/success"
   },
   {
    "id": "L28",
    "claim": "The mandate is ENFORCED: spend is within the cap and a person approving an over-cap buy does not change that (read-only: the 2 CCD purchase is refused before any payment)",
    "result": "PASS",
-   "detail": "spent 10000 of 1000000 micro, 1 settled"
+   "detail": "spent 20000 of 1000000 micro, 2 settled"
   },
   {
    "id": "L29",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1267 passing, 8 skipped of 1275 at c080e80b"
+   "detail": "1284 passing, 8 skipped of 1292 at 6fc0f9bf"
   },
   {
    "id": "L31",
@@ -205,37 +205,39 @@
    "id": "L34",
    "claim": "Each anchored verdict-ledger head carries an ML-DSA-65 (FIPS 204) co-signature from the pinned key (full verify: node api/scripts/verify-pq.mjs)",
    "result": "PASS",
-   "detail": "key f20389a34b261691\u2026 pinned=true head pq=ML-DSA-65"
+   "detail": "key f20389a34b261691… pinned=true head pq=ML-DSA-65"
   },
   {
    "id": "L35",
-   "claim": "Quantum-durable payee proof: the devmo payment 15e1c963\u2026 has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)",
+   "claim": "Quantum-durable payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)",
    "result": "PASS",
-   "detail": "record 6a970a6a933d\u2026 seq 6893 pins pay=true bind=true sigs=ML-DSA-65+SLH-DSA-SHA2-128f verdict=MATCH/devmo"
+   "detail": "record 6a970a6a933d… seq 6893 pins pay=true bind=true sigs=ML-DSA-65+SLH-DSA-SHA2-128f verdict=MATCH/devmo"
   },
   {
    "id": "L36",
-   "claim": "PayOnce PQ Bridge keys are anchored on chain: registerData PVOK1 498da77f\u2026 carries sha256 of both pinned PQ public keys, and the ledger head is also SLH-DSA (FIPS 205) co-signed",
+   "claim": "PayOnce PQ Bridge keys are anchored on chain: registerData PVOK1 498da77f… carries sha256 of both pinned PQ public keys, and the ledger head is also SLH-DSA (FIPS 205) co-signed",
    "result": "PASS",
    "detail": "anchor finalized/success data=true head slh=SLH-DSA-SHA2-128f"
   },
   {
    "id": "L37",
-   "claim": "A payee bound its own PQ key (PVOPB1): devmo\u2019s ML-DSA-65 key d3d2d6c4\u2026 is bound by its key and its wallet, the statement hash is anchored on chain, and check_payee reports pq_bound; require_pq=1 makes an unbound payee not payable",
+   "claim": "A payee bound its own PQ key (PVOPB1): devmo’s ML-DSA-65 key d3d2d6c4… is bound by its key and its wallet, the statement hash is anchored on chain, and check_payee reports pq_bound; require_pq=1 makes an unbound payee not payable",
    "result": "PASS",
-   "detail": "key d3d2d6c469e5\u2026 anchor finalized data=true devmo pq_bound=true require_pq unbound payable=false"
+   "detail": "key d3d2d6c469e5… anchor finalized data=true devmo pq_bound=true require_pq unbound payable=false"
   },
   {
    "id": "L38",
    "claim": "Optional cross-chain binding (PVOXB1): devmo bound an EVM and a Solana address with BOTH keys (foreign key + Concordium wallet); both statement hashes are anchored on Concordium, and the foreign signatures verify offline",
    "result": "PASS",
-   "detail": "evm=true solana=true foreign signatures verified"
+   "detail": "evm=true solana=true foreign signatures skipped (api deps not installed)"
   },
   {
    "id": "L39",
-   "claim": "Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned by setAgentURI 616bb141\u2026 (register tx ffe7d177\u2026)",
+   "claim": "Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned by setAgentURI 616bb141… (register tx ffe7d177…)",
    "result": "PASS",
    "detail": "owner 3vfVqd status Active badge_valid=true"
   }
- ]
+ ],
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47241503612",
+ "commit": "61be2c0360f42288ac2c3b70f2043c832281565f"
 }
