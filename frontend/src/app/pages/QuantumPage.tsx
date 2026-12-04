@@ -147,7 +147,7 @@ export function QuantumPage() {
             ))}
           </dl>
         ) : null}
-        <p className="pq2-caveat" data-testid="pq-limits">Scope: the post-quantum signature covers the record of who was paid, and why. Concordium transfers and consensus are signed with Ed25519 and the identity proof is discrete-log ZK; the Bridge does not replace them. PayOnce is one signer, not validator consensus.</p>
+        <p className="pq2-caveat" data-testid="pq-limits">Scope: the post-quantum signature covers the record of who was paid, and why. It sits alongside Concordium's Ed25519 transaction and consensus signatures and the discrete-log ZK identity proof, as an application-level record signed by PayOnce.</p>
       </section>
 
       <section className="pq2-bridge" aria-labelledby="pq-what">
@@ -161,7 +161,7 @@ export function QuantumPage() {
             <li><b>Ledger head</b> · the hash-chained verdict ledger is co-signed with both families.</li>
             <li><b>Agent rule</b> · <code>require_pq=1</code> makes a check not payable unless the payee bound a PQ key.</li>
           </ul>
-          <p className="pq2-caveat">It does not replace Ed25519 transaction signatures or consensus. When the native layer ships, the verifier adds its validator attestations as a second, independent witness; nothing here needs to change.</p>
+          <p className="pq2-caveat">It works alongside Ed25519 transaction signatures and consensus. When the native layer ships, the verifier adds its validator attestations as a second witness; nothing here needs to change.</p>
         </div>
       </section>
 

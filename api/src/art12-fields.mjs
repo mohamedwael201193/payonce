@@ -31,6 +31,13 @@ const plusMonths = (iso, months) => {
 };
 
 /** Art. 12 sibling block for a payable receipt's art12 object. */
+/** The Art. 12 sibling sits outside the hashed and signed bytes: show the fresh verifier count there. */
+function liveVerifierDecision(decisions, verifier) {
+  if (!decisions || !verifier || typeof decisions !== 'object' || typeof decisions.verifier !== 'string') return decisions ?? null;
+  if (!verifier.total) return decisions;
+  return { ...decisions, verifier: `after-pay verifier ${verifier.passed}/${verifier.total} (checked ${verifier.checked_at})` };
+}
+
 export function art12SiblingForReceipt(receipt) {
   const a = receipt?.art12 ?? {};
   const txs = Array.isArray(receipt?.txs) ? receipt.txs : [];
@@ -47,7 +54,7 @@ export function art12SiblingForReceipt(receipt) {
     task: a.task ?? null,
     task_giver: a.task_giver ?? null,
     authoriser: a.authoriser ?? null,
-    decisions: a.decisions ?? null,
+    decisions: liveVerifierDecision(a.decisions, receipt?.verifier),
     payment: a.payment ?? null,
     errors: a.errors ?? [],
     human_overrides: a.human_overrides ?? [],

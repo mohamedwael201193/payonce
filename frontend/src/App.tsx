@@ -234,6 +234,8 @@ export function AppRoutes() {
         <Route path="vault" element={<OldTo to="/app/proof/vault" />} />
         <Route path="agent" element={<OldTo to="/app/proof/agent" />} />
         <Route path="break" element={<OldTo to="/app/proof/break" />} />
+        <Route path="break-it" element={<OldTo to="/app/proof/break" />} />
+        <Route path="overview" element={<OldTo to="/app" />} />
         <Route path="judges" element={<OldTo to="/app/proof/judges" />} />
         <Route path="age" element={<KeepSearch to="/app/proof/age" />} />
         <Route path="invoices" element={<OldTo to="/app" />} />

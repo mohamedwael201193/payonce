@@ -222,7 +222,7 @@ export function DemoPage() {
             <Link className="dm-btn dm-btn--ghost" to="/app/proof/agent">Add the check to your agent</Link>
           </div>
           <p className="dm-note"><Link to="/app/proof/judges">Verify it yourself</Link>, no keys needed.</p>
-          <OfficialBadges title="Four official badges, checked live" />
+          <OfficialBadges />
         </>
       )
   }

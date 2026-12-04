@@ -215,6 +215,8 @@ export function paymentTxMatches(summary, view) {
   return payCcd && transferred && idInLog;
 }
 
-export function missingPayableMessage(id, books = knownBooks()) {
-  return `No payable ${id} is on the known books (${bookLabels(books).join(', ')}).`;
+export function missingPayableMessage(id, books = knownBooks(), seller = null) {
+  const where = seller ? ` for seller ${seller}` : '';
+  return `No payable ${id}${where} is on the known books (${bookLabels(books).join(', ')}). `
+    + `Payable ids are per seller: add ?seller=<seller account> to read another seller's payable ${id}.`;
 }

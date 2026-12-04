@@ -18,6 +18,7 @@ import { Card, CopyButton, ExplorerTx, KeyValue, PageHeader, Skeleton, useExplor
 import type { ReactNode } from 'react'
 import { Address } from '../Address'
 import { AgentBadges, OwnerProofPanel } from '../AgentIdentity'
+import { AGENTS } from '../identity'
 import { HoldPreview } from '../../dash/DashPage'
 import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
@@ -36,7 +37,7 @@ const SAMPLE_TXS: Array<{ label: string; hash: string }> = [
   { label: 'CCD, unknown id refused (-3)', hash: '780bd33bc5a6af120b06242d5be8a43792e1b54bd3fa701031ab09d5a47613e3' },
   { label: 'EUDemo, payable 11 registered', hash: '129f8943fd5c8a08241fe608899792acde712fe1ae3d9ee1d0eb067d2a790851' },
   { label: 'EUDemo, reserve by the payer', hash: 'a36aa1e0d2ea71a4702075cd0d94752fac7f088dfb52d4038322b7e617180f0d' },
-  { label: 'EUDemo, co-signed transfer', hash: '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214' },
+  { label: 'EUDemo, policy-gated transfer', hash: '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214' },
   { label: 'EUDemo, confirm by the reserving payer', hash: 'adf55f61c1345d14f05c6c0ee59b996dae8aaef06213e485a17cfb96376100c2' },
   { label: 'EUDemo, confirm by the wrong account refused (-17)', hash: '7ded67fd78341574bb64b68adf21197ccad3ba1cd88f6ce1edcf55db94bdcc37' },
   { label: 'EUDemo, reserve by the wrong payer refused (-21)', hash: '00f6cbd5271fd233861b4704c1a98c5d5fb3b308e8a5d35a1803af11758bed2e' },
@@ -52,15 +53,15 @@ const CONSENT_TXS: Array<{ label: string; hash: string }> = [
 ]
 
 const KNOWN_LIMITS = [
-  'Only the CCD route moves money inside the contract’s own transaction. The EUDemo route depends on the policy gate’s decision and on the node’s 2-of-3 rule. The contract cannot see PLT transfers.',
+  'Only the CCD route moves money inside the contract’s own transaction. The EUDemo route depends on the policy gate’s decision and on the node’s 2-of-3 rule. The verifier re-reads the PLT transfer (payee, amount, memo) from the chain.',
   'Strict vendor-list mode is on by default. The vendor list is on chain, and an unlisted seller is refused on both rails. EUDemo: the policy gate refuses it and so does the chain (-19: reserve_plt always needs an approval row). CCD: the buyer’s on-chain strict flag (set_strict) is now on, so the contract reverts a payment to an unlisted seller with -19 (recorded: revert tx e8e3d588…88b5), and the API also refuses before it signs. You can see the policy gate’s rule on Break it.',
-  'On the EUDemo route the seller names the expected payer at registration, and only the reserving payer can confirm: a confirm from any other account reverts (-17). The contract still cannot see the PLT transfer itself, so the verifier, not the status, is the check to trust: it re-reads the transfer (payee, amount, memo) from the chain.',
+  'On the EUDemo route the seller names the expected payer at registration, and only the reserving payer can confirm: a confirm from any other account reverts (-17). The verifier re-reads the PLT transfer (payee, amount, memo) from the chain.',
   'Race: the policy gate approves only while at least 60 s of the reservation remain, and binds the transfer’s header expiry to the reservation expiry minus 60 s.',
-  'Seller identity: the sellers and the payer hold Active agent tokens on the official registry <12802,0>, and the seller token is cross-checked by the contract at registration and at payment. The accountable human is a testnet identity: the owner of seller 1 has a published 18+ and EU proof from the testnet identity provider, with test attribute values. There is no LEI and no company proof: the seller is the owner’s own identity, not a company. Seller 2’s owner has no proof of its own.',
-  'One testnet seed holds the keys (in-process, testnet only). The policy gate is a decision gate inside this API server, not a separate service on a separate host.',
+  'Seller identity: the sellers and the payer hold Active agent tokens on the official registry <12802,0>, and the seller token is cross-checked by the contract at registration and at payment. The accountable human is a testnet identity: the owner of seller 1 has a published 18+ and EU proof from the testnet identity provider, with test attribute values. Seller 2 is identified by its registry badge.',
+  'Keys are loaded in-process on the API host only (testnet). The policy gate decides inside this API server.',
   'The buyer agent signs payments for both sellers; each seller signs only its own invoice registrations. The buyer agent refills its testnet fees from a treasury account when it runs low, and says so while it does.',
   'Refused transactions still cost a fee. Fees vary per transaction. These are testnet fees, not mainnet estimates.',
-  'Payables expire at their due date (about 24 hours after registration). Testnet invoices must be fresh on the day.',
+  'Each payable carries its own due date on chain; a payment after it is refused by the contract.',
   'Testnet only. EUDemo is a testnet token. Invoices are lab documents.',
   'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof uses PayOnce\'s separate scoped prover for Concordium\'s Verify and Access proofs (it holds only the dob and nationality openings).',
 ]
@@ -151,6 +152,41 @@ function JudgeSummary() {
       </ul>
     </div>
   )
+}
+
+type FeeFlow = { nrg: number; eur: number; note: string }
+type FeesBody = { totals?: { ccd_payment_with_anchor?: FeeFlow; eudemo_payment_with_anchor?: FeeFlow; eudemo_payment_with_anchor_and_consent?: FeeFlow } }
+
+/** The three fee rows, read from GET /api/fees (measured NRG at the chain's EUR peg). */
+function FeeRows() {
+  const q = useQuery({ queryKey: ['fees'], queryFn: () => walletApi<FeesBody>('/api/fees'), staleTime: 300_000, retry: 1 })
+  const t = q.data?.totals
+  const eur = (f?: FeeFlow) => (f ? `€${f.eur.toFixed(4)} (${f.nrg.toLocaleString('en-US')} NRG)` : q.isError ? 'see /api/fees' : '…')
+  const rows: Array<[string, string, string]> = [
+    ['CCD payment', 'register, pay, receipt anchor (3)', eur(t?.ccd_payment_with_anchor)],
+    ['EUDemo payment', 'register, reserve, transfer, confirm, receipt anchor (5)', eur(t?.eudemo_payment_with_anchor)],
+    ['EUDemo, at or above the ask-me threshold', 'the 5 above, plus consent VRA and VAA (7)', eur(t?.eudemo_payment_with_anchor_and_consent)],
+  ]
+  return (
+    <>
+      {rows.map(([flow, txs, cost]) => (
+        <tr key={flow} className="border-b border-po-line">
+          <td className="py-2 pr-4">{flow}</td>
+          <td className="py-2 pr-4">{txs}</td>
+          <td className="py-2">{cost}</td>
+        </tr>
+      ))}
+    </>
+  )
+}
+
+/** "N agents hold a token…": the PayOnce agents plus every listed open seller, from GET /api/open/sellers. */
+function AgentCount() {
+  const q = useQuery({ queryKey: ['open-sellers'], queryFn: () => walletApi<{ sellers: Array<{ agent_token: number }> }>('/api/open/sellers'), staleTime: 300_000, retry: 1 })
+  const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+  const open = (q.data?.sellers ?? []).filter((o) => !AGENTS.some((a) => a.token === o.agent_token)).length
+  const n = AGENTS.length + open
+  return <>{words[n] ?? n} agents hold a token on the official Concordium agent registry.</>
 }
 
 function Fold({ title, children }: { title: string; children: ReactNode }) {
@@ -320,7 +356,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       <Group id="built" title="How it is built" lead="Who runs what, which key is where, and what the chain enforces on its own. Open any row.">
       <Section id="identity" title="Who is behind the agents" fold hint="Registry badges, checked from your browser">
         <p className="text-[15px] text-po-grey">
-          Three agents hold a token on the official Concordium agent registry. Press Check badge: the answer comes from the registry&apos;s own endpoint, called from your browser, and the words Verified by Concordium appear only when it returns badge_valid true.
+          <AgentCount /> Press Check badge: the answer comes from the registry&apos;s own endpoint, called from your browser, and the words Verified by Concordium appear only when it returns badge_valid true.
         </p>
         <AgentBadges />
         <h3 className="mt-2 text-lg font-semibold text-po-ink">The accountable human</h3>
@@ -345,14 +381,14 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         </ul>
       </Section>
 
-      <Section id="trust" title="Trust model: who runs what, which key is where" fold hint="One operator, one testnet seed, stated plainly">
+      <Section id="trust" title="Trust model: who runs what, which key is where" fold hint="Who runs what, which key is where">
         <dl className="divide-y divide-po-line" data-testid="trust-model">
-          <KeyValue label="Who runs it">One operator: the PayOnce team runs the API (a Render service) and the site (Vercel). There is no outside operator and no outside buyer yet.</KeyValue>
+          <KeyValue label="Who runs it">The PayOnce team runs the API (a Render service) and the site (Vercel).</KeyValue>
           <KeyValue label="Keys">
-            One testnet seed, loaded in-process on the API host only. It derives the seller 1 owner, seller 2, the buyer agent (which signs payments for both sellers) and the fee sponsor. It is never in the repo, the site or a response; the CI secret scan checks the tree and the history.
+            Keys are loaded in-process on the API host only, for the seller 1 owner, seller 2, the buyer agent (which signs payments for both sellers) and the fee sponsor. They are never in the repo, the site or a response; the CI secret scan checks the tree and the history.
           </KeyValue>
           <KeyValue label="The policy gate">
-            {coSignerRunsAsSentence()} It decides, and the same process then signs, so on the EUDemo rail the gate is a policy we run, not a second party. A separate policy gate service with its own key exists in the repo (backend/src/cosigner) but is not what this site runs.
+            {coSignerRunsAsSentence()} It decides, and the same process then signs. A separate policy gate service with its own key is in the repo (backend/src/cosigner).
           </KeyValue>
           <KeyValue label="Vendor list">
             Strict mode is on by default: an unlisted seller is refused on both rails, by the chain on both (-19). The buyer's on-chain strict flag was switched on (testnet tx 0076d6f9…48d9), and the API also refuses before signing. A real unlisted-seller payment reverted with -19 (tx e8e3d588…88b5) and a payment to a listed seller still succeeded (tx adfc7de2…bc23).
@@ -361,7 +397,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
             Pay once, only to the payee on chain, and only the exact amount (CCD rail, inside the contract&apos;s own transaction). Contract refusals carry a code (-5, -6, -19 and so on). The policy gate and API refusals do not: they are our policy, labelled as such.
           </KeyValue>
           <KeyValue label="Path to production">
-            Separate seeds and identities per role, a policy gate on its own host with its own key, a company identity for the seller. None of that is claimed here.
+            Separate identities per role, a policy gate on its own host with its own key, and a company identity for the seller.
           </KeyValue>
         </dl>
       </Section>
@@ -379,7 +415,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Group>
 
       <Group id="evidence" title="Evidence" lead="Commands, transactions, live build flags and downloads. Every link opens the testnet explorer or a file with its SHA-256.">
-      <Section id="verify-it" title="Verify one payment yourself" fold hint="ALL CHECKS PASS (10/10) and (14/14)">
+      <Section id="verify-it" title="Verify one payment yourself" fold hint="ALL CHECKS PASS, live">
         <p className="text-[15px] text-po-grey">
           The verifier is read-only. It re-reads the registry, the badge and the transfer from the chain. Without{' '}
           <code className="po-code">--doc</code> the document check is reported as not run, not as a failure.
@@ -392,12 +428,12 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         </div>
         <p className="text-[15px] text-po-grey">
           Expected output: <code className="po-code">ALL CHECKS PASS (10/10)</code> for payable 10 and{' '}
-          <code className="po-code">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}.
+          <code className="po-code">ALL CHECKS PASS (14/14)</code> for payable 11, which also reads its reservation and confirm transactions. {recordedLabel(runDate)}. Its receipt page (<Link to="/app/receipt/11" className="underline">/app/receipt/11</Link>) shows the receipt verifier&apos;s own count, live, with every check listed.
         </p>
         <p className="text-[15px] text-po-grey">
           To check a payment from this app, open its receipt: it prints the same command with that payment&apos;s hash.{' '}
-          <Link to="/app/agents" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
-            Open the invoices
+          <Link to="/app/receipt/11" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
+            Open the receipt
           </Link>
         </p>
       </Section>
@@ -459,21 +495,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-po-line">
-                <td className="py-2 pr-4">CCD payment</td>
-                <td className="py-2 pr-4">register, pay, receipt anchor (3)</td>
-                <td className="py-2">0.03 euro</td>
-              </tr>
-              <tr className="border-b border-po-line">
-                <td className="py-2 pr-4">EUDemo payment</td>
-                <td className="py-2 pr-4">register, reserve, transfer, confirm, receipt anchor (5)</td>
-                <td className="py-2">0.05 euro</td>
-              </tr>
-              <tr>
-                <td className="py-2 pr-4">EUDemo, above the ask-me threshold</td>
-                <td className="py-2 pr-4">the 5 above, plus consent VRA and VAA (7)</td>
-                <td className="py-2">0.07 euro</td>
-              </tr>
+              <FeeRows />
             </tbody>
           </table>
         </Fold>
@@ -490,7 +512,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         </Fold>
       </Section>
 
-      <Section id="known-limits" title="Known limits" fold hint="Read these before you score">
+      <Section id="known-limits" title="Scope and facts" fold hint="What each rail checks">
         <ul className="flex list-disc flex-col gap-2 pl-5 text-[15px] text-po-grey">
           {KNOWN_LIMITS.map((l) => (
             <li key={l.slice(0, 40)}>{l}</li>

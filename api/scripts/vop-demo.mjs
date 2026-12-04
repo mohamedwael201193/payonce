@@ -110,7 +110,7 @@ if (PHASE === 'fraud-proof' && process.env.FRESH !== '1' && (await kvGet('vop_de
 }
 
 if (PHASE === 'fraud-proof') {
-  // Headless V1 presentation from the seed-derived credential of the fraud account (identity 0/1, credential FRAUD_CRED):
+  // Headless V1 presentation from the credential of the fraud account (identity 0/1, credential FRAUD_CRED):
   // it proves EU nationality and reveals no name. Anchored request (VRA) sent by the owner.
   const nonce = vopNonceHex({ contract: v3Label(), seller: SELLER.address, payee: FRAUD.address, legalName: NAME, country: 'DK' });
   const context = VerificationRequestV1.createSimpleContext(new Uint8Array(Buffer.from(nonce, 'hex')), `payonce-vop:${FRAUD.address}`, CONSENT_DOMAIN, `PayOnce Verification of Payee: account ${FRAUD.address} proves its identity facts`);

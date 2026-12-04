@@ -44,7 +44,7 @@ export function AgentBadgeCard({ agent }: { agent: AgentIdentity }) {
           </dd>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <dt className="text-po-grey">agentWallet, signed by that wallet</dt>
+          <dt className="text-po-grey">{agent.walletTxLabel ?? 'agentWallet, signed by that wallet'}</dt>
           <dd className="min-w-0">
             <ExplorerTx hash={agent.walletTx} label={`${agent.walletTx.slice(0, 8)}…${agent.walletTx.slice(-6)} · View on CCDExplorer`} />
           </dd>
@@ -152,7 +152,7 @@ export function OwnerProofPanel() {
       </p>
       <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-white">{`cd backend && npm ci\nnode scripts/verify-owner-proof.mjs https://payonce-tau.vercel.app/proofs/owner-proof.json`}</pre>
       <p className="text-[15px] text-po-grey">
-        The record is <a className="font-medium text-po-accent-ink underline decoration-po-line-strong" href="/proofs/owner-proof.json">/proofs/owner-proof.json</a>. Honest limits:
+        The record is <a className="font-medium text-po-accent-ink underline decoration-po-line-strong" href="/proofs/owner-proof.json">/proofs/owner-proof.json</a>. Scope:
       </p>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px] text-po-grey">
         {d.honest.map((h) => (

@@ -29,12 +29,12 @@ function Card({ agent }: { agent: AgentIdentity }) {
   )
 }
 
-export function OfficialBadges({ title = 'Four official badges, checked live' }: { title?: string }) {
+export function OfficialBadges({ title = 'Official badges, checked live' }: { title?: string }) {
   return (
     <section className="ob" aria-label="Official Concordium agent badges" data-testid="official-badges">
       <h2 className="ob-h">{title}</h2>
       <p className="ob-lead">
-        Four agents on Concordium’s official CIS-8004 registry {`<${OFFICIAL_REGISTRY.index},${OFFICIAL_REGISTRY.subindex}>`}, testnet.
+        {AGENTS.length === 5 ? 'Five' : AGENTS.length} agents on Concordium’s official CIS-8004 registry {`<${OFFICIAL_REGISTRY.index},${OFFICIAL_REGISTRY.subindex}>`}, testnet.
         Each line is a live check from this browser. The official label is printed only when the registry returns badge_valid true.
       </p>
       <ul className="ob-grid">

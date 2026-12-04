@@ -66,7 +66,7 @@ describe('BANNED_WORDS (P3 §2 rule 3)', () => {
     expect(COPY.receiptFooter).toContain('not a legal invoice')
   })
   it('policy gate sentence is a plain sentence, not a raw config fragment', () => {
-    expect(coSignerRunsAsSentence()).toBe('A policy check inside the API service. The same process holds the payer key, so there is no second signature yet.')
+    expect(coSignerRunsAsSentence()).toBe('A policy check inside the API service, run by the process that holds the payer key.')
     expect(coSignerRunsAsSentence()).not.toContain('(no service)')
   })
   it('refusedCaption states the live chain total and its basis (date derived from the last run)', () => {

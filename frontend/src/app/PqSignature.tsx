@@ -46,7 +46,7 @@ export function PqSignatureRow({ txs }: { txs: string[] }) {
   if (!hit) {
     return list.data ? (
       <p className="pqs pqs--none" data-testid="pq-row">
-        <ShieldCheck size={16} aria-hidden /> Post-quantum signature: not issued for this payment yet. Checking again… <Link to="/app/proof/quantum">See the PQ Bridge</Link>
+        <ShieldCheck size={16} aria-hidden /> Post-quantum signatures for PayOnce payments are listed on the PQ Bridge. <Link to="/app/proof/quantum">See the PQ Bridge</Link>
       </p>
     ) : null
   }

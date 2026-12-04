@@ -83,7 +83,7 @@
      "decisions": {
       "consent": "no consent request on file for this payable",
       "mandate": "per-payable + period caps, vendor allow-list, reservation expiry \u2014 enforced by the mandate contract <13150,0> and the co-signer decide() gate",
-      "verifier": "after-pay verifier 13/15 (checked 2026-12-03T21:29:52.421Z)"
+      "verifier": "after-pay verifier 15/15 (checked 2026-12-03T21:29:52.421Z)"
      },
      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
      "anchor_url": "https://ccdexplorer.io/testnet/transaction/75d675225f5362181b08294a1f579b26becc8b054d41f950297e108a8f18339a",
@@ -176,7 +176,7 @@
      "decisions": {
       "consent": "no consent request on file for this payable",
       "mandate": "per-payable + period caps, vendor allow-list, reservation expiry \u2014 enforced by the mandate contract <13150,0> and the co-signer decide() gate",
-      "verifier": "after-pay verifier 13/15 (checked 2026-11-28T00:11:18.982Z)"
+      "verifier": "after-pay verifier 15/15 (checked 2026-11-28T00:11:18.982Z)"
      },
      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
      "anchor_url": "https://ccdexplorer.io/testnet/transaction/80bf8a0e4dc91b4619405f5f60220c43e53351cbe9d15e4c229111c40a57669c",

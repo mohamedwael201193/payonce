@@ -27,7 +27,7 @@ import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, re
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
 import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL, lastVerifiedAfterPay } from './receipts.mjs';
-import { resolvePayableOrNull, missingPayableMessage } from './payable-resolve.mjs';
+import { resolvePayableOrNull, missingPayableMessage, knownBooks } from './payable-resolve.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
   recordedRefusals, judgeFiles,
@@ -698,6 +698,7 @@ async function handleConfig(req, res) {
   sendJson(res, 200, {
     network: NETWORK,
     registry: { index: REGISTRY.index, subindex: REGISTRY.subindex, module_ref: REGISTRY.moduleRef },
+    books: knownBooks().map((b) => ({ book: b.label, kind: b.kind, name: b.name, module_ref: b.moduleRef ? String(b.moduleRef) : null })),
     cis8004_test_instance: {
       index: CIS8004_OFFICIAL.index,
       subindex: CIS8004_OFFICIAL.subindex,
@@ -853,6 +854,23 @@ function sellerCounts(rows) {
   for (const [name, addr] of [['seller_1', SELLER], ['seller_2', SELLER2]]) {
     const mine = listableRows(rows).filter((r) => r.seller === addr);
     out[name] = { seller: addr, payables_total: mine.length, paid_total: mine.filter((r) => r.status === 'Paid').length };
+  }
+  const all = listableRows(rows);
+  let n = 3;
+  for (const o of openSellers.allListed()) {
+    if (o.account === SELLER || o.account === SELLER2) continue;
+    const mine = all.filter((r) => r.seller === o.account);
+    out[`open_seller_${n - 2}`] = { seller: o.account, agent_token: o.agent_token, payables_total: mine.length, paid_total: mine.filter((r) => r.status === 'Paid').length };
+    n += 1;
+  }
+  // Any listed row whose seller is none of the sellers above, grouped by address, so by_seller sums to the headline.
+  const known = new Set(Object.values(out).map((v) => v.seller));
+  for (const r of all) {
+    if (!r.seller || known.has(r.seller)) continue;
+    const mine = all.filter((x) => x.seller === r.seller);
+    out[`seller_${n}`] = { seller: r.seller, payables_total: mine.length, paid_total: mine.filter((x) => x.status === 'Paid').length };
+    known.add(r.seller);
+    n += 1;
   }
   return out;
 }
@@ -1028,7 +1046,7 @@ async function handleGetPayable(req, res, id) {
       if (await sendPayableLastGood(res, seller, id)) return;
       return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
     }
-    if (!view) return notFound(res, missingPayableMessage(id));
+    if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
     const now = await retryNode(() => chainNow(c));
     const facts = await payableFacts(c, view, now.slotMs, { tx: q.get('tx') });
     facts.checked_at = new Date().toISOString();
@@ -1047,7 +1065,7 @@ async function handleDocument(req, res, id) {
   const c = await grpc();
   const { view, ok } = await readPayableWithRetry(c, id, seller);
   if (!ok) return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
-  if (!view) return notFound(res, missingPayableMessage(id));
+  if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
   const doc = await docForPayableForSeller(seller, id);
   if (!doc) return notFound(res, `No lab document is stored for payable ${id}. Only lab documents are served here.`);
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1112,7 +1130,7 @@ async function handleVerify(req, res, id) {
   if (!seller) return;
   const q = requestQuery(req);
   const view = await withFreshNode((c) => resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') }));
-  if (!view) return notFound(res, missingPayableMessage(id));
+  if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
   const now = await withFreshNode((c) => chainNow(c));
   const docBytes = docSha256 ? null : await docForPayableForSeller(seller, id);
   const { chain } = await backend();
@@ -1370,7 +1388,7 @@ async function handlePay(req, res, id) {
   if (!attempt.allowed) return rateLimited(res, Math.ceil(attempt.resetMs / 1000));
   const c = await grpc();
   const view = await getPayableOrNull(c, seller, id);
-  if (!view) return notFound(res, missingPayableMessage(id));
+  if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
   const expectedAsset = rail === 'ccd' ? 'CCD' : 'EUDemo';
   if (view.asset !== expectedAsset) {
     return apiError(res, 409, 'wrong_asset', 'app', `Payable ${id} is a ${view.asset} payable, not ${expectedAsset}. Use the ${view.asset === 'CCD' ? 'ccd' : 'eudemo'} rail.`);
@@ -1454,7 +1472,7 @@ async function handleGates(req, res, id) {
   if (!seller) return;
   const c = await grpc();
   const view = await retryNode(() => resolvePayableOrNull(c, seller, id));
-  if (!view) return notFound(res, missingPayableMessage(id));
+  if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
   const doc = await docForPayableForSeller(seller, id).catch(() => null);
   const ageReq = ageRequirement(view, doc);
   const consentRecord = await consentForSeller(seller, id);
@@ -1662,7 +1680,7 @@ async function handleReceipt(req, res, id) {
   if (!receipt) {
     const c = await grpc();
     const view = await resolvePayableOrNull(c, seller, id);
-    if (!view) return notFound(res, missingPayableMessage(id));
+    if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
     return notFound(res, `Payable ${id} is ${view.status} — no receipt exists yet.`);
   }
   sendJson(res, 200, receipt);
@@ -1757,7 +1775,7 @@ async function handleConsentApprove(req, res, id) {
   const c = await grpc();
   try {
     const { record: updated, vaaTx, vaaMethod } = await approveConsentHeadless({ grpcClient: c, signers, record, env: ENV });
-    return sendJson(res, 200, { ...publicConsent(updated), lab_only: true, vaa_method: vaaMethod, node_verified: true, note: 'LAB-ONLY approval: the owner presentation was built headlessly in-process from the seed-derived credential. Production approvals arrive as wallet presentations via POST /api/consent/:id/verify-presentation.' });
+    return sendJson(res, 200, { ...publicConsent(updated), lab_only: true, vaa_method: vaaMethod, node_verified: true, note: 'LAB-ONLY approval: the owner presentation was built headlessly in-process from the lab credential. Production approvals arrive as wallet presentations via POST /api/consent/:id/verify-presentation.' });
   } catch (e) {
     return apiError(res, 502, 'approval_failed', 'chain', `The lab-only approval failed: ${String(e?.message ?? e).slice(0, 300)}`, { retryable: true });
   }

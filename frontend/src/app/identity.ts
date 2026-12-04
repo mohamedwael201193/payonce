@@ -1,5 +1,5 @@
 // Agent identity on the OFFICIAL Concordium agent registry (CIS-8004 <12802,0>, testnet).
-// The four PayOnce agents, the badge addresses the registry knows them by, and the live badge check.
+// The PayOnce agents, the badge addresses the registry knows them by, and the live badge check.
 // "Verified by Concordium" is only ever printed from a live check that returned badge_valid: true.
 import { useCallback, useState } from 'react'
 
@@ -8,7 +8,7 @@ export const OFFICIAL_REGISTRY = { index: 12802, subindex: 0 }
 export const SITE = 'https://payonce-tau.vercel.app'
 
 export interface AgentIdentity {
-  key: 'seller1' | 'seller2' | 'buyer' | 'checkpayee'
+  key: 'seller1' | 'seller2' | 'buyer' | 'checkpayee' | 'open1553'
   role: 'Seller' | 'Payer' | 'Service'
   name: string
   token: number
@@ -19,6 +19,8 @@ export interface AgentIdentity {
   card: string
   /** setAgentWallet tx: the agentWallet bound by the wallet account's own ed25519 signature (wallet nonce 0 -> 1). */
   walletTx: string
+  /** Label for the tx row (default: agentWallet, signed by that wallet). */
+  walletTxLabel?: string
 }
 
 export const AGENTS: AgentIdentity[] = [
@@ -61,6 +63,17 @@ export const AGENTS: AgentIdentity[] = [
     owner: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB',
     card: `${SITE}/.well-known/registry/payonce-check-payee.v2.json`,
     walletTx: 'e955968e207677d37d0673c6685b4b2ea61b954cbbc17549609fb00cf18d13d3',
+  },
+  {
+    key: 'open1553',
+    role: 'Seller',
+    name: 'Open seller — agent 1553',
+    token: 1553,
+    badge: 'JyP9UD2sAqxh8KLy15tFi',
+    owner: '3okVZTaSqFtzNMZfbst1pyweWMQZBkgTWSp5fqnJTkDtxRLMYJ',
+    card: 'https://payonce-api-n98a.onrender.com/cards/3okVZTaSqFtzNMZfbst1pyweWMQZBkgTWSp5fqnJTkDtxRLMYJ/2.json',
+    walletTx: 'd6c87eebf322715cdd4543c734e65fbdb7b15becbdf5048d8e41ce14031e40f7',
+    walletTxLabel: 'Listed as an open seller',
   },
 ]
 

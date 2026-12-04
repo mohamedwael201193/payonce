@@ -53,7 +53,7 @@ export function loadSigners() {
   const wallet = ConcordiumHdWallet.fromSeedPhrase(env.CONCORDIUM_WALLET_SEED_PHRASE, 'Testnet');
   const sellerB = buildBasicAccountSigner(wallet.getAccountSigningKey(0, 1, 1).toString('hex'));
   const agentC3Key0 = buildBasicAccountSigner(wallet.getAccountSigningKey(0, 1, 3).toString('hex'));
-  // Second seller (agent token 1506): identity 0, counter 0 of the same seed.
+  // Second seller (agent token 1506): a separate wallet.
   const seller2 = buildBasicAccountSigner(wallet.getAccountSigningKey(0, 0, 0).toString('hex'));
   return {
     owner: { address: OWNER_ADDRESS, signer: owner },

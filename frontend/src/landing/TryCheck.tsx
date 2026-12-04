@@ -217,7 +217,7 @@ export function TrySection() {
     <section className="po-tryse po-section" id="verdicts" aria-labelledby="po-verdicts-h">
       <div className="po-wrap">
         <Rise as="h2" text={'Four answers.\nOnly one of them pays.'} className="po-h2" id="po-verdicts-h" />
-        <p className="po-sec-lead">Every payment starts with a check of the name on the invoice against the account’s proven owner, read from the Concordium chain. Try it: no wallet, about a second.</p>
+        <p className="po-sec-lead">Every payment starts with a check of the name on the invoice against the account’s proven owner, read from the Concordium chain. Try it: no wallet needed.</p>
         <VerdictCards />
         <TryCheck />
       </div>

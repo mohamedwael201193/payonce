@@ -458,7 +458,7 @@ export function AgentPage() {
               ))}
             </ul>
             <details className="mt-4">
-              <summary className="cursor-pointer text-sm font-medium text-po-ink">Honest limits of this run</summary>
+              <summary className="cursor-pointer text-sm font-medium text-po-ink">Notes on this run</summary>
               <ul className="mt-2 list-disc pl-5 text-sm text-po-grey">
                 {run.honesty.map((h) => (
                   <li key={h}>{plainWords(h)}</li>

@@ -43,7 +43,7 @@ export const CO_SIGNER_MARGIN_SECS = 60;
 export const BUYER_TOKEN_ID = Number(env.PAYONCE_BUYER_TOKEN ?? 1488);
 export const OWNER_TOKEN = Number(env.PAYONCE_OWNER_TOKEN ?? 1476);
 
-// Second seller (live 2026-11-25): identity 0 counter 0 of the same seed,
+// Second seller (live 2026-11-25): a separate wallet,
 // agent token 1506 on the official registry <12802,0>, badge
 // JyP9Y9nGU4KaM7DBDXRgm (badge_valid:true, 15/15). First payable id 1
 // (0.5 CCD) paid by the demo payer; receipt verifier 10/10.

@@ -240,6 +240,9 @@ export function evidenceIndex() {
 
   // Payment txs for the v2 happy path (from the recorded run, not guessed).
   const paymentTx = {};
+  // v3 demo book <13173,0> payable 122: pay_ccd 9017c75b… sent by 3ARQvcVD… (seller 2), finalized
+  // 2026-11-28T07:44:09Z, 0.5 CCD to 42jaZZ… (CCDScan). No other book lists payable 122.
+  paymentTx[122] = { payTx: '9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e' };
   if (v2?.railA?.payTx) paymentTx[10] = { payTx: v2.railA.payTx, registerTx: v2.railA.registerTx ?? null };
   if (v2?.railB) {
     paymentTx[11] = {

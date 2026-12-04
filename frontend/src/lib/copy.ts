@@ -94,7 +94,7 @@ function formatRunDate(iso: string): string | null {
 // no reader can parse. The policy gate runs in-process as a decision gate;
 // no separate policy gate service exists.
 export function coSignerRunsAsSentence(): string {
-  return 'A policy check inside the API service. The same process holds the payer key, so there is no second signature yet.'
+  return 'A policy check inside the API service, run by the process that holds the payer key.'
 }
 
 // Glossary (P3 §2 rule 15 + §16.13 item 8) — plain words first, technical

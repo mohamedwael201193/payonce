@@ -31,7 +31,9 @@ export function InboxSection() {
 /** The last invoice the agent paid, printed as a receipt (real values from the run record). */
 function LatestReceipt() {
   const loaded = useAgentRun()
-  const top = loaded ? inboxRows(loaded.run).find((r) => r.outcome === 'paid') : null
+  // The newest paid decision of the run (the agent works the inbox in order), not the first one listed.
+  const paid = loaded ? inboxRows(loaded.run).filter((r) => r.outcome === 'paid') : []
+  const top = paid.length ? paid.reduce((a, b) => (b.order > a.order ? b : a)) : null
   if (!top) return null
   return (
     <ReceiptPrinter

@@ -1,6 +1,6 @@
 // G13 attack-catalogue fixtures on the v3 DEMO book (testnet). Run once as a Render job:
 //   PAYONCE_V3_INDEX=13173 node scripts/attack-fixtures.mjs
-// Creates the on-chain states some refusals need, all with seed-derived keys (never printed):
+// Creates the on-chain states some refusals need, all with in-process keys (never printed):
 //   F1/F2  impostor X (identity 1 cred 48, the demo run's impostor) re-proposed + re-accepted, so the older invoice
 //          123 to X carries a stale payee version -> paying it is refused -31 PayeeChanged ("bank details changed").
 //   F3     Y = an alias of X, proposed and deliberately never accepted -> -33/-34 (accept with the wrong anchor/version)

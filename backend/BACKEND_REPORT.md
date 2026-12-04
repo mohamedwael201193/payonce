@@ -70,7 +70,7 @@ Modules: `src/cosigner/{decide,ledger,snapshot,signer,server,recheck}.mjs`.
 
 ## 6. Live E2E v2 — contract `<13150,0>` (2026-11-24 ~08:36–08:38 UTC)
 
-Closes Gate G0 #1's live-success gap (the contract judge had marked it PARTIAL only because it believed no second key existed — the seed does derive B's key, §4).
+Closes Gate G0 #1's live-success gap (the contract judge had marked it PARTIAL only because it believed no second key existed — B's key is available in-process, §4).
 
 **Roles MIRRORED vs the original ask, for a documented on-chain reason:** seller = owner (`42jaZZ…`), payer = B (`4MvdMEGC…`). B owns **no agent token on the official registry `<12802,0>`**: `agentOf(1)` and `agentOf(1261)` return other owners (both Active), `agentOf(1476)` = owner/Active; a CIS-2 `balanceOf` scan could not complete (the registry rejects even the SDK's standard CIS-2 encoding with `RejectedReceive -2147483648`; the SDK's own `CIS2Contract.balanceOf` also failed). B therefore CANNOT register on v2 (would fail −10 AgentOwnerMismatch for any token it does not own). The mirror exercises every guard identically (−27 payer≠seller, −21 expected payer, −19 approval, −23 caps, −8/−9/−10 agent check, atomic forward, −18 invariant). B's official-registry onboarding stays the open D6 item for the user.
 
@@ -156,7 +156,7 @@ receipt-010: receiptId `3cdc8c6c5479a338a51e97774f710f57d6246fa08acebbbcb9bf1f75
 ## 14. Honest limits
 
 1. **x402 Rail A is a direct transfer, not `pay_ccd`** — payable 8 stays Unpaid on-chain by design (§8).
-2. **Co-signer signature is an attestation, not an on-chain co-signature** — C3 keys 1–2 are not derivable from the seed (§4).
+2. **Co-signer signature is an attestation, not an on-chain co-signature** — C3 keys 1–2 are not available in-process (§4).
 3. **v2 roles mirrored** — seller = owner, payer = B — because B owns no official-registry agent token (§6). D6 (second seller / B's onboarding) is open and is a user step.
 4. **P10 agent-tx sponsorship was not used live** — B paid its own fees on the pay/reserve/confirm sends. The x402 facilitator sponsor DID pay the settle fees (proven by sender cost 0 on settle8 `74a06a17…` and transfer9 `441b470f…`). The facilitator's sponsor path is implemented and verify-tested; the P10 agent-sponsorship path is not settle-tested on sponsored flows.
 5. **The hosted testnet facilitator key is a user step** (DM Piotr on Discord); the self-hosted facilitator is the fallback and is what is built here.

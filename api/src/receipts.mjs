@@ -91,6 +91,8 @@ export const ART12_AGENT_SELLER2 = {
 export const ART12_MODEL = ART12_MODEL_ACCURATE;
 
 /** The stable Art. 12 core for a paid payable (no volatile fields). */
+const checkRows = (checks) => (checks ?? []).map((ch) => ({ id: ch.id, label: ch.label, status: ch.status, detail: ch.detail }));
+
 export function buildArt12Core({ payableId, view, txs, verifier, consent }) {
   const txHashes = txs.map(([, hash]) => hash);
   return {
@@ -368,7 +370,7 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
       const result = await verifyCcdV2(c, {
         payableId, txHash: payHash, summary, blockTime, view, balance, docBytes,
       });
-      verifier = { passed: result.passed, total: result.total, checked_at: new Date().toISOString() };
+      verifier = { passed: result.passed, total: result.total, checked_at: new Date().toISOString(), checks: checkRows(result.checks) };
     } else {
       // Defense in depth (fix-back §4.1): the transfer leg is labelled
       // 'Transfer', but accept a 'Payment'-labelled leg as the transfer
@@ -418,6 +420,7 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
           passed: result.passed + extraPassed,
           total: result.total + extras.length,
           checked_at: new Date().toISOString(),
+          checks: checkRows([...(result.checks ?? []), ...extras]),
         };
       }
     }

@@ -107,7 +107,7 @@ export function Overview({ acct, done, next, claim, proofKind, checks, onStart }
           ) : (
             <div className="ov-empty">
               <FigTray size={150} />
-              <p>No checks yet. A check reads the chain and answers in about a second. No wallet needed.</p>
+              <p>No checks yet. A check reads the chain and answers right away. No wallet needed.</p>
               <button type="button" className="ds-btn" onClick={() => onStart(4)}>Run your first check</button>
             </div>
           )}

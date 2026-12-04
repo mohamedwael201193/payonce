@@ -5,7 +5,7 @@
 //
 //   node qa/e2e/wallet-shim.mjs <flow: pay|sell> <base url>   (env: SHIM_SEED_FILE, SHIM_IDENTITY, SHIM_CREDENTIAL, SHIM_INVOICE, PLAYWRIGHT_DIR)
 // The account must be single-key (threshold 1). QA account: identity 1, credential 6 (3okVZT…), deployed for this test.
-// Honest limit: the account is derived from PayOnce's own test seed, so it is a stand-in, not an outside party.
+// The account is a PayOnce test account used as a wallet stand-in.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../api/package.json', import.meta.url));

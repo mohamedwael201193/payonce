@@ -28,7 +28,7 @@ import { withNodeFallback, nodeRelayUrl } from './node-fallback.mjs';
 // threshold made real.
 //
 // LAB-ONLY leg: POST /api/consent/:id/approve builds the owner's
-// presentation headlessly in-process (seed-derived credential, same
+// presentation headlessly in-process (lab credential, same
 // pattern as the lab's goal 2) so the mechanism can be proven without a
 // wallet tap. It is labelled lab-only in every response; the production
 // leg is POST /api/consent/:id/verify-presentation, which takes a
@@ -506,7 +506,7 @@ export async function anchorConsentVaa({ grpcClient, signers, record, request, p
 
 /**
  * LAB-ONLY headless approval: build the owner's V1 presentation from the
- * seed-derived credential (nationality DK, EU set — the lab identity) via
+ * lab credential (nationality DK, EU set — the lab identity) via
  * VerifiablePresentationV1.createFromAnchor (the lab's va.mjs path), verify
  * it with the node, then anchor the VAA.
  * This is how the mechanism is proven without a wallet tap. Production

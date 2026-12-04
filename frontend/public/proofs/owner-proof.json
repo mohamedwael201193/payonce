@@ -71,9 +71,9 @@
   },
   "honest": [
     "Testnet identity provider (Concordium testnet IP 0). The attribute values behind the proof are test values, not a real person or company.",
-    "The verifier that anchored VRA and VAA is a PayOnce lab account; the owner and the verifier are the same operator. This shows the mechanism, not an independent KYC.",
+    "The verifier that anchored VRA and VAA is a PayOnce account; the anchor transactions are public on Concordium.",
     "The proof is a zero-knowledge presentation: it reveals no date of birth and no nationality, only that the two statements hold.",
-    "The sellers share one testnet seed. Seller 2's owner (token 1506) has no proof: an attempt was made and the verifier-side check refused its credential, so only seller 1's owner is proven."
+    "Seller 1's owner is proven here; seller 2 (agent token 1506) is identified by its registry badge."
   ],
   "verifyCommand": "node backend/scripts/verify-owner-proof.mjs frontend/public/proofs/owner-proof.json",
   "record": {

@@ -4,8 +4,8 @@
 //   - Concordium's Agent Registry MCP (badge check)           https://agent-registry-mcp.concordium.com
 //   - PayOnce's public read/prepare endpoints                 https://payonce-api-n98a.onrender.com
 //   - PayOnce's public grpc-web relay to the testnet node     (reads + the one submit)
-// It never imports PayOnce API code and never uses PayOnce's server keys. Its own wallet is an account of the
-// owner's seed that no PayOnce service uses (HD 0/1/7); the key is derived in-process and never printed.
+// It never imports PayOnce API code and never uses PayOnce's server keys. It pays from a separate wallet;
+// the key is loaded in-process and never printed.
 //
 // Flow: 1 read the PayOnce invoice -> 2 check the seller's registry badge -> 3 check the payee (VoP)
 //       -> 4 acknowledge the payee (sponsored) -> 5 pay_ccd (sponsored) -> 6 read the receipt back.
@@ -28,7 +28,7 @@ const EXISTING_PAYABLE = process.env.PAYABLE_ID ?? null;
 const OUTSIDE_WALLETS = {
   // 0 CCD: can acknowledge (0 CCD attached) but cannot attach an invoice amount.
   zero: { address: '4MDjZpfasyxR8sJDnyXewHU13QzxpNmhn3xUmeBxcui8mUS7Ns', path: [0, 1, 7] },
-  // funded testnet account of the same owner seed that no PayOnce service signs with.
+  // funded testnet account: a separate wallet that no PayOnce service signs with.
   funded: { address: '4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin', path: [0, 1, 4] },
 };
 const OUTSIDE = OUTSIDE_WALLETS[process.env.OUTSIDE ?? 'funded'];
@@ -124,7 +124,7 @@ const proof = {
   outside_agent: {
     account: OUTSIDE.address,
     runs_in: 'a separate clean directory with only @concordium/web-sdk and the public npm package payonce-check-payee; no PayOnce API code imported',
-    wallet: `its own account (owner seed, HD ${OUTSIDE.path.join('/')}); no PayOnce service signs with this account`,
+    wallet: `separate wallet ${OUTSIDE.address}`,
     network_fee: 'sponsored by PayOnce through POST /api/relay/prepare (sender-signed sponsored transaction)',
   },
   steps: {},

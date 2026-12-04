@@ -14,7 +14,7 @@ const ROWS = [
   { to: '/app/proof/quantum', title: 'Proofs that outlive Q-day', line: 'Every payment record is pinned to its Concordium blocks and signed with ML-DSA-65 and SLH-DSA. Verify one in your browser, then switch on Q-day and see what still stands.' },
   { to: '/app/proof/judges#verify-it', title: 'Verify it yourself', line: 'A read-only verifier, no keys and no account: it re-reads any payment from the chain and prints every check.' },
   { to: '/app/agents/x402', title: 'Paid by x402', line: 'One invoice paid through the x402 payment flow, then checked from the chain the same way.' },
-  { to: '/app/proof/judges', title: 'For judges', line: 'Contracts, transactions, the trust model and the honest limits in one place.' },
+  { to: '/app/proof/judges', title: 'For judges', line: 'Contracts, transactions and the trust model in one place.' },
 ]
 
 export function ProofPage() {

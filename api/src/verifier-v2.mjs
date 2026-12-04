@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { backend } from './backend.mjs';
 import { REGISTRY, CIS8004_OFFICIAL } from './config.mjs';
 import { agentOf, canonicalMemoV2 } from './chain-v2.mjs';
+import { withRetry } from './node-retry.mjs';
 
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -33,9 +34,23 @@ function summarize(checks) {
   return { checks, passed, failed, total: checks.length, allPass: failed === 0 };
 }
 
+// Last good agentOf answer per token. A node read that fails after retries is re-read from this
+// cache, so a transient read does not turn a sound receipt into a failed agent row.
+const agentOfGood = new Map();
+async function agentOfStable(c, tokenId) {
+  try {
+    const agent = await withRetry(() => agentOf(c, tokenId), { tries: 4, baseMs: 400 });
+    if (agent) agentOfGood.set(tokenId, agent);
+    return agent;
+  } catch (e) {
+    if (agentOfGood.has(tokenId)) return agentOfGood.get(tokenId);
+    throw e;
+  }
+}
+
 async function agentCheck(c, view) {
   try {
-    const agent = await agentOf(c, Number(view.agentToken));
+    const agent = await agentOfStable(c, Number(view.agentToken));
     if (!agent) {
       return row('agent', 'Seller agent is Active on the official CIS-8004 registry', 'fail', `agentOf(${view.agentToken}) returned nothing on <${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>`, 'chain');
     }
