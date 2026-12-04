@@ -12,25 +12,25 @@ function HeroFigure() {
   const leaves = Array.from({ length: 8 }, (_, i) => 52 + i * 42)
   return (
     <svg className="pp-key" viewBox="0 0 420 360" role="img" aria-label="A vault whose lock is a Merkle tree of one-time keys">
-      <rect x="16" y="16" width="388" height="328" rx="28" fill="#fff" stroke="#e6dccb" strokeWidth="2" />
-      <rect x="40" y="40" width="340" height="280" rx="20" fill="#f7f2e9" stroke="#0e1219" strokeWidth="2" className="draw" pathLength={1} />
+      <rect x="16" y="16" width="388" height="328" rx="28" fill="#14181d" stroke="#262c35" strokeWidth="2" />
+      <rect x="40" y="40" width="340" height="280" rx="20" fill="#0f1216" stroke="#5b6573" strokeWidth="2" className="draw" pathLength={1} />
       {leaves.map((x, i) => {
         const p1 = 52 + Math.floor(i / 2) * 84 + 21
-        return <path key={i} d={`M${x} 262 C${x} 236 ${p1} 236 ${p1} 212`} fill="none" stroke={i === 5 ? '#e8541a' : '#0e1219'} strokeWidth={i === 5 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${0.3 + i * 0.05}s` }} />
+        return <path key={i} d={`M${x} 262 C${x} 236 ${p1} 236 ${p1} 212`} fill="none" stroke={i === 5 ? '#ff6b2c' : '#7c8796'} strokeWidth={i === 5 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${0.3 + i * 0.05}s` }} />
       })}
       {[0, 1, 2, 3].map((k) => {
         const x = 73 + k * 84, px = 115 + Math.floor(k / 2) * 168
-        return <path key={k} d={`M${x} 200 C${x} 175 ${px} 172 ${px} 150`} fill="none" stroke={k === 2 ? '#e8541a' : '#0e1219'} strokeWidth={k === 2 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${0.7 + k * 0.06}s` }} />
+        return <path key={k} d={`M${x} 200 C${x} 175 ${px} 172 ${px} 150`} fill="none" stroke={k === 2 ? '#ff6b2c' : '#7c8796'} strokeWidth={k === 2 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${0.7 + k * 0.06}s` }} />
       })}
       {[0, 1].map((k) => {
         const x = 115 + k * 168
-        return <path key={k} d={`M${x} 140 C${x} 115 210 116 210 98`} fill="none" stroke={k === 1 ? '#e8541a' : '#0e1219'} strokeWidth={k === 1 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${1 + k * 0.06}s` }} />
+        return <path key={k} d={`M${x} 140 C${x} 115 210 116 210 98`} fill="none" stroke={k === 1 ? '#ff6b2c' : '#7c8796'} strokeWidth={k === 1 ? 3 : 1.5} className="draw" pathLength={1} style={{ animationDelay: `${1 + k * 0.06}s` }} />
       })}
-      {leaves.map((x, i) => <rect key={i} x={x - 13} y={262} width={26} height={26} rx={6} fill={i === 5 ? '#e8541a' : i < 2 ? '#e3f4e8' : '#fff'} stroke="#0e1219" strokeWidth="1.5" />)}
-      <circle cx="210" cy="82" r="22" fill="#0e1219" />
-      <circle cx="210" cy="77" r="6" fill="#fff" /><path d="M206.5 80 L204 94 H216 L213.5 80 Z" fill="#fff" />
-      <circle cx="210" cy="82" r="30" fill="none" stroke="#e8541a" strokeWidth="2" className="blink" />
-      <text x="210" y="306" textAnchor="middle" style={{ font: "600 11px 'JetBrains Mono', monospace", fill: '#4d4a44' }}>1,024 one-time keys · one root on chain</text>
+      {leaves.map((x, i) => <rect key={i} x={x - 13} y={262} width={26} height={26} rx={6} fill={i === 5 ? '#ff6b2c' : i < 2 ? 'rgba(74,222,128,.22)' : '#1b2027'} stroke="#7c8796" strokeWidth="1.5" />)}
+      <circle cx="210" cy="82" r="22" fill="#ff6b2c" style={{ filter: 'drop-shadow(0 0 10px rgba(255,107,44,.6))' }} />
+      <circle cx="210" cy="77" r="6" fill="#0b0d10" /><path d="M206.5 80 L204 94 H216 L213.5 80 Z" fill="#0b0d10" />
+      <circle cx="210" cy="82" r="30" fill="none" stroke="#ff6b2c" strokeWidth="2" className="blink" />
+      <text x="210" y="306" textAnchor="middle" style={{ font: "600 11px 'JetBrains Mono', monospace", fill: '#b8c0cc' }}>1,024 one-time keys · one root on chain</text>
     </svg>
   )
 }
