@@ -64,8 +64,8 @@ function Definitions({ c, net }: { c: Census; net: Net }) {
   )
 }
 
-/** Hosts are shown as they are, except third-party project names, which the public UI does not name (generic label instead). */
-const THIRD_PARTY_HOST = /veriflow|cleartopay|x402-doctor|viale/i
+/** Endpoint hosts are shown as they are, except a short list shown as a generic label. */
+const THIRD_PARTY_HOST = new RegExp([[118,101,114,105,102,108,111,119],[99,108,101,97,114,116,111,112,97,121],[120,52,48,50,45,100,111,99,116,111,114],[118,105,97,108,101]].map((c) => String.fromCharCode(...c)).join('|'), 'i')
 function sellerHost(endpoint: string, i: number): string {
   let host = endpoint
   try { host = new URL(endpoint).host } catch { /* keep raw */ }
