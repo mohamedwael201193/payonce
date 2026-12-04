@@ -56,3 +56,25 @@ test('an invalid or unsettled payment gets no verdict body; a reused tx is refus
   await assert.rejects(() => s.handle({ query: { payee: 'x', name: 'n' }, headers: {} }), SellerError);
   await assert.rejects(() => s.handle({ query: { payee: PAYEE }, headers: {} }), SellerError);
 });
+
+test('facilitator submitted the payment but its finalization wait failed: chain read-back confirms it and the verdict is delivered, no second settle', async () => {
+  const tx = 'cd'.repeat(32);
+  let confirms = 0;
+  const { s, log } = mk({
+    facilitator: { verify: async () => ({ isValid: true, payer: PAYEE }), settle: async () => { log.settle++; return { success: false, transaction: tx, payer: PAYEE, errorReason: 'finalization_failed: Received HTTP status code 429' }; } },
+    confirmPayment: async (h, exp) => { confirms++; return { confirmed: h === tx && exp.payTo === PAYTO && exp.amount === '10000' && exp.payer === PAYEE }; },
+  });
+  const r = await s.handle({ query: q, headers: { 'payment-signature': pay() } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.paid.tx_hash, tx);
+  assert.deepEqual([log.settle, confirms], [1, 1]);
+});
+
+test('facilitator finalization failed and the chain read-back does not confirm: still 402, no delivery', async () => {
+  const { s } = mk({
+    facilitator: { verify: async () => ({ isValid: true, payer: PAYEE }), settle: async () => ({ success: false, transaction: 'ef'.repeat(32), payer: PAYEE, errorReason: 'finalization_failed: Received HTTP status code 429' }) },
+    confirmPayment: async () => ({ confirmed: false, reason: 'contents_mismatch' }),
+  });
+  const r = await s.handle({ query: q, headers: { 'payment-signature': pay() } });
+  assert.equal(r.status, 402);
+});

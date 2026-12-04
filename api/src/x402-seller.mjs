@@ -58,7 +58,16 @@ export function createX402Seller(deps) {
       buyer = g.buyer;
       if (!g.ok) return { status: 403, headers: {}, body: { error: { code: 'buyer_not_verified', layer: 'app', message: 'This resource sells only to verified buyer agents. Nothing was charged.', retryable: false }, nothing_charged: true, buyer } };
     }
-    const s = await facilitator.settle(payload, req);
+    let s = await facilitator.settle(payload, req);
+    let readBack = null;
+    // The facilitator submits the payment, then waits for finalization. When that wait fails (for example a
+    // node 429) it reports success:false but still names the submitted transaction. Read that transaction
+    // back from the chain and deliver when it is a finalized, successful transfer of the price to payTo from
+    // the verified payer. The payment is never submitted again.
+    if ((!s?.success) && /^[0-9a-fA-F]{64}$/.test(String(s?.transaction ?? '')) && deps.confirmPayment) {
+      readBack = await deps.confirmPayment(String(s.transaction).toLowerCase(), { payer: s.payer ?? v.payer ?? null, payTo: req.payTo, amount: req.amount });
+      if (readBack?.confirmed) s = { ...s, success: true };
+    }
     if (!s?.success || !s?.transaction) return paymentRequired(url, `Payment not settled: ${s?.errorReason ?? 'unknown'}`);
     if (seen.has(s.transaction)) return paymentRequired(url, 'This payment was already used.');
     seen.add(s.transaction);

@@ -31,7 +31,7 @@ import { createHash, randomBytes } from 'node:crypto';
 //   POST /api/relay/submit      { transaction }                   sender-signed -> sponsor co-signs -> submit once
 //   GET  /api/check-payee?seller=&payee=&legal_name=               alias of /api/vop/check (+ epc_verdict lower case)
 // The MCP / npm / GitHub Action packaging wraps GET /api/vop/check (see the handoff).
-import { isAccountAddress } from './addr.mjs';
+import { isAccountAddress, ADDR, NOT_AN_ADDRESS } from './addr.mjs';
 import { progressFor } from './demo-progress.mjs';
 import { VerifiablePresentationV1, AccountAddress as AccountAddressV, getEmbeddedModuleSchema, getUpdateContractParameterSchema, ContractName, EntrypointName } from '@concordium/web-sdk';
 import { readFileSync } from 'node:fs';
@@ -48,7 +48,7 @@ import { createPqBind, PqBindError, bindAnchorHex, pqVerify } from './pq-bind.mj
 import { verifyReceipt as verifyPqReceipt } from './pq-verify.mjs';
 import { LEDGER_NS } from './vop-ledger.mjs';
 import { createXBind, XBindError, verifyForeign, xbindAnchorHex, evmAddress, b58encode } from './xchain-bind.mjs';
-import { verifyMessageSignature } from '@concordium/web-sdk';
+import { verifyMessageSignature, TransactionHash as TransactionHashV } from '@concordium/web-sdk';
 import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { applyLastGood, LAST_GOOD_KEY } from './attack-last-good.mjs';
@@ -87,7 +87,7 @@ import { parsePayment as parseDeliveryPayment } from './pq-attest.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
-import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS } from './config.mjs';
+import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS, PAYER_ADDRESS } from './config.mjs';
 
 const toPlain = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
@@ -460,12 +460,33 @@ const ownFacilitator = () => (facilitatorP ??= (async () => {
   const f = createFacilitator({ sponsorAddress: owner.address, sponsorSigner: owner.signer });
   return { verify: (p, r) => f.scheme.verify(p, r), settle: (p, r) => f.scheme.settle(p, r) };
 })().catch((e) => { facilitatorP = null; throw e; }));
+// R22: read back a payment the facilitator submitted but could not confirm itself (its finalization wait hit a node 429).
+// Confirmed only when finalized, successful, a native CCD transfer of exactly the price to payTo, sent by the verified payer.
+async function confirmX402Payment(txHash, { payer, payTo, amount }) {
+  const delays = [0, 2000, 3000, 5000, 5000];
+  let last = null;
+  for (const d of delays) {
+    if (d) await new Promise((r) => setTimeout(r, d));
+    try {
+      const st = await vClient().getBlockItemStatus(TransactionHashV.fromHexString(txHash));
+      if (st?.status !== 'finalized') { last = `status ${st?.status}`; continue; }
+      const sum = st.outcome?.summary ?? st.result?.summary ?? {};
+      const ok = sum.transactionType === 'transfer'
+        && String(sum.sender?.address ?? '') === String(payer ?? '')
+        && String(sum.transfer?.to?.address ?? '') === String(payTo)
+        && String(sum.transfer?.amount?.microCcdAmount ?? sum.transfer?.amount ?? '') === String(amount);
+      return ok ? { confirmed: true, block: String(st.outcome?.blockHash ?? st.result?.blockHash ?? '') } : { confirmed: false, reason: 'contents_mismatch' };
+    } catch (e) { last = String(e?.message ?? e).slice(0, 120); }
+  }
+  return { confirmed: false, reason: last };
+}
+
 const sellerBase = () => process.env.PAYONCE_PUBLIC_API ?? 'https://payonce-api-n98a.onrender.com';
 // The merchant verifies the buyer (Concordium workshop pattern): registry agent + signed, anchored spend mandate.
 const buyerGate = (mode) => createBuyerGate({ mode, mandates: { verifyForSale: async (a) => (await mandates()).verifyForSale(a) }, checkBuyer: async ({ tokenId, payer }) => merchantCheckBuyer({ grpcClient: await chainGrpc(), tokenId, expectedOwner: payer }) });
 export const x402Seller = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
-  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('optional'),
+  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('optional'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -474,7 +495,7 @@ export const x402Seller = createX402Seller({
 export const x402SellerAgents = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
   // payTo = devmo (Test IDP (Business), self-bound on the live book <13172,0>): a buyer's check_payee on this payTo is MATCH and payable.
-  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('required'),
+  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, gate: buyerGate('required'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/agent-check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -624,6 +645,24 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/mandate\/([0-9a-f]{64})\/spend$/, wrap(async (req, res, m) => { const svc = await mandates(); const v = await svc.get(m[1]); if (!v) throw new MandateError(404, 'not_found', 'No such mandate.'); return { mandate: v.hash, total_micro: v.total_micro, per_purchase_micro: v.per_purchase_micro, spent_micro: v.spent_micro, remaining_micro: v.remaining_micro, spends: await svc.spends(m[1]) }; })],
     ['POST', /^\/api\/mandate\/bootstrap$/, wrap(async (req) => { await limited('mandate:boot', 6)(req); return (await mandates()).bootstrap(); })],
     ['POST', /^\/api\/mandate\/register$/, wrap(async (req) => { await limited('mandate:reg', 6)(req); return (await mandates()).register(await readBody(req, 8192)); })],
+    ['GET', /^\/api\/x402\/delivery$/, wrap(async (req) => {
+      await limited('x402:delivery', 20)(req);
+      const q = qs(req);
+      const tx = String(q.tx ?? '').trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(tx)) throw new VopError(400, 'bad_tx', 'tx is the 64-hex hash of the settled x402 payment.');
+      const payee = String(q.payee ?? '');
+      const name = String(q.name ?? '').trim();
+      if (!ADDR.test(payee)) throw new VopError(400, 'bad_address', `payee: ${NOT_AN_ADDRESS}`);
+      if (!name || name.length > 200) throw new VopError(400, 'bad_name', 'name is required.');
+      const prior = await kvGet('x402_sale', tx);
+      if (prior?.delivered) return { delivered: true, already_delivered: true, tx_hash: tx, explorer_url: `https://ccdexplorer.io/testnet/transaction/${tx}`, result: prior.result ?? null };
+      const rb = await confirmX402Payment(tx, { payer: PAYER_ADDRESS, payTo: DEVMO_ADDRESS, amount: '10000' });
+      if (!rb.confirmed) throw new VopError(402, 'payment_not_confirmed', `The payment ${tx.slice(0, 12)}… is not a finalized 0.01 CCD transfer from the buyer agent to devmo (${rb.reason ?? 'unconfirmed'}).`);
+      const result = await runCheck({ payee, legal_name: name });
+      const row = { at: new Date().toISOString(), tx_hash: tx, payee, name, pay_to: DEVMO_ADDRESS, payer: PAYER_ADDRESS, amount_micro: '10000', verdict: result.verdict, delivered: true, delivery: 'read_back', block: rb.block ?? null, result: { verdict: result.verdict, payable: result.payable ?? null, verified_name: result.verified_name ?? null, identity_kind: result.identity_kind ?? null, evidence_hash: result.evidence_hash ?? null } };
+      await kvPut('x402_sale', tx, row);
+      return { delivered: true, tx_hash: tx, explorer_url: `https://ccdexplorer.io/testnet/transaction/${tx}`, block: rb.block ?? null, result: row.result };
+    })],
     ['GET', /^\/api\/x402\/sales$/, wrap(async () => { const rows = (await kvList('x402_sale')).map((r) => r.value).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50); return { count: rows.length, price_ccd: '0.01', pay_to: OWNER_ADDRESS, sales: rows }; })],
     ['GET', /^\/api\/x402\/purchases$/, wrap(async () => { const rows = (await kvList('x402_purchase')).map((r) => r.value).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50); return { count: rows.length, purchases: rows }; })],
     ['POST', /^\/api\/invoices\/parse$/, wrap(async (req) => { await limited('invoice:parse', 30)(req); const b = await readBody(req, 64 * 1024); return parseInvoice(b?.text); })],

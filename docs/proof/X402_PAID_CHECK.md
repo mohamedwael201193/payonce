@@ -18,6 +18,18 @@ Run 1 facts: the buyer checked the **seller's payTo** (`42jaZZ…`, name "PayOnc
 
 The agents-only seller's payTo is set to devmo (`3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue`), a Test IDP (Business) identity (provider 2), bound as its own payee on the live book `<13172,0>` by its own `propose_payee` ([`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3), finalized, success). The seller URL names the same payee and legal name (`payee=3vfVqd…&name=devmo`), so the delivered check is the check of devmo.
 
-Raw responses: [`x402-paid-check-20261204.json`](x402-paid-check-20261204.json) (buy response) and [`x402-paid-check-20261204-tx-status.json`](x402-paid-check-20261204-tx-status.json) (wallet-proxy status). No secrets are in these files.
+Run 2, 4 Dec 2026 03:10 Cairo: `POST /api/x402/buy` `{ "seller_id": "payonce-agents", "name": "devmo" }`, no `approved: true`.
+
+| Item | Value |
+| --- | --- |
+| Seller payTo | `3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue` (devmo), price 0.01 testnet CCD |
+| Buyer checked the seller's payTo first | **MATCH**, payable true, verified name "devmo", identity kind business, standin false; decision `pay`, approved by a person: false |
+| Settlement tx | [`e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f`](https://ccdexplorer.io/testnet/transaction/e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f) |
+| On chain (node, via the hosted gRPC-web relay) | finalized, transfer 10000 microCCD, `4MvdME…` → `3vfVqd…`, block `86e9b8cbe59acf06320ecb5173215c84671553cbc63821dbf3ba880228bf28ca` |
+| Seller HTTP answer to the buy | 402 `Payment not settled: finalization_failed: Received HTTP status code 429` (the facilitator's own finalization wait was rate-limited after it had submitted the payment) |
+
+The payment is on chain and finalized. The seller's answer did not carry it because the facilitator reported its rate-limited wait. The seller now reads a submitted payment back from the chain and delivers when that transaction is a finalized transfer of the price from the buyer to payTo, and `GET /api/x402/delivery?tx=<hash>&payee=3vfVqd…&name=devmo` returns the delivered check for a confirmed payment. The payment is submitted once; nothing is resent.
+
+Raw responses: [`x402-paid-check-run2-20261204.json`](x402-paid-check-run2-20261204.json) (run 2 buy response), [`x402-paid-check-20261204.json`](x402-paid-check-20261204.json) (run 1 buy response) and [`x402-paid-check-20261204-tx-status.json`](x402-paid-check-20261204-tx-status.json) (wallet-proxy status). No secrets are in these files.
 
 Earlier paid sales of the same product: `4ab2fc1f…` (28 Nov) and `98ae8f70…` (28 Nov).
