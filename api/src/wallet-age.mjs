@@ -11,6 +11,7 @@ import { provesAdult } from './age-proof.mjs';
 export class AgeError extends Error {
   constructor(status, code, message, extra) { super(message); this.status = status; this.code = code; this.extra = extra; }
 }
+const NODE_BUSY = /429|Too Many Requests|UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE/i;
 export const AGE_TTL_MS = 10 * 60_000;
 export const AGE_FRESH_MS = 10 * 60_000;
 import { ADDR } from './addr.mjs';
@@ -46,7 +47,14 @@ export function createWalletAge(deps) {
   const { kv } = deps; const now = deps.now ?? Date.now;
   const budget = async (key, ms, limit, msg) => { const w = await deps.hitWindow?.(key, ms, limit); if (w && w.allowed === false) throw new AgeError(429, 'rate_limited', msg, { retryable: true, retry_after_s: Math.ceil((w.resetMs ?? 60_000) / 1000) }); };
 
-  async function request({ account, seller_id, wallet = 'browser' } = {}, ip = 'ip') {
+  async function request({ account, seller_id, wallet = 'browser', idp = null } = {}, ip = 'ip') {
+    // Optional: restrict the anchored request to one identity provider (e.g. idp 0, the provider of the lab credential).
+    let idpIndex = null;
+    if (idp !== null && idp !== undefined && idp !== '') {
+      idpIndex = Number(idp);
+      const allowed = deps.issuers ?? [];
+      if (!Number.isInteger(idpIndex) || (allowed.length && !allowed.includes(idpIndex))) throw new AgeError(400, 'bad_idp', `idp must be one of ${allowed.join(', ')}.`);
+    }
     if (!ADDR.test(String(account ?? ''))) throw new AgeError(400, 'bad_account', 'Connect a Concordium account first.');
     if (!SELLER_ID.test(String(seller_id ?? ''))) throw new AgeError(400, 'bad_seller', 'seller_id is missing or malformed.');
     await budget(`age:req:ip:${ip}`, 3_600_000, 6, 'Too many 18+ requests from here this hour (each anchors a small transaction).');
@@ -56,7 +64,7 @@ export function createWalletAge(deps) {
     const rec = { id, account, seller_id, challenge, created_ms: now(), expires_ms: now() + AGE_TTL_MS, used: false };
     const out = { request_id: id, expires_at: new Date(rec.expires_ms).toISOString(), reveals: [], proves: 'age 18 or older (nothing else is revealed)' };
     if (wallet === 'browser') {
-      const a = await deps.anchorV1Request({ account, seller_id, nonceHex });
+      const a = await deps.anchorV1Request({ account, seller_id, nonceHex, idp: idpIndex });
       rec.v1 = a.request; rec.vra_tx = a.vra_tx; out.v1 = a.request; out.vra_tx = a.vra_tx;
     }
     out.v0 = { challenge, statements: ageStatementsV0(deps.issuers ?? [0], now()) };
@@ -73,7 +81,6 @@ export function createWalletAge(deps) {
     let pres;
     try { pres = typeof presentation === 'string' ? JSON.parse(presentation) : presentation; } catch { throw new AgeError(400, 'bad_presentation', 'The wallet returned a presentation that is not JSON.'); }
     if (!pres || typeof pres !== 'object') throw new AgeError(400, 'bad_presentation', 'No presentation.');
-    await kv.put('age_wallet_req', rec.id, { ...rec, used: true });
     const checks = []; const add = (id, label, ok, detail) => checks.push({ id, label, status: ok ? 'ok' : 'fail', detail });
     let vaa = null;
     if (version === 'v1') {
@@ -92,6 +99,14 @@ export function createWalletAge(deps) {
     const holder = credId ? await deps.holderAccount(credId).catch(() => null) : null;
     add('holder', 'The proof comes from a credential of the connected account', holder === rec.account, holder ? (holder === rec.account ? 'holder account matches' : `holder is ${holder.slice(0, 10)}…`) : 'holder could not be resolved');
     const ok = checks.every((c) => c.status === 'ok');
+    // A node that is busy (429 / UNAVAILABLE) decided nothing: the one-time request stays open so the same
+    // presentation can be verified again. Any real verdict closes the request.
+    const nodeBusy = !ok && checks.some((c) => c.id === 'verified' && NODE_BUSY.test(String(c.detail ?? '')))
+      && checks.some((c) => c.id === 'holder' && c.status === 'fail' && /could not be resolved/.test(String(c.detail ?? '')));
+    if (nodeBusy) {
+      return { verified: false, vaa_tx: null, checks, retryable: true, request_open: true, note: 'The test network node is busy. Nothing was decided; this 18+ request is still open. Retry the same presentation in a few seconds.' };
+    }
+    await kv.put('age_wallet_req', rec.id, { ...rec, used: true });
     if (!ok) return { verified: false, vaa_tx: null, checks };
     const proof = { account: rec.account, seller_id: rec.seller_id, version: version === 'v1' ? 'v1' : 'v0', vra_tx: rec.vra_tx ?? null, vaa_tx: vaa, verified_at: new Date(now()).toISOString(), verified_ms: now(), request_id: rec.id };
     await kv.put('age_wallet_proof', `${rec.account}:${rec.seller_id}`, proof);

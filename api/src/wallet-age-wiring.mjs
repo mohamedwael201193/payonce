@@ -11,13 +11,13 @@ const refHex = (ref) => (ref?.toString?.() ?? String(ref ?? '')).toLowerCase();
 
 export const ageWiring = {
   issuers: TESTNET_IDPS,
-  async anchorV1Request({ account, seller_id, nonceHex }) {
+  async anchorV1Request({ account, seller_id, nonceHex, idp = null }) {
     const { owner } = await signers();
     const sender = AccountAddress.fromBase58(owner.address);
     const context = VerificationRequestV1.createSimpleContext(new Uint8Array(Buffer.from(nonceHex, 'hex')), `payonce-age:${account}`, CONSENT_DOMAIN,
       `PayOnce 18+ check for ${seller_id}: account ${account} proves it is 18 or older; no attribute value is revealed`);
     const claims = VerificationRequestV1.claimsBuilder()
-      .addAccountClaims(TESTNET_IDPS.map((i) => new IdentityProviderDID('Testnet', i)), (b) => b.addMinimumAge(18)).getClaims();
+      .addAccountClaims((idp == null ? TESTNET_IDPS : [idp]).map((i) => new IdentityProviderDID('Testnet', i)), (b) => b.addMinimumAge(18)).getClaims();
     const req = await retryBusy(() => VerificationRequestV1.createAndAnchor(vClient(), { sender, signer: owner.signer }, context, claims, { app: 'payonce-age-wallet', account }));
     const vra = refHex(req.transactionRef);
     await waitFinalized(await grpc(), vra);
@@ -52,6 +52,8 @@ export const ageWiring = {
   },
   async holderAccount(credIdHex) {
     const info = await vClient().getAccountInfo(CredentialRegistrationId.fromHexString(credIdHex));
-    return jsonSafe(info)?.accountAddress ?? null;
+    const a = info?.accountAddress;
+    if (!a) return null;
+    return typeof a === 'string' ? a : String(a.address ?? a);
   },
 };

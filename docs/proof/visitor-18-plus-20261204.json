@@ -1,0 +1,37 @@
+{
+  "title": "Visitor-wallet 18+ proof, Verify and Access V1 (Concordium testnet)",
+  "recorded_at": "2026-12-04T04:35:11+00:00",
+  "account": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+  "account_role": "PayOnce buyer agent's payer account (CIS-8004 #1488 owner)",
+  "request": "POST /api/wallet/age-proof/request {account, seller_id: payonce-lab, wallet: browser, idp: 0}",
+  "request_id": "db7042564c30c805eee59ced",
+  "vra_tx": "e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e",
+  "vra_url": "https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e",
+  "vra_note": "registerData CCDVRA; public info names the account; asks only for a dob range proving 18+, issuer did:ccd:testnet:idp:0",
+  "presentation": "built by the hosted scoped prover, which holds only the dob and nationality openings of this account credential; nothing is revealed",
+  "verify": "POST /api/wallet/age-proof/verify {request_id, version: v1, presentation}",
+  "verified": true,
+  "checks": [
+    {
+      "id": "asks_18",
+      "label": "The anchored request asks for a dob range proving 18+ and nothing else",
+      "status": "ok",
+      "detail": "request statements checked"
+    },
+    {
+      "id": "verified",
+      "label": "The node verified the presentation against the anchored request (V&A V1)",
+      "status": "ok",
+      "detail": "VerifiablePresentationV1.verifyWithNode: success"
+    },
+    {
+      "id": "holder",
+      "label": "The proof comes from a credential of the connected account",
+      "status": "ok",
+      "detail": "holder account matches"
+    }
+  ],
+  "vaa_tx": "d09eba87bcd7ff8a1f1ad8ac7e1d40eb53fa4ab0c008b2c4b000d161e13145a2",
+  "vaa_url": "https://ccdexplorer.io/testnet/transaction/d09eba87bcd7ff8a1f1ad8ac7e1d40eb53fa4ab0c008b2c4b000d161e13145a2",
+  "chain_status": "both finalized, success"
+}
