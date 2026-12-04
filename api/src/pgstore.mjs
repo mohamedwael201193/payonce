@@ -1,7 +1,7 @@
 // PayOnce API server — Postgres implementation of the server store.
 // Tables (all `payonce_*`, created by ensureSchema, never dropped):
 //   payonce_jobs        job_id TEXT PK, payload JSONB (one row per pay job)
-//   payonce_receipts    (seller TEXT, payable_id INT) composite PK,
+//   payonce_receipts    (seller TEXT, payable_id BIGINT) composite PK,
 //                       payload JSONB (one row per (seller, payable) —
 //                       second-seller fix-back 2026-11-25 §4.2: payable
 //                       ids collide across sellers, so the bare
@@ -9,7 +9,7 @@
 //                       an existing old-shape table, see below)
 //   payonce_counters    id INT PK (=1), payload JSONB (verifier runs,
 //                       live refusals, nextFreshId, freshIds)
-//   payonce_consents    (seller TEXT, payable_id INT) composite PK,
+//   payonce_consents    (seller TEXT, payable_id BIGINT) composite PK,
 //                       payload JSONB (one consent record per (seller,
 //                       payable) — second-seller fix-back §4.3, supersedes
 //                       the main-defect fix's bare-payableId keying;
@@ -20,7 +20,7 @@
 //   payonce_rate_hits   (key, window_start) PK, hits INT (hourly budgets)
 //   payonce_ledger      BIGSERIAL PK, payable_key TEXT, payload JSONB
 //                       (co-signer ledger, append-only)
-//   payonce_documents   payable_id INT PK, content TEXT, sha256 TEXT
+//   payonce_documents   payable_id BIGINT PK, content TEXT, sha256 TEXT
 //                       (lab invoice documents for fresh payables)
 // The payables themselves live ON CHAIN (the registry is the payable
 // store); this store holds only the server-side state listed above.
@@ -50,7 +50,7 @@ export async function ensureSchema() {
     )`,
     `CREATE TABLE IF NOT EXISTS payonce_receipts (
       seller TEXT NOT NULL,
-      payable_id INTEGER NOT NULL,
+      payable_id BIGINT NOT NULL,
       payload JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL,
       PRIMARY KEY (seller, payable_id)
@@ -67,7 +67,7 @@ export async function ensureSchema() {
     )`,
     `CREATE TABLE IF NOT EXISTS payonce_consents (
       seller TEXT NOT NULL,
-      payable_id INTEGER NOT NULL,
+      payable_id BIGINT NOT NULL,
       payload JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL,
       PRIMARY KEY (seller, payable_id)
@@ -98,7 +98,7 @@ export async function ensureSchema() {
       PRIMARY KEY (ns, key)
     )`,
     `CREATE TABLE IF NOT EXISTS payonce_documents (
-      payable_id INTEGER PRIMARY KEY,
+      payable_id BIGINT PRIMARY KEY,
       content TEXT NOT NULL,
       sha256 TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL
@@ -118,6 +118,11 @@ export async function ensureSchema() {
   // DBA-run migration instead of this boot-time one.
   await migrateToCompositeKey(pool, 'payonce_receipts');
   await migrateToCompositeKey(pool, 'payonce_consents');
+  // v3 wallet payable ids are larger than int32 (e.g. 187742641995). Existing
+  // INTEGER columns would refuse the receipt insert.
+  await migratePayableIdToBigint(pool, 'payonce_receipts');
+  await migratePayableIdToBigint(pool, 'payonce_consents');
+  await migratePayableIdToBigint(pool, 'payonce_documents');
 }
 
 /**
@@ -142,6 +147,18 @@ async function migrateToCompositeKey(pool, table) {
   await pool.query(`ALTER TABLE ${table} DROP CONSTRAINT ${table}_pkey`);
   await pool.query(`ALTER TABLE ${table} ADD PRIMARY KEY (seller, payable_id)`);
   console.log(`[migrate] ${table}: bare payable_id PK -> composite (seller, payable_id) PK`);
+}
+
+
+async function migratePayableIdToBigint(pool, table) {
+  const r = await pool.query(
+    `SELECT data_type FROM information_schema.columns WHERE table_name = $1 AND column_name = 'payable_id'`,
+    [table],
+  );
+  const typ = r.rows[0]?.data_type;
+  if (!typ || typ === 'bigint') return;
+  await pool.query(`ALTER TABLE ${table} ALTER COLUMN payable_id TYPE BIGINT`);
+  console.log(`[migrate] ${table}: payable_id ${typ} -> bigint`);
 }
 
 async function tableCount(pool, table) {
