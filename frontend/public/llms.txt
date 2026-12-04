@@ -40,7 +40,7 @@ Other checks look at whether a payTo is the agent's registered wallet. PayOnce c
 
 - Testnet names are self-asserted test identities. "PayOnce Labs" is a labelled test name.
 - The chain does not verify the ZK name proof. It enforces payee signature, cooling-off, version, pay-once.
-- Do not say "no rival checks the receiving account". Say: we check the account belongs to the name on the invoice.
+- Say: we check the account belongs to the name on the invoice.
 - Do not say agents are verified, safe, legitimate or fraudulent. The census is an upper bound on preconditions.
 - acknowledge_payee accepts Close match; the agent pays only on Match. Not possible cannot be overridden. No match cannot be overridden.
 - The 90 s hold is the testnet book; a production book would be 24 h+, set at init.

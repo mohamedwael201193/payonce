@@ -61,12 +61,12 @@ Every 64-hex value in README, JUDGES, VERIFY, PQ_SPEC, `docs/**/*.md`, SECURITY_
 
 | # | Change | Test | Commit |
 | --- | --- | --- | --- |
-| H1 | Per-IP rate limits key on Cloudflare's `CF-Connecting-IP`; a caller-supplied `X-Forwarded-For` no longer selects the bucket (live re-test after deploy: rotating the header hits 429 after 30 calls) | `api/test/client-ip.test.mjs` | `44495de` |
-| H2 | `POST /api/balance-watch/top-up`: fixed 50 CCD, only when the payer is below 100 CCD, daily cap | (route) | `44495de` |
-| H3 | CPQR read API: strict `lock_id` / `leaf` / account checks (400 before any node read); `verify` refuses a `lock_id` that differs from the signed parameter; reads retried on a busy node | `api/test/cpqr.test.mjs` | `b9a762a`, `51f1653` |
-| H4 | x402 seller: settled payments are persisted, so a replayed payment proof is refused after a restart; one payment proof is processed at a time | `api/test/x402-seller.test.mjs` | `a155cce` |
-| H5 | `X-Content-Type-Options: nosniff` on every API response; CIS-8 request route rate-limited | (server) | `44495de` |
-| H6 | CPQR-1 signer rules made normative: the last leaf is kept for rotation; dry-run a release with a placeholder signature and sign only when the answer is `-13` | [CPQR-1 §7](../CPQR-1.md#7-integration-guide) | `09dee4c` |
+| H1 | Per-IP rate limits key on Cloudflare's `CF-Connecting-IP`; a caller-supplied `X-Forwarded-For` no longer selects the bucket (live re-test after deploy: rotating the header hits 429 after 30 calls) | `api/test/client-ip.test.mjs` | `5a55481` |
+| H2 | `POST /api/balance-watch/top-up`: fixed 50 CCD, only when the payer is below 100 CCD, daily cap | (route) | `5a55481` |
+| H3 | CPQR read API: strict `lock_id` / `leaf` / account checks (400 before any node read); `verify` refuses a `lock_id` that differs from the signed parameter; reads retried on a busy node | `api/test/cpqr.test.mjs` | `e352e6f`, `cc2ccea` |
+| H4 | x402 seller: settled payments are persisted, so a replayed payment proof is refused after a restart; one payment proof is processed at a time | `api/test/x402-seller.test.mjs` | `6fba440` |
+| H5 | `X-Content-Type-Options: nosniff` on every API response; CIS-8 request route rate-limited | (server) | `5a55481` |
+| H6 | CPQR-1 signer rules made normative: the last leaf is kept for rotation; dry-run a release with a placeholder signature and sign only when the answer is `-13` | [CPQR-1 §7](../CPQR-1.md#7-integration-guide) | `85e5c9c` |
 
 ## 8. Re-run it
 
