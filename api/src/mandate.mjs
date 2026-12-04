@@ -99,9 +99,17 @@ export function createMandates(deps) {
     if (!ok) throw new MandateError(422, 'bad_signature', 'The signature does not verify against the account\u2019s keys on chain.');
   }
 
+  // Spends under a mandate: x402 purchases (store) plus the buyer agent's recorded payments (deps.extraSpends).
+  // The mandate is in CCD, so only CCD spends count; an entry without an asset is a CCD x402 purchase.
+  const isCcd = (r) => String(r.asset ?? 'CCD').toUpperCase() === 'CCD';
+  async function allSpends(hash) {
+    const rows = (await deps.kv.list(`${NS}_spend`)).map((r) => ({ asset: 'CCD', ...r.value }));
+    const extra = (await deps.extraSpends?.(hash).catch?.(() => []) ?? []);
+    const seen = new Set(rows.map((r) => r.tx_hash).filter(Boolean));
+    return [...rows, ...extra.filter((x) => !seen.has(x.tx_hash))].filter((r) => r.mandate === hash);
+  }
   async function spentOf(hash) {
-    const rows = await deps.kv.list(`${NS}_spend`);
-    return rows.map((r) => r.value).filter((r) => r.mandate === hash && r.state !== 'failed').reduce((a, r) => a + BigInt(r.amount_micro), 0n);
+    return (await allSpends(hash)).filter((r) => r.state !== 'failed' && isCcd(r)).reduce((a, r) => a + BigInt(r.amount_micro), 0n);
   }
 
   /** Register a signed mandate (any account): signature checked against the account's keys, anchor checked on chain. */
@@ -132,7 +140,8 @@ export function createMandates(deps) {
       hash: rec.hash, account: rec.account, agent_token: rec.agent_token, per_purchase_micro: String(rec.per_purchase_micro), total_micro: String(rec.total_micro),
       expires_at: new Date(rec.expires_ms).toISOString(), expired: now() >= rec.expires_ms, current: cur?.hash === rec.hash,
       message: rec.message, signature: rec.signature, anchor: await anchorView(rec.anchor), anchor_data_format: 'registerData = "PMD1" (4 bytes) + sha256(message) (32 bytes), sent by the account',
-      spent_micro: spent.toString(), remaining_micro: (BigInt(rec.total_micro) - spent).toString(),
+      asset: 'CCD', spent_micro: spent.toString(), remaining_micro: (BigInt(rec.total_micro) - spent).toString(),
+      spent: { CCD: spent.toString() },
     };
   }
 
@@ -207,7 +216,7 @@ export function createMandates(deps) {
     await deps.kv.put(`${NS}_spend`, reservation, r);
     return r;
   }
-  async function spends(hash) { return (await deps.kv.list(`${NS}_spend`)).map((x) => x.value).filter((x) => x.mandate === hash).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
+  async function spends(hash) { return (await allSpends(hash)).sort((a, b) => String(a.at).localeCompare(String(b.at))); }
 
   /** Seller side: is this payer a mandated buyer for this price? Re-checks signature and anchor, never trusts the header alone. */
   async function verifyForSale({ hash, token, payer, amount_micro }) {

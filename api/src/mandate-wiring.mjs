@@ -4,6 +4,25 @@ import { grpc, signers, nextNonce, withNonceRetry, getTx } from './chain-v2.mjs'
 import { kvGet, kvPut, kvPutIfAbsent, kvList } from './store.mjs';
 import { txUrl, BUYER_TOKEN_ID } from './config.mjs';
 import { vClient } from './consent.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Payments the buyer agent made in its recorded runs under this mandate (CCD only), so the mandate shows one spend total.
+const RUNS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'qa', 'out');
+function agentRunSpends(hash) {
+  let files = []; try { files = readdirSync(RUNS_DIR).filter((f) => /^agent-run-.*\.json$/.test(f)); } catch { return []; }
+  const out = [];
+  for (const f of files) {
+    let r; try { r = JSON.parse(readFileSync(join(RUNS_DIR, f), 'utf8')); } catch { continue; }
+    if (r?.mandate?.hash !== hash) continue;
+    for (const d of r.decisions ?? []) {
+      if (d.outcome !== 'paid' || !d.tx_hash || String(d.amount?.asset ?? 'CCD').toUpperCase() !== 'CCD') continue;
+      out.push({ id: `agent-run:${r.run_id}:${d.payable_id}`, at: r.finished_at, state: 'settled', asset: 'CCD', amount_micro: String(d.amount.micro), pay_to: d.seller ?? null, mandate: hash, purpose: `agent run ${r.run_id}, payable ${d.payable_id}`, tx_hash: d.tx_hash });
+    }
+  }
+  return out;
+}
 import { resolveTxStatus, registeredDataHex } from './vop-anchor-wiring.mjs';
 
 const PRE_ACCEPT = /duplicate nonce|RESOURCE_EXHAUSTED|UNAVAILABLE|HTTP status code (429|502|503|504)|ECONNREFUSED/i;
@@ -37,6 +56,7 @@ export async function mandateDeps() {
     kv: { get: kvGet, put: kvPut, putIfAbsent: kvPutIfAbsent, list: kvList },
     accountInfo: (a) => vClient().getAccountInfo(AccountAddress.fromBase58(a)),
     anchorStatus: anchorStatusWithSender, explorer: txUrl,
+    extraSpends: async (hash) => agentRunSpends(hash),
     buyer: { account: b.address, agent_token: BUYER_TOKEN_ID, sign: (message) => signMessage(AccountAddress.fromBase58(b.address), message, b.signer), sendAnchor: sendBuyerRegisterData },
   };
 }
