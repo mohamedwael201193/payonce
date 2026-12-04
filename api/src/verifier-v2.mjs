@@ -165,9 +165,17 @@ async function decodePayCcdParam(updated) {
   };
 }
 
+function bookRef(view, ctx = {}) {
+  return {
+    index: String(ctx.registryIndex ?? view?.book_index ?? REGISTRY.index),
+    name: String(ctx.registryName ?? view?.registry_name ?? REGISTRY.name),
+  };
+}
+
 /** After-pay CCD: 10 checks (P3 §7.2b). */
 export async function verifyCcdV2(c, ctx) {
   const { payableId, txHash, summary, blockTime, view, balance, docBytes = null, docSha256 = null } = ctx;
+  const book = bookRef(view, ctx);
   const { v2ev } = await backend();
   const checks = [];
   checks.push(row('registered', 'Payable is registered on the test registry', 'ok', `seller=${view.seller.slice(0, 8)}…, id=${view.id}`, 'chain'));
@@ -178,7 +186,7 @@ export async function verifyCcdV2(c, ctx) {
   checks.push(row('tx_finalized', 'Payment transaction is finalized', summary.status === 'finalized' ? 'ok' : 'fail', `status=${summary.status}`, 'chain'));
 
   const updated = (summary.summary?.events ?? []).find(
-    (e) => e.tag === 'Updated' && String(e.address?.index) === String(REGISTRY.index) && e.receiveName === `${REGISTRY.name}.pay_ccd`,
+    (e) => e.tag === 'Updated' && String(e.address?.index) === String(book.index) && e.receiveName === `${book.name}.pay_ccd`,
   );
   const param = await decodePayCcdParam(updated);
   const paramOk = !!param && !param.malformed && param.seller === view.seller && param.id === payableId;
@@ -209,7 +217,7 @@ export async function verifyCcdV2(c, ctx) {
   ));
   const transferred = (summary.summary?.events ?? []).filter((e) => e.tag === 'Transferred');
   const toPayee = transferred.filter(
-    (t) => String(t.from?.index) === String(REGISTRY.index) && t.to === view.payee && String(t.amount) === view.amount,
+    (t) => String(t.from?.index) === String(book.index) && t.to === view.payee && String(t.amount) === view.amount,
   );
   checks.push(row(
     'single_transfer_to_payee',
@@ -219,8 +227,8 @@ export async function verifyCcdV2(c, ctx) {
     'chain',
   ));
   const otherTransfers = transferred.filter(
-    (t) => !(String(t.from?.index) === String(REGISTRY.index) && t.to === view.payee)
-      && !(t.to === `${REGISTRY.index}` || String(t.to?.index) === String(REGISTRY.index)),
+    (t) => !(String(t.from?.index) === String(book.index) && t.to === view.payee)
+      && !(t.to === `${book.index}` || String(t.to?.index) === String(book.index)),
   );
   checks.push(row(
     'no_other_transfer',

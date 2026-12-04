@@ -130,8 +130,10 @@ export async function agentOf(c, tokenId, { finalized = false } = {}) {
   return v2reg.parseAgentOf(Buffer.from(res.returnValue?.buffer ?? res.returnValue ?? []));
 }
 
-export async function getRegistryBalance(c) {
-  const info = await c.getInstanceInfo(ContractAddress.create(BigInt(REGISTRY.index), BigInt(REGISTRY.subindex)));
+export async function getRegistryBalance(c, book = null) {
+  const index = book?.book_index ?? book?.index ?? REGISTRY.index;
+  const subindex = book?.book_subindex ?? book?.subindex ?? REGISTRY.subindex;
+  const info = await c.getInstanceInfo(ContractAddress.create(BigInt(index), BigInt(subindex)));
   const j = JSON.parse(JSON.stringify(info, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
   const amt = j.amount;
   return String(typeof amt === 'object' ? amt.microCcdAmount ?? amt.value ?? amt : amt);

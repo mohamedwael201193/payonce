@@ -27,6 +27,7 @@ import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, re
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
 import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized } from './receipts.mjs';
+import { resolvePayableOrNull, missingPayableMessage } from './payable-resolve.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
   recordedRefusals, judgeFiles,
@@ -250,6 +251,10 @@ async function knownIds() {
 // seller` (fail closed, not silent). A mistyped ?seller= on a receipt
 // link used to serve seller 1's data with a 200 and no warning. Returns
 // null after sending the 400 — callers must `if (!seller) return;`.
+function requestQuery(req) {
+  return new URL(req.url, 'http://127.0.0.1').searchParams;
+}
+
 function resolveSellerStrict(req, res) {
   let q = null;
   try {
@@ -356,7 +361,7 @@ async function readPayableUncached(c, id, seller = SELLER, attempts = chainReade
       if (!chainReaderOverride) await paceNodeRead();
       // A null view is a successful read of an absent payable (never
       // created under this seller), not a skip — only a throw skips.
-      const view = chainReaderOverride ? await chainReaderOverride(id, seller) : await getPayableOrNull(c, seller, id);
+      const view = chainReaderOverride ? await chainReaderOverride(id, seller) : await resolvePayableOrNull(c, seller, id);
       return { view, ok: true };
     } catch (e) {
       const base = !chainReaderOverride && /429|RESOURCE_EXHAUSTED/.test(String(e?.message)) ? 1000 : 250;
@@ -684,7 +689,7 @@ async function handleConfig(req, res) {
     sellers: [
       {
         seller: OWNER_ADDRESS,
-        label: 'Seller 1 — PayOnce Seller',
+        label: 'PayOnce Seller',
         agent_token: OWNER_TOKEN,
         badge: 'JyP9XawpXHMjTN5ocrA5a',
         badge_url: 'https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a',
@@ -692,7 +697,7 @@ async function handleConfig(req, res) {
       },
       {
         seller: SELLER2_ADDRESS,
-        label: 'Seller 2 — PayOnce Seller 2',
+        label: 'PayOnce Seller 2',
         agent_token: SELLER2_TOKEN,
         badge: SELLER2_BADGE,
         badge_url: `https://agent-registry-mcp.concordium.com/v1/badge-check/${SELLER2_BADGE}`,
@@ -909,6 +914,9 @@ async function payableFacts(c, view, chainTimeMs) {
     agent: { registry: { index: CIS8004_OFFICIAL.index, subindex: CIS8004_OFFICIAL.subindex }, token: view.agentToken },
     doc_sha256: view.docHash,
     label: labelFor(view),
+    book: view.book ?? null,
+    book_index: view.book_index ?? null,
+    registry_name: view.registry_name ?? null,
   };
 }
 
@@ -971,12 +979,28 @@ async function handleGetPayable(req, res, id) {
   // their timestamp. A 503 is only sent when we have no last value at all.
   try {
     const c = await grpc();
+    const q = requestQuery(req);
+    if (q.get('book') || q.get('tx')) {
+      try {
+        const preferred = await resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') });
+        if (preferred) {
+          const now = await retryNode(() => chainNow(c));
+          const facts = await payableFacts(c, preferred, now.slotMs);
+          facts.checked_at = new Date().toISOString();
+          facts.stale = false;
+          rememberRead('payable', seller, id, facts);
+          return sendJson(res, 200, facts);
+        }
+      } catch (e) {
+        if (!isNodeError(e)) throw e;
+      }
+    }
     const { view, ok } = await readPayableWithRetry(c, id, seller, 3, { fresh: true });
     if (!ok) {
       if (await sendPayableLastGood(res, seller, id)) return;
       return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
     }
-    if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+    if (!view) return notFound(res, missingPayableMessage(id));
     const now = await retryNode(() => chainNow(c));
     const facts = await payableFacts(c, view, now.slotMs);
     facts.checked_at = new Date().toISOString();
@@ -995,7 +1019,7 @@ async function handleDocument(req, res, id) {
   const c = await grpc();
   const { view, ok } = await readPayableWithRetry(c, id, seller);
   if (!ok) return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
-  if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  if (!view) return notFound(res, missingPayableMessage(id));
   const doc = await docForPayableForSeller(seller, id);
   if (!doc) return notFound(res, `No lab document is stored for payable ${id}. Only lab documents are served here.`);
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1059,8 +1083,8 @@ async function handleVerify(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
   const c = await grpc();
-  const view = await retryNode(() => getPayableOrNull(c, seller, id));
-  if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  const view = await retryNode(() => resolvePayableOrNull(c, seller, id));
+  if (!view) return notFound(res, missingPayableMessage(id));
   const now = await retryNode(() => chainNow(c));
   const docBytes = docSha256 ? null : await docForPayableForSeller(seller, id);
   const { chain } = await backend();
@@ -1295,7 +1319,7 @@ async function handlePay(req, res, id) {
   if (!attempt.allowed) return rateLimited(res, Math.ceil(attempt.resetMs / 1000));
   const c = await grpc();
   const view = await getPayableOrNull(c, seller, id);
-  if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  if (!view) return notFound(res, missingPayableMessage(id));
   const expectedAsset = rail === 'ccd' ? 'CCD' : 'EUDemo';
   if (view.asset !== expectedAsset) {
     return apiError(res, 409, 'wrong_asset', 'app', `Payable ${id} is a ${view.asset} payable, not ${expectedAsset}. Use the ${view.asset === 'CCD' ? 'ccd' : 'eudemo'} rail.`);
@@ -1378,8 +1402,8 @@ async function handleGates(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
   const c = await grpc();
-  const view = await retryNode(() => getPayableOrNull(c, seller, id));
-  if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  const view = await retryNode(() => resolvePayableOrNull(c, seller, id));
+  if (!view) return notFound(res, missingPayableMessage(id));
   const doc = await docForPayableForSeller(seller, id).catch(() => null);
   const ageReq = ageRequirement(view, doc);
   const consentRecord = await consentForSeller(seller, id);
@@ -1491,8 +1515,8 @@ async function handleDryRun(req, res) {
     return badRequest(res, 'dry-run needs { payable_id, to, amount, memo }.');
   }
   const c = await grpc();
-  const view = await getPayableOrNull(c, seller, payableId);
-  if (!view) return notFound(res, `No payable ${payableId} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  const view = await resolvePayableOrNull(c, seller, payableId);
+  if (!view) return notFound(res, missingPayableMessage(payableId));
   const { chain, decideMod } = await backend();
   const decide = decideMod.decide;
   // The memo arrives as text (`payable:<seller>:<id>`) or as CBOR hex.
@@ -1585,8 +1609,8 @@ async function handleReceipt(req, res, id) {
   if (receipt) rememberRead('receipt', seller, id, receipt);
   if (!receipt) {
     const c = await grpc();
-    const view = await getPayableOrNull(c, seller, id);
-    if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+    const view = await resolvePayableOrNull(c, seller, id);
+    if (!view) return notFound(res, missingPayableMessage(id));
     return notFound(res, `Payable ${id} is ${view.status} — no receipt exists yet.`);
   }
   sendJson(res, 200, receipt);
@@ -1624,8 +1648,8 @@ async function handleConsentRequest(req, res) {
     return apiError(res, 429, 'budget_exhausted', 'app', 'The demo budget for consent anchors is used up for this hour (3/hour).', { retryable: true, retry_after_s: Math.ceil(budget.resetMs / 1000) });
   }
   const c = await grpc();
-  const view = await getPayableOrNull(c, SELLER, payableId);
-  if (!view) return notFound(res, `No payable ${payableId} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
+  const view = await resolvePayableOrNull(c, SELLER, payableId);
+  if (!view) return notFound(res, missingPayableMessage(payableId));
   if (view.status === 'Paid') return apiError(res, 409, 'already_paid', 'chain', `Payable ${payableId} is already Paid — consent is for an unpaid order.`);
   let record = await consentFor(payableId);
   if (record && record.vraTx && !isConsentExpired(record) && record.status !== 'used') {

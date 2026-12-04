@@ -40,6 +40,7 @@ import { docForPayable, docForPayableForSeller, recordedPaymentTx, recordedPayme
 import { loadReceipts, saveReceipt, updateCounters, loadConsents, receiptKey, consentKey } from './store.mjs';
 import { REGISTRY, OWNER_ADDRESS, txUrl } from './config.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
+import { resolvePayableOrNull } from './payable-resolve.mjs';
 import { withRetry } from './node-retry.mjs';
 
 export const ART12_RETENTION =
@@ -290,6 +291,7 @@ export async function paymentTxsFor(payableId, view) {
   if (found.txs.length || view.status !== 'Paid') return found;
   try {
     if (view.asset === 'EUDemo' && view.record?.txHash) return { txs: [['Transfer', view.record.txHash]], source: 'chain' };
+    if (view.asset === 'CCD' && view.record?.txHash) return { txs: [['Payment', view.record.txHash]], source: 'chain' };
     if (view.asset === 'CCD') {
       const tx = await recoverCcdPaymentTx(payableId, view.seller);
       if (tx) return { txs: [['Payment', tx]], source: 'chain' };
@@ -302,12 +304,12 @@ export async function paymentTxsFor(payableId, view) {
  *  the payable is not Paid, or when the payment tx hash is unknown. */
 export async function buildReceiptFor(payableId, seller = SELLER) {
   const c = await grpc();
-  const view = await getPayableOrNull(c, seller, payableId);
+  const view = await resolvePayableOrNull(c, seller, payableId);
   if (!view || view.status !== 'Paid') return null;
   const { txs, source } = await paymentTxsFor(payableId, view);
   if (txs.length === 0) return null;
   const docBytes = await docForPayableForSeller(seller, payableId);
-  const balance = await withRetry(() => getRegistryBalance(c));
+  const balance = await withRetry(() => getRegistryBalance(c, view));
 
   let verifier = null;
   // R22: a rate-limited node read (429 / Too Many Requests) inside the verifier is retried with backoff
