@@ -65,6 +65,20 @@ const V2_INVOICE_FILES = {
   11: 'test/invoices/invoice-011-v2-eudemo.txt',
 };
 
+// Seeded v3 demo-book invoices whose on-chain doc_hash is sha256 of the
+// exact preimage demo-run.mjs registered (`payonce demo invoice <id> PayOnce Labs <Date.now()>`).
+// Payable 188: Date.now() equals due_ms - 7 days (same millisecond).
+const V3_DEMO_INVOICE_FILES = {
+  188: 'test/invoices/invoice-188-v3-ccd.txt',
+};
+
+/** Preimage demo-run.mjs hashes at register time. Served only when sha256 matches the on-chain doc_hash. */
+export function demoRunInvoiceText(id, registeredMs, { name = 'PayOnce Labs', impostor = false } = {}) {
+  return impostor
+    ? `payonce demo impostor invoice ${id} ${registeredMs}`
+    : `payonce demo invoice ${id} ${name} ${registeredMs}`;
+}
+
 // Second seller's invoice files (live 2026-11-25): payable 1, 0.5 CCD;
 // payable 2, 10 EUDemo.
 const SELLER2_INVOICE_FILES = {
@@ -79,6 +93,8 @@ export async function docForPayableForSeller(seller, id) {
   if (seller && seller !== SELLER2_ADDRESS && seller !== OWNER_ADDRESS && isOpen(seller)) return null;
   const lab = await regenerateLabDocument(seller, id);
   if (lab) return lab;
+  const demo = await regenerateDemoInvoice(seller, id);
+  if (demo) return demo;
   return regenerateDashInvoice(seller, id);
 }
 
@@ -128,6 +144,35 @@ async function regenerateLabDocument(seller, id) {
   } catch { return null; }
 }
 
+// Demo-run invoices hash `payonce demo invoice <id> PayOnce Labs <Date.now()>`.
+// When due_ms was set to Date.now() + 7 days in the same millisecond, the
+// preimage is recoverable and is served only if sha256 equals the on-chain hash.
+async function regenerateDemoInvoice(seller, id) {
+  try {
+    const { grpc } = await import('./chain-v2.mjs');
+    const { resolvePayableOrNull } = await import('./payable-resolve.mjs');
+    const view = await resolvePayableOrNull(await grpc(), seller, id);
+    if (!view?.docHash || view.dueMs == null) return null;
+    const registeredMs = Number(view.dueMs) - 7 * 864e5;
+    if (!Number.isFinite(registeredMs)) return null;
+    const candidates = [
+      demoRunInvoiceText(id, registeredMs),
+      demoRunInvoiceText(id, registeredMs, { impostor: true }),
+    ];
+    const want = String(view.docHash).toLowerCase();
+    for (const text of candidates) {
+      const bytes = Buffer.from(text, 'utf8');
+      if (sha256Hex(bytes) === want) {
+        await storeDocument(id, text).catch(() => {});
+        return bytes;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // Open sellers (registered from their own wallets) keep their documents in the open-seller store.
 // Resolved through a hook so this module does not import the chain wiring.
 let openDoc = null;
@@ -153,6 +198,10 @@ export async function docForPayable(id) {
   if (stored) return stored;
   if (V2_INVOICE_FILES[id]) {
     const p = join(BACKEND_DIR, V2_INVOICE_FILES[id]);
+    if (existsSync(p)) return readFileSync(p);
+  }
+  if (V3_DEMO_INVOICE_FILES[id]) {
+    const p = join(BACKEND_DIR, V3_DEMO_INVOICE_FILES[id]);
     if (existsSync(p)) return readFileSync(p);
   }
   if (id >= 1 && id <= 5) return matrixDocBytes(id);

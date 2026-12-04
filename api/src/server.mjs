@@ -130,6 +130,8 @@ const chainUnreachable = (res, e) =>
 export function isNodeError(e) {
   const msg = String(e?.message ?? e ?? '');
   const code = e?.code;
+  // A hash the node has not seen is "pending", not a node failure (code 5 / NOT_FOUND).
+  if (Number(code) === 5 || /^(NOT_FOUND)$/i.test(String(code ?? '')) || /transaction not found/i.test(msg)) return false;
   // Numeric gRPC codes: UNKNOWN 2, DEADLINE_EXCEEDED 4, INTERNAL 13, UNAVAILABLE 14, RESOURCE_EXHAUSTED 8.
   if ([2, 4, 8, 13, 14].includes(Number(code))) return true;
   if (/^(UNAVAILABLE|INTERNAL|UNKNOWN|DEADLINE_EXCEEDED|RESOURCE_EXHAUSTED|CANCELLED)$/i.test(String(code ?? ''))) return true;

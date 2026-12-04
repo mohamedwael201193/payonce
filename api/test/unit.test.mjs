@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { backend } from '../src/backend.mjs';
+import { backend, BACKEND_DIR } from '../src/backend.mjs';
 import { verifyBeforePay, verifyCcdV2, verifyPltV2, verifyPltTransferV2, pltReservationRow, pltConfirmRow, pltReceiptExtraChecks } from '../src/verifier-v2.mjs';
-import { generateLabDocument, matrixDocBytes } from '../src/docs.mjs';
+import { generateLabDocument, matrixDocBytes, demoRunInvoiceText } from '../src/docs.mjs';
+import { readFileSync } from 'node:fs';
 import { CCD_STEPS, EUDEMO_STEPS, rejectInfo } from '../src/jobs.mjs';
 import { hitWindow, leftInWindow, loadReceipts, saveReceipt, loadConsents, saveConsent, receiptKey, consentKey } from '../src/store.mjs';
 import { join } from 'node:path';
@@ -33,6 +34,15 @@ test('matrix doc bytes hash to the on-chain doc_hash values (v2-live-e2e)', asyn
     assert.match(hash, /^[0-9a-f]{64}$/);
   }
   assert.notEqual(sha256(matrixDocBytes(1)), sha256(matrixDocBytes(2)));
+});
+
+test('v3 demo invoice 188 matches the on-chain doc_hash', () => {
+  const text = demoRunInvoiceText(188, 1796360646471);
+  assert.equal(text, 'payonce demo invoice 188 PayOnce Labs 1796360646471');
+  assert.equal(sha256(Buffer.from(text, 'utf8')), '51c865ec05e1ec46febc905e710a90a0da0a63b56a3e43b3ed5061421f16ed0a');
+  const file = readFileSync(join(BACKEND_DIR, 'test/invoices/invoice-188-v3-ccd.txt'));
+  assert.equal(file.equals(Buffer.from(text, 'utf8')), true);
+  assert.equal(sha256(file), '51c865ec05e1ec46febc905e710a90a0da0a63b56a3e43b3ed5061421f16ed0a');
 });
 
 test('generated lab document hashes stably and contains the payable facts', () => {

@@ -1,0 +1,5 @@
+# PayOnce — https://payonce-tau.vercel.app
+User-agent: *
+Allow: /
+
+Sitemap: https://payonce-tau.vercel.app/sitemap.xml

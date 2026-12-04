@@ -226,4 +226,7 @@ test('transient node errors map to a retryable 503, other errors stay 500', () =
   assert.equal(isNodeError(Object.assign(new Error('x'), { code: 14 })), true)
   assert.equal(isNodeError(new Error('cannot read properties of undefined')), false)
   assert.equal(isNodeError(new Error('invalid JSON body')), false)
+  // An unseen hash is pending, not a 503, even when the SDK tags a gRPC method.
+  assert.equal(isNodeError(Object.assign(new Error('transaction not found.'), { code: 5, methodName: 'GetTransactionStatus' })), false)
+  assert.equal(isNodeError(new Error('transaction not found')), false)
 })
