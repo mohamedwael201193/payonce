@@ -8,6 +8,12 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - PQ-signed records, anchored on chain, for payee bindings, payments and the verdict-ledger head.
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
+
+## 0.3.1
+
+- `verify_pq_receipt` accepts `tx` and `tx_hash` as aliases of `payment_tx`.
+- An argument the tool does not know is an error, never a silent answer about a different (latest) receipt.
+
 ## CPQR-1: Concordium PQ Release
 
 Reference implementation by PayOnce, built by devmo ([github.com/mohamedwael201193/payonce](https://github.com/mohamedwael201193/payonce)). Spec: [CPQR-1](https://github.com/mohamedwael201193/payonce/blob/main/docs/CPQR-1.md).

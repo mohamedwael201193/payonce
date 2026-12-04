@@ -375,14 +375,14 @@ export const PAGES: DocPage[] = [
   },
   // ---------------- Reference ----------------
   {
-    slug: 'sdk', group: 'Reference', title: 'SDK: payonce-pq-verify@0.3.0',
+    slug: 'sdk', group: 'Reference', title: 'SDK: payonce-pq-verify@0.3.1',
     lead: 'A CLI, a library and a stdio MCP server. All crypto runs locally.',
     sections: [{ id: 'install', title: 'Install' }, { id: 'commands', title: 'Commands' }, { id: 'library', title: 'Library' }],
-    keywords: 'sdk npm payonce-pq-verify 0.3.0 cli receipt binding head ledger xchain cpqr library exports',
+    keywords: 'sdk npm payonce-pq-verify 0.3.1 cli receipt binding head ledger xchain cpqr library exports',
     body: () => (
       <>
         <H2 id="install">Install</H2>
-        <p><C>npm i payonce-pq-verify@0.3.0</C> (Node 20+) or run with <C>npx</C>. Package: <Ext href="https://www.npmjs.com/package/payonce-pq-verify">npmjs.com/package/payonce-pq-verify</Ext>.</p>
+        <p><C>npm i payonce-pq-verify@0.3.1</C> (Node 20+) or run with <C>npx</C>. Package: <Ext href="https://www.npmjs.com/package/payonce-pq-verify">npmjs.com/package/payonce-pq-verify</Ext>.</p>
         <H2 id="commands">Commands</H2>
         <Table head={['Command', 'Checks']} rows={[
           [<C>receipt [--tx &lt;payment tx&gt;] [--q-day] [--tamper]</C>, 'A PVOPQ2 payment record: 11 checks'],
@@ -517,7 +517,7 @@ export const PAGES: DocPage[] = [
         <h3>Does it work on mainnet?</h3>
         <p><C>check_payee</C> with <C>network=mainnet</C> runs the read-only identity check on mainnet accounts. Payments, books and the vault run on testnet.</p>
         <h3>How do I re-run the proof?</h3>
-        <p>Every public claim is re-checked by GitHub every 6 hours (<C>node tools/census/check-live.mjs</C>). For the PQ records: <C>npx payonce-pq-verify@0.3.0 receipt</C>.</p>
+        <p>Every public claim is re-checked by GitHub every 6 hours (<C>node tools/census/check-live.mjs</C>). For the PQ records: <C>npx payonce-pq-verify@0.3.1 receipt</C>.</p>
       </>
     ),
   },

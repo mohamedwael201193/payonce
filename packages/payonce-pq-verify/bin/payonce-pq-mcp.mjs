@@ -52,7 +52,7 @@ export async function handle(msg, opts) {
   const { id, method, params } = msg ?? {};
   if (id === undefined || id === null) return null;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
-  if (method === 'initialize') return ok({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'payonce-pq-verify', version: '0.3.0' } });
+  if (method === 'initialize') return ok({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'payonce-pq-verify', version: '0.3.1' } });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {

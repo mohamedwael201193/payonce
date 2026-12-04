@@ -108,7 +108,7 @@ export function ProtocolPage() {
         <section className="pp-sec pp-band" id="integrate">
           <div className="pp-wrap">
             <h2>Five-minute integration</h2>
-            <p className="lead"><code>payonce-pq-verify@0.3.0</code> signs locally and verifies anywhere. The contract is a verifiable build; the vectors are in the spec.</p>
+            <p className="lead"><code>payonce-pq-verify@0.3.1</code> signs locally and verifies anywhere. The contract is a verifiable build; the vectors are in the spec.</p>
             <CodeTabs id="pp-int" tabs={CPQR_INTEGRATE} />
           </div>
         </section>
@@ -127,7 +127,7 @@ export function ProtocolPage() {
             <AgentFlow />
             <div className="pd-cards">
               <a className="pd-card" href={`${REPO}/blob/main/docs/CPQR-1.md`} target="_blank" rel="noreferrer"><span className="pq-tag">Spec</span><b>docs/CPQR-1.md</b><span>Algorithm, message formats, contract rules, threat model, test vectors.</span></a>
-              <a className="pd-card" href="https://www.npmjs.com/package/payonce-pq-verify" target="_blank" rel="noreferrer"><span className="pq-tag">npm</span><b>payonce-pq-verify@0.3.0</b><span>CLI, library and MCP server: keygen, register, sign, verify, status.</span></a>
+              <a className="pd-card" href="https://www.npmjs.com/package/payonce-pq-verify" target="_blank" rel="noreferrer"><span className="pq-tag">npm</span><b>payonce-pq-verify@0.3.1</b><span>CLI, library and MCP server: keygen, register, sign, verify, status.</span></a>
               <Link className="pd-card" to="/docs/cpqr"><span className="pq-tag">Docs</span><b>Protocol docs</b><span>Roles, cost, rules and errors, integration.</span></Link>
             </div>
           </div>
