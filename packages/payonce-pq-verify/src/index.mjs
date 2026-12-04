@@ -3,7 +3,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 // Concordium TESTNET. Formats: PVOPQ1 (ledger head), PVOPQ2 (payee-proof record), PVOK1 (key anchor),
-// PVOPB1 (payee PQ-key binding), PVOPC1 (PQ challenge-response). Spec: PQ_SPEC.md in the PayOnce repo.
+// PVOPB1 (payee PQ-key binding), PVOPC1 (PQ challenge-response), PVOR1 (ledger chain_repair). Spec: PQ_SPEC.md in the PayOnce repo.
 // Honest scope: these are quantum-durable RECORDS. Concordium transfers are Ed25519 signed; nothing here makes a
 // payment itself quantum-safe.
 import { createHash } from 'node:crypto';
@@ -161,6 +161,60 @@ export async function verifyHead(head, keys, { chain = null } = {}) {
     row(s?.status === 'finalized' && String(s?.registeredData ?? '').toLowerCase() === keyAnchorHex(keys.pin_ml ?? PINS.ml_dsa_65, keys.pin_slh ?? PINS.slh_dsa_sha2_128f), 'Both key fingerprints are anchored on chain (registerData PVOK1)', ['sha256', 'concordium-history'], (keys.key_anchor_tx ?? PINS.key_anchor_tx).slice(0, 12));
   }
   return finish(rows);
+}
+
+
+/** PVOR1: a later, hash-chained chain_repair entry may attest one exact prev-link break. Accepted only with both pinned PQ signatures and a finalized registerData "PVOR1"+u64be(break_seq)+left_hash+right_hash. */
+export const repairMessage = ({ break_seq, left_seq, left_hash, right_seq, right_hash, right_prev }) =>
+  `PVOR1|${Number(break_seq)}|${Number(left_seq)}|${String(left_hash).toLowerCase()}|${Number(right_seq)}|${String(right_hash).toLowerCase()}|${String(right_prev).toLowerCase()}`;
+export function repairBytesHex({ break_seq, left_hash, right_hash }) {
+  const s = Buffer.alloc(8); s.writeBigUInt64BE(BigInt(break_seq));
+  return Buffer.concat([Buffer.from('PVOR1'), s, Buffer.from(String(left_hash), 'hex'), Buffer.from(String(right_hash), 'hex')]).toString('hex');
+}
+
+/**
+ * Verify a GET /api/vop/ledger/verify report plus the repair entries themselves.
+ * entries: { [repair_seq]: ledger row } fetched independently. chain(tx) -> wallet-proxy status with registeredData.
+ * An unexplained break (problems naming "prev does not link") fails. A listed repair is accepted only when both
+ * pinned signatures verify and the PVOR1 anchor bytes match.
+ */
+export async function verifyLedger(report, keys, { chain = null, entries = {} } = {}) {
+  const rows = []; const row = rower(rows);
+  const pinMl = keys.pin_ml ?? PINS.ml_dsa_65; const pinSlh = keys.pin_slh ?? PINS.slh_dsa_sha2_128f;
+  row(shaB64(keys.ml_b64) === pinMl, 'ML-DSA-65 public key equals the pinned key', ['sha256']);
+  row(shaB64(keys.slh_b64) === pinSlh, 'SLH-DSA public key equals the pinned key', ['sha256']);
+  const problems = report?.problems ?? [];
+  const unexplained = problems.filter((p) => /prev does not link/.test(p));
+  const repairs = report?.repairs ?? [];
+  row(unexplained.length === 0, 'No unexplained prev-link break remains', ['sha256'], unexplained[0] ?? `${repairs.length} accepted PVOR1 repair(s)`);
+  for (const r of repairs) {
+    const rec = entries[r.repair_seq] ?? entries[String(r.repair_seq)];
+    const e = rec?.entry ?? rec;
+    const msg = e ? repairMessage(e) : '';
+    const ml = (e?.signatures ?? []).find((x) => x.alg === ML_ALG);
+    const slh = (e?.signatures ?? []).find((x) => x.alg === SLH_ALG);
+    row(!!e && e.kind === 'chain_repair' && e.format === 'PVOR1' && e.message === msg, `PVOR1 repair at seq ${r.repair_seq} names break ${r.break_seq} with a well-formed message`, ['sha256']);
+    row(!!ml && verifySig(ML_ALG, ml.signature_b64, msg, keys.ml_b64), `ML-DSA-65 signature on the repair for seq ${r.break_seq} verifies`, ['ml-dsa']);
+    row(!!slh && verifySig(SLH_ALG, slh.signature_b64, msg, keys.slh_b64), `SLH-DSA signature on the repair for seq ${r.break_seq} verifies`, ['slh-dsa']);
+    if (chain && e?.anchor_tx) {
+      const s = await chain(e.anchor_tx).catch(() => null);
+      const expect = repairBytesHex({ break_seq: e.break_seq, left_hash: e.left_hash, right_hash: e.right_hash });
+      row(s?.status === 'finalized' && String(s?.registeredData ?? s?.dataHex ?? '').toLowerCase() === expect, `Repair anchor is finalized PVOR1 registerData for break ${r.break_seq}`, ['sha256', 'concordium-history'], String(e.anchor_tx).slice(0, 12));
+    }
+  }
+  row((problems.length === 0) && report?.ok === true, 'The verify report has an empty problem list', ['sha256'], problems[0] ?? '');
+  return finish(rows);
+}
+
+export async function checkLedger({ api = DEFAULT_API, fetchImpl = fetch } = {}) {
+  const keys = await fetchKeys({ api, fetchImpl });
+  const report = await getJson(`${api}/api/vop/ledger/verify`, fetchImpl);
+  const entries = {};
+  for (const r of report.repairs ?? []) {
+    const row = (await getJson(`${api}/api/vop/ledger?from=${r.repair_seq}&limit=1`, fetchImpl)).entries?.[0] ?? null;
+    if (row) entries[r.repair_seq] = row;
+  }
+  return { entries: report.entries ?? null, repairs: report.repairs ?? [], ...(await verifyLedger(report, keys, { chain: walletProxy(fetchImpl), entries })) };
 }
 
 // ---- network helpers (fetch PayOnce's public data; all verification above is local) ----

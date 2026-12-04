@@ -33,6 +33,7 @@ All strings are UTF-8. `canonicalJson` means object keys sorted recursively, wit
 | **PVOK1** key anchor | see above | PayOnce project account (Ed25519 tx) | registerData |
 | **PVOPB1** payee PQ-key binding | statement (below); anchor = `"PVOPB1" ‖ sha256(statement)` (38 bytes) | the payee's **ML-DSA-65 key AND Concordium wallet** (signMessage) | `POST /api/pq/bind/*`, `GET /api/pq/payee/:account` |
 | **PVOPC1** challenge | `PVOPC1|testnet|<account>|<pk sha256>|<nonce>|<expires ISO>` | the payee's bound ML-DSA-65 key | `POST /api/pq/challenge`, `.../answer` |
+| **PVOR1** ledger chain_repair | message `PVOR1|<break_seq>|<left_seq>|<left_hash>|<right_seq>|<right_hash>|<right_prev>`; anchor = `"PVOR1"` (5 bytes) + break_seq (u64be) + left_hash (32) + right_hash (32) = 77 bytes | ML-DSA-65 + SLH-DSA (PayOnce pinned keys) | a later hash-chained ledger entry `kind: chain_repair`; `GET /api/vop/ledger/verify` (`repairs`); `npx payonce-pq-verify ledger`. Accepted only when both signatures and the finalized anchor bytes match the attested hashes. Any other prev-link break fails. Earlier entries and PVOH1 anchors are not rewritten. |
 
 A PVOPQ2 record contains:
 - the pay_ccd tx and its block hash;
@@ -113,6 +114,7 @@ npx payonce-pq-verify receipt --tx 816f9d0c… --q-day     # only SHA-256 + ML-D
 npx payonce-pq-verify receipt --tx 816f9d0c… --tamper    # must FAIL
 npx payonce-pq-verify binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue   # 6/6
 npx payonce-pq-verify head                                # 5/5
+npx payonce-pq-verify ledger                              # chain + any PVOR1 repair
 node api/scripts/verify-pq.mjs && node api/scripts/verify-pq-receipt.mjs --q-day   # from this repo
 ```
 

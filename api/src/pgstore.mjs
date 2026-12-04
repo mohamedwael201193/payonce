@@ -408,6 +408,14 @@ export async function kvPutIfAbsent(ns, key, payload) {
   );
   return r.rowCount > 0;
 }
+/** Update only when the stored payload equals expected. Returns true when this call wrote next. */
+export async function kvCompareAndSet(ns, key, expected, next) {
+  const r = await getPool().query(
+    'UPDATE payonce_kv SET payload = $4, updated_at = now() WHERE ns = $1 AND key = $2 AND payload = $3::jsonb',
+    [ns, key, expected, next],
+  );
+  return r.rowCount > 0;
+}
 export async function kvList(ns) {
   const r = await getPool().query('SELECT key, payload FROM payonce_kv WHERE ns = $1 ORDER BY key', [ns]);
   return r.rows.map((x) => ({ key: x.key, value: x.payload }));

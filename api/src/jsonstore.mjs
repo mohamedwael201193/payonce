@@ -33,6 +33,10 @@ function saveJson(name, value) {
   renameSync(tmp, p);
 }
 
+let kvChain = Promise.resolve();
+const withKv = (fn) => { const p = kvChain.then(fn, fn); kvChain = p.catch(() => {}); return p; };
+const samePayload = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 // ---- jobs ----
 export async function loadJobs() {
   return loadJson('jobs.json', {});
@@ -197,19 +201,34 @@ export async function saveScan(scan) {
 // ---- generic namespaced records (open sellers, their documents, hosted agent cards) ----
 function kvAll() { return loadJson('kv.json', {}); }
 export async function kvGet(ns, key) {
-  return kvAll()[ns]?.[key] ?? null;
+  return withKv(async () => kvAll()[ns]?.[key] ?? null);
 }
 export async function kvPut(ns, key, payload) {
-  const all = kvAll();
-  all[ns] = { ...(all[ns] ?? {}), [key]: payload };
-  saveJson('kv.json', all);
+  return withKv(async () => {
+    const all = kvAll();
+    all[ns] = { ...(all[ns] ?? {}), [key]: payload };
+    saveJson('kv.json', all);
+  });
 }
 export async function kvPutIfAbsent(ns, key, payload) {
-  const all = kvAll();
-  if (all[ns]?.[key] !== undefined) return false;
-  all[ns] = { ...(all[ns] ?? {}), [key]: payload };
-  saveJson('kv.json', all);
-  return true;
+  return withKv(async () => {
+    const all = kvAll();
+    if (all[ns]?.[key] !== undefined) return false;
+    all[ns] = { ...(all[ns] ?? {}), [key]: payload };
+    saveJson('kv.json', all);
+    return true;
+  });
+}
+export async function kvCompareAndSet(ns, key, expected, next) {
+  return withKv(async () => {
+    const all = kvAll();
+    const cur = all[ns]?.[key];
+    if (cur === undefined) return false;
+    if (!samePayload(cur, expected)) return false;
+    all[ns] = { ...(all[ns] ?? {}), [key]: next };
+    saveJson('kv.json', all);
+    return true;
+  });
 }
 export async function kvList(ns) {
   return Object.entries(kvAll()[ns] ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => ({ key, value }));

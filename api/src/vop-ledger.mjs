@@ -6,11 +6,25 @@
 // Every check_payee answer the API gives, every signed approval and every dashboard payment outcome is appended. The
 // head is anchored at most every 6 h (sooner, at most every 10 min, after a signed approval), within a daily budget.
 // An anchor is claimed in the store before it is sent and is never resent when its status is unknown.
+//
+// Append: an in-process queue plus compare-and-set on the persistent store (putIfAbsent on e:<seq>, compareAndSet
+// on the head). Two API instances cannot overwrite the same seq or fork the head.
+//
+// Chain repair (PVOR1): a later, hash-chained entry may attest one exact prev-link break (the stored prev of
+// break_seq is not the hash of break_seq-1) without rewriting any earlier entry or any PVOH1 head anchor.
+// /api/vop/ledger/verify and payonce-pq-verify accept that break only when the repair carries ML-DSA-65 + SLH-DSA
+// co-signatures from the pinned keys and a finalized registerData PVOR1 anchor whose bytes match the attested
+// hashes. Any break without such a repair stays a verification failure.
 import { canonicalJson, sha256Hex } from './vop.mjs';
 
 export const LEDGER_NS = 'vop_ledger';
 export const ZERO = '0'.repeat(64);
 export const HEAD_PREFIX = Buffer.from('PVOH1');
+export const REPAIR_KIND = 'chain_repair';
+export const REPAIR_FORMAT = 'PVOR1';
+export const REPAIR_PREFIX = Buffer.from('PVOR1');
+export const KNOWN_REPAIR_BREAK_SEQ = 7714;
+
 export const entryHash = (seq, prev, entry) => sha256Hex(`PVOPL1|${seq}|${prev}|${canonicalJson(entry)}`);
 export function headBytesHex(seq, hash) {
   const s = Buffer.alloc(8); s.writeBigUInt64BE(BigInt(seq));
@@ -21,11 +35,27 @@ export function parseHeadBytes(hex) {
   if (b.length !== 45 || !b.subarray(0, 5).equals(HEAD_PREFIX)) return null;
   return { seq: Number(b.readBigUInt64BE(5)), head: b.subarray(13).toString('hex') };
 }
+
+export function repairMessage({ break_seq, left_seq, left_hash, right_seq, right_hash, right_prev }) {
+  return `${REPAIR_FORMAT}|${Number(break_seq)}|${Number(left_seq)}|${String(left_hash).toLowerCase()}|${Number(right_seq)}|${String(right_hash).toLowerCase()}|${String(right_prev).toLowerCase()}`;
+}
+export function repairBytesHex({ break_seq, left_hash, right_hash }) {
+  const s = Buffer.alloc(8); s.writeBigUInt64BE(BigInt(break_seq));
+  return Buffer.concat([REPAIR_PREFIX, s, Buffer.from(String(left_hash), 'hex'), Buffer.from(String(right_hash), 'hex')]).toString('hex');
+}
+export function parseRepairBytes(hex) {
+  const b = Buffer.from(String(hex ?? ''), 'hex');
+  if (b.length !== 77 || !b.subarray(0, 5).equals(REPAIR_PREFIX)) return null;
+  return { break_seq: Number(b.readBigUInt64BE(5)), left_hash: b.subarray(13, 45).toString('hex'), right_hash: b.subarray(45, 77).toString('hex') };
+}
+
 const key = (seq) => `e:${String(seq).padStart(10, '0')}`;
+const sameHead = (a, b) => a && b && Number(a.seq) === Number(b.seq) && String(a.hash) === String(b.hash);
 
 /**
- * deps: { kv: {get, put, list}, now(), send(dataHex) -> {txHash} (throws with notSent=true when refused before acceptance),
- *         status(txHash) -> {status, dataHex}, gapMs?, urgentGapMs?, perDay? }
+ * deps: { kv: {get, put, list, putIfAbsent?, compareAndSet?}, now(), send(dataHex) -> {txHash} (throws with notSent=true when refused before acceptance),
+ *         status(txHash) -> {status, dataHex}, gapMs?, urgentGapMs?, perDay?,
+ *         repairCrypto?: { verify(entry, message) -> bool }  // ML-DSA + SLH-DSA against the pinned keys; fail closed if omitted }
  */
 export function createLedger(deps) {
   const now = deps.now ?? Date.now;
@@ -34,20 +64,50 @@ export function createLedger(deps) {
   const perDay = deps.perDay ?? 12;
   let chain = Promise.resolve();
   const serial = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+  const putIfAbsent = deps.kv.putIfAbsent;
+  const compareAndSet = deps.kv.compareAndSet;
 
   async function head() { return (await deps.kv.get(LEDGER_NS, 'head')) ?? { seq: 0, hash: ZERO }; }
 
-  function append(entry) {
-    return serial(async () => {
-      const h = await head();
-      const seq = h.seq + 1;
-      const clean = JSON.parse(JSON.stringify(entry));
-      const hash = entryHash(seq, h.hash, clean);
-      await deps.kv.put(LEDGER_NS, key(seq), { seq, prev: h.hash, hash, entry: clean, at: new Date(now()).toISOString() });
-      await deps.kv.put(LEDGER_NS, 'head', { seq, hash });
-      return { seq, entry_hash: hash, prev_hash: h.hash };
-    });
+  async function claimHead(expected, next) {
+    const raw = await deps.kv.get(LEDGER_NS, 'head');
+    if (raw == null) {
+      if (!sameHead(expected, { seq: 0, hash: ZERO })) return false;
+      if (putIfAbsent) return putIfAbsent(LEDGER_NS, 'head', next);
+      await deps.kv.put(LEDGER_NS, 'head', next);
+      return true;
+    }
+    if (!sameHead(raw, expected)) return false;
+    if (compareAndSet) return compareAndSet(LEDGER_NS, 'head', raw, next);
+    await deps.kv.put(LEDGER_NS, 'head', next);
+    return true;
   }
+
+  async function appendInner(entry) {
+      const clean = JSON.parse(JSON.stringify(entry));
+      for (let i = 0; i < 64; i += 1) {
+        const h = await head();
+        const seq = h.seq + 1;
+        const hash = entryHash(seq, h.hash, clean);
+        const rec = { seq, prev: h.hash, hash, entry: clean, at: new Date(now()).toISOString() };
+        if (putIfAbsent) {
+          const took = await putIfAbsent(LEDGER_NS, key(seq), rec);
+          if (!took) continue;
+        } else {
+          await deps.kv.put(LEDGER_NS, key(seq), rec);
+        }
+        let swung = await claimHead(h, { seq, hash });
+        if (!swung) {
+          const again = await head();
+          if (sameHead(again, { seq, hash })) swung = true;
+          else if (sameHead(again, h)) swung = await claimHead(h, { seq, hash });
+        }
+        if (!swung) throw new Error(`ledger append claimed seq ${seq} but could not advance the head`);
+        return { seq, entry_hash: hash, prev_hash: h.hash };
+      }
+      throw new Error('ledger append could not claim a sequence number');
+  }
+  function append(entry) { return serial(() => appendInner(entry)); }
 
   /** Anchor the current head if it moved and the gap passed. Returns the anchor record or { skipped }. */
   function anchorHead({ urgent = false } = {}) {
@@ -84,16 +144,37 @@ export function createLedger(deps) {
     return rows.filter((r) => r.seq >= Number(from)).slice(0, Math.min(Number(limit) || 100, 500));
   }
 
-  /** Recompute the whole chain and read every anchor back from the chain. */
+  async function repairExplains(breakRow, leftRow, candidate, bySeq, onChain) {
+    const e = candidate.entry;
+    if (!e || e.kind !== REPAIR_KIND || e.format !== REPAIR_FORMAT) return { ok: false, reason: 'not a PVOR1 chain_repair' };
+    if (Number(e.break_seq) !== Number(breakRow.seq)) return { ok: false, reason: 'break_seq does not match' };
+    if (Number(e.left_seq) !== Number(leftRow.seq) || String(e.left_hash) !== String(leftRow.hash)) return { ok: false, reason: 'left hash does not match the stored predecessor' };
+    if (Number(e.right_seq) !== Number(breakRow.seq) || String(e.right_hash) !== String(breakRow.hash)) return { ok: false, reason: 'right hash does not match the stored entry at the break' };
+    if (String(e.right_prev) !== String(breakRow.prev)) return { ok: false, reason: 'right_prev does not match the stored prev at the break' };
+    if (entryHash(candidate.seq, candidate.prev, candidate.entry) !== candidate.hash) return { ok: false, reason: 'repair entry hash does not recompute' };
+    const msg = repairMessage(e);
+    if (e.message && e.message !== msg) return { ok: false, reason: 'repair message does not match the attested hashes' };
+    if (!deps.repairCrypto) return { ok: false, reason: 'repair signatures cannot be checked' };
+    if (!(await deps.repairCrypto.verify(e, msg))) return { ok: false, reason: 'repair signatures do not verify against the pinned keys' };
+    const parsed = onChain ? parseRepairBytes(onChain.dataHex ?? onChain.data_hex ?? '') : null;
+    if (onChain?.status !== 'finalized' || !parsed) return { ok: false, reason: 'repair anchor is not a finalized PVOR1 registerData' };
+    if (parsed.break_seq !== Number(e.break_seq) || parsed.left_hash !== String(e.left_hash) || parsed.right_hash !== String(e.right_hash)) {
+      return { ok: false, reason: 'repair anchor bytes do not match the attested hashes' };
+    }
+    return { ok: true };
+  }
+
+  /** Recompute the whole chain and read every anchor back from the chain. A prev-link break is accepted only with a valid PVOR1 repair. */
   async function verify() {
     const all = (await deps.kv.list(LEDGER_NS)).map((r) => ({ key: String(r.key), value: r.value }));
     const rows = all.filter((r) => r.key.startsWith('e:')).map((r) => r.value).sort((a, b) => a.seq - b.seq);
     const problems = [];
+    const breaks = [];
     let prev = ZERO;
     const bySeq = new Map();
     rows.forEach((r, i) => {
       if (r.seq !== i + 1) problems.push(`gap at seq ${i + 1}`);
-      if (r.prev !== prev) problems.push(`seq ${r.seq}: prev does not link`);
+      if (r.prev !== prev) breaks.push({ row: r, left: i > 0 ? rows[i - 1] : { seq: 0, hash: ZERO } });
       if (entryHash(r.seq, r.prev, r.entry) !== r.hash) problems.push(`seq ${r.seq}: hash does not recompute`);
       prev = r.hash; bySeq.set(r.seq, r.hash);
     });
@@ -102,18 +183,109 @@ export function createLedger(deps) {
     const anchors = [];
     for (const a of all.filter((r) => /^anchor:\d{10}$/.test(r.key)).map((r) => r.value).sort((x, y) => x.seq - y.seq)) {
       let onChain = null;
-      if (a.tx_hash) { try { const st = await deps.status(a.tx_hash); onChain = { status: st.status, ...(parseHeadBytes(st.dataHex) ?? {}) }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 100) }; } }
+      if (a.tx_hash) { try { const st = await deps.status(a.tx_hash); onChain = { status: st.status, ...(parseHeadBytes(st.dataHex) ?? {}) }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; } }
       const matches = onChain?.seq === a.seq && onChain?.head === bySeq.get(a.seq);
       if (onChain?.status === 'finalized' && !matches) problems.push(`anchor seq ${a.seq}: chain data does not match the ledger`);
       anchors.push({ seq: a.seq, head: a.head, tx_hash: a.tx_hash, state: a.state, on_chain: onChain, matches_ledger: a.tx_hash ? matches : null });
     }
-    return { ok: problems.length === 0, entries: rows.length, head: h, anchors, problems, rule: 'entry_hash = sha256("PVOPL1|" + seq + "|" + prev_hash + "|" + canonicalJson(entry)); anchor = registerData "PVOH1" + u64be(seq) + entry_hash' };
+
+    const repairRows = rows.filter((r) => r.entry?.kind === REPAIR_KIND);
+    const repairs = [];
+    for (const br of breaks) {
+      const candidates = repairRows.filter((r) => Number(r.entry?.break_seq) === Number(br.row.seq));
+      if (candidates.length !== 1) {
+        problems.push(`seq ${br.row.seq}: prev does not link`);
+        if (candidates.length > 1) problems.push(`seq ${br.row.seq}: more than one chain_repair names this break`);
+        continue;
+      }
+      const cand = candidates[0];
+      let onChain = null;
+      if (cand.entry?.anchor_tx) {
+        try { const st = await deps.status(cand.entry.anchor_tx); onChain = { status: st.status, dataHex: st.dataHex }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; }
+      }
+      const ex = await repairExplains(br.row, br.left, cand, bySeq, onChain);
+      if (!ex.ok) {
+        problems.push(`seq ${br.row.seq}: prev does not link`);
+        problems.push(`seq ${br.row.seq}: chain_repair at ${cand.seq} is not accepted (${ex.reason})`);
+        continue;
+      }
+      repairs.push({
+        break_seq: br.row.seq, repair_seq: cand.seq, left_hash: cand.entry.left_hash, right_hash: cand.entry.right_hash,
+        right_prev: cand.entry.right_prev, anchor_tx: cand.entry.anchor_tx, format: REPAIR_FORMAT,
+      });
+    }
+
+    const rule = 'entry_hash = sha256("PVOPL1|" + seq + "|" + prev_hash + "|" + canonicalJson(entry)); anchor = registerData "PVOH1" + u64be(seq) + entry_hash; a prev-link break is accepted only by a later PVOR1 chain_repair entry, ML-DSA-65 + SLH-DSA co-signed by the pinned keys, with a finalized registerData "PVOR1" + u64be(break_seq) + left_hash + right_hash whose bytes match. Any other break fails.';
+    return { ok: problems.length === 0, entries: rows.length, head: h, anchors, repairs, problems, rule };
   }
 
   async function status() {
     const h = await head();
-    return { head: h, last_anchor: await deps.kv.get(LEDGER_NS, 'anchor:last'), anchor_every_hours: gapMs / 3_600_000, format: { entry: 'sha256("PVOPL1|seq|prev|canonicalJson(entry)")', anchor: 'registerData "PVOH1" + u64be(seq) + head (45 bytes)' } };
+    return { head: h, last_anchor: await deps.kv.get(LEDGER_NS, 'anchor:last'), anchor_every_hours: gapMs / 3_600_000, format: { entry: 'sha256("PVOPL1|seq|prev|canonicalJson(entry)")', anchor: 'registerData PVOH1+seq+head', repair: 'PVOR1 chain_repair, dual-signed, registerData PVOR1+break_seq+left+right' } };
   }
 
-  return { append, anchorHead, entries, verify, status, head };
+  /**
+   * Append a PVOR1 chain_repair for an existing prev-link break and anchor it. Never rewrites earlier entries.
+   * sign({message}) -> { signatures, public_key_sha256, slh_public_key_sha256, message }
+   * send/status follow the head-anchor rules (claim, never resend unknown).
+   */
+  function repairBreak(breakSeq, { sign, send, status, waitFinalized } = {}) {
+    return serial(async () => {
+      const seq = Number(breakSeq);
+      const rows = (await deps.kv.list(LEDGER_NS)).filter((r) => String(r.key).startsWith('e:')).map((r) => r.value).sort((a, b) => a.seq - b.seq);
+      const row = rows.find((r) => r.seq === seq);
+      const left = rows.find((r) => r.seq === seq - 1);
+      if (!row || !left) throw new Error(`ledger repair: seq ${seq} or its predecessor is missing`);
+      if (row.prev === left.hash) throw new Error(`ledger repair: seq ${seq} already links`);
+      const existing = rows.find((r) => r.entry?.kind === REPAIR_KIND && Number(r.entry.break_seq) === seq);
+      if (existing) return { already: true, seq: existing.seq, entry: existing.entry };
+      const body = {
+        kind: REPAIR_KIND, format: REPAIR_FORMAT,
+        break_seq: seq, left_seq: left.seq, left_hash: left.hash,
+        right_seq: row.seq, right_hash: row.hash, right_prev: row.prev,
+      };
+      const message = repairMessage(body);
+      const signed = await sign({ message });
+      const dataHex = repairBytesHex({ break_seq: seq, left_hash: left.hash, right_hash: row.hash });
+      const claimKey = `repair:${String(seq).padStart(10, '0')}`;
+      const prior = await deps.kv.get(LEDGER_NS, claimKey);
+      let txHash = prior?.tx_hash ?? null;
+      let state = prior?.state ?? null;
+      if (state === 'unknown') {
+        return { ...prior, note: 'A previous repair anchor has unknown status; it is not resent.' };
+      }
+      if (!txHash) {
+        const claimed = { break_seq: seq, data_hex: dataHex, at: new Date(now()).toISOString(), state: 'claimed', tx_hash: null };
+        const took = putIfAbsent ? await putIfAbsent(LEDGER_NS, claimKey, claimed) : (await deps.kv.put(LEDGER_NS, claimKey, claimed), true);
+        const current = took ? claimed : await deps.kv.get(LEDGER_NS, claimKey);
+        if (current?.tx_hash) txHash = current.tx_hash;
+        else {
+          const sender = send ?? deps.send;
+          try {
+            const sent = await sender(dataHex);
+            txHash = sent.txHash;
+            await deps.kv.put(LEDGER_NS, claimKey, { ...claimed, state: 'sent', tx_hash: txHash });
+          } catch (e) {
+            const st = e?.notSent === true ? 'failed_not_sent' : 'unknown';
+            const rec = { ...claimed, state: st, note: st === 'unknown' ? 'No answer from the node: status unknown, NOT resent.' : String(e?.message ?? e).slice(0, 160) };
+            await deps.kv.put(LEDGER_NS, claimKey, rec);
+            return rec;
+          }
+        }
+      }
+      if (waitFinalized) await waitFinalized(txHash);
+      const entry = {
+        ...body, message,
+        signatures: signed.signatures,
+        public_key_sha256: signed.public_key_sha256 ?? null,
+        slh_public_key_sha256: signed.slh_public_key_sha256 ?? null,
+        anchor_tx: txHash,
+      };
+      const appended = await appendInner(entry);
+      await deps.kv.put(LEDGER_NS, claimKey, { break_seq: seq, data_hex: dataHex, at: new Date(now()).toISOString(), state: 'appended', tx_hash: txHash, repair_seq: appended.seq });
+      return { already: false, ...appended, anchor_tx: txHash, message };
+    });
+  }
+
+  return { append, anchorHead, entries, verify, status, head, repairBreak };
 }

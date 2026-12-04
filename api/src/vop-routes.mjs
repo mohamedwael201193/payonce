@@ -15,7 +15,7 @@ import { createHash, randomBytes } from 'node:crypto';
 //   GET  /api/demo/run                                            latest fresh /demo run (90 s demo book); starts a new one when >50 min old
 //   POST /api/vop/proofs/diagnose {presentation, version?, account?}   QA: verify a wallet presentation, holder account, single-credential? (stores nothing)
 //   POST /api/approvals/request {payer, payee, name, amount_micro}  -> message for the wallet's signMessage; POST /api/approvals/:id/verify {signature}; GET /api/approvals/:id
-//   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1)
+//   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1); a prev-link break is accepted only with a PVOR1 chain_repair (ML-DSA-65 + SLH-DSA, registerData PVOR1)
 //   POST /api/pq/bind/request {account, pq_public_key_b64}  POST /api/pq/bind/:id/verify {pq_signature_b64, wallet_signature}  GET /api/pq/payee/:account
 //   POST /api/pq/challenge {account}  POST /api/pq/challenge/:id/answer {signature_b64}  GET /api/pq/challenge/:id   (PVOPB1/PVOPC1, pq-bind.mjs)
 //   GET  /api/pq/key   POST /api/pq/attest {payment_tx, name}   GET /api/pq/receipt/:tx   GET /api/pq/receipts   quantum-durable payee proofs (PVOPQ2: ML-DSA-65 + SLH-DSA)
@@ -62,7 +62,7 @@ import { sendRegisterData, txStatus } from './vop-anchor-wiring.mjs';
 import { VERDICT, BUSINESS_IDPS } from './vop.mjs';
 import { vClient, VERIFIER_URL } from './consent.mjs';
 import { signers } from './chain-v2.mjs';
-import { kvGet, kvPut, kvList, kvPutIfAbsent } from './store.mjs';
+import { kvGet, kvPut, kvList, kvPutIfAbsent, kvCompareAndSet } from './store.mjs';
 import { createX402Client, X402Error, X402_POLICY } from './x402-client.mjs';
 import { createA2A } from './a2a.mjs';
 import { createX402Seller, SellerError, TESTNET_CAIP2 as X402_CAIP2 } from './x402-seller.mjs';
@@ -159,7 +159,7 @@ async function payCcdSchema() {
 let pqCache;
 /** ML-DSA-65 key for receipt co-signatures: PQ_SEED_HEX, else derived (HKDF) from the server's owner key. Never served.
  *  Loaded lazily so a missing optional module can never take the API down. */
-async function pq() {
+export async function pq() {
   if (pqCache === undefined) {
     try {
       const m = await import('./pq-receipt.mjs');
@@ -171,7 +171,24 @@ async function pq() {
   }
   return pqCache;
 }
-export const ledger = createLedger({ kv: { get: kvGet, put: kvPut, list: kvList }, send: sendRegisterData, status: txStatus });
+/** A PVOR1 chain_repair is accepted only when both pinned PQ families verify the exact attested message. */
+async function verifyLedgerRepair(entry, message) {
+  const p = await pq();
+  if (!p?.keys || !p?.slh || !entry?.signatures) return false;
+  const mlInfo = p.m.publicKeyInfo(p.keys);
+  const slhInfo = p.m.slhPublicKeyInfo(p.slh);
+  if (entry.public_key_sha256 && entry.public_key_sha256 !== mlInfo.public_key_sha256) return false;
+  if (entry.slh_public_key_sha256 && entry.slh_public_key_sha256 !== slhInfo.public_key_sha256) return false;
+  const ml = (entry.signatures ?? []).find((x) => x.alg === p.m.PQ_ALG);
+  const slh = (entry.signatures ?? []).find((x) => x.alg === p.m.SLH_ALG);
+  if (!ml || !slh) return false;
+  return p.m.verifyOne(ml, message, mlInfo.public_key_b64) && p.m.verifyOne(slh, message, slhInfo.public_key_b64);
+}
+export const ledger = createLedger({
+  kv: { get: kvGet, put: kvPut, list: kvList, putIfAbsent: kvPutIfAbsent, compareAndSet: kvCompareAndSet },
+  send: sendRegisterData, status: txStatus,
+  repairCrypto: { verify: (entry, message) => verifyLedgerRepair(entry, message) },
+});
 export const approvals = createApprovals({
   kv: { get: kvGet, put: kvPut }, vop: vopDemo, seller: OWNER_ADDRESS, ledger,
   accountInfo: (a) => vClient().getAccountInfo(AccountAddressV.fromBase58(a)),

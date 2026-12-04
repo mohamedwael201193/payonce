@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS, verifyXBinding, xbindAnchorHex } from '../src/index.mjs';
+import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS, verifyXBinding, xbindAnchorHex, verifyLedger, repairMessage, repairBytesHex } from '../src/index.mjs';
 import { handle, TOOLS } from '../bin/payonce-pq-mcp.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -48,7 +48,7 @@ test('PVOPC1 challenge: fresh answer with the bound key', () => {
 test('MCP: lists verify_pq_receipt and answers initialize', async () => {
   assert.ok(TOOLS.find((t) => t.name === 'verify_pq_receipt'));
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head', 'verify_xchain']);
+  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head', 'verify_pq_ledger', 'verify_xchain']);
   assert.equal((await handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })).result.serverInfo.name, 'payonce-pq-verify');
 });
 
@@ -65,3 +65,28 @@ for (const chain of ['evm', 'solana']) {
     assert.equal((await verifyXBinding(rec, { chainStatus: wrongAnchor })).ok, false);
   });
 }
+
+test('PVOR1 ledger: a signed, anchored chain_repair is accepted; an unexplained break or a bad signature fails', async () => {
+  const body = { kind: 'chain_repair', format: 'PVOR1', break_seq: 3, left_seq: 2, left_hash: 'aa'.repeat(32), right_seq: 3, right_hash: 'bb'.repeat(32), right_prev: 'cc'.repeat(32) };
+  body.message = repairMessage(body);
+  const ml = ml_dsa65.keygen(randomBytes(32));
+  const { slh_dsa_sha2_128f } = await import('@noble/post-quantum/slh-dsa.js');
+  const slh = slh_dsa_sha2_128f.keygen(randomBytes(48));
+  const enc = (s) => new TextEncoder().encode(s);
+  body.signatures = [
+    { alg: 'ML-DSA-65', signature_b64: Buffer.from(ml_dsa65.sign(enc(body.message), ml.secretKey)).toString('base64') },
+    { alg: 'SLH-DSA-SHA2-128f', signature_b64: Buffer.from(slh_dsa_sha2_128f.sign(enc(body.message), slh.secretKey)).toString('base64') },
+  ];
+  body.anchor_tx = '11'.repeat(32);
+  const keys = { ml_b64: Buffer.from(ml.publicKey).toString('base64'), slh_b64: Buffer.from(slh.publicKey).toString('base64'), pin_ml: sha(ml.publicKey), pin_slh: sha(slh.publicKey) };
+  const expectHex = repairBytesHex(body);
+  const chain = async () => ({ status: 'finalized', registeredData: expectHex });
+  const report = { ok: true, problems: [], repairs: [{ break_seq: 3, repair_seq: 4 }] };
+  const entries = { 4: { seq: 4, entry: body } };
+  const ok = await verifyLedger(report, keys, { chain, entries });
+  assert.equal(ok.ok, true, JSON.stringify(ok.rows.filter((r) => !r.ok)));
+  const bad = structuredClone(report); bad.problems = ['seq 9: prev does not link']; bad.ok = false;
+  assert.equal((await verifyLedger(bad, keys, { chain, entries })).ok, false);
+  const ev = structuredClone(entries); ev[4].entry.signatures[0].signature_b64 = ev[4].entry.signatures[1].signature_b64;
+  assert.equal((await verifyLedger(report, keys, { chain, entries: ev })).ok, false);
+});

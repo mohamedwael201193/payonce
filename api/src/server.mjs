@@ -24,7 +24,7 @@ import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, rejectOf, feeOf } from './jobs.mjs';
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
-import { buildReceiptFor, paymentTxsFor } from './receipts.mjs';
+import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized } from './receipts.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
   recordedRefusals, judgeFiles,
@@ -53,7 +53,8 @@ import { listableRows, scanIsComplete, statsBody, kindCounts, invoiceItem, demoK
 import { reconcile } from './reconcile.mjs';
 import { registerWithFreshId, foldDiscoveredIds } from './fresh-id.mjs';
 import { ledgerForDecide } from './ledger.mjs';
-import { vopRoutes } from './vop-routes.mjs';
+import { vopRoutes, ledger, pq } from './vop-routes.mjs';
+import { maybeApplyKnownLedgerRepair } from './ledger-repair.mjs';
 import { open as openSellers, openRoutes, initSchemas as initOpenSchemas, setOpenRowRefresher, setVisitorInvoiceCreator } from './open-wiring.mjs';
 import { OpenError } from './open-sellers.mjs';
 import { setOpenDocResolver } from './docs.mjs';
@@ -1891,6 +1892,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     server.listen(PORT, HOST, () => {
       void startScanLoop();
       startGuardLoop();
+      void maybeApplyKnownLedgerRepair({ ledger, pq, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }).catch((e) => {
+        console.error(`[ledger] PVOR1 repair not applied: ${String(e?.message ?? e).slice(0, 200)}`);
+      });
       console.log(`payonce-api listening on http://${HOST}:${PORT} (registry <${REGISTRY.index},${REGISTRY.subindex}>, ${NETWORK})`);
     });
   }).catch((e) => {

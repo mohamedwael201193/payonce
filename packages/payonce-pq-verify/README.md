@@ -16,6 +16,7 @@ npx payonce-pq-verify receipt --tx <tx> --q-day  # show only the checks that sur
 npx payonce-pq-verify receipt --tx <tx> --tamper # change the payee inside the record: it must FAIL
 npx payonce-pq-verify binding <account>          # payee PQ key binding (PVOPB1) + its on-chain anchor
 npx payonce-pq-verify head                       # PQ co-signatures on the ledger head + PVOK1 key anchor
+npx payonce-pq-verify ledger                     # hash chain + any PVOR1 chain_repair
 npx payonce-pq-verify xchain <account> evm       # optional: EVM address bound to the Concordium payee (PVOXB1), or `solana`
 ```
 

@@ -179,5 +179,6 @@ export async function saveScan(scan) {
 export async function kvGet(ns, key) { await initStore(); return impl().kvGet(ns, key); }
 export async function kvPut(ns, key, payload) { await initStore(); return impl().kvPut(ns, key, payload); }
 export async function kvPutIfAbsent(ns, key, payload) { await initStore(); return impl().kvPutIfAbsent(ns, key, payload); }
+export async function kvCompareAndSet(ns, key, expected, next) { await initStore(); return impl().kvCompareAndSet(ns, key, expected, next); }
 export async function kvList(ns) { await initStore(); return impl().kvList(ns); }
 export async function kvDelete(ns, key) { await initStore(); return impl().kvDelete(ns, key); }
