@@ -262,7 +262,7 @@ export function DemoPage() {
         {ready ? (
           <details className="dm-details">
             <summary>Details</summary>
-            <p>{run.source === 'recent' ? run.label.replace(/^Fresh run/, 'Run') : run.label} Testnet names are mock identities.</p>
+            <p>{run.source === 'recent' ? run.label.replace(/^Fresh run/, 'Run') : run.label} The names here are testnet identities.</p>
           </details>
         ) : null}
       </footer>

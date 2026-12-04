@@ -8,10 +8,10 @@ export const GLOSS = {
   pvopq2: ['PVOPQ2', 'The format of a PayOnce quantum-durable record: the payment and payee-binding block hashes plus the check verdict, signed with two post-quantum signatures (ML-DSA-65 and SLH-DSA).'],
   book: ['Payee book', 'A smart contract (here <13173,0> on testnet, <13172,0> for live runs) that lists which accounts a seller has bound as payees, by the payee’s own signature. Agents only pay accounts in the book.'],
   payable: ['Payable', 'An invoice registered on chain, with an amount and a payee. It can be paid exactly once; a second payment is refused by the contract.'],
-  hold: ['New-payee hold', 'A waiting time after a payee is bound (90 s on this demo, 24 h or more in production), so a hijacked binding can be cancelled before any money moves.'],
+  hold: ['New-payee hold', 'A waiting time after a payee is bound (90 s on testnet, 24 h or more in production), so a hijacked binding can be cancelled before any money moves.'],
   idp: ['Test IDP (Business)', 'Concordium’s testnet identity provider for companies. It issues a company identity whose legal name the wallet can prove without revealing anything else.'],
   agent: ['The payer agent', 'PayOnce’s reference agent: a program with its own testnet wallet that reads invoices, runs the payee check, and pays only on a Match.'],
-  standin: ['Testnet stand-in', '“PayOnce Labs” is a name PayOnce declared for a demo account. It is labelled as such and is not a proven company identity; devmo is a real Test IDP (Business) identity.'],
+  standin: ['PayOnce test name', '“PayOnce Labs” is a test name PayOnce declared for a testnet account. It is labelled as such and is not a proven company identity; devmo is a real Test IDP (Business) identity.'],
 } as const
 export type TermKey = keyof typeof GLOSS
 

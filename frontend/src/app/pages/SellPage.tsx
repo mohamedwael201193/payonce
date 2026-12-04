@@ -325,13 +325,13 @@ export function SellPage() {
     <WalletProvider>
       <div className="ds ds-sell" data-testid="sell">
         <header className="ds-hero ds-hero--slim">
-          <p className="ds-crumb"><Link to="/app">Run it</Link> · Become a payee</p>
+          <p className="ds-crumb"><Link to="/app/run">Run an agent</Link> · Become a payee</p>
           <h1 className="ds-h1">Get paid by an AI agent.</h1>
           <p className="ds-lead">Register from your own wallet, issue an invoice, watch the agent pay it once. You will need about 100 test CCD for network fees on this path (about {eurOfCcd(100)}) (Concordium’s faucet covers it). When the agent pays you, PayOnce covers that fee.</p>
         </header>
         <div className="ds-body ds-body--wide">
           <SellFlow />
-          <p className="ds-note ds-foot">Want to pay instead? <Link to="/app">Pay from your wallet</Link>.</p>
+          <p className="ds-note ds-foot">Want to pay instead? <Link to="/app/pay">Pay from your wallet</Link>.</p>
         </div>
       </div>
     </WalletProvider>

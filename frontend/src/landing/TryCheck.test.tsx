@@ -32,7 +32,7 @@ describe('TryCheck', () => {
     expect(screen.getByText('The agent pays nothing.')).toBeInTheDocument()
     expect(f.mock.calls.map((c) => String(c[0]))).toContainEqual(expect.stringContaining(`/api/p/${TRY_ACCOUNT}/check?name=Northwind%20Office%20Supplies`))
     expect(screen.getByRole('link', { name: /Open this payee/ })).toHaveAttribute('href', expect.stringContaining(`/p/${TRY_ACCOUNT}`))
-    expect(screen.getByTestId('try-standin')).toHaveTextContent(/stand-in/i)
+    expect(screen.getByTestId('try-standin')).toHaveTextContent(/test name/i)
   })
   it('shows an honest error and no verdict when the API is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down') }))

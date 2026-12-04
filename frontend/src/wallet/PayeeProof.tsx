@@ -97,7 +97,7 @@ export function PayeeProof({ account }: { account: string }) {
       {busy ? <Notice>{busy}</Notice> : null}
       {checks ? <ul className="flex flex-col gap-1 text-sm">{checks.map((c) => <li key={c.id} className={c.status === 'ok' ? 'text-po-ok' : 'text-po-bad'}>{c.status === 'ok' ? '✓' : '✗'} {c.label} <span className="text-po-grey">({c.detail})</span></li>)}</ul> : null}
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <p className="text-sm text-po-grey">Optional for this demo: you can skip to the next step. Without it, payers see “Unverified payee”.</p>
+      <p className="text-sm text-po-grey">Optional: you can skip to the next step. Without it, payers see “Unverified payee”.</p>
     </div>
   )
 }

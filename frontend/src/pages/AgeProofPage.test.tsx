@@ -219,7 +219,7 @@ describe('AgeProofPage', () => {
     await waitFor(() => expect(screen.getByText('Prover not provisioned yet')).toBeInTheDocument(), {
       timeout: 5000,
     })
-    expect(screen.getAllByText(/Demo unavailable — The prover service is not reachable or not configured for this API/)).toHaveLength(2)
+    expect(screen.getAllByText(/Age check unavailable — The prover service is not reachable or not configured for this API/)).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Reveal the first name' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Run the 18+ check' })).toBeDisabled()
   })
@@ -230,7 +230,7 @@ describe('AgeProofPage', () => {
   it('S2: while health loads, both demos show a loading banner and stay disabled', () => {
     renderPage()
     expect(
-      screen.getAllByText('Checking the age-proof prover… The demo buttons stay disabled until it answers.'),
+      screen.getAllByText('Checking the age-proof prover… The age-check buttons stay disabled until it answers.'),
     ).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Reveal the first name' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Run the 18+ check' })).toBeDisabled()

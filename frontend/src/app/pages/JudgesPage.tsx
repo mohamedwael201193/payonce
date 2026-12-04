@@ -58,11 +58,11 @@ const KNOWN_LIMITS = [
   'Race: the policy gate approves only while at least 60 s of the reservation remain, and binds the transfer’s header expiry to the reservation expiry minus 60 s.',
   'Seller identity: the sellers and the payer hold Active agent tokens on the official registry <12802,0>, and the seller token is cross-checked by the contract at registration and at payment. The accountable human is a testnet identity: the owner of seller 1 has a published 18+ and EU proof from the testnet identity provider, with test attribute values. There is no LEI and no company proof: the seller is the owner’s own identity, not a company. Seller 2’s owner has no proof of its own.',
   'One testnet seed holds the keys (in-process, testnet only). The policy gate is a decision gate inside this API server, not a separate service on a separate host.',
-  'The demo payer signs payments for both sellers; each seller signs only its own invoice registrations. The demo payer refills its testnet fees from a treasury account when it runs low, and says so while it does.',
+  'The buyer agent signs payments for both sellers; each seller signs only its own invoice registrations. The buyer agent refills its testnet fees from a treasury account when it runs low, and says so while it does.',
   'Refused transactions still cost a fee. Fees vary per transaction. These are testnet fees, not mainnet estimates.',
-  'Payables expire at their due date (about 24 hours after registration). Demo invoices must be fresh on the day.',
-  'Testnet only. EUDemo is a testnet demo token. Invoices are lab documents.',
-  'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof needs the separate prover service (holding only the dob and nationality openings, a stand-in for Concordium\'s coming Agent IDP).',
+  'Payables expire at their due date (about 24 hours after registration). Testnet invoices must be fresh on the day.',
+  'Testnet only. EUDemo is a testnet token. Invoices are lab documents.',
+  'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof needs the separate prover service (holding only the dob and nationality openings, a placeholder ahead of Concordium\'s coming Agent IDP).',
 ]
 
 /** Open sections lead (Break it, Re-check); everything else is a collapsed row that opens in place. */
@@ -105,7 +105,7 @@ const TABS: [string, string][] = [
   ['recheck', 'Re-check'],
   ['built', 'How it is built'],
   ['evidence', 'Evidence'],
-  ['limits', 'Limits and words'],
+  ['limits', 'Words we use'],
 ]
 
 /** Sticky anchor tabs. A tab that points into a collapsed row opens it. */
@@ -349,7 +349,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         <dl className="divide-y divide-po-line" data-testid="trust-model">
           <KeyValue label="Who runs it">One operator: the PayOnce team runs the API (a Render service) and the site (Vercel). There is no outside operator and no outside buyer yet.</KeyValue>
           <KeyValue label="Keys">
-            One testnet seed, loaded in-process on the API host only. It derives the seller 1 owner, seller 2, the demo payer (which signs payments for both sellers) and the fee sponsor. It is never in the repo, the site or a response; the CI secret scan checks the tree and the history.
+            One testnet seed, loaded in-process on the API host only. It derives the seller 1 owner, seller 2, the buyer agent (which signs payments for both sellers) and the fee sponsor. It is never in the repo, the site or a response; the CI secret scan checks the tree and the history.
           </KeyValue>
           <KeyValue label="The policy gate">
             {coSignerRunsAsSentence()} It decides, and the same process then signs, so on the EUDemo rail the gate is a policy we run, not a second party. A separate policy gate service with its own key exists in the repo (backend/src/cosigner) but is not what this site runs.
@@ -366,9 +366,9 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         </dl>
       </Section>
 
-      <Section id="hold" title="The new-payee hold" fold hint="90 s on the demo, 24 h or more in production">
+      <Section id="hold" title="The new-payee hold" fold hint="90 s on testnet, 24 h or more in production">
         <p className="text-[15px] text-po-grey">
-          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this demo book; 24 hours or more in production). The preview below is a live demo preview: its ring counts down in your browser, and nothing is waiting on chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
+          A newly bound payee waits before any agent pays it, so a hijacked or mistaken binding can be cancelled first (90 seconds on this testnet book; 24 hours or more in production). The preview below is a live preview: its ring counts down in your browser, and nothing is waiting on chain. On the live dashboard the same checks are amber while the hold runs, and a &ldquo;why?&rdquo; expander sits next to them.
         </p>
         <HoldPreview />
       </Section>
@@ -396,7 +396,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         </p>
         <p className="text-[15px] text-po-grey">
           To check a payment from this app, open its receipt: it prints the same command with that payment&apos;s hash.{' '}
-          <Link to="/app" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
+          <Link to="/app/run" className="font-medium text-po-accent-ink underline decoration-po-line-strong">
             Open the invoices
           </Link>
         </p>
@@ -426,7 +426,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Section>
       </Group>
 
-      <Group id="limits" title="Limits and words" lead="What is not claimed, what costs what, and the words we avoid.">
+      <Group id="limits" title="Words we use" lead="What is not claimed, what costs what, and the words we avoid.">
       <Section id="more" title="Consent, fees and the road to production" fold hint="Consent anchor, fees per payment, path to production">
         <Fold title="Verify and Pay, and the consent anchor">
           <p>
@@ -482,10 +482,10 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
             Euro rail: simple locks land January 2027 and enhanced locks March 2027. Until then, our mandate contract is the on-chain version of the same controls: recipients are the merchant allow-list, the token is EUDemo, and expiry is the order window.
           </p>
           <p>
-            What we use in this demo: the owner&apos;s recovery key stays in the user&apos;s own wallet, never on the server, and the agent holds only a zero-knowledge proof, never the identity itself. What we do not use: DFNS wallet-as-a-service and Tether&apos;s WDK branded wallet. Neither is integrated.
+            What we use on testnet: the owner&apos;s recovery key stays in the user&apos;s own wallet, never on the server, and the agent holds only a zero-knowledge proof, never the identity itself. What we do not use: DFNS wallet-as-a-service and Tether&apos;s WDK branded wallet. Neither is integrated.
           </p>
           <p>
-            Concordium&apos;s own chain was covered by a CertiK gray-box audit, December 2025 to May 2026: 13 findings, 2 critical, all availability-related. That audit is of the chain, not of this demo.
+            Concordium&apos;s own chain was covered by a CertiK gray-box audit, December 2025 to May 2026: 13 findings, 2 critical, all availability-related. That audit is of the chain, not of PayOnce.
           </p>
         </Fold>
       </Section>

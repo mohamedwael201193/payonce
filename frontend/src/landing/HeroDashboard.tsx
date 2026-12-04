@@ -96,7 +96,7 @@ export function HeroDashboard() {
         <header className="hd-top">
           <div className="hd-top__t"><Ico d={I.check} /> Verification of Payee</div>
           <div className="hd-top__acts">
-            <span className="hd-pill hd-hide-sm" title="Payee book: the demo contract that lists which accounts may be paid">Book &lt;13173,0&gt;</span>
+            <span className="hd-pill hd-hide-sm" title="Payee book: the testnet contract that lists which accounts may be paid">Book &lt;13173,0&gt;</span>
             <Link to="/app" className="hd-btn" tabIndex={-1}>+ Check a payee</Link>
           </div>
         </header>

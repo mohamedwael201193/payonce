@@ -13,7 +13,7 @@ export const BADGE_WORD: Record<Verdict | 'NOT_BOUND' | 'PROVEN' | 'UNPROVEN' | 
   NOT_BOUND: 'Not bound',
   PROVEN: 'Name proven',
   UNPROVEN: 'Unverified payee',
-  STANDIN: 'Stand-in name',
+  STANDIN: 'PayOnce test name',
 }
 
 const COLOR: Record<string, { fg: string; bg: string; ink: string }> = {
@@ -55,7 +55,7 @@ export function badgeSvg(kind: BadgeKind, { width }: { width?: number } = {}): s
     NOT_BOUND: 'The name matches, but this account is not a payee yet.',
     PROVEN: 'This account has proven a name.',
     UNPROVEN: 'This account has not proven a name.',
-    STANDIN: 'This account is bound to a testnet stand-in name declared by PayOnce, not a proven identity.',
+    STANDIN: 'This account is bound to a PayOnce test name on testnet.',
   };
   const label = `PayOnce: ${word}. ${statements[kind] ?? statements.UNVERIFIED} Testnet.`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="28" role="img" aria-label="${esc(label)}">

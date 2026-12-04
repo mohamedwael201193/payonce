@@ -27,7 +27,7 @@ import baselines from '../../landing/baselines.json'
 
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 const PAYER = AGENTS.find((a) => a.key === 'buyer')!
-/** The demo seller on the v3 demo book; it is also the bound payee "PayOnce Labs" (a labelled testnet stand-in name). */
+/** The demo seller on the v3 demo book; it is also the bound payee "PayOnce Labs" (a PayOnce test name). */
 export const RUN_SELLER = AGENTS[0].owner
 export const RUN_PAYEE = AGENTS[0].owner
 export const RUN_NAME = 'PayOnce Labs'
@@ -340,7 +340,7 @@ function RunFlow() {
               <VerdictMark kind="paid" />
               <div>
                 <p className="rn-verdict__word">Paid once</p>
-                <p className="rn-p">{inv.amount} went to {inv.name}, <Mono>{short(inv.payee)}</Mono>, the payee the check matched{inv.name === RUN_NAME ? ' (its name is a labelled testnet stand-in, bound on chain by the account’s own signature)' : ''}. {mine ? <>PayOnce’s sponsor paid the network fee, {PAID_INVOICE_FEE_TEXT}.</> : <>Network fee: {PAID_INVOICE_FEE_TEXT}.</>}</p>
+                <p className="rn-p">{inv.amount} went to {inv.name}, <Mono>{short(inv.payee)}</Mono>, the payee the check matched{inv.name === RUN_NAME ? ' (its name is a PayOnce test name, bound on chain by the account’s own signature)' : ''}. {mine ? <>PayOnce’s sponsor paid the network fee, {PAID_INVOICE_FEE_TEXT}.</> : <>Network fee: {PAID_INVOICE_FEE_TEXT}.</>}</p>
               </div>
             </div>
             <ReceiptPrinter
@@ -380,7 +380,7 @@ function RunFlow() {
 
       <p className="rn-foot">
         Want to be paid instead? <Link className="rn-a" to="/app/sell">Become a verified payee</Link>.{' '}
-        Testnet only: test CCD, demo identities; “{RUN_NAME}” is a labelled stand-in name. Every step above is a real transaction you can{' '}
+        Testnet only: test CCD, test identities; “{RUN_NAME}” is a PayOnce test name. Every step above is a real transaction you can{' '}
         <Link className="rn-a" to="/app/proof/judges#verify-it">verify yourself</Link>. More evidence: <Link className="rn-a" to="/app/proof">Proof</Link>.
       </p>
     </div>

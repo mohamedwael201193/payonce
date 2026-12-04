@@ -3,22 +3,15 @@ import Lenis from 'lenis'
 import { useEffect } from 'react'
 import { Closer, Faq, Footer } from './Closer'
 import { Hero, HERO_WHY, IC3_2025_URL } from './Hero'
-import { Judges } from './Judges'
 import { Nav } from './Nav'
-import { Proof } from './Proof'
-import { Story } from './Story'
-import { Tamper } from './Tamper'
-import { JudgePathSection, TrySection } from './TryCheck'
 import { Problem } from './Problem'
-import { InboxSection } from './InboxSection'
+import { TrySection } from './TryCheck'
 import { warmDemoRun } from '../demo/demoData'
 import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
 import './landing.css'
-import { Baselines } from './Baselines'
 import { HeadToHead } from './HeadToHead'
-import { HirePayOnce } from '../shell/Hire'
-import { Quantum } from './Quantum'
+import { DeepLinks, HowTeaser } from './LandingTeasers'
 import { Strip } from './Strip'
 
 /** Smooth scroll, landing only. Off under reduced motion and with ?nolenis. */
@@ -54,18 +47,11 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
           <Hero data={data} />
           <StatBand />
           <Problem />
-          <Story snapshot={data.snapshot} />
           <TrySection />
-          <InboxSection />
           <Strip />
-          <HeadToHead />
-          <Baselines />
-          <Tamper snapshot={data.snapshot} />
-          <Proof snapshot={data.snapshot} />
-          <Quantum />
-          <JudgePathSection />
-          <Judges snapshot={data.snapshot} />
-          <div className="po-app" style={{ minHeight: 0, background: 'none', maxWidth: 1120, margin: '0 auto', padding: '0 clamp(16px, 4vw, 40px) 48px' }}><HirePayOnce /></div>
+          <HowTeaser />
+          <HeadToHead compact />
+          <DeepLinks />
           <Faq snapshot={data.snapshot} />
           <Closer />
         </main>

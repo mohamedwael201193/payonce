@@ -111,6 +111,22 @@
     {
       "source": "/try",
       "destination": "/index.html"
+    },
+    {
+      "source": "/how",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/proof",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/for-judges",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/receipt",
+      "destination": "/index.html"
     }
   ],
   "redirects": [

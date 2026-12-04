@@ -34,7 +34,7 @@ export function Strip() {
           { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 + SLH-DSA on every payment' },
           { k: 'Keys anchored', v: 'on chain', sub: <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">tx {KEY_ANCHOR_TX.slice(0, 10)}…</a>, tone: 'accent' },
         ]} />
-        <p className="po-strip__links"><Link to="/app">Run it on a real invoice</Link> · <a href="#baselines">See the 12 scenarios</a> · <Link to="/app/proof/quantum">Flip the Q-day switch</Link></p>
+        <p className="po-strip__links"><Link to="/app/pay">Run it on a real invoice</Link> · <a href="/proof#baselines">See the 12 scenarios</a> · <Link to="/app/proof/quantum">Flip the Q-day switch</Link></p>
       </div>
     </section>
   )

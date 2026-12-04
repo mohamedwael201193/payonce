@@ -67,7 +67,7 @@ export function X402Page() {
               What was paid
             </h2>
             <dl className="divide-y divide-po-line">
-              <KeyValue label="Amount">{d.amount_display} (testnet demo token, not a euro stablecoin)</KeyValue>
+              <KeyValue label="Amount">{d.amount_display} (EUDemo, a testnet token)</KeyValue>
               <KeyValue label="Invoice">payable {d.payable.id}, status after: {d.payable.status_after}</KeyValue>
               <KeyValue label="Payer"><Address value={d.payable.payer} kind="account" label="payer" /></KeyValue>
               <KeyValue label="Payee on chain"><Address value={d.payable.payee} kind="account" label="payee" /></KeyValue>

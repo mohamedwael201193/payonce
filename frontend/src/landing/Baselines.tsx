@@ -84,7 +84,7 @@ export function Baselines() {
             <code className="po-mono">$ {COMMAND}</code>
             <CopyButton text={COMMAND} label="Copy" />
           </span>
-          <span>Keyless. Run {new Date(data.generated_at).toISOString().slice(0, 16).replace('T', ' ')} UTC · runs sha256 <span className="po-mono">{data.runs_sha256.slice(0, 12)}…</span> · S1 uses the labelled stand-in “PayOnce Labs”; B1–B3 use devmo, a real testnet business identity bound from its own wallet.</span>
+          <span>Keyless. Run {new Date(data.generated_at).toISOString().slice(0, 16).replace('T', ' ')} UTC · runs sha256 <span className="po-mono">{data.runs_sha256.slice(0, 12)}…</span> · S1 uses the PayOnce test name “PayOnce Labs”; B1–B3 use devmo, a real testnet business identity bound from its own wallet.</span>
         </div>
       </div>
     </section>

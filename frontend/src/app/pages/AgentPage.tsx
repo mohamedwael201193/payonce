@@ -170,7 +170,7 @@ function DecisionCard({ d, index, explorer }: { d: AgentDecision; index: number;
           </p>
           <p className="mt-1 text-xs text-po-grey" data-testid="agent-age-honesty">
             The proof comes from a separate prover service that holds only the dob and nationality openings
-            of the paying account's credential; the API holds no identity data. It is a stand-in for
+            of the paying account's credential; the API holds no identity data. It is a placeholder ahead of
             Concordium's coming Agent IDP.
           </p>
           {d.age_proof?.ok && (d.age_proof.vra_tx || d.age_proof.vaa_tx) ? (
@@ -392,7 +392,7 @@ export function AgentPage() {
               <li className="po-card p-5 sm:p-6" data-testid="agent-step-discover">
                 <h3 className="text-xl font-medium text-po-ink">Found the work</h3>
                 <p className="mt-1 text-[15px] text-po-grey">
-                  {run.decisions.length} emails in the inbox, each naming a payable. The agent listed the open payables through the PayOnce tools, then checked them one by one. Emails are seed data written for this demo; the payables are real registry rows.
+                  {run.decisions.length} emails in the inbox, each naming a payable. The agent listed the open payables through the PayOnce tools, then checked them one by one. Emails are seed data written for this testnet run; the payables are real registry rows.
                 </p>
               </li>
               {run.decisions.map((d, i) => (

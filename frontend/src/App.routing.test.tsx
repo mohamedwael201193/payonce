@@ -240,7 +240,7 @@ describe('shell', () => {
     await screen.findByRole('heading', { level: 1, name: 'Overview' })
     expect(screen.getByTestId('overview-s1')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'App' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Pay an invoice', 'Check a payee', 'Get verified', 'Agent payments', 'Receipts', 'Payee books', 'Quantum', 'Judges', 'Agent run'])
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Pay an invoice', 'Check a payee', 'Get verified', 'Agent payments', 'Receipts', 'Payee books', 'Run an agent', 'Sell checks (x402)', 'Guided wallet path', 'All proof', 'Quantum', 'Judges', 'Agent run', 'x402 receipt', 'Age proof (18+)'])
     expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('back-to-site')).toHaveAttribute('href', '/')
   })

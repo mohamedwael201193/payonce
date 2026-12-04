@@ -1,3 +1,4 @@
+import { PqCard } from './PqCard'
 import { Journey } from './Journey'
 // /app: the S1 light overview. Four KPI cards (paid once, stopped, attacks refused, vs baselines) with count-up and
 // sparklines from the real run; an Activity list of the agent's real decisions, newest first, with dates and
@@ -60,6 +61,7 @@ export function OverviewPage() {
         <Kpi value={attacks.data ? attacks.data.passed : null} total={attacks.data?.total} label="attacks refused" spark={{ values: attacks.data ? [0, attacks.data.passed] : [0] , label: 'Attacks refused' }} href="/app/proof/judges#break-it" sub="live contract dry runs" delay={0.12} testid="kpi-attacks" />
         <Kpi value={base.payonce.scenarios_correct} total={base.payonce.scenarios} label="vs baselines" spark={{ values: [base.naive.scenarios_correct, base.wallet_binding.scenarios_correct, base.escrow_payout_hold.scenarios_correct, base.payonce.scenarios_correct], label: 'Scenarios right: naive, wallet binding, payout hold, PayOnce' }} href="/#baselines" sub={`payout-hold baseline ${base.escrow_payout_hold.scenarios_correct}/12`} delay={0.18} testid="kpi-baselines" />
       </div>
+      <PqCard />
       <div className="ovw-main">
         <section className="sx-card" aria-labelledby="act-h">
           <div className="sx-card__head">

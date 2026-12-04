@@ -2,6 +2,8 @@
 // (node dry runs), plus the decision (pay | pay_after_acknowledgment | person_decides | do_not_pay | retry).
 // Nothing is signed or sent. The same answer is available to agents as the MCP tool preview_payment.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from './contractPreview'
 import { Stamp } from './parts'
 import { useMarkJourney } from './journeyProgress'
@@ -27,7 +29,7 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
   const runs = d?.contract?.dry_runs ?? []
   useMarkJourney('preview', !!d && !q.isError)
   return (
-    <section className="sx-card pvstep" aria-label={title} data-testid="preview-step">
+    <section id="preview" className="sx-card pvstep" aria-label={title} data-testid="preview-step">
       <div className="sx-card__head">
         <h2>{title}</h2>
         <span className="sx-muted">verdict + contract dry runs · nothing signed or sent</span>
@@ -58,6 +60,7 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
           <p className="pv__how">Node dry runs (InvokeInstance) on the payee book {d?.contract?.book ?? '<13173,0>'}: the real contract code on the current state. Nothing is signed or sent. Agents get the same answer from the MCP tool <code>preview_payment</code>.</p>
         </div>
       </div>
+      <p className="pvstep__next"><Link className="sx-cta" to="/app/pay" data-testid="preview-to-pay">Next: pay once with your wallet <ArrowRight size={16} aria-hidden /></Link></p>
     </section>
   )
 }

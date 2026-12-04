@@ -1,3 +1,4 @@
+import { HowPage, JudgesLandingPage, ProofLandingPage } from './landing/DeepPages'
 import { Suspense, lazy, useEffect, useRef } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -175,6 +176,9 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingRoute />} />
       <Route path="/faq" element={<Navigate to={{ pathname: '/', hash: 'faq' }} replace />} />
+      <Route path="/how" element={<HowPage />} />
+      <Route path="/proof" element={<ProofLandingPage />} />
+      <Route path="/for-judges" element={<JudgesLandingPage />} />
       <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
@@ -197,7 +201,7 @@ export function AppRoutes() {
         <Route path="proof/x402" element={<X402Page />} />
         <Route path="proof/census" element={<CensusPage />} />
         <Route path="sell" element={<SellPage />} />
-        <Route path="wallet" element={<Navigate to="/app" replace />} />
+        <Route path="wallet" element={<Navigate to="/app/pay" replace />} />
         {/* Old addresses keep working. */}
         <Route path="agent" element={<Navigate to="/app/proof/agent" replace />} />
         <Route path="break" element={<Navigate to="/app/proof/break" replace />} />

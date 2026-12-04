@@ -79,8 +79,8 @@ export function AgeProofPage() {
   // cannot reach it, the demos below are unavailable and say so.
   const demoUnavailable = !health.isLoading && !issuerDid
   const demoUnavailableReason = proverDown
-    ? 'The prover service is not reachable or not configured for this API, so this demo cannot run. The anchored run above is the proof that already happened.'
-    : 'The prover did not answer, so this demo cannot run right now.'
+    ? 'The prover service is not reachable or not configured for this API, so the age check cannot run. The anchored run above is the proof that already happened.'
+    : 'The prover did not answer, so the age check cannot run right now.'
 
   async function tryForbidden() {
     if (!issuerDid) return
@@ -170,7 +170,7 @@ export function AgeProofPage() {
             How this is deployed: the prover is its own service, separate from the PayOnce API. It holds
             only the dob and nationality openings of one testnet credential, as that service's own
             environment variables. The API process holds no identity data and calls the prover with a
-            bearer token. The prover refuses every reveal and every other attribute. It is a stand-in for
+            bearer token. The prover refuses every reveal and every other attribute. It is a placeholder ahead of
             Concordium's coming Agent IDP, not a replacement for it.
           </p>
         </section>
@@ -227,11 +227,11 @@ export function AgeProofPage() {
               reads live. The loading banner says why, in place. */}
           {health.isLoading ? (
             <p className="mt-3 rounded-[10px] border border-po-line bg-po-paper p-4 text-sm text-po-grey" role="status">
-              Checking the age-proof prover… The demo buttons stay disabled until it answers.
+              Checking the age-proof prover… The age-check buttons stay disabled until it answers.
             </p>
           ) : demoUnavailable ? (
             <p className="mt-3 rounded-[10px] border border-po-line bg-po-paper p-4 text-sm text-po-grey" role="note">
-              Demo unavailable — {demoUnavailableReason}
+              Age check unavailable — {demoUnavailableReason}
             </p>
           ) : null}
           {forbiddenError ? <p className="mt-3 text-sm text-po-grey" role="alert">{forbiddenError}</p> : null}
@@ -281,11 +281,11 @@ export function AgeProofPage() {
           ) : null}
           {health.isLoading ? (
             <p className="mt-3 rounded-[10px] border border-po-line bg-po-paper p-4 text-sm text-po-grey" role="status">
-              Checking the age-proof prover… The demo buttons stay disabled until it answers.
+              Checking the age-proof prover… The age-check buttons stay disabled until it answers.
             </p>
           ) : demoUnavailable ? (
             <p className="mt-3 rounded-[10px] border border-po-line bg-po-paper p-4 text-sm text-po-grey" role="note">
-              Demo unavailable — {demoUnavailableReason}
+              Age check unavailable — {demoUnavailableReason}
             </p>
           ) : null}
           {verifyError ? <p className="mt-3 text-sm text-po-grey" role="alert">{verifyError}</p> : null}
@@ -332,7 +332,7 @@ export function AgeProofPage() {
             </li>
           </ul>
           <p className="mt-4 text-sm">
-            <Link to="/app" className="inline-flex min-h-[44px] items-center font-medium text-po-accent-ink underline">
+            <Link to="/app/pay" className="inline-flex min-h-[44px] items-center font-medium text-po-accent-ink underline">
               Pay an invoice
             </Link>
           </p>

@@ -246,7 +246,7 @@ export function BreakPage() {
         source: 'real',
         stopped: res.plain,
         reject: null,
-        note: `Decision: ${res.decision}${res.reason ? ` (${res.reason})` : ''}. The payee is the account on chain, ${truncHash(facts.payee)}. ${res.basis === 'hypothetical_reserved' ? 'The invoice is not reserved, so the transfer was judged as if the demo payer had reserved it; nothing was reserved. ' : ''}Nothing was sent, because this is a dry run.`,
+        note: `Decision: ${res.decision}${res.reason ? ` (${res.reason})` : ''}. The payee is the account on chain, ${truncHash(facts.payee)}. ${res.basis === 'hypothetical_reserved' ? 'The invoice is not reserved, so the transfer was judged as if the buyer agent had reserved it; nothing was reserved. ' : ''}Nothing was sent, because this is a dry run.`,
       } satisfies Outcome
     })
 

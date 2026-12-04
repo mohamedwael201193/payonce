@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BANNED_WORDS } from '../lib/copy'
 import LandingPage from './LandingPage'
+import { HowPage, ProofLandingPage, JudgesLandingPage } from './DeepPages'
 import { SNAPSHOT, verifierCommand } from './data'
 import { sha256Hex } from './sha256'
 import { flipChar, hashWithPayee, tamperPayee } from './Tamper'
@@ -21,13 +22,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
+const mountDeep = () => render(<MemoryRouter><HowPage /><ProofLandingPage /><JudgesLandingPage /></MemoryRouter>)
 
 describe('landing', () => {
   it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
     mount()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('A prompt can be talked into anything. An invoice can name anyone.')
-    for (const id of ['how', 'tamper', 'proof', 'judges', 'faq', 'inbox']) expect(document.getElementById(id)).not.toBeNull()
-    expect(screen.getByTestId('hero-inbox')).toBeInTheDocument()
+    for (const id of ['how', 'faq']) expect(document.getElementById(id)).not.toBeNull()
+    for (const href of ['/how', '/proof', '/for-judges']) expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
     const dash = screen.getByTestId('hero-dashboard')
     for (const w of ['Match', 'Close match', 'No match', 'Not possible', 'Paid once']) expect(within(dash).getAllByText(w).length).toBeGreaterThan(0)
     expect(within(dash).getAllByText(/€0\.05/).length).toBeGreaterThan(0)
@@ -35,7 +37,7 @@ describe('landing', () => {
   })
 
   it('offline, the inbox falls back to the bundled run, labelled recorded, refusals first', async () => {
-    mount()
+    mountDeep()
     const rows = await screen.findAllByTestId('inbox-row')
     expect(rows.length).toBeGreaterThan(2)
     const panel = screen.getByTestId('hero-inbox')
@@ -53,18 +55,16 @@ describe('landing', () => {
   it('points CTAs at the right routes', () => {
     mount()
     const hrefs = (name: RegExp) => screen.getAllByRole('link', { name }).map((a) => a.getAttribute('href'))
-    expect(new Set(hrefs(/^Run it on a real invoice/))).toEqual(new Set(['/app']))
+    expect(new Set(hrefs(/^Run it on a real invoice/))).toEqual(new Set(['/app/pay']))
     expect(hrefs(/^Try it now \(no wallet\)$/)).toEqual(['/try'])
     expect(hrefs(/^Use with your wallet$/)).toEqual(['/app/pay'])
-    expect(hrefs(/^Watch the agent check$/)).toContain('/app/proof/agent')
-    expect(hrefs(/^See how it works$/)).toEqual(['#how'])
-    expect(hrefs(/judges/i).every((h) => h === '/app/proof/judges')).toBe(true)
+    expect(hrefs(/judges/i).every((h) => h === '/app/proof/judges' || h === '/for-judges')).toBe(true)
   })
 
   it('links every proof hash to the singular explorer path', () => {
     const { a, b } = proofItems(SNAPSHOT)
     expect(a.length + b.length).toBeGreaterThan(10)
-    mount()
+    mountDeep()
     const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.po-hashchip'))
     expect(links.length).toBeGreaterThan(10)
     for (const l of links) expect(l.href).toMatch(/^https:\/\/ccdexplorer\.io\/testnet\/transaction\/[0-9a-f]{64}$/)
@@ -95,7 +95,7 @@ describe('tamper test', () => {
     expect(hashWithPayee(f, t)).not.toBe(f.doc_sha256)
   })
   it('typing a different payee flips the verdict to refused', () => {
-    mount()
+    mountDeep()
     expect(screen.getByText(/Matches the hash on chain/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Payee account in your copy'), { target: { value: tamperPayee(SNAPSHOT.facts!.payee, 5) } })
     expect(screen.getByText(/Refused\. This is not the document/)).toBeInTheDocument()

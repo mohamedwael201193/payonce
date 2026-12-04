@@ -93,7 +93,7 @@ export function Overview({ acct, done, next, claim, proofKind, checks, onStart }
           <header><h2 id="ov-books">Books</h2></header>
           <p className="ov-sub">A <Term k="book">payee book</Term> is the contract that lists who may be paid.</p>
           <dl className="ov-books">
-            <div><dt>Payee book <code>&lt;13173,0&gt;</code></dt><dd>Your sandbox. You bind and pay here.</dd></div>
+            <div><dt>Payee book <code>&lt;13173,0&gt;</code></dt><dd>Your testnet book. You bind and pay here.</dd></div>
             <div><dt>Live book <code>&lt;13172,0&gt;</code></dt><dd>The agent’s real testnet payments.</dd></div>
           </dl>
           {acct ? <p className="ov-acct"><span>Connected</span> <CopyAddress value={acct} /></p> : <p className="ov-acct"><span>No wallet connected.</span></p>}

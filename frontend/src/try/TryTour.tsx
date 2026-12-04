@@ -14,7 +14,8 @@ import { Stamp } from '../shell/parts'
 import { HirePayOnce } from '../shell/Hire'
 import { HeadToHead } from '../landing/HeadToHead'
 import baselines from '../landing/baselines.json'
-import { IlloInvoiceShield, IlloReceipt } from '../design/Illos'
+import { IlloReceipt } from '../design/Illos'
+import { PqTourVerify } from './PqTourVerify'
 import './try.css'
 
 const CHAPTERS = [
@@ -129,7 +130,7 @@ export function TryTour() {
             <button key={c.k} type="button" className={`tt-dot${n === i ? ' is-now' : n < i ? ' is-done' : ''}`} onClick={() => go(n)} aria-label={`${n + 1} of ${CHAPTERS.length}: ${c.t}`} aria-current={n === i ? 'step' : undefined} />
           ))}
         </nav>
-        <Link to="/app" className="tt-open" aria-label="Use with your wallet"><Wallet size={16} aria-hidden /> <span className="tt-open__full">Use with your wallet</span><span className="tt-open__short">Your wallet</span></Link>
+        <Link to="/app/pay" className="tt-open" aria-label="Use with your wallet"><Wallet size={16} aria-hidden /> <span className="tt-open__full">Use with your wallet</span><span className="tt-open__short">Your wallet</span></Link>
       </header>
       <main className="tt-main" id="main">
         <AnimatePresence mode="wait">
@@ -170,10 +171,10 @@ export function TryTour() {
             </> : null}
             {ch.k === 'quantum' ? <>
               <h1 id="tt-h">Proof that still holds after Q-day.</h1>
-              <p className="tt-lead">The PQ Bridge anchors a post-quantum signed record (ML-DSA-65 and SLH-DSA) that anyone can verify in the browser.</p>
+              <p className="tt-lead">Every PayOnce verdict receipt gets a post-quantum signature (ML-DSA-65 + SLH-DSA), anchored on Concordium. Pick a receipt and verify it here, in your browser.</p>
               <div className="tt-split">
                 <p className="tt-links"><Link className="sx-cta" to="/app/proof/quantum">Open the Quantum proof</Link></p>
-                <IlloInvoiceShield size={200} className="tt-illo" />
+                <PqTourVerify />
               </div>
             </> : null}
             {ch.k === 'agents' ? <>

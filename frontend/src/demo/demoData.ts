@@ -35,18 +35,18 @@ export interface DemoRun {
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 export const txUrl = (h: string) => `${EXPLORER}${h}`
 
-/** A real run on contract v3, demo book <13173,0>, 30 Nov 2026 (payable 148): the buyer agent checked "PayOnce Labs"
+/** A real run on contract v3, payee book <13173,0>, 30 Nov 2026 (payable 148): the buyer agent checked "PayOnce Labs"
     (Match), paid once (sponsored), and a second payment was refused on chain (-5 WrongStatus). The lookalike account
     claimed the same name: Verification not possible, and its forced payment was refused on chain (-29 PayeeNotMature). */
 export const RECORDED_RUN: DemoRun = {
   live: false,
   source: 'replay',
-  label: 'Replay of a recorded run on contract v3, demo book <13173,0>, 30 Nov 2026. Testnet. "PayOnce Labs" is a labelled testnet stand-in name.',
+  label: 'Replay of a recorded run on contract v3, payee book <13173,0>, 30 Nov 2026. Testnet. "PayOnce Labs" is a PayOnce test name.',
   feeCcd: 23.582489,
   invoice: { amount: '0.5 CCD', due: '2026-12-07' },
   good: {
     account: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB',
-    ticks: ['Match: PayOnce Labs (testnet stand-in)', 'Payee bound on chain, v1', 'Cooling-off over', 'Acknowledged on chain by the buyer agent'],
+    ticks: ['Match: PayOnce Labs (PayOnce test name)', 'Payee bound on chain, v1', 'Cooling-off over', 'Acknowledged on chain by the buyer agent'],
   },
   paid: { hash: '605bbf2c1289f92d8205c316f3887620787c03130048ecf9f65e2ac3236ec641' },
   impostor: {

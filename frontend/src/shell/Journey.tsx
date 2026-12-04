@@ -16,18 +16,26 @@ export const JOURNEY = [
   { key: 'receipt', t: 'Receipt', s: 'Printed from the chain, then verified.' },
 ] as const
 
+const STEP_TO: Record<(typeof JOURNEY)[number]['key'], string> = {
+  connect: '/app/pay',
+  check: '/app/check',
+  preview: '/app/check#preview',
+  pay: '/app/pay',
+  receipt: '/app/receipts',
+}
+
 const STEP_ILLO = { connect: IlloWallet, check: IlloCheck, preview: IlloPreview, pay: IlloPayOnce, receipt: IlloReceipt } as const
 
-export function JourneyStepper({ doneUpTo }: { doneUpTo: number }) {
+export function JourneyStepper({ doneUpTo, compact = false }: { doneUpTo: number; compact?: boolean }) {
   const still = useReducedMotion()
   return (
-    <ol className="jy-steps" aria-label="Pay an invoice safely: steps" data-testid="journey-steps">
+    <ol className={`jy-steps${compact ? ' jy-steps--compact' : ''}`} aria-label="Pay an invoice safely: steps" data-testid="journey-steps">
       {JOURNEY.map((s, i) => {
         const state = i < doneUpTo ? 'done' : i === doneUpTo ? 'next' : 'todo'
         return (
           <motion.li key={s.key} className={`jy-step is-${state}`} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * i, duration: 0.35 }} aria-current={state === 'next' ? 'step' : undefined}>
             <span className="jy-dot jy-dot--illo" aria-hidden>{state === 'done' ? <Check size={16} strokeWidth={3} /> : (() => { const I = STEP_ILLO[s.key]; return <I size={34} /> })()}</span>
-            <span className="jy-txt"><b>{s.t}</b><small>{s.s}</small></span>
+            <span className="jy-txt"><Link to={STEP_TO[s.key]} className="jy-link"><b>{s.t}</b></Link><small>{s.s}</small></span>
             <span className="jy-state">{state === 'done' ? 'Done' : state === 'next' ? 'Next' : 'Remaining'}</span>
           </motion.li>
         )

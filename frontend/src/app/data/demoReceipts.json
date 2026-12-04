@@ -38,7 +38,7 @@
     "seller": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
     "amount_display": "0.01 EUDemo",
     "payee": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
-    "payer_label": "Demo payer account (lab)",
+    "payer_label": "Buyer agent account (lab)",
     "txs": [
      {
       "label": "Transfer",
@@ -55,7 +55,7 @@
     "art12": {
      "task": "Verify & Pay payable 5025 (0.01 EUDemo)",
      "agent": {
-      "name": "PayOnce demo agent (second seller)",
+      "name": "PayOnce agent (second seller)",
       "badge": "JyP9Y9nGU4KaM7DBDXRgm",
       "owner": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
       "registry": "<12802,0>",
@@ -88,7 +88,7 @@
      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
      "anchor_url": "https://ccdexplorer.io/testnet/transaction/75d675225f5362181b08294a1f579b26becc8b054d41f950297e108a8f18339a",
      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
-     "task_giver": "Demo payer account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "task_giver": "Buyer agent account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
      "record_hash": "0010512bf7334aad9e87eaa755ef836f7475b2a4cede1792c3d8346742935d34",
      "anchor_status": "verified",
      "human_overrides": [],
@@ -131,7 +131,7 @@
     "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
     "amount_display": "0.01 EUDemo",
     "payee": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg",
-    "payer_label": "Demo payer account (lab)",
+    "payer_label": "Buyer agent account (lab)",
     "txs": [
      {
       "label": "Transfer",
@@ -148,7 +148,7 @@
     "art12": {
      "task": "Verify & Pay payable 1493 (0.01 EUDemo)",
      "agent": {
-      "name": "PayOnce demo agent",
+      "name": "PayOnce agent",
       "badge": "JyP9XawpXHMjTN5ocrA5a",
       "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
       "registry": "<12802,0>",
@@ -181,7 +181,7 @@
      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
      "anchor_url": "https://ccdexplorer.io/testnet/transaction/80bf8a0e4dc91b4619405f5f60220c43e53351cbe9d15e4c229111c40a57669c",
      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
-     "task_giver": "Demo payer account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+     "task_giver": "Buyer agent account (lab) 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
      "record_hash": "ab24d3f3d104f969be15f060dd8b03f9c8d1f9ac17ceb3ae5527c31c38ce4dfa",
      "anchor_status": "verified",
      "human_overrides": [],

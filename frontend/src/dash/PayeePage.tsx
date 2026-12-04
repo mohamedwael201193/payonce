@@ -46,7 +46,7 @@ export function PayeePage() {
       <div className="ds-body">
         <section className="ds-card">
           <div className="ds-kv">
-            <span>Name proof</span><b>{cardQ.isLoading ? '…' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : card?.standin ? 'Stand-in declared by PayOnce (not a proven identity)' : 'None'}</b>
+            <span>Name proof</span><b>{cardQ.isLoading ? '…' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : card?.standin ? 'Test name declared by PayOnce' : 'None'}</b>
             {card?.name ? <><span>Bound name</span><b>{card.name}</b></> : null}
             <span>Payee book</span><b>{c?.subject.book.status ?? card?.bound?.status ?? bookQ.data?.status ?? (bookQ.isLoading || cardQ.isLoading ? 'Looking up…' : 'NotBound')}{card?.bound?.book_label ? ` · book ${card.bound.book_label}` : ''}</b>
             {card?.bound?.tx_hash ? <><span>Bind transaction</span><b><a href={`https://ccdexplorer.io/testnet/transaction/${card.bound.tx_hash}`} target="_blank" rel="noreferrer"><code>{card.bound.tx_hash.slice(0, 10)}…</code></a></b></> : null}
@@ -66,11 +66,11 @@ export function PayeePage() {
           ) : null}
           {checkQ.isError ? <p className="ds-err" role="alert">{checkQ.error instanceof Error ? checkQ.error.message : 'The check did not answer. Try again.'}</p> : null}
           {c ? <VerdictBlock check={c} /> : null}
-          {dashEnabled() && c?.payable ? <Link className="ds-btn" to={`/app?dash=1&payee=${account}`}>Pay with wallet</Link> : null}
+          {dashEnabled() && c?.payable ? <Link className="ds-btn" to={`/app/pay?payee=${encodeURIComponent(account)}`}>Pay with wallet</Link> : null}
           {c ? <button className="ds-btn ds-btn--ghost" onClick={() => setJson((v) => !v)} aria-expanded={json}>{json ? 'Hide' : 'Show'} check_payee JSON</button> : null}
           {json && c ? <pre className="ds-json">{JSON.stringify(c, null, 2)}</pre> : null}
-          {card?.standin ? <p className="ds-foot" data-testid="payee-standin">* Testnet stand-in name. {card.standin_note}</p> : null}
-          <p className="ds-note">Testnet. Names are mock identities. The chain enforces the payee’s signature, the hold and pay-once; the name proof is checked by a keyless verifier anyone can re-run.</p>
+          {card?.standin ? <p className="ds-foot" data-testid="payee-standin">* PayOnce test name. {card.standin_note}</p> : null}
+          <p className="ds-note">Testnet. The names here are testnet identities. The chain enforces the payee’s signature, the hold and pay-once; the name proof is checked by a keyless verifier anyone can re-run.</p>
           <BadgeEmbed account={account} name={asked} />
         </section>
       </div>

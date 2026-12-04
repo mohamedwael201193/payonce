@@ -10,9 +10,9 @@ export const BANNED_WORDS: Array<{ word: string; reason: string }> = [
   { word: 'escrow', reason: 'implies custody; Boris: no funds at rest' },
   { word: 'custody', reason: 'implies custody; the contract keeps no balance' },
   { word: 'held', reason: 'say "reserved" (Gate G0 #6)' },
-  { word: 'stablecoin', reason: 'say "testnet demo token" (EUDemo is not a euro stablecoin)' },
+  { word: 'stablecoin', reason: 'say "testnet token" (EUDemo is not a euro stablecoin)' },
   { word: 'mainnet', reason: 'testnet only; mainnet is never blurred with testnet' },
-  { word: 'production', reason: 'this is a testnet demo, not production' },
+  { word: 'production', reason: 'this is testnet, not production' },
   { word: 'audited', reason: 'no audit exists' },
   { word: 'secure', reason: 'unproven claim; say what was checked instead' },
   { word: 'instant', reason: 'only with a measured number' },
@@ -35,9 +35,9 @@ export const COPY = {
   step2VerdictReady: (payee: string) =>
     `All gating checks passed. The payee on chain is ${payee}. You can pay once.`,
   step3RailANote:
-    'The payment comes from the demo payer account (a lab account). You sign nothing. This sends a real testnet transaction.',
+    'The payment comes from the buyer agent account (a lab account). You sign nothing. This sends a real testnet transaction.',
   step3RailBNote:
-    'Gas for the agent wallet is paid by the lab seller account. EUDemo is a testnet demo token, not real money.',
+    'Gas for the agent wallet is paid by the lab seller account. EUDemo is a testnet token, not real money.',
   paidCcd: (amount: string) =>
     `Paid once. The payee on chain received ${amount} in the same transaction.`,
   paidEudemo: (amount: string) =>

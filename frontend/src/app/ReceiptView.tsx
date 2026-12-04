@@ -13,6 +13,8 @@ import { CheckRows, CheckRowsSkeleton } from './Checks'
 import { tidyAmount } from './format'
 import { sellerName, type PayableKey, type SellerInfo } from './keys'
 import { PUBLIC_API_BASE, receiptCommands } from './verifier'
+import { PqSignatureRow } from './PqSignature'
+import '../shell/shell-pages.css'
 import { Button, Card, CopyButton, ExplorerTx, KeyValue, Notice, StatusPill, useExplorerBase } from './ui'
 import { MandateCaps } from '../shell/Mandate'
 import { Address } from './Address'
@@ -151,6 +153,8 @@ export function ReceiptView({
           </div>
         </div>
       ) : null}
+
+      <PqSignatureRow txs={receipt.txs.map((t) => t.tx_hash)} />
 
       <p className="border-t border-po-line pt-4 text-sm text-po-grey">
         {COPY.receiptFooter}

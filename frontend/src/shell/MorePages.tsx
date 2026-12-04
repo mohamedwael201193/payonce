@@ -87,7 +87,7 @@ export function BooksPage() {
       <div className="bk-grid">
         {BOOKS.map((b) => (
           <section className="sx-card" key={b.id} aria-label={b.name}>
-            <div className="sx-card__head"><h2>{b.name} <code>{b.id}</code></h2><Stamp text={b.name === 'Live book' ? 'Agent' : 'Sandbox'} tone={b.tone} size="sm" /></div>
+            <div className="sx-card__head"><h2>{b.name} <code>{b.id}</code></h2><Stamp text={b.name === 'Live book' ? 'Agent' : 'Testnet book'} tone={b.tone} size="sm" /></div>
             <p className="sx-muted">{b.text}</p>
           </section>
         ))}

@@ -1,4 +1,5 @@
-import { useMarkJourney } from '../shell/journeyProgress'
+import { journeyDoneUpTo, useJourneyProgress, useMarkJourney } from '../shell/journeyProgress'
+import { JourneyStepper } from '../shell/Journey'
 // /app dashboard (behind the flag, see flag.ts): one linear flow, Get paid -> Pay.
 // R0 Connect · R1 Prove your name · R2 Become a payee · R3 Get paid · R4 Your turn to pay (you are the agent) · R5 Your record.
 // Real today: wallet connect, the name proof, check_payee, the relay prepare call, tx status.
@@ -344,7 +345,7 @@ export function VerdictBlock({ check, onDismiss }: { check: CheckPayee; onDismis
       <CheckTicks items={rows} />
       {rows.some((r) => r.wait) ? <HoldWhy /> : null}
       {rows.some((r) => r.text === 'Hold finished') ? <HoldWhy done /> : null}
-      {check.standin ? <p className="ds-foot" data-testid="standin-foot"><Term k="standin">Testnet stand-in name</Term>: declared by PayOnce for this testnet account.</p> : null}
+      {check.standin ? <p className="ds-foot" data-testid="standin-foot"><Term k="standin">PayOnce test name</Term>: declared by PayOnce for this testnet account.</p> : null}
     </div>
   )
 }
@@ -405,6 +406,8 @@ function Flow() {
   const { pathname } = useLocation()
   // /app/pay opens the payer path ("Your turn to pay"); /app/get-verified opens the payee path.
   const routeStep = /^\/app\/pay(?!ments)/.test(pathname) ? 4 : null
+  const payerRoute = /^\/app\/pay(?!ments)/.test(pathname)
+  const journeyProgress = useJourneyProgress()
   const [step, setStep] = useState(payParam ? 4 : routeStep ?? 0)
   // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
   // R21: /app/guide?flow=1 opens the guided wizard straight away (the shell's Check page links here).
@@ -428,6 +431,7 @@ function Flow() {
   const [payName, setPayName] = useState(payParam ? '' : PAY_EXAMPLES[0].name)
   const [outCheck, setOutCheck] = useState<Async<CheckPayee>>({ s: 'idle' })
   const [outTx, setOutTx] = useState<string | null>(null)
+  const [paidInvoice, setPaidInvoice] = useState<{ seller: string; id: number } | null>(null)
   const [outAt, setOutAt] = useState(0)
   const outSt = useTxStatus(outTx)
   const [outPay, setOutPay] = useState<Async<true>>({ s: 'idle' })
@@ -566,7 +570,7 @@ function Flow() {
   }
   function dismissCheck() {
     checkGen.current += 1
-    setOutCheck({ s: 'idle' }); setLastCheck(null); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); setAgain({ s: 'idle' })
+    setOutCheck({ s: 'idle' }); setLastCheck(null); setOutTx(null); setOutPay({ s: 'idle' }); setOutLegs({}); setAgain({ s: 'idle' }); setPaidInvoice(null)
   }
   function startFlow(n: number) {
     setStep(n)
@@ -612,6 +616,7 @@ function Flow() {
       }
       setOutPay({ s: 'busy', note: 'Building the payment…' })
       const t = await dashApi.payLinkTx(payTo.trim(), acct, amountMicro(payRail), approved, payName.trim() || undefined, approvalId, payRail)
+      if (t.invoice) setPaidInvoice({ seller: t.invoice.seller, id: t.invoice.payable_id })
       const ccd = !(payRail === 'eudemo' || t.rail === 'eudemo')
       if (ccd) {
         // Contract v3, sponsored: acknowledge (when needed), then pay_ccd. The payer sends only 1 CCD; PayOnce pays the fee.
@@ -686,7 +691,13 @@ function Flow() {
   }
   useEffect(() => { if (step === 5) void loadRecord() }, [step, acct]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const need = !acct && step > 0 ? <p className="ds-note">Connect your wallet first.</p> : null
+  // A payer who lands on "Your turn to pay" without a wallet gets the connect buttons right here, not a dead-end note.
+  const need = !acct && step > 0 ? (
+    <div className="ds-need" data-testid="need-connect">
+      <p className="ds-note"><b>Step 1: connect your wallet.</b> PayOnce uses your own Concordium wallet on testnet. Then check the payee, preview, and pay once.</p>
+      <RunConnect />
+    </div>
+  ) : null
   const balance = bal.data?.balance_ccd ?? null
   const fakePayee = useMemo(() => (acct ? lookalike(acct) : null) ?? FAKE_PAYEE, [acct])
 
@@ -722,7 +733,7 @@ function Flow() {
               <State a={prove} />
               <p className="ds-note">{kind === 'business'
                 ? 'Shares the company legal name and country only, never the business number. On testnet, first get a Test IDP (Business) identity in the Concordium wallet (Identities → + → Test IDP (Business), enter company details, then create an account from it). Then prove the name here.'
-                : 'Shares the name only, never the ID number. Testnet names are mock identities.'}</p>
+                : 'Shares the name only, never the ID number. The names here are testnet identities.'}</p>
             </>
           )}
           {proof ? <button className="ds-btn" onClick={() => setStep(2)}>Continue</button> : null}
@@ -845,6 +856,7 @@ function Flow() {
                   <VerdictBlock check={c} onDismiss={dismissCheck} />
                   <PayPreview verdict={c.verdict} payable={c.payable} seller={DEMO_SELLER} payee={lastAsk?.to ?? payTo} name={lastAsk?.name ?? payName} />
                   {c.payable ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()}>Pay {amountLabel(payRail)}</button> : null}
+                  {c.payable && !acct ? <p className="ds-note" data-testid="pay-needs-wallet">Connect your wallet above to pay. The check and the preview work without it.</p> : null}
                   {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
                   {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx ? (
                     <HumanGate
@@ -888,6 +900,12 @@ function Flow() {
               <Services />
             </div>
           </div>
+          {paidInvoice && (outSt.phase === 'finalized' || outPay.s === 'done') && !outSt.reject ? (
+            <div className="ds-next" data-testid="to-receipt">
+              <p className="ds-note"><b>Paid once.</b> The receipt is printed from the chain and anyone can verify it.</p>
+              <Link className="ds-btn" to={`/app/receipt/${encodeURIComponent(paidInvoice.seller)}/${paidInvoice.id}`}>Open your receipt</Link>
+            </div>
+          ) : null}
           <button className="ds-btn ds-btn--ghost" onClick={() => setStep(5)}>Your record</button>
         </Card>
       )
@@ -938,7 +956,7 @@ function Flow() {
             <p className="ds-lead">{STEPS[step]?.group === 'pay' ? 'You are the payer now. Check first, then pay.' : 'Your wallet, your name, real testnet money.'}</p>
           </>
         )}
-        {view === 'flow' ? <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || n === 4 || bound} /> : null}
+        {view === 'flow' ? (payerRoute ? <JourneyStepper compact doneUpTo={journeyDoneUpTo(!!acct, journeyProgress)} /> : <Rail step={step} done={done} go={setStep} canGo={(n) => n < 3 || n === 4 || bound} />) : null}
       </header>
       <div className="ds-body">
         {view === 'home'
@@ -974,7 +992,7 @@ export function HoldPreview() {
   const endsAt = useMemo(() => new Date(Date.now() + 90_000).toISOString(), [])
   return (
     <div className="ds ds-hold-preview" data-testid="hold-preview">
-      <p className="ds-note">What the new-payee hold looks like while it runs (a live demo preview: the ring counts down in your browser; nothing is waiting on chain):</p>
+      <p className="ds-note">What the new-payee hold looks like while it runs (a live preview: the ring counts down in your browser; nothing is waiting on chain):</p>
       <HoldRing endsAt={endsAt} totalSecs={90} />
       <VerdictBlock check={HOLD_PREVIEW_CHECK} />
     </div>

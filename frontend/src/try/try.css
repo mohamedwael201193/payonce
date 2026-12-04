@@ -57,3 +57,14 @@
   .tt-dot { width: 9px; height: 7px; }
   .tt-dot.is-now { width: 18px; }
 }
+.ttpq { padding: 16px; border-radius: 16px; border: 1px solid var(--po-card-line); background: var(--po-ground); }
+.ttpq-chip { border: 1px solid var(--po-card-line); background: var(--po-surface); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.ttpq-chip.is-on { border-color: var(--po-pill); color: var(--po-pill-ink, #c2410c); font-weight: 600; }
+.ttpq__act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+.ttpq__act .sx-cta { display: inline-flex; align-items: center; gap: 8px; }
+.ttpq__res { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--po-surface); border: 1px solid var(--po-card-line); font-weight: 600; }
+.ttpq__res.is-ok { border-color: #bfe3cc; background: #f1faf4; }
+.ttpq__res.is-bad { border-color: #f1c0bb; background: #fdf2f1; }
+.ttpq__rows { margin: 8px 0 0; padding: 0; list-style: none; font-weight: 400; font-size: 14px; }
+.ttpq__rows li.is-ok { color: #0b7a41; }
+.ttpq__rows li.is-bad { color: #c0261a; }

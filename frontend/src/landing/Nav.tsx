@@ -7,8 +7,8 @@ import { goTo } from './scroll'
 export const NAV_LINKS: readonly [string, string][] = [
   ['How it works', '#how'],
   ['Try a check', '#verdicts'],
-  ['Proof', '#proof'],
-  ['Q-day', '#quantum'],
+  ['Proof', '/proof'],
+  ['Q-day', '/proof#quantum'],
 ]
 
 export function Mark({ size = 30 }: { size?: number }) {

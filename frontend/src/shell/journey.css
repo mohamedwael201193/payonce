@@ -37,3 +37,11 @@
 .jy-step { grid-template-columns: 40px minmax(0, 1fr); }
 .jy-step.is-done .jy-dot--illo { background: var(--po-stamp-ok); }
 @media (max-width: 760px) { .jy__head--illo { grid-template-columns: minmax(0, 1fr); } .jy__illo { width: 130px; } }
+.jy-link { color: inherit; text-decoration: none; }
+.jy-link:hover b { text-decoration: underline; }
+.jy-link:focus-visible { outline: 3px solid var(--po-pill); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 760px) {
+  .jy-steps--compact { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .jy-steps--compact .jy-step { flex: 0 0 168px; scroll-snap-align: start; padding: 10px; }
+  .jy-steps--compact .jy-txt small { display: none; }
+}

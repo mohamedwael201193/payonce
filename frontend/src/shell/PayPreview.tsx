@@ -18,7 +18,7 @@ export function PayPreview({ verdict, payable, seller, payee, name }: { verdict:
       <p className="pv__s">{o.text}</p>
       {payee && name?.trim() ? (
         <div className="pv__live" data-testid="preview-live-decision">
-          {q.isError ? null : !d ? <p className="pv__s">Asking the contract, as a dry run…</p> : (
+          {q.isError ? <p className="pv__s" role="status">The preview is taking longer than usual. Your check result above still stands. <button type="button" className="pv__retry" onClick={() => void q.refetch()}>Try the preview again</button></p> : !d ? <p className="pv__s">Asking the contract, as a dry run…</p> : (
             <>
               {dec ? <p className={`pvstep__dec is-${dec.tone}`}><span>Decision</span> <b>{dec.label}</b></p> : null}
               {d.why ? <p className="pv__s">{d.why}</p> : null}

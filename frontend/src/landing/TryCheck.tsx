@@ -106,7 +106,7 @@ export function TryCheck() {
         </label>
         {realReady ? (
           <div className="po-try__chips po-try__payees" role="group" aria-label="Payee">
-            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Test payee · stand-in</button>
+            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Test payee · test name</button>
             <button type="button" className={payee.real ? 'is-on' : ''} onClick={() => pick(REAL)}>A real business · devmo</button>
           </div>
         ) : null}
@@ -146,7 +146,7 @@ export function TryCheck() {
                 {payee.real && !st.r.standin ? <> The name comes from a zero-knowledge proof issued by <Term k="idp">Test IDP (Business)</Term>, anchored on chain.</> : null}{' '}
                 <Link to={`/p/${ACC}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
               </p>
-              {st.r.standin ? <p className="po-try__foot" data-testid="try-standin">* <Term k="standin">Testnet stand-in name</Term>, not a proven business identity.</p> : null}
+              {st.r.standin ? <p className="po-try__foot" data-testid="try-standin">* <Term k="standin">PayOnce test name</Term>: a test name on testnet.</p> : null}
             </div>
           </motion.div>
         ) : null}
@@ -159,7 +159,7 @@ const PATH = [
   { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name in “Four answers” above. Match, Close match or No match, from the chain.', to: '#try', label: 'Try a check' },
   { n: 2, title: 'Watch the live run', time: 'about 40 s', text: 'A real payment, a refused second one, and a lookalike account turned away.', to: '/demo', label: 'Watch the live run' },
   { n: 3, title: 'Re-run the proof', time: 'about 10 s', text: 'One command re-checks the chain. No account, nothing sent.', to: '/app/proof/judges', label: 'Re-run the proof' },
-  { n: 4, title: 'Then, with a wallet', time: 'optional, 3 min', text: 'Become a payee and pay 1 CCD from your own Concordium wallet.', to: '/app?dash=1', label: 'Use your wallet' },
+  { n: 4, title: 'Then, with a wallet', time: 'optional, 3 min', text: 'Become a payee and pay 1 CCD from your own Concordium wallet.', to: '/app/pay', label: 'Use your wallet' },
 ] as const
 
 /** Four numbered steps. The path is the same on every device: top to bottom. */

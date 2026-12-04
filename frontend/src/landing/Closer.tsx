@@ -32,7 +32,7 @@ export function faqItems(s: Snapshot): { q: string; a: string }[] {
     },
     {
       q: 'Is any of this real money?',
-      a: 'No. Everything runs on the Concordium testnet with test identities. CCD here is testnet CCD and EUDemo is a testnet demo token with no value. Receipts are not legal invoices or tax documents.',
+      a: 'No. Everything runs on the Concordium testnet with test identities. CCD here is testnet CCD and EUDemo is a testnet token with no value. Receipts are not legal invoices or tax documents.',
     },
     {
       q: 'What does one payment cost?',
@@ -80,7 +80,7 @@ export function Closer() {
             <p className="po-final__p">Testnet only. Watch the agent check that the receiving account belongs to the name on the invoice, and pay once on a Match.</p>
             <div className="po-cta-row">
               <Magnetic>
-                <Link to="/app" className="po-btn po-btn--light">
+                <Link to="/app/pay" className="po-btn po-btn--light">
                   Run it on a real invoice
                 </Link>
               </Magnetic>
@@ -115,7 +115,7 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
             <h3>Product</h3>
             <ul>
               <li>
-                <Link to="/app">Run it on a real invoice</Link>
+                <Link to="/app/pay">Run it on a real invoice</Link>
               </li>
               <li>
                 <Link to="/app/proof/break">Try to fool it</Link>

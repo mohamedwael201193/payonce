@@ -5,10 +5,10 @@ import { WalletProvider } from '../wallet/WalletContext'
 // Concordium testnet status from /api/status, Reset demo and Back to site. On phones the sidebar becomes a
 // slide-in drawer opened from a slim top bar, plus a bottom nav for the four main pages.
 // A thin orange gradient bar runs along the top. Route changes swap only the <Outlet/>.
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
-import { ArrowLeft, BookOpen, Bot, ClipboardCheck, LayoutGrid, Menu, Receipt, RotateCcw, SearchCheck, ShieldCheck, X, Atom, Send, BadgeCheck } from 'lucide-react'
+import { ArrowLeft, BookOpen, Bot, ClipboardCheck, LayoutGrid, Menu, Receipt, RotateCcw, SearchCheck, ShieldCheck, X, Atom, Send, BadgeCheck, Play, Store, ListChecks, Shield } from 'lucide-react'
 import { LogoMark } from '../components/Logo'
 import { Skeleton } from './ui'
 import { resetDemoStorage } from '../dash/Overview'
@@ -33,12 +33,18 @@ const NAV = [
   { to: '/app/payments', label: 'Agent payments', icon: Bot },
   { to: '/app/receipts', label: 'Receipts', icon: Receipt },
   { to: '/app/books', label: 'Payee books', icon: BookOpen },
+  { to: '/app/run', label: 'Run an agent', icon: Play },
+  { to: '/app/sell', label: 'Sell checks (x402)', icon: Store },
+  { to: '/app/guide?flow=1', label: 'Guided wallet path', icon: ListChecks },
 ] as const
 
 const PROOF = [
+  { to: '/app/proof', label: 'All proof', icon: Shield },
   { to: '/app/proof/quantum', label: 'Quantum', icon: Atom },
   { to: '/app/proof/judges', label: 'Judges', icon: ClipboardCheck },
   { to: '/app/proof/agent', label: 'Agent run', icon: ShieldCheck },
+  { to: '/app/proof/x402', label: 'x402 receipt', icon: Receipt },
+  { to: '/app/proof/age', label: 'Age proof (18+)', icon: BadgeCheck },
 ] as const
 
 export const TITLES: [RegExp, string][] = [
@@ -66,21 +72,32 @@ export function titleFor(pathname: string): string {
   return TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'PayOnce'
 }
 
+/** Consecutive failed probes since the last good answer. A single slow upstream probe never flips the label. */
+function useDebouncedTrouble(bad: boolean, key: string): boolean {
+  const ref = useRef<{ key: string; n: number }>({ key: '', n: 0 })
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (ref.current.key === key) return
+    ref.current = { key, n: bad ? ref.current.n + 1 : 0 }
+    setShown(ref.current.n >= 2)
+  }, [bad, key])
+  return shown
+}
+
 function NetStatus() {
   const s = useStatus()
-  let tone: 'live' | 'slow' | 'down' = 'live'
+  const node = s.data?.checks.find((c) => c.id === 'testnet_node')
+  const bad = s.isError || (!!s.data && (!s.data.ok || s.data.degraded || (!!node && !node.ok)))
+  const key = s.isError ? `err-${s.errorUpdatedAt}` : s.data ? `ok-${s.dataUpdatedAt}` : ''
+  const trouble = useDebouncedTrouble(bad, key)
+  let tone: 'live' | 'slow' = 'live'
   let text = 'live'
   let title = 'Concordium testnet: the PayOnce API and the testnet node are answering'
-  if (s.isError) { tone = 'down'; text = 'API offline'; title = 'The PayOnce API is not answering right now' }
-  else if (s.data) {
-    const node = s.data.checks.find((c) => c.id === 'testnet_node')
-    if (!s.data.ok) { tone = 'down'; text = 'degraded'; title = 'A required check is failing' }
-    else if (s.data.degraded || (node && !node.ok)) {
-      tone = 'slow'
-      text = 'node busy'
-      title = `The testnet node is slow or rate-limited${node?.detail ? ` (${node.detail})` : ''}. Saved copies are shown where a live read fails.`
-    }
-  } else { text = 'checking'; title = 'Checking /api/status' }
+  if (trouble) {
+    tone = 'slow'
+    text = 'node busy'
+    title = 'One upstream check on Concordium testnet is slow right now. Saved copies are shown where a live read fails.'
+  } else if (!s.data && !s.isError) { text = 'checking'; title = 'Checking /api/status' }
   return (
     <span className={`sx-net is-${tone}`} title={title} data-testid="side-net" data-tone={tone}>
       Concordium testnet <i aria-hidden /> <b>{text}</b>
