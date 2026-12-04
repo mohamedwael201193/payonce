@@ -55,7 +55,7 @@ jobs:
           node-version: 22
       - name: JS signer / verifier tests
         working-directory: packages/payonce-pq-verify
-        run: npm ci --no-audit --no-fund && npm test
+        run: npm install --no-audit --no-fund --no-package-lock && npm test
 
   verifiable:
     runs-on: ubuntu-latest

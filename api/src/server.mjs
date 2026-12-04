@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { grpcWebProxy } from '../../tools/grpcweb-proxy/server.mjs';
+import { cpqrRoutes } from './cpqr.mjs';
 import { readFileSync } from 'node:fs';
 import { CredentialRegistrationId } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
@@ -1853,6 +1854,7 @@ const routes = [
   ['POST', /^\/api\/cis8\/request$/, handleCis8Request],
   ...openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
+  ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
 ];
 
 const server = createServer(async (req, res) => {
