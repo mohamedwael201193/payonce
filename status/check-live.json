@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1284 passing, 8 skipped of 1292 at 6fc0f9bf"
+   "detail": "1284 passing, 8 skipped of 1292 at b2b17738"
   },
   {
    "id": "L31",
@@ -239,5 +239,5 @@
   }
  ],
  "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47241503612",
- "commit": "61be2c0360f42288ac2c3b70f2043c832281565f"
+ "commit": "d45beeab50263dd86875a91a108a0e9052b14c0b"
 }
