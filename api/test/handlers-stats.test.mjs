@@ -128,7 +128,8 @@ test('complete scan: stats and invoices answer from cache, same scan_id, reconci
   assert.equal(stats.json.headline.paid, stats.json.by_kind.demo.paid)
   assert.equal(stats.json.headline.excluded_test_runs.payables, stats.json.by_kind.test_runs.total)
   assert.equal(stats.json.headline.all_rows.payables, stats.json.payables_total)
-  assert.equal(stats.json.headline.outside_users_counted, false)
+  assert.equal(stats.json.headline.outside_users_counted, true)
+  assert.equal(stats.json.headline.outside_users, 1)
 })
 
 test('cache-only: a chain change is NOT visible until a refresh promotes a new complete scan', async () => {

@@ -127,7 +127,20 @@ export function kindCounts(rows, demoKeys = demoKeySet()) {
 /** The numbers to quote. /api/stats' top-level payables_total / paid_total count EVERY row on the
     registry, and most rows are PayOnce's own automated test runs (lab + matrix). The headline counts the
     demo kind only (curated demo, judge-seeded and app-registered invoices) and always names what it
-    excludes. Every row is PayOnce's own: no outside user is counted here. */
+    excludes. Outside users are listed by account with their own transactions (OUTSIDE_USERS). */
+const TX = (h) => ({ tx_hash: h, explorer_url: `https://ccdexplorer.io/testnet/transaction/${h}`, ccdscan_url: `https://testnet.ccdscan.io/transactions?dcount=1&dentity=transaction&dhash=${h}` });
+export const OUTSIDE_USERS = Object.freeze([{
+  label: 'Outside user #1, external tester',
+  name_note: 'The name shown on chain is the testnet identity-provider default.',
+  account: '4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk',
+  account_url: 'https://ccdexplorer.io/testnet/account/4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk',
+  first_used: '2026-12-03',
+  evidence: [
+    { step: 'claimed a payee name at /claim and signed the binding (accept_payee) from their own wallet', ...TX('8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5') },
+    { step: 'received 1 CCD as a bound payee', ...TX('2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc') },
+    { step: 'paid 1 CCD from their own wallet', ...TX('99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21') },
+  ],
+}]);
 export function statsHeadline(byKind, totals) {
   const d = byKind.demo, t = byKind.test_runs
   return {
@@ -138,8 +151,10 @@ export function statsHeadline(byKind, totals) {
     excluded_test_runs: { payables: t.total, paid: t.paid },
     all_rows: { payables: totals.payables_total, paid: totals.paid_total },
     test_run_share_pct: totals.payables_total ? Math.round((t.total / totals.payables_total) * 100) : 0,
-    outside_users_counted: false,
-    note: 'Quote headline.payables / headline.paid. The top-level payables_total and paid_total include the automated test runs. All rows are PayOnce\'s own; outside users are not counted separately yet.',
+    outside_users_counted: true,
+    outside_users: OUTSIDE_USERS.length,
+    outside_user_evidence: OUTSIDE_USERS,
+    note: 'Quote headline.payables / headline.paid. The top-level payables_total and paid_total include the automated test runs. outside_users counts people outside the team who used PayOnce from their own wallet, each with account and transactions.',
   }
 }
 export function invoiceItem(r, { label, amountDisplay, demoKeys }) {

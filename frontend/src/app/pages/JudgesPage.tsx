@@ -362,6 +362,18 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         <OwnerProofPanel />
       </Section>
 
+      <Section id="outside-user" title="Outside user #1, external tester" fold hint="own wallet: claimed, paid, was paid">
+        <p className="text-[15px] text-po-grey" data-testid="outside-user">
+          A person outside the team used the live site from their own Concordium wallet on 3 Dec 2026. The name shown on chain is the testnet identity-provider default. Counted in <code className="po-code">/api/stats</code> as <code className="po-code">headline.outside_users</code>.
+        </p>
+        <ul className="mt-2 flex flex-col gap-1 text-[15px] text-po-ink [overflow-wrap:anywhere]">
+          <li>Account <a className="underline" href="https://ccdexplorer.io/testnet/account/4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk" target="_blank" rel="noreferrer">4YxsSQ…QZk</a></li>
+          <li>Claimed a payee name and signed the binding: <a className="underline" href="https://ccdexplorer.io/testnet/transaction/8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5" target="_blank" rel="noreferrer">accept_payee 8d863161…</a></li>
+          <li>Received 1 CCD: <a className="underline" href="https://ccdexplorer.io/testnet/transaction/2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc" target="_blank" rel="noreferrer">2c70c7e9…</a></li>
+          <li>Paid 1 CCD: <a className="underline" href="https://ccdexplorer.io/testnet/transaction/99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21" target="_blank" rel="noreferrer">99336fc9…</a></li>
+        </ul>
+      </Section>
+
       <Section id="x402" title="x402 settle on a receipt" fold hint="settled and verified from the chain">
         <p className="text-[15px] text-po-grey">
           One invoice was paid by x402 through the hosted Concordium facilitator, then verified from the chain: the registry row, the badge and the transfer are re-read from the node.
