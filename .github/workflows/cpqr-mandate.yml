@@ -10,6 +10,8 @@ on:
     paths:
       - 'contracts/cpqr_mandate/**'
       - 'contracts/mock-registry-wallet/**'
+      - 'packages/payonce-pq-verify/src/cpqr-mandate.mjs'
+      - 'packages/payonce-pq-verify/test/cpqr-mandate.vector.json'
       - '.github/workflows/cpqr-mandate.yml'
   workflow_dispatch:
 
@@ -31,7 +33,7 @@ jobs:
       - name: mandate tests (behaviour, adversarial, fuzz)
         working-directory: contracts/cpqr_mandate
         shell: bash
-        run: cargo concordium test --out out/cpqr_mandate.wasm.v1 -- --nocapture 2>&1 | tee ../../cpqr-mandate.log
+        run: cargo concordium test --out out/cpqr_mandate.wasm.v1 2>&1 | tee ../../cpqr-mandate.log
 
   verifiable:
     runs-on: ubuntu-latest
