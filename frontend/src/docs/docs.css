@@ -177,3 +177,9 @@
 }
 .pd-article .pq ol, .pd-article .pq ul { padding-left: 0; margin-left: 0; }
 .pd-article .pq li { max-width: none; margin: 0; }
+.pp-path { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: pp; }
+.pp-path li { counter-increment: pp; position: relative; background: var(--pd-surface); border: 1px solid var(--pd-line); border-radius: 16px; padding: 16px 16px 16px 52px; display: grid; gap: 4px; }
+.pp-path li::before { content: counter(pp); position: absolute; left: 16px; top: 15px; width: 24px; height: 24px; border-radius: 50%; background: var(--pd-accent-ink); color: #fff; font: 600 13px/24px var(--pd-sans, inherit); text-align: center; }
+.pp-path b { font-weight: 600; }
+.pp-path span { color: var(--pd-muted); font-size: 14.5px; line-height: 1.5; }
+@media (max-width: 860px) { .pp-path { grid-template-columns: minmax(0, 1fr); } }

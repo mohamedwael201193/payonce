@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { DocsPage } from './DocsPage'
 import { PAGES } from './pages'
 import { search } from './search'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 const at = (path: string) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -14,7 +16,7 @@ const at = (path: string) => render(
 describe('docs', () => {
   it('renders the overview and a page by slug', () => {
     at('/docs')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Accountable AI agents on Concordium')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Before an AI agent pays, PayOnce checks who gets the money')
   })
   it('renders a slug page with its TOC', () => {
     at('/docs/preview')
@@ -32,5 +34,14 @@ describe('docs', () => {
   it('search finds pages and sections', () => {
     expect(search('x402')[0].to).toBe('/docs/x402')
     expect(search('merkle').some((h) => h.to.startsWith('/docs/cpqr-signatures'))).toBe(true)
+  })
+  it('canon wording: no banned post-quantum phrasing in the docs bundle', () => {
+    const dirs = ['src/docs', 'src/components/pq']
+    const banned = [/quantum[- ]proof/i, /quantum[- ]safe payments/i, /q-day is coming/i, /\bpanic\b/i]
+    for (const d of dirs) for (const f of readdirSync(d)) {
+      if (!/\.(tsx?|css)$/.test(f) || f.includes('.test.')) continue
+      const txt = readFileSync(join(d, f), 'utf8')
+      for (const b of banned) expect(`${f}: ${b.test(txt)}`).toBe(`${f}: false`)
+    }
   })
 })

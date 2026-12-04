@@ -44,28 +44,31 @@ export function ProtocolPage() {
         <section className="pp-hero">
           <div className="pp-wrap pp-hero-grid">
             <div className="pd-reveal">
-              <span className="pp-eyebrow">Open protocol · live on Concordium testnet</span>
+              <span className="pp-eyebrow">Built on Concordium · open protocol, live on testnet</span>
               <h1>CPQR-1: Concordium <span>PQ Release</span></h1>
-              <p className="pp-sub">Funds leave the vault only when the human's post-quantum key signs, checked on chain, to a payee the agent verified.</p>
+              <p className="pp-sub">A release condition for accountable agents: funds move only when the human's post-quantum key signs the exact release, checked on chain, to a payee the agent verified.</p>
               <div className="pp-ctas">
-                <a className="pd-btn" href="#break">Try to break it</a>
+                <a className="pd-btn" href="#break">Try the challenge</a>
                 <Link className="pd-btn ghost" to="/docs/cpqr-integrate">Integrate in 5 minutes</Link>
               </div>
               <div className="pp-facts" aria-label="Key facts">
-                <span>WOTS+ · SHA-256 · Merkle</span><span>verified on chain</span><span>VoP Match gate</span><span>no admin key</span>
+                <span>WOTS+ · SHA-256 · Merkle</span><span>verified on chain</span><span>VoP Match gate</span><span>≈ €0.14 per release</span>
               </div>
             </div>
             <HeroFigure />
           </div>
         </section>
 
-        <section className="pp-sec pp-band" id="break">
+
+        <section className="pp-sec pp-band" id="concordium">
           <div className="pp-wrap">
-            <h2>Break the Vault</h2>
-            <p className="lead">100 testnet CCD wait in lock 1. Every attack below is sent to the live verifier; the same attacks were sent on chain and refused.</p>
-            <div className="pp-two">
-              <VaultLive />
-              <AttackPlayground />
+            <h2>Built on Concordium</h2>
+            <p className="lead">CPQR-1 uses what Concordium already provides and adds one thing: a post-quantum check on the release.</p>
+            <div className="pd-cards">
+              <div className="pd-card"><span className="pq-tag">Smart contract</span><b>Verified on chain</b><span>WOTS+ and the Merkle path are checked by the contract itself, a verifiable build on testnet.</span></div>
+              <div className="pd-card"><span className="pq-tag">Concordium ID</span><b>Payee with a VoP Match</b><span>The payee proved its business name from its own wallet; the vault reads the payee book before it pays.</span></div>
+              <div className="pd-card"><span className="pq-tag">Protocol-Level Locks</span><b>The production home</b><span>The CPQR verdict is the true-or-false contract an Enhanced lock calls, on a PLT in the owner's account.</span></div>
+              <div className="pd-card"><span className="pq-tag">PQC Attestation Layer</span><b>A second witness</b><span>Concordium's post-quantum validator attestations (planned January 2027) cover the chain; CPQR-1 covers the release. They complement each other.</span></div>
             </div>
           </div>
         </section>
@@ -76,6 +79,29 @@ export function ProtocolPage() {
             <p className="lead">The human's key signs a digest of the exact release: vault, lock, payee, amount. The agent can carry it; nobody can change it. Real SHA-256, computed in your browser with the spec's public test key.</p>
             <WotsChains />
             <MerklePath />
+          </div>
+        </section>
+
+        <section className="pp-sec pp-band" id="locks">
+          <div className="pp-wrap">
+            <h2>Path to Protocol-Level Locks</h2>
+            <p className="lead">On Concordium's roadmap, Protocol-Level Locks keep a token in the owner's account while it is earmarked for a recipient. Locks hold PLTs, not CCD.</p>
+            <ol className="pp-path">
+              <li><b>Today, testnet</b><span>The reference vault runs the full check end to end, as a public challenge.</span></li>
+              <li><b>Simple locks, January 2027</b><span>Funds stay in the owner's account as a PLT (for example EUDemo), earmarked for the verified payee.</span></li>
+              <li><b>Enhanced locks, March 2027</b><span>The lock asks a contract for true or false. CPQR-1 answers: post-quantum signature over the exact release, plus the VoP Match.</span></li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="pp-sec" id="break">
+          <div className="pp-wrap">
+            <h2>Break the Vault: a public challenge</h2>
+            <p className="lead">The reference vault holds a testnet bounty in lock 1. Anyone may try to release it without the owner's key. Every attack below goes to the live verifier; the same attacks were sent on chain and refused.</p>
+            <div className="pp-two">
+              <VaultLive />
+              <AttackPlayground />
+            </div>
           </div>
         </section>
 

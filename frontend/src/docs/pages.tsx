@@ -11,19 +11,29 @@ export type DocPage = { slug: string; group: Group; title: string; lead: string;
 
 const SCOPE = (
   <Callout tone="ok">
-    <p><b>Scope, exactly.</b> Release authorization in a CPQR-1 vault is post-quantum: a hash-based (SHA-256) signature checked on chain by the contract. PayOnce payment records are signed with ML-DSA-65 and SLH-DSA. Concordium accounts, transaction signatures and consensus are Concordium's own classical Ed25519.</p>
+    <p><b>Scope, exactly.</b> PayOnce payment records are post-quantum signed (ML-DSA-65 and SLH-DSA), and the CPQR-1 release condition is a hash-based (SHA-256) signature checked on chain. Concordium accounts, transaction signatures and consensus are Concordium's own Ed25519; Concordium's PQC Attestation Layer covers the chain, and PayOnce's records are built to carry it as a second witness.</p>
   </Callout>
 )
 const API = (p: string) => <Ext href={`${API_URL}${p}`}><code>{p}</code></Ext>
 
 export const PAGES: DocPage[] = [
   {
-    slug: '', group: 'Start', title: 'Accountable AI agents on Concordium',
-    lead: 'A verified human behind the agent, a verified payee before it pays, and post-quantum signatures on the authorization and the record.',
-    sections: [{ id: 'problem', title: 'The problem' }, { id: 'flow', title: 'The flow' }, { id: 'two-parts', title: 'Two parts' }, { id: 'scope', title: 'Scope' }, { id: 'next', title: 'Where to go next' }],
+    slug: '', group: 'Start', title: 'Before an AI agent pays, PayOnce checks who gets the money',
+    lead: 'It proves the account belongs to the name on the invoice. The record of who was paid, and why, stays verifiable after Q-day: post-quantum signed, anchored on Concordium.',
+    sections: [{ id: 'built-on', title: 'Built on Concordium' }, { id: 'problem', title: 'The problem' }, { id: 'flow', title: 'The flow' }, { id: 'two-parts', title: 'Two parts' }, { id: 'scope', title: 'Scope' }, { id: 'next', title: 'Where to go next' }],
     keywords: 'story problem accountable agent three controls identity signing key payments payonce overview',
     body: () => (
       <>
+        <H2 id="built-on">Built on Concordium</H2>
+        <Table head={['Concordium component', 'How PayOnce uses it', 'Proof']} rows={[
+          ['Concordium ID, Verify and Access', 'The payee proves legalName and legalCountry from its own wallet (business identity providers only); visitors prove 18+', <Tx h="1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3" />],
+          ['Agent Registry and badge', 'Four agents with a valid badge on <12802,0>; the payment contract reads agentOf in the same transaction', <Tx h="15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc" />],
+          ['Agent Registry MCP server', 'Badge checks and agent lookups through Concordium\'s own MCP server', <Ext href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a?network=testnet">badge check</Ext>],
+          ['x402 payments', 'PayOnce sells check_payee over x402 and its buyer agent pays x402 sellers on a Match', <Tx h="e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f" />],
+          ['Sponsored transactions', 'Payers and agents send only the amount; PayOnce sponsors the fees', <Tx h="9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e" />],
+          ['Protocol-Level Tokens', 'The same payee check on the EUDemo rail, payable id in the transfer memo', <Tx h="7ddeb8280c8e85dd42c2c691d1b308117d09cf0534cee7c02b18abb65a60eb8b" />],
+          ['registerData anchors', 'Ledger heads (PVOH1) and PQ key fingerprints (PVOK1) anchored on chain', <Tx h="498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984" />],
+        ]} />
         <H2 id="problem">The problem</H2>
         <p>An AI agent that pays has three separate controls: who owns its identity, who controls its signing key, and who receives its payments. Concordium puts it this way: <Ext href="https://x.com/i/status/2128120025957740802">“On Concordium, these don't have to be the same party”</Ext>. The Agent Registry and the account answer the first two. <b>PayOnce answers the third:</b> before money moves, the agent checks that the receiving account belongs to the name on the invoice, and it pays exactly once.</p>
         <p>An invoice can say “Acme ApS” and carry anyone's account. A wallet check proves that the agent controls a wallet. It does not prove who will receive the money. PayOnce checks that.</p>
@@ -32,11 +42,11 @@ export const PAGES: DocPage[] = [
         <H2 id="two-parts">Two parts, one product</H2>
         <div className="pd-cards">
           <Link className="pd-card" to="/docs/vop"><span className="pq-tag">PayOnce app</span><b>Verification of Payee for agents</b><span>Four verdicts from Concordium identity proofs and the payee book. Preview, spend caps, x402, 18+ gate, receipts.</span></Link>
-          <Link className="pd-card" to="/protocol"><span className="pq-tag">Protocol</span><b>CPQR-1: Concordium PQ Release</b><span>CCD leaves a vault only with a hash-based post-quantum signature verified on chain, to a payee with a VoP Match.</span></Link>
+          <Link className="pd-card" to="/protocol"><span className="pq-tag">Protocol</span><b>CPQR-1: Concordium PQ Release</b><span>A release condition: a hash-based post-quantum signature verified on chain, to a payee with a VoP Match. Moves to Protocol-Level Locks.</span></Link>
         </div>
         <H2 id="scope">Scope</H2>
         {SCOPE}
-        <p>PayOnce does not build the registry or the wallet, and does not custody funds. It runs on Concordium testnet.</p>
+        <p>PayOnce's payment contract never holds funds: <C>pay_ccd</C> forwards in the same transaction. The CPQR-1 reference vault is a separate public challenge that holds a testnet bounty; in production CPQR runs as a release condition and moves to Protocol-Level Locks. PayOnce runs on Concordium testnet.</p>
         <H2 id="next">Where to go next</H2>
         <ul>
           <li><Link to="/docs/quickstart">Five-minute integration</Link>: add a payee check to your agent.</li>
@@ -153,7 +163,7 @@ export const PAGES: DocPage[] = [
   {
     slug: 'spend-caps', group: 'PayOnce app', title: 'Spend caps (signed mandate)',
     lead: 'The human sets the limits; the agent enforces them before it signs, and the seller checks them again.',
-    sections: [{ id: 'mandate', title: 'The mandate' }, { id: 'enforce', title: 'Enforcement' }, { id: 'pq', title: 'Post-quantum authorization' }],
+    sections: [{ id: 'mandate', title: 'The mandate' }, { id: 'enforce', title: 'Enforcement' }],
     keywords: 'spend mandate caps limit budget 0.1 ccd 1 ccd buyer agent 1488 anchored verify-mandate',
     body: () => (
       <>
@@ -161,8 +171,6 @@ export const PAGES: DocPage[] = [
         <p>The buyer account of agent #1488 signed a text: <b>0.1 CCD per purchase, 1 CCD total, until 12 Dec 2026</b>, and anchored it on chain from that account (<Tx h="20532cf4ef2ce8416f5c307510ac8893f9eadc1f9039a80d81653e98fa828a68" />).</p>
         <H2 id="enforce">Enforcement</H2>
         <p>The agent checks the mandate before it builds a payment: a 2 CCD buy is refused even with a person's approval. The x402 seller re-checks it. Endpoints: <C>GET /api/mandate</C>, <C>/api/mandate/:hash</C>, <C>/api/mandate/:hash/spend</C>. Verify from the repo: <C>node api/scripts/verify-mandate.mjs</C>.</p>
-        <H2 id="pq">Post-quantum authorization</H2>
-        <p>For funds the human wants under a post-quantum key, a <Link to="/docs/cpqr">CPQR-1 vault</Link> holds the CCD and releases it only for a WOTS+ signature from the owner's registered key, verified on chain, to a payee with a VoP Match.</p>
       </>
     ),
   },
@@ -211,6 +219,7 @@ export const PAGES: DocPage[] = [
       <>
         <H2 id="receipts">Payment records (PVOPQ2)</H2>
         <p>The record pins the <C>pay_ccd</C> block and the payee's own binding block, carries the verdict the agent acted on, is chained into the verdict ledger, and is signed with <b>ML-DSA-65</b> (NIST FIPS 204) and <b>SLH-DSA-SHA2-128f</b> (NIST FIPS 205). Receipts also carry an EU AI Act Art. 12 field list and are retained for at least 6 months; only the record's hash goes on chain. Latest: {API('/api/pq/receipts')}.</p>
+        <Callout><p>This complements Concordium's PQC Attestation Layer (planned for January 2027), where validators sign post-quantum attestations of the chain. PayOnce records pin their Concordium blocks today, and the verifier adds those attestations as a second witness when they ship. Records and formats stay the same.</p></Callout>
         <H2 id="anchors">On-chain anchors</H2>
         <Table head={['Format', 'What it binds', 'Tx']} rows={[
           [<C>PVOK1</C>, 'PayOnce\'s ML-DSA and SLH-DSA key fingerprints', <Tx h="498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984" />],
@@ -230,9 +239,9 @@ export const PAGES: DocPage[] = [
   // ---------------- Protocol (CPQR-1) ----------------
   {
     slug: 'cpqr', group: 'Protocol (CPQR-1)', title: 'CPQR-1: Concordium PQ Release',
-    lead: 'A Concordium contract standard: CCD leaves a lock only for a hash-based post-quantum signature verified on chain, to a payee with a VoP Match.',
-    sections: [{ id: 'what', title: 'What it does' }, { id: 'flow', title: 'Roles and flow' }, { id: 'deployment', title: 'Live deployment' }, { id: 'cost', title: 'Cost' }, { id: 'standards', title: 'Standards' }],
-    keywords: 'cpqr cpqr-1 concordium pq release vault 13228 wots+ merkle xmss register lock release rotate attempt_release cost energy nrg 57 ccd',
+    lead: 'A release condition for Concordium: funds are released only for a hash-based post-quantum signature verified on chain, to a payee with a VoP Match.',
+    sections: [{ id: 'what', title: 'What it does' }, { id: 'flow', title: 'Roles and flow' }, { id: 'pll', title: 'Protocol-Level Locks' }, { id: 'deployment', title: 'Reference vault' }, { id: 'cost', title: 'Cost' }, { id: 'standards', title: 'Standards' }],
+    keywords: 'cpqr cpqr-1 concordium pq release vault 13228 wots+ merkle xmss register lock release rotate attempt_release cost energy nrg eur',
     body: () => (
       <>
         <H2 id="what">What it does</H2>
@@ -246,7 +255,11 @@ export const PAGES: DocPage[] = [
           <li><b>rotate_pq_key</b>: signed by the current key and the new key's leaf 0; a root is never reused.</li>
         </ol>
         <p>Anyone may call <C>attempt_release</C>: a refusal is recorded on chain (a counter and a <C>Refused</C> event) instead of reverting. <C>release</C> is the strict form.</p>
-        <H2 id="deployment">Live deployment</H2>
+        <H2 id="pll">Migration to Protocol-Level Locks</H2>
+        <p>On Concordium's roadmap, Protocol-Level Locks keep a Protocol-Level Token in the owner's account while it is earmarked for a recipient: Simple locks in January 2027, Enhanced locks in March 2027, where every lock function is authorized by a smart contract that returns true or false. Locks hold PLTs, not CCD.</p>
+        <p>CPQR-1's check is that true-or-false contract: the post-quantum signature over the exact release plus the VoP Match. In production the funds sit in a lock on a PLT (for example EUDemo) in the owner's account, and the CPQR verdict decides the release. The contract never needs to hold them.</p>
+        <H2 id="deployment">Reference vault (public break-it challenge)</H2>
+        <p>Until locks ship, the reference vault shows the same check end to end on testnet. It holds a testnet bounty for anyone who can release it without the owner's key.</p>
         <VaultLive compact />
         <p>Module <C>{VAULT_MODULE.slice(0, 16)}…</C>, verifiable build. First release: <Tx h={RELEASE.tx} /> (0.01 CCD to devmo, one-time key 1).</p>
         <H2 id="cost">Cost</H2>
@@ -255,7 +268,7 @@ export const PAGES: DocPage[] = [
           ['Full release on testnet (VoP cross-calls + verify + transfer)', '6,866'],
           ['register_pq_key with proof of possession', '5,248'],
         ]} />
-        <p>The testnet release was charged 57.255581 testnet CCD. At the mainnet rate of 4 Dec 2026 (8,340.69 µCCD per NRG) the same release is about <b>57.3 CCD</b>, the cost of 13.7 simple transfers: sized for amounts that warrant a post-quantum key.</p>
+        <p>Concordium prices energy in euros (€0.00002 per NRG), so a full release costs about <b>€0.14</b> (estimate from 6,866 NRG), the same as 13.7 simple transfers. With sponsored transactions the payee and the agent pay nothing.</p>
         <H2 id="standards">Standards</H2>
         <ul>
           <li><Ext href="https://www.rfc-editor.org/rfc/rfc8391">RFC 8391 (XMSS)</Ext>: WOTS+ under a Merkle tree, strictly sequential leaves.</li>
@@ -324,7 +337,7 @@ export const PAGES: DocPage[] = [
   },
   {
     slug: 'break-the-vault', group: 'Protocol (CPQR-1)', title: 'Break the Vault',
-    lead: '100 testnet CCD sit in lock 1 behind a post-quantum signature. Send the attacks yourself.',
+    lead: 'The CPQR-1 reference vault is a public break-it challenge: a testnet bounty in lock 1 behind a post-quantum signature. Send the attacks yourself.',
     sections: [{ id: 'vault', title: 'The vault, live' }, { id: 'playground', title: 'Send an attack' }, { id: 'onchain', title: 'Attacks sent on chain' }, { id: 'rules', title: 'Challenge rules' }],
     keywords: 'break the vault challenge bounty attack playground 100 ccd lock 1 refused attempts replay payee swap forged signature',
     body: () => (
@@ -336,7 +349,7 @@ export const PAGES: DocPage[] = [
         <H2 id="onchain">Attacks sent on chain</H2>
         <Table head={['Attack', 'Refused with', 'Tx']} rows={ATTACKS.map((a) => [a.kind.replace(/_/g, ' '), <C>{`${a.expected_code} ${a.expected}`}</C>, <Tx h={a.tx} />])} />
         <H2 id="rules">Challenge rules</H2>
-        <p>Move CCD out of lock 1 of <C>&lt;13228,0&gt;</C> without the owner's post-quantum key. Every attempt through <C>attempt_release</C> is counted on chain. Rules: <Ext href={`${REPO}/blob/main/docs/challenge/BREAK_THE_VAULT.md`}>BREAK_THE_VAULT.md</Ext>.</p>
+        <p>Release the testnet bounty in lock 1 of <C>&lt;13228,0&gt;</C> without the owner's post-quantum key. Every attempt through <C>attempt_release</C> is counted on chain. Rules: <Ext href={`${REPO}/blob/main/docs/challenge/BREAK_THE_VAULT.md`}>BREAK_THE_VAULT.md</Ext>.</p>
       </>
     ),
   },
@@ -488,18 +501,18 @@ export const PAGES: DocPage[] = [
     slug: 'faq', group: 'Reference', title: 'FAQ',
     lead: 'Short answers, each with where to check it.',
     sections: [{ id: 'q', title: 'Questions' }],
-    keywords: 'faq questions custody mainnet quantum safe cost key lost',
+    keywords: 'faq questions custody mainnet post-quantum cost key lost',
     body: () => (
       <>
         <H2 id="q">Questions</H2>
         <h3>Does PayOnce hold my money?</h3>
-        <p>No. Payments go from the payer to the payee through the v3 book. A CPQR-1 vault holds CCD in a contract with no admin key; only the owner's PQ key can release it.</p>
+        <p>No. PayOnce's payment contract never holds funds: <C>pay_ccd</C> forwards in the same transaction. The CPQR-1 reference vault is a separate public break-it challenge with a testnet bounty; in production CPQR runs as a release condition on a Protocol-Level Lock.</p>
         <h3>What exactly is post-quantum?</h3>
-        <p>The release authorization in a CPQR-1 vault (SHA-256 hash-based signatures checked on chain) and PayOnce's payment records (ML-DSA-65 and SLH-DSA). Concordium's own account keys and consensus are Ed25519.</p>
+        <p>PayOnce's payment records (ML-DSA-65 and SLH-DSA) and the CPQR-1 release condition (SHA-256 hash-based signatures checked on chain). Concordium accounts still sign with Ed25519; Concordium's PQC Attestation Layer (planned January 2027) covers the chain, and PayOnce adds it as a second witness.</p>
         <h3>Why one-time keys?</h3>
         <p>WOTS+ is the most conservative post-quantum choice: it rests only on SHA-256. Each one-time key signs once; the tree gives 1,024 releases per key at height 10, and rotation moves to a new tree.</p>
         <h3>What does a release cost?</h3>
-        <p>6,866 NRG; about 57.3 CCD at the 4 Dec 2026 mainnet rate. See <Link to="/docs/cpqr#cost">Cost</Link>.</p>
+        <p>6,866 NRG, about €0.14 (estimate; Concordium prices energy at €0.00002 per NRG). See <Link to="/docs/cpqr#cost">Cost</Link>.</p>
         <h3>Does it work on mainnet?</h3>
         <p><C>check_payee</C> with <C>network=mainnet</C> runs the read-only identity check on mainnet accounts. Payments, books and the vault run on testnet.</p>
         <h3>How do I re-run the proof?</h3>

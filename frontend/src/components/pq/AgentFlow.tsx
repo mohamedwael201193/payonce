@@ -6,10 +6,10 @@ import './pq.css'
 const STOPS = [
   { k: '01', t: 'Verified human', s: 'Concordium identity, name proven from the wallet', to: '/docs/identity', pq: false },
   { k: '02', t: 'Badged agent', s: 'Agent Registry <12802,0>, valid badge', to: '/docs/identity#registry', pq: false },
-  { k: '03', t: 'Human authorizes', s: 'spend mandate; CPQR-1 release signed post-quantum', to: '/docs/spend-caps', pq: true },
+  { k: '03', t: 'Human sets the caps', s: 'signed spend mandate, checked before the agent signs', to: '/docs/spend-caps', pq: false },
   { k: '04', t: 'Check the payee', s: 'Match · Close match · No match · Not possible', to: '/docs/vop', pq: false },
   { k: '05', t: 'Pay once (x402)', s: 'contract refuses a second payment', to: '/docs/x402', pq: false },
-  { k: '06', t: 'Record that lasts', s: 'ML-DSA-65 + SLH-DSA, Art. 12 retention', to: '/docs/pq-bridge', pq: true },
+  { k: '06', t: 'Record that lasts', s: 'post-quantum signed, Art. 12 retention', to: '/docs/pq-bridge', pq: true },
 ]
 export function AgentFlow() {
   return (

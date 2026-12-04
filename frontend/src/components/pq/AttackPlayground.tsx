@@ -24,7 +24,7 @@ type Attack = { id: string; title: string; how: string; regions: Region[]; mutat
 const tx = (kind: string) => ATTACKS.find((a) => a.kind === kind)
 const ATTACK_LIST: Attack[] = [
   { id: 'replay', title: 'Replay the real release', how: 'Send the exact bytes of the release that already paid devmo.', regions: [], mutate: () => {}, onchain: 'replay_exact' },
-  { id: 'relock', title: 'Aim it at the 100 CCD lock', how: 'Same signature, lock 0 → lock 1 (the challenge lock).', regions: ['lock'], mutate: (b) => setLock(b, 1), onchain: 'replay_leaf' },
+  { id: 'relock', title: 'Aim it at the bounty lock', how: 'Same signature, lock 0 → lock 1 (the challenge lock).', regions: ['lock'], mutate: (b) => setLock(b, 1), onchain: 'replay_leaf' },
   { id: 'nextkey', title: 'Claim the next one-time key', how: 'Lock 1, key #1 → #2: the old signature under the next unused key.', regions: ['lock', 'leaf'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2) }, onchain: 'forged_sig' },
   { id: 'payee', title: 'Swap the payee', how: 'Lock 1, key #2, payee devmo → another account.', regions: ['lock', 'leaf', 'payee'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2); b.set(unhex(OWNER_BYTES), 40) }, onchain: 'payee_swap' },
   { id: 'sigbyte', title: 'Edit one signature byte', how: 'Lock 1, key #2, and one bit of chain 0 flipped.', regions: ['lock', 'leaf', 'sig'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2); b[80] ^= 1 }, onchain: 'forged_sig' },
