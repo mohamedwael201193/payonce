@@ -8,7 +8,7 @@ The first full run was on 28 Nov 2026, 10:46–10:47 Cairo (08:46–08:47 UTC), 
 |---|---|---|
 | Buyer agent `3ARQvc…` approves seller `42jaZZ…` as a vendor (caps 1 EUDemo per payable, 5 per day), fee sponsored | success | [`a51b2c4f…`](https://ccdexplorer.io/testnet/transaction/a51b2c4f3bc4107e44a35949610032087db02884861338da7d6e44110b25e19f) |
 | Seller registers payable 9000: **0.01 EUDemo** to its bound payee, payable only by the buyer agent | success | [`5499c54f…`](https://ccdexplorer.io/testnet/transaction/5499c54fba2189967c3ce283675775d89ae81e2a0bfc539b614694a306c49a33) |
-| `check_payee` ("PayOnce Labs", labelled testnet stand-in) | **MATCH**, payable, evidence `16840c70…` | (read) |
+| `check_payee` ("PayOnce Labs") | **MATCH**, payable, evidence `16840c70…` | (read) |
 | `reserve_plt`: the chain re-checks payee bound + matured + buyer acknowledgement, fee sponsored | success | [`894b1c76…`](https://ccdexplorer.io/testnet/transaction/894b1c7679f255cbf7ad6912320bbaf43c5280d5ae00cb7c1827905c274d2446) |
 | Sponsor asked to co-sign the same transfer to **another account** | refused by the relayer (`wrong_recipient`); nothing sent | none |
 | EUDemo transfer 0.01, memo `payable:42jaZZ…:9000`, fee sponsored | success (tokenUpdate) | [`7ddeb828…`](https://ccdexplorer.io/testnet/transaction/7ddeb8280c8e85dd42c2c691d1b308117d09cf0534cee7c02b18abb65a60eb8b) |

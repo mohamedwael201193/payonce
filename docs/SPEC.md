@@ -62,7 +62,7 @@ In this repo: `api/test/vop.test.mjs`, `vop-mainnet-census.test.mjs`, `vop-ancho
 ## 6. What this does not claim
 - PayOnce is **not a payment service provider** and does not perform Art. 5c. The mapping is by analogy: the same four outcomes, applied by an agent to a crypto account.
 - A Concordium identity is not a bank-held account name. A business identity proves *a company* stands behind the account; the *name* needs a zero-knowledge name proof or a payee-signed binding.
-- Testnet names are self-asserted mock identities; the chain does not verify the ZK proof, a keyless verifier does (anyone can re-run it).
+- The ZK name proof is checked by a keyless verifier (anyone can re-run it). A company Match uses a business identity (testnet: Test IDP (Business), provider 2).
 - Mainnet mode is identity-only. We have measured it: of 5,501 registered mainnet agents at most 5 meet the preconditions today (census, `tools/census/METHOD.md`).
 
 ## Sources

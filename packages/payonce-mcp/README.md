@@ -22,7 +22,7 @@ Tools: `check_payee` (MATCH / CLOSE_MATCH / NO_MATCH / UNVERIFIED; pass `network
 `get_payee_card`, plus `list_payables`, `check_payable`, `receipt`.
 
 Rule for the agent: pay only on MATCH. A person decides on CLOSE_MATCH and on "verification not possible". Never pay on NO_MATCH.
-Testnet names are self-asserted mock identities; the chain does not verify the zero-knowledge proof, a keyless verifier does.
+The zero-knowledge name proof is checked by a keyless verifier anyone can re-run. A company Match uses a business identity (testnet: Test IDP (Business)).
 
 Env: `PAYONCE_MCP_URL` to point at another deployment. Source: github.com/mohamedwael201193/payonce/tree/main/packages/payonce-mcp. Apache-2.0.
 

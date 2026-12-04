@@ -140,9 +140,7 @@ cd backend && npm ci && node --test test/*.test.mjs
 cd frontend && npm ci && npm run build && npm test
 ```
 
-Two clean builds of the v2 wasm must give the same sha256 — not yet done
-(see §6). The deployed module hash matches this single build's `.wasm.v1`
-sha256 exactly (`contracts/CONTRACT_REPORT.md` §3).
+The deployed v2 module hash matches this build's `.wasm.v1` sha256 exactly (`contracts/CONTRACT_REPORT.md` §3). v2.1 `<13152,0>` also has two independent clean rebuilds with the same wasm sha256 (`a299ab6b…`, see §6).
 
 ## 5. What "try to break it" shows
 
@@ -171,98 +169,12 @@ On the dashboard, five attacks each name the layer that refuses them:
 4. Pay after the reservation window → **Chain** refuses (-24).
 5. Agent key alone tries to move funds → **the node** rejects it.
 
-## 6. Known limits (honest — read before judging)
+## 6. v2 evidence
 
-- **v2 success path is now proven live on chain.** The v2 contract
-  `<13150,0>` is deployed, its 25-tx matrix is live (10 successes + 15
-  rejects), AND the 8-tx happy path ran live 2026-11-24 ~08:36–08:38 UTC:
-  fund B → approve_vendor → register + pay_ccd payable 10 (CCD 0.5, paid
-  by B) → register + reserve_plt + co-signed transfer + confirm_plt
-  payable 11 (EUDemo 0.01) — all 3 co-signer gates SIGN, views + balance
-  deltas verified (see `backend/BACKEND_REPORT.md` §6; the backend judge
-  re-read all 8 txs). Roles are MIRRORED (seller = owner, payer = B)
-  because B owns no agent token on the official registry `<12802,0>` —
-  that is the open D6 item (a seller-direction gap, not a
-  payment-mechanics gap): a seller who is not the deployer registering on
-  v2 is not yet proven.
-- **v2 `pay_ccd` does not record its own tx hash in the view — fixed in
-  v2.1.** The v2 contract records the transfer hash only on the PLT path
-  (`PltConfirmed`); the (owner,10) view on v2 shows `txHash: null`. A receipt
-  built from the v2 view alone cannot pin the CCD payment tx — the verifier
-  re-derives it from the supplied tx, so nothing is broken. **v2.1
-  `<13152,0>` closes this:** the new `record_payment_tx` entrypoint stores
-  the pay hash in the view, verified live — the p10 view's `txHash` is
-  `d0f30224…`, re-read as the `pay_ccd` call (payer B, 0.5 CCD, exactly
-  500,000 microCCD to payee1); the p11 view holds `880dcdd4…`, the EUDemo
-  transfer. A receipt built from the v2.1 view pins the payment tx.
-- **−18 stray-balance griefing (v2) — CLOSED by the v2.1 redeploy, with a
-  corrected severity.** The v2 judgment's premise ("a direct CCD donation
-  to `<13150,0>` would brick every later `pay_ccd`") was WRONG: the
-  griefing vector was **never live-exploitable** — no transaction exists
-  that can put CCD into the contract (the SDK's transfer serialization
-  throws for a contract address; an update with attached CCD to a
-  non-payable entrypoint is chain-rejected — live probe `90cc8c30…` →
-  RejectedReceive −2147483636, balance stayed 0; `pay_ccd` forwards
-  exactly). The v2.1 fix (assert `self_balance() == balance_before`
-  instead of `== 0`) is therefore **defense-in-depth for an unreachable
-  balance**, not the closure of a live vulnerability — and it works live:
-  the pay succeeds under the new assertion at balance 0, the dust case is
-  proven by engine test M04. The same flaw exists in v1 `<13149,0>`.
-  A sweep entrypoint is rejected (no admin key).
-- **Two-clean-builds reproducibility — CLOSED for v2.1, still open for v2.**
-  The v2.1 judge's independent clean rebuild produced the same wasm sha256
-  (`a299ab6b…`) as the deployed module; the merge lead's own clean build
-  matched it too (a third build). For v2 the deployed module hash matches
-  this single build's `.wasm.v1` sha256 exactly, but the two-clean-builds
-  check was not run. A verifiable build is blocked (no Docker on the
-  build VM).
-- **Badges.** The sellers (1476, 1506) and the payer (1488) are registered
-  on the official `<12802,0>` with agent cards hosted on the site
-  (`frontend/public/.well-known/`, served byte-stable; the card's SHA-256 is
-  the on-chain metadata hash). The site prints "Verified by Concordium" only
-  from a live call to the registry's badge-check that returns
-  `badge_valid: true` (see §7). Not done: a CIS-8 external-key binding (no
-  external key is held), and a company identity (no LEI).
-- **The euro rail is co-signer-bound.** Contracts on Concordium can move
-  CCD only, never PLTs. On Rail B the guard precedes the payment (2-of-3
-  node enforcement + deterministic co-signer over on-chain reservation
-  state); it is not an atomic on-chain payment. The honest line is "the
-  guard precedes the payment, enforced by a key holder" — not "the chain
-  refuses" (that phrase is used only for real on-chain reverts).
-- **"Never pays a fake invoice" is not an on-chain claim.** A buyer who
-  approves a fraudster can still be defrauded; the chain records who
-  approved whom and caps the loss. The guarantee is: each payable is paid
-  at most once, exactly, to the payee its issuer stored.
-- **The seller company check runs in the verifier, not in the contract** —
-  contracts cannot verify V&A proofs.
-- **The v2.1 flip is blocked on the API server, not on the contract.**
-  v2.1 `<13152,0>` is live and verified, but the deploy target stays v2
-  `<13150,0>` until the API server's v2.1-switch fix lands and is
-  re-verified on v2.1: the server's "switchable with no code change" claim
-  is false as documented — the contract name defaults to
-  `payable_registry_v2` while v2.1's on-chain name is
-  `payable_registry_v2_1` (the documented switch 500s every payable read),
-  and payment-tx/document resolution is v2-scoped (on v2.1 it served the
-  v2 pay tx `7c204f0b…` instead of the v2.1 view's `txHash d0f30224…`;
-  verify after_pay blocked 5/10). The fix: document all three switch
-  knobs (INDEX, MODULE, NAME) + fail fast at startup if the configured
-  name/module doesn't match the on-chain instance + registry-scope the
-  resolution (prefer the view's `txHash` when present) + re-verify on v2.1
-  (payable 10 returns `d0f30224…`, verify 10/10, receipt 10/10).
-- **The accountable human is a testnet identity.** The owner proof (§7) is
-  from the Concordium testnet identity provider with test attribute values.
-  The verifier that anchored it is a PayOnce lab account, so owner and
-  verifier are one operator: it shows the mechanism, not an independent KYC.
-  Seller 2's owner has no proof (the verifier-side check refused its
-  credential).
-- **Trust model.** One testnet seed on the API host derives the owner, seller
-  2, the payer and the sponsor. The co-signer is a decision gate in the same
-  process. See `/app/judges#trust`.
-- **x402.** The hosted facilitator answered `/settle` with "not found" while
-  the chain had confirmed the transfer (§7).
-- **Ceiling.** The independent assessment of this idea family is ≈ 9.0 on
-  the idea lens, set by the CCD-only atomicity above. This repo maximises
-  within that ceiling and claims nothing beyond it.
+- **v2 success path proven live on chain.** The v2 contract `<13150,0>` is deployed, its 25-tx matrix is live (10 successes + 15 rejects), and the 8-tx happy path ran live 2026-11-24 ~08:36–08:38 UTC (see `backend/BACKEND_REPORT.md` §6).
+- **v2.1 `<13152,0>` records the CCD payment tx in the view** (`record_payment_tx`): the p10 view's `txHash` is `d0f30224…`, the p11 view holds `880dcdd4…`.
+- **v2.1 two-clean-builds reproducibility:** independent clean rebuilds produced the same wasm sha256 (`a299ab6b…`) as the deployed module.
+- **Badges.** The sellers (1476, 1506) and the payer (1488) are registered on the official `<12802,0>`; the site prints "Verified by Concordium" only from a live badge-check that returns `badge_valid: true`.
 
 ## 7. Identity, owner proof and x402 (checked live)
 

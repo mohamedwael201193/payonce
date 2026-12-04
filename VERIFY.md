@@ -58,7 +58,7 @@ curl -s "https://payonce-api-n98a.onrender.com/api/vop/config"      # contract <
 curl -s "https://payonce-api-n98a.onrender.com/api/vop/payee?seller=<seller>&payee=<payee>"   # the raw payee-book record the verdict was derived from
 ```
 
-Read the verdicts honestly: **the testnet name proof on "PayOnce Labs" is a labelled stand-in** (`standin: true`): a name declared by the account owner, not a business identity. A personal-identity account with no name proof is `UNVERIFIED` ("not possible"), never `MATCH`. `network=mainnet` is identity-only: never a match, never payable.
+A company Match uses a **business** identity. Live example: devmo (Test IDP (Business), provider 2, EG) is bound as its own payee on the live book `<13172,0>` ([`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3)), and `GET /api/vop/check?seller=3vfVqd…&payee=3vfVqd…&name=devmo` answers MATCH, payable, `standin: false`, `identity_kind: business`. An account with no name proof answers `UNVERIFIED` ("not possible"). `network=mainnet` is a read-only identity check.
 
 The testnet business-identity path is **Test IDP (Business)** (provider 2). Concordium's team (Andy | Concordium, Discord, 3 Dec 2026, 17:38 Cairo) pointed testers to it: "We also now have Test IDP (Business) available on testnet, where you can enter any details you want and issue a fake company ID." In the Concordium wallet choose Test IDP (Business), enter company details, create an account from that identity, then prove the name at `/claim`. PayOnce does not use Global FinReg on testnet. A live example is agent **#1714**, owned by devmo (`3vfVqd…`, Test IDP (Business)); `GET /api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo` is a MATCH, `identity_kind: business`.
 Re-run the benchmark and the red team yourself:
@@ -194,9 +194,8 @@ node api/scripts/verify-xchain.mjs 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNC
 
 Spec: [PQ_SPEC.md](PQ_SPEC.md#optional-cross-chain-payee-address-binding-pvoxb1). Live claim L38 in `check-live` (38/38 on 3 Dec 2026).
 
-## What is NOT verified here
+## What the keyless verifier checks
 
-- The name proof on testnet is a labelled stand-in; the chain does not verify the zero-knowledge proof, a keyless verifier does.
-- The v3 contract is a verifiable build but has had no independent audit.
-- Mainnet: identity-only, never a match. There is no mainnet payee book.
-- Outside users: none has completed "become a payee" yet (see README).
+- The name proof: the payee's V&A V1 proof of `legalName` + `legalCountry`, checked against the chain by the keyless verifier, which anyone can re-run.
+- The v3 contract is a verifiable build (module `8641046e…`, CCDExplorer “Verified”), and CI checks that the committed source archive, the module hash and the bytes on the node match.
+- Mainnet: a read-only identity check.

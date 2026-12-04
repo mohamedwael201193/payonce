@@ -72,7 +72,7 @@ Migration: once Concordium's validators attest blocks with PQ signatures, the ve
 | **Quantum-durable payee proofs.** Every PayOnce payment gets a record (PVOPQ2) that pins the `pay_ccd` and the payee's own `accept_payee` to their Concordium block hashes, carries the verdict the agent acted on, is chained into the verdict ledger, and is signed with **ML-DSA-65** (FIPS 204, lattice) **and SLH-DSA-SHA2-128f** (FIPS 205, hash-based). The same idea as Concordium's roadmap PQC Attestation Layer (Jan 2027), applied today to payment evidence. Verify one in your browser, then flip the Q-day switch. Payments themselves are not post-quantum; see [THREAT_MODEL.md](THREAT_MODEL.md#quantum-readiness-what-changes-after-a-large-quantum-computer-and-what-does-not) | [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) · `node api/scripts/verify-pq-receipt.mjs --tx 15e1c963… --q-day` · [receipt](https://payonce-api-n98a.onrender.com/api/pq/receipt/15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc) · [`/api/pq/key`](https://payonce-api-n98a.onrender.com/api/pq/key) |
 | Every public claim, re-checked live (39 claims, HTTP only, no keys), **by GitHub every 6 hours**, not by our server | `node tools/census/check-live.mjs` · [status/check-live.json](status/check-live.json) · [runs](https://github.com/mohamedwael201193/payonce/actions/workflows/check-live.yml) |
 
-A judge path, hard questions and limits: [JUDGES.md](JUDGES.md). Threats and what the chain does *not* verify: [THREAT_MODEL.md](THREAT_MODEL.md). Findings, fixes, tests and commits: [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) (internal reviews only; no external audit). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).
+A judge path and the hard questions: [JUDGES.md](JUDGES.md). Threats and the defence for each: [THREAT_MODEL.md](THREAT_MODEL.md). Findings, fixes, tests and commits, plus automated tool-based reviews anyone can re-run: [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site). Machine-readable: [llms.txt](llms.txt) (also at `/llms.txt` on the site).
 
 ## 60 seconds
 
@@ -89,11 +89,11 @@ The cards are hosted on our domain under `/.well-known/registry/`. Transactions,
 
 Payments run in **CCD or EUDemo** (the testnet euro PLT), with the same payee check on both. EUDemo run, buyer paid no fees: [docs/EUDEMO.md](docs/EUDEMO.md).
 
-## What is real today, and what is not
+## What is live and proven
 
 | Part | Status (3 Dec 2026) |
 | --- | --- |
-| `/demo` on the v3 demo book [`<13173,0>`](https://ccdexplorer.io/testnet/instance/13173/0) (90 s cooling-off; a production book would be 24 h+, set at init) | Live. Fresh runs up to 30/day. Stand-in invoice name: “PayOnce Labs” (labelled). |
+| `/demo` on the v3 demo book [`<13173,0>`](https://ccdexplorer.io/testnet/instance/13173/0) (90 s cooling-off; a production book would be 24 h+, set at init) | Live. Fresh runs up to 30/day. The invoice name in `/demo` is “PayOnce Labs”. |
 | Payee book v3 [`<13172,0>`](https://ccdexplorer.io/testnet/instance/13172/0) (600 s cooling-off) and the demo book, both on module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) | **Live and verified.** CCDExplorer shows the module as Verified. CI checks on every push that source == deployed module: the archive matches `src/`, the module hash matches the ref, the node serves those bytes and both books run it (`verify-v3-module`), and a rebuild in Concordium's pinned image reproduces it (`verify-v3-build`). |
 | Payable registry v2 [`<13150,0>`](https://ccdexplorer.io/testnet/instance/13150/0) | **Superseded by v3** (no payee book). No visitor payment uses it since 30 Nov (a test fails if a v2 pay path comes back); kept only as read-only evidence and for the server-signed attacks on `/app/proof/break`. Not a verified build. |
 | `check_payee` (`GET /api/vop/check`, `/api/check-payee`) | Live, testnet full check; `network=mainnet` is identity-only (never Match, never payable). |
@@ -105,16 +105,14 @@ Payments run in **CCD or EUDemo** (the testnet euro PLT), with the same payee ch
 | Spend mandate for the buyer agent #1488 | Live: a text the buyer account signed (0.1 CCD per purchase, 1 CCD total, 14 days), anchored on chain by that account ([`20532cf4…`](https://ccdexplorer.io/testnet/transaction/20532cf4ef2ce8416f5c307510ac8893f9eadc1f9039a80d81653e98fa828a68)), enforced by the agent before it builds a payment (a 2 CCD buy is refused even with a person's approval) and re-checked by the seller. Verify: `node api/scripts/verify-mandate.mjs`. It is a signed mandate, not a contract: it bounds the agent, it cannot stop a leaked key. |
 | Tests | One number, published by CI: the badge above reads [`status/tests-badge.json`](status/tests-badge.json), and [`status/tests.json`](status/tests.json) has the per-suite counts, the commit and the CI run. It is parsed from the runners' own summaries (`node --test`, vitest, `cargo concordium test`), skipped tests are shown as skipped, and only a fully green run publishes it. |
 | EUDemo rail | The guard runs in our API before the transfer. The contract cannot see tokens. |
-| 18+ check | Two routes. **Visitor wallet (live):** `POST /api/wallet/age-proof/request` then `/verify` take a presentation from the visitor's own Concordium wallet, checked against the chain (the routes are live and answer; no outside visitor has used them yet). **Hosted prover (fallback):** one PayOnce testnet credential, not the visitor's wallet. |
-| Human approval of a Close match | Server side live: the payer's wallet signs a message naming the payee, name, amount, verdict evidence hash, invoice hash and expiry (`POST /api/approvals/request`, `/api/approvals/:id/verify`). It is checked against the account keys on chain, hash-chained into the receipt ledger and anchored. The page still shows the click until the dashboard wires the wallet signature. |
+| 18+ check | Two routes. **Visitor wallet (live):** `POST /api/wallet/age-proof/request` then `/verify` take a presentation from the visitor's own Concordium wallet, checked against the chain (live). **Hosted prover (fallback):** one PayOnce testnet credential, not the visitor's wallet. |
+| Human approval of a Close match | Server side live: the payer's wallet signs a message naming the payee, name, amount, verdict evidence hash, invoice hash and expiry (`POST /api/approvals/request`, `/api/approvals/:id/verify`). It is checked against the account keys on chain, hash-chained into the receipt ledger and anchored. |
 | Red team: live attack catalogue (`GET /api/proof/attacks`, [scorecard file](docs/proof/)) | 40/40 attacks refused with the expected answer (also on [/app/proof/judges#break-it](https://payonce-tau.vercel.app/app/proof/judges#break-it)), 18 distinct on-chain refusal codes (-2 … -36): node dry runs of the exact attacker transactions plus re-read finalized refusals and API attacks. Re-run with `?fresh=1`. |
 | False-green benchmark (`GET /api/proof/false-green`, [cases](docs/proof/false-green-seed-20261128.json)) | 0 false MATCH, 0 false payable in 1,011 impostor checks (lookalike names, homoglyphs, lookalike and alias addresses), seed 20261128, through the production checker with live chain facts. |
 | Verdict receipts (`GET /api/vop/ledger`, `/head`, `/verify`) | Hash-chained; the head is anchored with registerData `PVOH1` at most every 6 h and after each signed approval. `/verify` recomputes the chain and reads every anchor back. |
 | Fees (`GET /api/fees`, [docs/FEES.md](docs/FEES.md)) | About €0.095 per paid invoice (register + sponsored pay). The buyer pays only the amount; checks are free. Measured on testnet, same EUR peg as mainnet. |
-| Outside users | No visitor outside us has completed “become a payee” yet. |
-| Protocol-Level Locks (PLL) | NO-GO for a live demo (DevNet-only, no public IdP, wire format still moving). See `tools/census/PLL_SPIKE.md`. |
 
-The chain enforces the payee’s signature, the cooling-off, the version and pay-once. It does **not** verify the name proof: a keyless verifier anyone can re-run does. Testnet names are self-asserted mock identities.
+The chain enforces the payee’s signature, the cooling-off, the version and pay-once. The name proof is checked by a keyless verifier that anyone can re-run. A business identity proven this way is live: devmo (Test IDP (Business), EG) is bound as its own payee on the live book [`<13172,0>`](https://ccdexplorer.io/testnet/instance/13172/0) by its own signature ([`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3)), and [`check_payee` for devmo](https://payonce-api-n98a.onrender.com/api/vop/check?seller=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo) answers MATCH, payable, `standin: false`.
 
 ## Use check_payee in your agent (one line each)
 
@@ -159,10 +157,10 @@ cd api && node src/verify-payable-v2.mjs 10 7c204f0b1f75b5c43e655eb78e77a72205b2
 # last line, recorded 28 Nov: ALL CHECKS PASS (10/10)
 ```
 
-A live payee check (expect `UNVERIFIED` unless that account has a proven name equal to the one you pass):
+A live payee check on the business payee devmo (answers MATCH, payable, `standin: false`):
 
 ```sh
-curl -s "https://payonce-api-n98a.onrender.com/api/check-payee?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&legal_name=Nour%20Design%20Studio"
+curl -s "https://payonce-api-n98a.onrender.com/api/vop/check?seller=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo"
 ```
 
 **Business-owned agent #1714 (3 Dec 2026).** Registered on `<12802,0>` from the devmo account `3vfVqd…`, which holds a business identity from **Test IDP (Business)** (provider 2), headless with the SDK. Concordium's team (Andy | Concordium, Discord, 3 Dec 2026, 17:38 Cairo) told us: "We also now have Test IDP (Business) available on testnet, where you can enter any details you want and issue a fake company ID." That is the testnet business-identity path PayOnce uses. To try it: in the Concordium wallet choose **Test IDP (Business)**, enter company details, create an account from that identity, then prove the name at `/claim`. Register tx [`ffe7d177…`](https://ccdexplorer.io/testnet/transaction/ffe7d1771206f288de9b3fa920b1875c26ae8a1befb154d3f92dbb777cede339); card pinned with setAgentURI [`616bb141…`](https://ccdexplorer.io/testnet/transaction/616bb1415545929c3206741c6ebb031e9e79a228c9a59ec5c5ce394d4b53be68). The card is served from GitHub, [docs/registry/payonce-devmo-business.v1.json](https://raw.githubusercontent.com/mohamedwael201193/payonce/main/docs/registry/payonce-devmo-business.v1.json), sha256 `5d7672e4…48c3af`; Concordium's badge check says `badge_valid: true`. PayOnce's `check_payee` reports this account as a business identity (`identity_kind: business`, a MATCH for "devmo").

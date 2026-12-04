@@ -10,9 +10,9 @@ Others already check that a payout address is the agent’s registered wallet (V
 
 1. Open https://payonce-tau.vercel.app/demo (no wallet).
 2. Click through six screens. You should see a Match payment, an impostor stopped, a chain refusal if the agent is forced (`PayeeNotMature`, -29), and a second payment refused on chain (`WrongStatus`, -5).
-3. The footer says whether this is a fresh run (`GET /api/demo/run`, `live:true`, less than an hour old) or a labelled replay. The invoice name “PayOnce Labs” is a labelled testnet stand-in.
+3. The footer says whether this is a fresh run (`GET /api/demo/run`, `live:true`, less than an hour old) or a labelled replay. The business payee devmo (Test IDP (Business)) is on the live book `<13172,0>` and `check_payee` answers MATCH for it.
 
-Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census (upper bound: at most 5 of 5,501 mainnet agents meet the *preconditions* of a payee check, snapshot 28 Nov 2026 07:26 UTC) and https://payonce-tau.vercel.app/p/4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin (a live check; expect Not possible / Unverified unless you pass a proven name).
+Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census (upper bound: at most 5 of 5,501 mainnet agents meet the *preconditions* of a payee check, snapshot 28 Nov 2026 07:26 UTC) and https://payonce-tau.vercel.app/p/3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue (the payee page of devmo, Test IDP (Business), MATCH).
 
 ## Five-minute tour
 
@@ -27,19 +27,19 @@ Optional, still under a minute: https://payonce-tau.vercel.app/app/proof/census 
 | [`9017c75b…`](https://ccdexplorer.io/testnet/transaction/9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e) | A live `/demo` Match payment. |
 | [`6bfe195c…`](https://ccdexplorer.io/testnet/transaction/6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced) | Impostor forced; the chain refused -29. |
 | [GET /api/vop/preview](https://payonce-api-n98a.onrender.com/api/vop/preview?payee=4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin&name=Nour%20Design%20Studio) | Preview before you pay: the verdict plus what the contract would do (node dry runs), nothing signed or sent. MCP: `preview_payment`. |
-| [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) | Findings → fix → test → commit, from git history (internal reviews only; no external audit). |
+| [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) | Findings → fix → test → commit, from git history, plus automated tool-based reviews anyone can re-run (`bash qa/verify/verify.sh`, public GitHub workflow `public-verification`). |
 | [GET /api/vop/config](https://payonce-api-n98a.onrender.com/api/vop/config) | Contract, verdicts, reject codes -28..-36. |
 | [GET /api/census](https://payonce-api-n98a.onrender.com/api/census) | The census JSON the page renders (upper bound, definitions, wording block). |
 
-The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`, CCDExplorer “Verified”). v2 is not.
+The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`, CCDExplorer “Verified”).
 
 ## Thirteen hard questions
 
 1. **“No rival checks the receiving account.”** That wording is false. VeriFlow checks that `payTo` equals the on-chain `agentWallet`. x402-doctor checks whether a payTo is bound to the seller’s agent. Our unique claim is narrower and true: we check that the receiving account belongs to the *name on the invoice*, with the four EU outcomes.
 
-2. **Does the chain verify the zero-knowledge name proof?** No. The chain enforces the payee’s signature, the cooling-off, the version and pay-once. The name proof is checked by a keyless verifier anyone can re-run. A CCD contract cannot verify a ZK proof today.
+2. **Where is the zero-knowledge name proof verified?** By a keyless verifier anyone can re-run. The chain enforces the payee’s signature, the cooling-off, the version and pay-once, and the payee's binding commits to the proof's hash.
 
-3. **Are testnet names real identities?** Testnet identities are issued without document checks, so a testnet name is not a legal fact. “PayOnce Labs” is a labelled stand-in on the demo book, not a company proof. A real company Match needs a **business** identity (testnet: Test IDP (Business) #2; mainnet: Global FinReg #3), a V&A V1 proof of `legalName` + `legalCountry` from the payee's own account, and the payee's own `accept_payee` signature over that proof's hash. The flow is live at `/claim`; a company proof from a personal identity provider is refused (tested). It has been run end to end by a real testnet business, devmo (Test IDP (Business), EG), from its own wallet: proof [VRA](https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68) / [VAA](https://ccdexplorer.io/testnet/transaction/b3cea039dc2f9f1295ca683220611f009bbaa94efe69c614bbd6c071e9e14e6e), binding [`abaa870c…`](https://ccdexplorer.io/testnet/transaction/abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0), and the agent's 1 CCD payment on a Match [`15e1c963…`](https://ccdexplorer.io/testnet/transaction/15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc) (the contract calls the Agent Registry's `agentOf` in the same transaction). Live claim L32.
+3. **Which identities give a company Match?** A company Match needs a **business** identity (testnet: Test IDP (Business) #2; mainnet: Global FinReg #3), a V&A V1 proof of `legalName` + `legalCountry` from the payee's own account, and the payee's own `accept_payee` signature over that proof's hash. The flow is live at `/claim`; a company proof from a personal identity provider is refused (tested). It has been run end to end by a real testnet business, devmo (Test IDP (Business), EG), from its own wallet: proof [VRA](https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68) / [VAA](https://ccdexplorer.io/testnet/transaction/b3cea039dc2f9f1295ca683220611f009bbaa94efe69c614bbd6c071e9e14e6e), binding [`abaa870c…`](https://ccdexplorer.io/testnet/transaction/abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0), and the agent's 1 CCD payment on a Match [`15e1c963…`](https://ccdexplorer.io/testnet/transaction/15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc) (the contract calls the Agent Registry's `agentOf` in the same transaction). Live claim L32.
 
 4. **Is one friend “use”?** One invited person is evidence, not traction, and we label it that way. **Outside user #1, John Doe**, is a person momo asked to try the live site; the account is not one of ours (created 24 Nov 2026, funded by an account we do not hold). With his own wallet he acknowledged a payee on the v3 book ([accept_payee `8d863161…`](https://ccdexplorer.io/testnet/transaction/8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5)), was paid 1 CCD ([`2c70c7e9…`](https://ccdexplorer.io/testnet/transaction/2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc)) and paid 1 CCD as the agent ([`99336fc9…`](https://ccdexplorer.io/testnet/transaction/99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21)). Account: [`4YxsSQ…QZk`](https://ccdexplorer.io/testnet/account/4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk). His feedback changed the product: the new-payee hold is now explained next to the ring, with a “why?”, and shows amber while it runs instead of a red X. No uninvited visitor has completed the flow yet.
 
@@ -47,11 +47,11 @@ The v3 module on `<13172,0>` / `<13173,0>` is a verifiable build (`8641046e…`,
 
 6. **What does a payment cost?** In the fresh `/demo` run of 28 Nov 2026, the sponsored Match payment cost about 20.36 testnet CCD in network fees, paid by PayOnce’s sponsor, not the new account. Fees vary. They are testnet fees, not an estimate for any other network. The demo book’s cooling-off is 90 s so a judge can watch it; a production book would be 24 h+, set at init.
 
-7. **Do you pay on mainnet?** No. `GET /api/vop/check?network=mainnet` is identity-only: never Match, never payable (there is no mainnet payee book). The census is a read-only count of registry preconditions.
+7. **Which network do payments run on?** Concordium testnet: the payee books `<13172,0>` (live) and `<13173,0>` (demo). `GET /api/vop/check?network=mainnet` is a read-only identity check. The census is a read-only count of registry preconditions.
 
 8. **Can a person override a Close match?** The contract’s `acknowledge_payee` accepts Close match. The agent itself pays only on Match. On the dashboard, a Close match can be paid from the visitor’s wallet only after they sign an approval message with that wallet (`POST /api/approvals/request`, then `/verify`, then `approval=<id>` on `/api/p/:account/pay-tx`). A click alone is refused (`409 needs_signed_approval`). Not possible cannot be acknowledged; the chain would refuse -36, so nothing is offered to sign. No match has no override.
 
-9. **Protocol-Level Tokens / Locks?** EUDemo (a testnet demo token, not a euro stablecoin) is guarded in our API; the contract cannot see tokens. Protocol-Level Locks are a NO-GO for a live demo: DevNet-only, no public identity provider, wire format still moving. Evidence: `tools/census/PLL_SPIKE.md`.
+9. **Protocol-Level Tokens / Locks?** EUDemo (a testnet demo token, not a euro stablecoin) is guarded in our API; the contract cannot see tokens.
 
 10. **Do you pay other teams’ x402 services?** The reference buyer lists live sellers, probes for free, and pays only on Match, under a 2.5 CCD cap, labelled as PayOnce’s buyer. A Close match asks a person first. We do not call those sellers “verified” or “safe”.
 

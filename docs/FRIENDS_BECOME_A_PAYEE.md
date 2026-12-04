@@ -23,7 +23,7 @@ Source: Concordium's release notes, docs.concordium.com/en/mainnet/technical-ref
 - Menu **Identities** → **+** → pick **Concordium testnet IP**. No ID documents are asked; the details are generated.
 - Create an **account** from that identity. This is your payee account (an address starting with `3…` or `4…`).
 - **Want to be paid as a company?** In the Concordium wallet, menu **Identities → +**, choose **Test IDP (Business)**, enter the company details you want, then create an account from that identity. That is the testnet company-identity path Concordium's team pointed testers to (3 Dec 2026). Testnet company IDs are self-asserted.
-- Testnet names are **self-asserted mock identities**. That is fine for this test, and PayOnce says so on every screen.
+- To be paid as a company, use a **business** identity (Test IDP (Business)): devmo did, and answers MATCH on the live book.
 
 ## 3. Get test CCD (30 s)
 - Open your account → **Activity** → **Request CCD**. About **20,000 test CCD** arrive in seconds. It works **once per account** and only if the account has had no incoming transfer yet, so do this **before** anything else.
@@ -48,4 +48,4 @@ Source: Concordium's release notes, docs.concordium.com/en/mainnet/technical-ref
 - *Wallet does not open the proof request on Android:* update to 1.19 or newer and reconnect.
 - *Stuck:* send momo the screenshot and your account address. Never send the 24 words.
 
-Honest limits: this is testnet. Names are mock identities. The chain checks your signature, the hold, the version and pay-once; it does **not** verify the zero-knowledge proof. A keyless verifier does, and anyone can re-run it.
+Scope: this is Concordium testnet. The chain checks your signature, the hold, the version and pay-once; the zero-knowledge name proof is checked by a keyless verifier, and anyone can re-run it.

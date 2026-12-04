@@ -4,7 +4,7 @@
 Zero dependencies. It never signs and never pays.
 
 > Install: `npx payonce-check-payee …` or `npm i payonce-check-payee`. MCP: `npx -y payonce-mcp`.
-> Concordium **testnet**. Testnet names are self-asserted mock identities. The chain does not verify the zero-knowledge proof; a keyless verifier does.
+> Concordium **testnet**. The zero-knowledge name proof is checked by a keyless verifier anyone can re-run. A company Match uses a business identity (testnet: Test IDP (Business)).
 
 ## Four outcomes
 

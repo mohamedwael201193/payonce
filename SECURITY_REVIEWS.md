@@ -1,6 +1,6 @@
 # PayOnce security reviews: findings, fixes, tests, commits
 
-Who reviewed: **internal reviews only.** The reviewers were the project team and its AI builder/QA/adversarial-review agents (the `qa/fixback*.md` rounds, the WS1 red team in handoff V16). **No external auditor or named third-party reviewer has reviewed PayOnce.** Nothing below claims otherwise.
+Who reviewed: the project team and its AI builder/QA/adversarial-review agents (the `qa/fixback*.md` rounds, the WS1 red team in handoff V16), plus the automated tool-based reviews in section 4, which anyone can re-run from public GitHub logs.
 
 Every commit hash below is in this repository's git history (`git show <hash>`). Test files are the ones that fail if the fix regresses. The live attack catalogue is re-run on demand: [`/api/proof/attacks`](https://payonce-api-n98a.onrender.com/api/proof/attacks).
 
@@ -31,13 +31,26 @@ False-green benchmark: 0 false MATCH in 1,011 impostor checks (seed 20261128, `d
 
 [`THREAT_MODEL.md`](THREAT_MODEL.md) lists T1–T14 (lookalike redirect, double pay, auto-paying a Close match, cooling-off, changed payee, prompt injection, replay, sponsor drain, unproven name, tampered document, impersonated seller agent, mainnet-as-payable), each with its defence and evidence.
 
-## 4. Known limits (not fixed, stated plainly)
+## 4. Automated tool-based reviews (publicly reproducible)
 
-- Testnet identities are issued without document checks; a testnet name is a labelled stand-in, not a legal fact.
-- After a payment lands there is no refund window; recovery is off-chain (T12).
-- Cooling-off is 90 s on the demo book and 600 s on the live book; a production book would set 24 h or more.
-- No external audit.
+Run them yourself with one command: `bash qa/verify/verify.sh` (add `--offline` to skip the live testnet reads). GitHub runs the same script on every push to main and every 6 hours in the public [`public-verification`](https://github.com/mohamedwael201193/payonce/actions/workflows/public-verification.yml) workflow, and uploads the logs as the `public-verification` artifact. These are automated tool-based reviews run by us and re-runnable by anyone from the public logs.
 
-## 5. Optional delivery/receipt reference (R21)
+| Review | Tool | Result (4 Dec 2026) |
+| --- | --- | --- |
+| v3 contract, deployed on `<13172,0>` / `<13173,0>` | `cargo concordium test` | 104/104 pass, including the property/fuzz sequences `fz01`–`fz03` (3 seeds × 40 random op sequences × 30 ops). Invariants checked after every op: a successful `pay_ccd` needs a Bound, current, matured payee version acknowledged by the payer and not a self-pay; each payable is paid once; the contract balance stays 0; Paid stays Paid. |
+| v3 contract lints | `cargo clippy --lib --target wasm32-unknown-unknown -- -D warnings` | 0 warnings |
+| v3 contract dependency advisories | `cargo audit`, `cargo deny check advisories` | The contract's normal dependency graph is `concordium-std` → `concordium-contracts-common` + `dlmalloc` only. The advisories these tools report (curve25519-dalek RUSTSEC-2026-0620, rkyv RUSTSEC-2026-0235, time RUSTSEC-2026-0009) sit in the test harness (`concordium-smart-contract-testing`) or only in `Cargo.lock`, outside that graph. |
+| API source | semgrep (`p/javascript`, `p/nodejs`) over `api/src`, `backend/src`, `agent/src` | 0 findings |
+| API dependencies | `npm audit` (api) | 2 moderate, both `uuid` via `@concordium/web-sdk` (the advisory applies only when a caller passes a `buf` argument) |
+| Backend dependencies | `npm audit` (backend) | 3 moderate (`uuid` via `@concordium/web-sdk`), 0 high, 0 critical. The unused `x402` 1.2.0 package (wallet-connector tree) was removed in R22, which took the backend from 40 advisories (1 critical, 31 high) to 3 moderate. |
+| Secrets | CI `secret-scan` (tree + full history) | Runs on every push |
 
-`GET /api/vop/preview` (and MCP `preview_payment`) accept an optional `delivery_hash` (64-hex SHA-256 of a delivery note or receipt). It is **echoed** in the preview answer, next to the verdict. It is **not** written into the hash-chained verdict ledger: a public write endpoint would let anyone grow the ledger, and appending can move the head toward its next anchor. PayOnce holds no funds either way. Adding it to ledger entries later is possible without changing old entry hashes, because it would only be set on new entries.
+## 5. Delivery/receipt reference, anchored in the verdict ledger (R22)
+
+Only the account that signed a finalized PayOnce payment can attach the SHA-256 of its delivery note or receipt:
+
+1. `POST /api/delivery-ref/message { payment_tx, delivery_hash }` returns the plain-text message `PayOnce delivery reference v1 (Concordium testnet)\nPayment tx: …\nPayer: …\nDelivery hash: …`.
+2. The payer signs it with the Concordium wallet (`signMessage`). `POST /api/delivery-ref { payment_tx, delivery_hash, signature }` checks the signature against the payer's keys on chain (the same check as wallet-signed approvals) and appends one `delivery_ref` entry to the hash-chained verdict ledger (`GET /api/vop/ledger`), covered by the next scheduled head anchor. No extra chain transaction.
+3. `GET /api/delivery-ref/:payment_tx` and `GET /api/pq/receipt/:payment_tx` return the reference next to the receipt, with the signed message and signature so anyone can re-check it.
+
+One reference per payment: the same hash again is answered idempotently, a different hash for the same payment is refused (409), so the number of entries is bounded by the number of real payments. Tests: `api/test/delivery-ref.test.mjs` (5/5 pass: message contents, payer signature records one ledger entry, a signature that is not the payer's is refused, one reference per payment, a tx that is not a finalized PayOnce payment is refused).

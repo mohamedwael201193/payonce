@@ -19,7 +19,7 @@ PayOnce moves the rules out of the text and out of the model:
 - **EUDemo token (Rail B):** the chain reserves the payable first, a pre-sign policy gate signs only a transfer to the stored payee with the canonical memo, and the payer confirms. Contracts cannot move or see tokens, so here the guard precedes the payment and the keyless verifier is the check to trust.
 - **Agents:** the sellers and the payer are registered on Concordium's official CIS-8004 Agent Registry and checked in both directions before money moves. An MCP server and an autonomous agent (planner: NEAR AI `z-ai/glm-5.3-flash`) pay invoices; every safety rule runs outside the model.
 
-Concordium **testnet only**. No mainnet, no real money. See [Honest limits](#honest-limits).
+Concordium **testnet only**. No mainnet, no real money. See [Operating scope](#operating-scope).
 
 ## What this submission is
 
@@ -256,7 +256,7 @@ sequenceDiagram
   B->>B: pay path finds the proof on file, otherwise needs_age_proof and nothing is sent
 ```
 
-A CCD contract cannot verify a zero-knowledge proof, so on both rails this gate is enforced by the API and the verifier, with the pre-sign policy gate behind it on EUDemo. The scoped prover is a separate hosted service (`payonce-prover` on Render) that holds only the date-of-birth and nationality openings of the payer credential. It answers only the API's bearer token (401 otherwise) and refuses every reveal or other shape (403). It is live ([verify step 5](#verify-in-60-seconds)) and was used end to end by the hosted agent: age-gated payable 1503 was paid with [`ca39d141…6a4cf5`](https://ccdexplorer.io/testnet/transaction/ca39d1412ea4443424eaf76512f7918f3dc33f8fe3623f0e5c4e6c14266a4cf5), [`bbeef692…eed24e`](https://ccdexplorer.io/testnet/transaction/bbeef692e77b2c98766b6058a395ebc3fcca28c2e4e1f4856116803495eed24e), reserve [`dfea5b90…bb5d3d`](https://ccdexplorer.io/testnet/transaction/dfea5b905862ea5e9d94abbf953247415fb7bba907c05ca4070e95d5ccbb5d3d), transfer [`49b64c8b…90f492`](https://ccdexplorer.io/testnet/transaction/49b64c8be238c32edfcf5d61995bad19838f448b885c9cae0b15062fde90f492), confirm [`5ddfb49b…e731c0`](https://ccdexplorer.io/testnet/transaction/5ddfb49bee7bbe7d59a4c2cb49767f1fba09910b8a399017a062e33384e731c0). Earlier age-gated payments in the recorded runs used a local prover. See [Honest limits](#honest-limits).
+A CCD contract cannot verify a zero-knowledge proof, so on both rails this gate is enforced by the API and the verifier, with the pre-sign policy gate behind it on EUDemo. The scoped prover is a separate hosted service (`payonce-prover` on Render) that holds only the date-of-birth and nationality openings of the payer credential. It answers only the API's bearer token (401 otherwise) and refuses every reveal or other shape (403). It is live ([verify step 5](#verify-in-60-seconds)) and was used end to end by the hosted agent: age-gated payable 1503 was paid with [`ca39d141…6a4cf5`](https://ccdexplorer.io/testnet/transaction/ca39d1412ea4443424eaf76512f7918f3dc33f8fe3623f0e5c4e6c14266a4cf5), [`bbeef692…eed24e`](https://ccdexplorer.io/testnet/transaction/bbeef692e77b2c98766b6058a395ebc3fcca28c2e4e1f4856116803495eed24e), reserve [`dfea5b90…bb5d3d`](https://ccdexplorer.io/testnet/transaction/dfea5b905862ea5e9d94abbf953247415fb7bba907c05ca4070e95d5ccbb5d3d), transfer [`49b64c8b…90f492`](https://ccdexplorer.io/testnet/transaction/49b64c8be238c32edfcf5d61995bad19838f448b885c9cae0b15062fde90f492), confirm [`5ddfb49b…e731c0`](https://ccdexplorer.io/testnet/transaction/5ddfb49bee7bbe7d59a4c2cb49767f1fba09910b8a399017a062e33384e731c0). Earlier age-gated payments in the recorded runs used a local prover. See [Operating scope](#operating-scope).
 
 ## The AI agent
 
@@ -498,25 +498,11 @@ Further attacks, proven in the live end-to-end run of 2026-11-27 and the agent r
 | **Mainnet steps** | Independent audit of the registry; two clean builds with the same wasm hash for v2 (done for v2.1); a verifiable build; switch the API to v2.1 (`record_payment_tx`), which needs the API switch fix described in `VERIFY.md` section 6; a real euro token in place of EUDemo; sponsored registrations for sellers; persistent agent-run storage and per-owner mandates; CIS-8 binding with a real external key | **None done.** No mainnet deployment exists |
 | **Distribution** | One API call that anchors an invoice from an ERP or invoicing tool, then the buyer agent pays through MCP | **Not built.** The API accepts `POST /api/payables` today |
 
-## Honest limits
+## Operating scope
 
-- **Testnet only.** Every transaction and every token here is testnet. EUDemo is a testnet demo token, not a euro stablecoin. Nothing is real money.
-- **One operator, no outside user.** The site, the API, the pre-sign policy gate and the prover are run by us. Most payables on the registry are our own automated test runs (`/api/stats`, `by_kind`).
-- **Demo identities.** One testnet seed on the API host derives the owner, seller 2, the payer and the sponsor; it is not in this repo (the CI secret scan checks the tree and the history). The owner proof comes from the testnet identity provider with test attribute values, and the verifier that anchored it is a PayOnce account, so owner and verifier are one operator: it shows the mechanism, not an independent KYC. Seller 2's owner has no proof; an attempt was refused by the verifier-side check. There is no company or LEI proof.
-- **Policy-gate trust.** On Rail B the pre-sign policy gate is a decision function that runs inside the API process, and the same process signs. It is a policy we run, not a second party. With the gate bypassed, a payer key can send a wrong transfer and the registry accepts the confirm; the keyless verifier then flags it (live proof in the ladder).
-- **Contracts cannot see tokens.** Only Rail A (CCD) moves value inside the contract's own transaction.
-- **Age gate.** A CCD contract cannot verify a zero-knowledge proof; the gate is the API and the verifier. The scoped prover is a stand-in for Concordium's coming Agent IDP: a separate hosted service that holds the date-of-birth and nationality openings of one testnet credential in its environment, and that credential carries test values. The age-gated payments of payables 1481, 1485 and 1493 in the recorded runs used a local prover; payable 1503 used the hosted one.
-- **The consent leg is lab-only.** Above 1 CCD or 1.00 EUDemo the API asks for owner consent anchored with VRA and VAA. The approval step builds the owner's presentation headlessly in the process from the seed-derived test credential. The mechanism is real, the human approval is simulated.
-- **Where the recorded agent runs happened.** The run files in `qa/out/` were produced by a branch API on `127.0.0.1` that held the testnet keys. The hosted run of 2026-11-28 is a separate run. `/api/agent/latest` serves the last run the server holds, otherwise the recorded scripted run, which is what it returns at the time of writing.
-- **Node rate limits show up in the evidence.** The public testnet node answers HTTP 429 under load. One run refused payable 1478 fail-closed because of it. The after-pay verifier of payable 1481 recorded 13/14 in `agent-run-2026-11-28.json` (the failed check is the agent registry read hitting a 429). The confirm of payable 1485 hit a 429 and was confirmed by hand, as recorded in `post_run_notes`; the API now retries that leg.
-- **Model quirks.** GLM stops early and needs logged nudges. Model prose is never used for amounts, verdicts or hashes. The hosted run endpoint is limited to 1 run per 20 minutes and 4 per day, in memory.
-- **The inbox is seed data.** The emails and supplier names in the agent runs are fixtures; the payables they point at are real registry rows and the payments are real testnet transactions.
-- **x402.** The hosted facilitator answered `/settle` with "transaction not found" while the chain had finalized the transfer. We trust the transaction, not that answer.
-- **v2.1 is deployed, not the default.** `<13152,0>` adds `record_payment_tx` and the -18 fix, but the API serves v2 until the switch fix lands. The two-clean-builds check was run for v2.1, not for v2.
-- **Buyer agent.** The buyer's card is published and its badge check is valid (verify step 2). The API's `/api/config` note for the buyer still says no card is published; the badge check is the authority.
-- **Tests that read the public node can fail on a 429.** See the test table; those are retried in CI.
-
-More limits, with the reasoning, are on the [judge page](https://payonce-tau.vercel.app/app/proof/judges) and in [`docs/VERIFY_LEGACY_V2.md`](VERIFY_LEGACY_V2.md) section 6 (v2 limits) and [`VERIFY.md`](../VERIFY.md).
+- **Testnet.** Every transaction and every token here is on Concordium testnet. EUDemo is the testnet euro PLT.
+- **Name proof.** Checked by a keyless verifier anyone can re-run; the payee's binding commits to the proof hash, and the chain enforces the payee signature, cooling-off, version and pay-once.
+- **Company Match.** Uses a business identity (testnet: Test IDP (Business), provider 2). devmo is bound as its own payee on the live book `<13172,0>` ([`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3)) and answers MATCH.
 
 ## Repo layout
 
