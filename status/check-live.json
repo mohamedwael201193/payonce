@@ -1,7 +1,7 @@
 {
- "checked_at": "2026-12-04T01:14:30.113Z",
- "pass": 39,
- "total": 39,
+ "checked_at": "2026-12-04T06:36:27.890Z",
+ "pass": 41,
+ "total": 41,
  "claims": [
   {
    "id": "L1",
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 1710/5697 vs indexer 1720/5697"
+   "detail": "census 1720/5697 vs indexer 1727/5697"
   },
   {
    "id": "L12",
@@ -79,13 +79,13 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 6 h"
+   "detail": "HTTP 200 source github age 4.6 h"
   },
   {
    "id": "L14",
    "claim": "npm: payonce-check-payee and payonce-mcp are published (>= 0.1.2)",
    "result": "PASS",
-   "detail": "payonce-check-payee 0.1.2, payonce-mcp 0.1.2"
+   "detail": "payonce-check-payee 0.1.2, payonce-mcp 0.2.1"
   },
   {
    "id": "L15",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "7619 entries, 31 anchors"
+   "detail": "9141 entries, 39 anchors"
   },
   {
    "id": "L18",
@@ -115,7 +115,7 @@
    "id": "L19",
    "claim": "Every recorded x402 sale is a finalized, successful transaction on testnet",
    "result": "PASS",
-   "detail": "3 sales, 3 finalized"
+   "detail": "4 sales, 4 finalized"
   },
   {
    "id": "L20",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1284 passing, 8 skipped of 1292 at b2b17738"
+   "detail": "1345 passing, 8 skipped of 1353 at 0e464349"
   },
   {
    "id": "L31",
@@ -236,8 +236,20 @@
    "claim": "Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned by setAgentURI 616bb141… (register tx ffe7d177…)",
    "result": "PASS",
    "detail": "owner 3vfVqd status Active badge_valid=true"
+  },
+  {
+   "id": "L40",
+   "claim": "GET /api/buyer-agent reports the buyer agent #1488 as registered (read from the official CIS-8004 registry), Active, badge valid",
+   "result": "PASS",
+   "detail": "HTTP 200 token 1488 status registered on_chain Active badge_valid=true"
+  },
+  {
+   "id": "L41",
+   "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
+   "result": "PASS",
+   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized bbb7df2d, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47241503612",
- "commit": "d45beeab50263dd86875a91a108a0e9052b14c0b"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47282561943",
+ "commit": "3a007282059e9d5af65bd03d190ddf396ace5fed"
 }
