@@ -183,6 +183,38 @@ export async function resolvePayableOrNull(c, seller, id, opts = {}, deps = {}) 
   return null;
 }
 
+
+/** True when a transaction is the CCD payment of this payable on its book. */
+export function paymentTxMatches(summary, view) {
+  if (!view) return false;
+  const events = summary?.summary?.events ?? summary?.events ?? [];
+  const bookIndex = BigInt(view.book_index ?? 0);
+  const bookSub = BigInt(view.book_subindex ?? 0);
+  const idLe = Buffer.alloc(8);
+  try { idLe.writeBigUInt64LE(BigInt(view.id)); } catch { return false; }
+  let payCcd = false;
+  let idInLog = false;
+  let transferred = false;
+  for (const e of events) {
+    const idx = e?.address?.index != null ? BigInt(e.address.index) : null;
+    const sub = e?.address?.subindex != null ? BigInt(e.address.subindex ?? 0) : 0n;
+    const recv = String(e?.receiveName ?? '');
+    if (e?.tag === 'Updated' && idx != null && idx === bookIndex && sub === bookSub && /pay_ccd/.test(recv)) {
+      payCcd = true;
+      for (const ev of e.events ?? []) {
+        const hex = typeof ev === 'string' ? ev : ev?.data ?? ev?.raw ?? '';
+        if (!hex) continue;
+        try {
+          const buf = Buffer.from(String(hex).replace(/^0x/i, ''), 'hex');
+          if (buf.includes(idLe)) idInLog = true;
+        } catch { /* ignore */ }
+      }
+    }
+    if (e?.tag === 'Transferred' && String(e.amount) === String(view.amount) && e.to === view.payee) transferred = true;
+  }
+  return payCcd && transferred && idInLog;
+}
+
 export function missingPayableMessage(id, books = knownBooks()) {
   return `No payable ${id} is on the known books (${bookLabels(books).join(', ')}).`;
 }

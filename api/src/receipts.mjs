@@ -40,7 +40,7 @@ import { docForPayable, docForPayableForSeller, recordedPaymentTx, recordedPayme
 import { loadReceipts, saveReceipt, updateCounters, loadConsents, receiptKey, consentKey } from './store.mjs';
 import { REGISTRY, OWNER_ADDRESS, txUrl } from './config.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
-import { resolvePayableOrNull } from './payable-resolve.mjs';
+import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
 import { withRetry } from './node-retry.mjs';
 
 export const ART12_RETENTION =
@@ -286,10 +286,16 @@ async function paymentTxsStored(payableId, view) {
 /** Stored / recorded legs first; for a Paid payable the server never saw (paid outside the API),
  *  the chain itself names the payment: the EUDemo view stores the transfer hash, and a CCD pay
  *  tx is found from the Paid event in the block at paidAt. Never invents a hash. */
-export async function paymentTxsFor(payableId, view) {
+export async function paymentTxsFor(payableId, view, opts = {}) {
   const found = withRecordedPltLegs(payableId, view, await paymentTxsStored(payableId, view));
   if (found.txs.length || view.status !== 'Paid') return found;
   try {
+    const hinted = typeof opts.tx === 'string' && /^[0-9a-f]{64}$/i.test(opts.tx) ? opts.tx.toLowerCase() : null;
+    if (hinted) {
+      const c = await grpc();
+      const summary = await getTx(c, hinted);
+      if (paymentTxMatches(summary, view)) return { txs: [['Payment', hinted]], source: 'chain' };
+    }
     if (view.asset === 'EUDemo' && view.record?.txHash) return { txs: [['Transfer', view.record.txHash]], source: 'chain' };
     if (view.asset === 'CCD' && view.record?.txHash) return { txs: [['Payment', view.record.txHash]], source: 'chain' };
     if (view.asset === 'CCD') {
@@ -302,11 +308,11 @@ export async function paymentTxsFor(payableId, view) {
 
 /** Build (and store) the receipt for a paid payable. Returns null when
  *  the payable is not Paid, or when the payment tx hash is unknown. */
-export async function buildReceiptFor(payableId, seller = SELLER) {
+export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
   const c = await grpc();
-  const view = await resolvePayableOrNull(c, seller, payableId);
+  const view = await resolvePayableOrNull(c, seller, payableId, { book: opts.book, tx: opts.tx });
   if (!view || view.status !== 'Paid') return null;
-  const { txs, source } = await paymentTxsFor(payableId, view);
+  const { txs, source } = await paymentTxsFor(payableId, view, { tx: opts.tx });
   if (txs.length === 0) return null;
   const docBytes = await docForPayableForSeller(seller, payableId);
   const balance = await withRetry(() => getRegistryBalance(c, view));

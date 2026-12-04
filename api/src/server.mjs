@@ -874,11 +874,11 @@ async function handleInvoices(req, res) {
   sendJson(res, 200, { items, ...meta, rows_scanned: scan.rows.length, by_kind: kindCounts(scan.rows, demoKeys) });
 }
 
-async function payableFacts(c, view, chainTimeMs) {
-  const { txs, source } = await paymentTxsFor(view.id, view);
+async function payableFacts(c, view, chainTimeMs, opts = {}) {
+  const { txs, source } = await paymentTxsFor(view.id, view, { tx: opts.tx });
   let paymentTx = '';
   if (view.status === 'Paid') {
-    if (view.asset === 'EUDemo' && view.record?.txHash) paymentTx = view.record.txHash;
+    if (view.record?.txHash) paymentTx = view.record.txHash;
     else paymentTx = txs.find(([l]) => l === 'Transfer' || l === 'Payment')?.[1] ?? '';
   }
   return {
@@ -900,7 +900,7 @@ async function payableFacts(c, view, chainTimeMs) {
               payer: view.record.payer,
               paid_at: view.record.paidAt,
               payment_tx: paymentTx,
-              payment_tx_source: view.asset === 'EUDemo' && view.record?.txHash ? 'chain' : source,
+              payment_tx_source: view.record?.txHash ? 'chain' : source,
             }
           // Fix-back-8 MF-1: Voided is its own facts kind now (it used to
           // map to {kind:'unpaid'} with the truth only in the label, so a
@@ -985,7 +985,7 @@ async function handleGetPayable(req, res, id) {
         const preferred = await resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') });
         if (preferred) {
           const now = await retryNode(() => chainNow(c));
-          const facts = await payableFacts(c, preferred, now.slotMs);
+          const facts = await payableFacts(c, preferred, now.slotMs, { tx: q.get('tx') });
           facts.checked_at = new Date().toISOString();
           facts.stale = false;
           rememberRead('payable', seller, id, facts);
@@ -1002,7 +1002,7 @@ async function handleGetPayable(req, res, id) {
     }
     if (!view) return notFound(res, missingPayableMessage(id));
     const now = await retryNode(() => chainNow(c));
-    const facts = await payableFacts(c, view, now.slotMs);
+    const facts = await payableFacts(c, view, now.slotMs, { tx: q.get('tx') });
     facts.checked_at = new Date().toISOString();
     facts.stale = false;
     rememberRead('payable', seller, id, facts);
@@ -1601,7 +1601,8 @@ async function handleReceipt(req, res, id) {
   if (!seller) return;
   let receipt;
   try {
-    receipt = await retryNode(() => buildReceiptFor(id, seller));
+    const q = requestQuery(req);
+    receipt = await retryNode(() => buildReceiptFor(id, seller, { book: q.get('book'), tx: q.get('tx') }));
   } catch (e) {
     if (sendLastGood(res, 'receipt', seller, id)) return;
     throw e;

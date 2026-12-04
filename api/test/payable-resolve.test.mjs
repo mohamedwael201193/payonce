@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  knownBooks, parseBookParam, bookFromTxSummary, v3ToView, resolvePayableOrNull, missingPayableMessage,
+  knownBooks, parseBookParam, bookFromTxSummary, v3ToView, resolvePayableOrNull, missingPayableMessage, paymentTxMatches,
 } from '../src/payable-resolve.mjs';
 
 const SELLER = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
@@ -87,6 +87,30 @@ describe('payable-resolve', () => {
     assert.match(msg, /13150/);
     assert.match(msg, /13173/);
     assert.doesNotMatch(msg, /only the test registry/);
+  });
+
+
+  it('accepts a pay_ccd transaction whose log names this payable on its book', () => {
+    const view = {
+      id: PID, seller: SELLER, payee: SELLER, amount: '1000000',
+      book_index: '13173', book_subindex: '0', asset: 'CCD',
+    };
+    const le = Buffer.alloc(8); le.writeBigUInt64LE(BigInt(PID));
+    const ev = Buffer.concat([Buffer.from([6]), Buffer.alloc(20), le]).toString('hex');
+    const ok = paymentTxMatches({
+      summary: { events: [
+        { tag: 'Updated', address: { index: 13173, subindex: 0 }, receiveName: 'payable_registry_v3.pay_ccd', events: [ev] },
+        { tag: 'Transferred', amount: '1000000', to: SELLER },
+      ] },
+    }, view);
+    const wrong = paymentTxMatches({
+      summary: { events: [
+        { tag: 'Updated', address: { index: 13150, subindex: 0 }, receiveName: 'payable_registry_v2.pay_ccd', events: [ev] },
+        { tag: 'Transferred', amount: '1000000', to: SELLER },
+      ] },
+    }, view);
+    assert.equal(ok, true);
+    assert.equal(wrong, false);
   });
 
   it('does not treat a failed node read as a missing payable', async () => {

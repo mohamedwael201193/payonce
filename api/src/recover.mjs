@@ -6,9 +6,10 @@
 // and the contract's paidAt IS the pay block's slot time, so the block is
 // found by binary search on height (slotTime is monotonic in height).
 // Proven live for payable 1005: returns 24494923… (see API_PERSIST_REPORT).
-import { grpc, getPayableOrNull, SELLER } from './chain-v2.mjs';
+import { grpc, SELLER } from './chain-v2.mjs';
 import { REGISTRY } from './config.mjs';
 import { backend } from './backend.mjs';
+import { resolvePayableOrNull } from './payable-resolve.mjs';
 
 /** Slot time (ms) of the FINALIZED block at a height, or null. */
 async function finalizedSlotMsAt(c, height) {
@@ -62,17 +63,36 @@ export async function scanBlockForPaidTx(c, blockHash, payableId, seller, view =
   const { v2ev } = await backend();
   for await (const item of c.getBlockTransactionEvents(blockHash)) {
     const it = JSON.parse(JSON.stringify(item, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
-    const upd = (it.events ?? []).find((e) => e.tag === 'Updated' && Number(e.address?.index) === REGISTRY.index);
+    const evs = it.events ?? [];
+    const bookIndex = Number(view?.book_index ?? REGISTRY.index);
+    const upd = evs.find((e) => e.tag === 'Updated' && Number(e.address?.index) === bookIndex && /pay_ccd/.test(String(e.receiveName ?? '')));
     if (!upd) continue;
-    let decoded = [];
-    try { decoded = v2ev.decodeLoggedEventsV2(upd); } catch { continue; }
-    const paid = decoded.find((e) => e.event === 'Paid' && Number(e.payableId) === payableId && e.seller === seller);
-    if (!paid) continue;
-    if (view) {
-      const tr = (it.events ?? []).find((e) => e.tag === 'Transferred');
-      const ok = tr && String(tr.amount) === String(view.amount) && tr.to === view.payee;
-      if (!ok) console.warn(`[recover] Paid event for #${payableId} in ${it.hash.slice(0, 8)}… but the Transferred event does not match the view (amount/payee) — returning the hash anyway (Paid event is authoritative).`);
+    // v3 logs the payable id in the raw event bytes; v2 has a decoded Paid event.
+    let matched = false;
+    if (String(upd.receiveName ?? '').includes('payable_registry_v3')) {
+      const idLe = Buffer.alloc(8);
+      try { idLe.writeBigUInt64LE(BigInt(payableId)); } catch { continue; }
+      for (const ev of upd.events ?? []) {
+        const hex = typeof ev === 'string' ? ev : ev?.data ?? '';
+        try {
+          if (hex && Buffer.from(String(hex).replace(/^0x/i, ''), 'hex').includes(idLe)) { matched = true; break; }
+        } catch { /* ignore */ }
+      }
+      const tr = evs.find((e) => e.tag === 'Transferred');
+      if (!matched || !tr || String(tr.amount) !== String(view?.amount ?? tr.amount) || (view?.payee && tr.to !== view.payee)) continue;
+    } else {
+      let decoded = [];
+      try { decoded = v2ev.decodeLoggedEventsV2(upd); } catch { continue; }
+      const paid = decoded.find((e) => e.event === 'Paid' && Number(e.payableId) === payableId && e.seller === seller);
+      if (!paid) continue;
+      if (view) {
+        const tr = evs.find((e) => e.tag === 'Transferred');
+        const ok = tr && String(tr.amount) === String(view.amount) && tr.to === view.payee;
+        if (!ok) console.warn(`[recover] Paid event for #${payableId} in ${it.hash.slice(0, 8)}… but the Transferred event does not match the view (amount/payee) — returning the hash anyway (Paid event is authoritative).`);
+      }
+      matched = true;
     }
+    if (!matched) continue;
     return it.hash;
   }
   return null;
@@ -84,7 +104,7 @@ export async function scanBlockForPaidTx(c, blockHash, payableId, seller, view =
  *  cannot be located / no Paid event is found. Never invents a hash. */
 export async function recoverCcdPaymentTx(payableId, seller = SELLER) {
   const c = await grpc();
-  const view = await getPayableOrNull(c, seller, payableId);
+  const view = await resolvePayableOrNull(c, seller, payableId);
   if (!view || view.status !== 'Paid') return null;
   if (view.record?.txHash) return view.record.txHash; // EUDemo path (or a future CCD path that records it)
   if (view.asset !== 'CCD') return null;
