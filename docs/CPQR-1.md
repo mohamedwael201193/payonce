@@ -68,7 +68,7 @@ verify                 : pk_i = chain(sig_i, leaf, i, m_i, 15 − m_i); fold lea
                          and compare with the registered root
 ```
 
-This is the SPHINCS+/XMSS tweakable-hash construction: every hash call is keyed by the public seed and a unique address, which blocks multi-target attacks across chains, leaves and keys.
+This follows the tweakable-hash pattern of SPHINCS+ (FIPS 205) and XMSS (RFC 8391): every hash call is keyed by the public seed and a unique address, which blocks multi-target attacks across chains, leaves and keys. The address layout (16 bytes), the single-hash leaf compression and the key derivation are CPQR-1's own, so algorithm 1 has its own test vectors (§8) rather than RFC 8391 or FIPS 205 ones.
 
 ## 4. Domain separation and message formats
 
@@ -152,7 +152,7 @@ cpqr.verifyRelease({ paramHex: rel.param_hex, vault, owner: OWNER, root: pub.roo
 
 CLI: `npx payonce-pq-verify cpqr keygen|register|sign|verify|status`. MCP: run `payonce-pq-mcp` and call `concordium_pq_sign_release` / `concordium_pq_verify_release`. Before signing for the PayOnce vault, the tool cross-checks its digest against the contract's `release_digest` view and the on-chain next leaf.
 
-Signer rules: one key file per owner and vault; never restore an older copy of a key file (it would point at a spent leaf); back up the file after each signature; rotate before `next_leaf` reaches `2^h`.
+Signer rules: one key file per owner and vault; never restore an older copy of a key file (it would point at a spent leaf); back up the file after each signature; keep the last leaf (`2^h − 1`) for `rotate_pq_key` and rotate before `next_leaf` reaches it. Before signing a release, dry-run it (`invokeContract` on `attempt_release`) with a placeholder signature for the same lock, seller, payee and leaf, and sign only when the answer is `-13`: that code means every other check already passes. A sent parameter is public on chain even when refused, and stays valid until its leaf is used, so the next message signed at that leaf must be the same release (re-signing the same digest at the same leaf gives the same signature).
 
 ## 8. Test vectors
 
@@ -192,7 +192,7 @@ The testnet release used 6,866 NRG and was charged 57.255581 testnet CCD (8,339 
 | Standard | Link | Used for |
 | --- | --- | --- |
 | RFC 8391, XMSS: eXtended Merkle Signature Scheme | [rfc-editor.org/rfc/rfc8391](https://www.rfc-editor.org/rfc/rfc8391) | WOTS+ one-time signatures under a Merkle tree; stateful, strictly sequential leaf use |
-| NIST FIPS 205, SLH-DSA (SPHINCS+) | [csrc.nist.gov/pubs/fips/205/final](https://csrc.nist.gov/pubs/fips/205/final) | Seeded tweakable hash with typed 16-byte addresses; WOTS+ chain and checksum layout |
+| NIST FIPS 205, SLH-DSA (SPHINCS+) | [csrc.nist.gov/pubs/fips/205/final](https://csrc.nist.gov/pubs/fips/205/final) | Seeded tweakable hash with typed addresses; WOTS+ chain and checksum layout (w = 16, len = 67 at n = 32) |
 | NIST FIPS 180-4, SHA-256 | [csrc.nist.gov/pubs/fips/180-4/upd1/final](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) | The only hash function in the release path |
 | NIST SP 800-208, stateful hash-based signatures | [csrc.nist.gov/pubs/sp/800/208/final](https://csrc.nist.gov/pubs/sp/800/208/final) | Signer state handling: never reuse a one-time key, advance state before releasing a signature |
 
