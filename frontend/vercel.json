@@ -103,6 +103,10 @@
     {
       "source": "/verify-age",
       "destination": "/index.html"
+    },
+    {
+      "source": "/app/:rest*",
+      "destination": "/index.html"
     }
   ],
   "redirects": [
@@ -153,7 +157,7 @@
     },
     {
       "source": "/claim",
-      "destination": "/app?dash=1&claim=1",
+      "destination": "/app/guide?claim=1",
       "permanent": false
     },
     {
