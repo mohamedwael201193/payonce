@@ -64,6 +64,14 @@ function Definitions({ c, net }: { c: Census; net: Net }) {
   )
 }
 
+/** Hosts are shown as they are, except third-party project names, which the public UI does not name (generic label instead). */
+const THIRD_PARTY_HOST = /veriflow|cleartopay|x402-doctor|viale/i
+function sellerHost(endpoint: string, i: number): string {
+  let host = endpoint
+  try { host = new URL(endpoint).host } catch { /* keep raw */ }
+  return THIRD_PARTY_HOST.test(host) ? `Paid service ${i + 1}` : host
+}
+
 export function CensusPage() {
   useDocumentTitle('Who could be verified today')
   const [net, setNet] = useState<Net>('mainnet')
@@ -124,7 +132,7 @@ export function CensusPage() {
               <ul className="ds-rows">
                 {c.x402_sellers.rows.map((r) => (
                   <li key={r.endpoint + r.payTo + r.asset}>
-                    <span className="ds-rows__host">{new URL(r.endpoint).host}</span>
+                    <span className="ds-rows__host">{sellerHost(r.endpoint, c.x402_sellers.rows.indexOf(r))}</span>
                     <span>{r.network} · {Number(r.amount) / 1e6} {r.asset}</span>
                     <span className={`ds-pill ds-pill--${VERDICT_TEXT[r.check_payee_verdict]?.tone ?? 'warn'}`}>{VERDICT_TEXT[r.check_payee_verdict]?.word ?? r.check_payee_verdict}</span>
                   </li>

@@ -19,7 +19,7 @@ export function PqCard() {
     <section className="sx-card pqc" aria-labelledby="pqc-h" data-testid="pq-card">
       <div className="pqc__icon" aria-hidden><ShieldCheck size={26} /></div>
       <div className="pqc__body">
-        <p className="pqc__k">Quantum-proof receipts</p>
+        <p className="pqc__k">Post-quantum signed receipts</p>
         <h2 id="pqc-h" className="pqc__n">{list.data ? items.length : '…'} <small>receipts signed post-quantum</small></h2>
         <p className="pqc__s">Each PayOnce verdict receipt gets a post-quantum signature (ML-DSA-65 + SLH-DSA), anchored on Concordium. Verify it in your browser, with the npm package <code>payonce-pq-verify</code> or the MCP server.</p>
         <div className="pqc__acts">

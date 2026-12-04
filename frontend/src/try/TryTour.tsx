@@ -27,9 +27,9 @@ const CHAPTERS = [
   { k: 'once', t: 'Pay once' },
   { k: 'receipt', t: 'Receipt' },
   { k: 'quantum', t: 'Quantum / PQ Bridge' },
-  { k: 'vault', t: 'Break the Vault' },
   { k: 'agents', t: 'MCP, SDK, x402' },
   { k: 'proof', t: 'Attacks and baselines' },
+  { k: 'vault', t: 'Break the Vault' },
 ] as const
 
 const WORD: Record<string, string> = { MATCH: 'Match', CLOSE_MATCH: 'Close match', NO_MATCH: 'No match', UNVERIFIED: 'Not possible' }

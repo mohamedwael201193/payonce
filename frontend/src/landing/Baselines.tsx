@@ -6,10 +6,10 @@ import data from './baselines.json'
 /** Executed baselines (docs/proof/baselines-latest.json): the same live scenarios through six payment policies. */
 export const MODES = [
   { key: 'naive', label: 'Naive agent', short: 'Naive agent', note: 'pays every invoice' },
-  { key: 'wallet_binding', label: 'VeriFlow-style: badge wallet binding', short: 'VeriFlow-style', note: 'valid registry badge + payTo is the agent’s own account' },
+  { key: 'wallet_binding', label: 'Wallet-binding policy: badge + payTo is the agent’s wallet', short: 'Wallet binding', note: 'valid registry badge + payTo is the agent’s own account' },
   { key: 'business_owner', label: 'Business owner', short: 'Business owner', note: 'wallet binding + a business identity owns the wallet' },
-  { key: 'escrow_payout_hold', label: 'ClearToPay-style: vetted supplier + payout hold', short: 'ClearToPay-style, vetted', note: 'best case: pays only supplier payout accounts the buyer onboarded; no name check' },
-  { key: 'escrow_self_registered', label: 'ClearToPay-style: self-registered supplier + payout hold', short: 'ClearToPay-style, self-registered', note: 'a supplier registers its own account; no name check, no vetting' },
+  { key: 'escrow_payout_hold', label: 'Escrow + payout hold, vetted suppliers', short: 'Payout hold, vetted', note: 'best case: pays only supplier payout accounts the buyer onboarded; no name check' },
+  { key: 'escrow_self_registered', label: 'Escrow + payout hold, open onboarding', short: 'Payout hold, open onboarding', note: 'a supplier registers its own account; no name check, no vetting' },
   { key: 'payonce', label: 'PayOnce', short: 'PayOnce', note: 'the account belongs to the name on the invoice' },
 ] as const
 type Mode = (typeof MODES)[number]['key']
@@ -51,7 +51,7 @@ export function Baselines() {
         <p className="po-eyebrow">Executed baselines · live testnet · {data.repeats} repeats each</p>
         <Rise as="h2" text={'A valid badge proves the wallet.\nNot the company you meant to pay.'} className="po-h2" />
         <p className="po-base__lead">
-          The same {rows.length} invoices, sent through six agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account (VeriFlow’s check). One also asks that a verified business owns that account. Two follow ClearToPay: a payout account behind a payout-change hold, either only for suppliers the buyer vetted (best case for it) or for any supplier that registered itself. PayOnce checks that the account belongs to the company named on the invoice. Decisions only: no baseline ever pays.
+          The same {rows.length} invoices, sent through six agents. One pays anything. One checks the registry badge and that the money goes to the agent’s own account (a wallet-binding check). One also asks that a verified business owns that account. Two use a payout hold: a payout account behind a payout-change hold, either only for suppliers the buyer vetted (best case for it) or for any supplier that registered itself. PayOnce checks that the account belongs to the company named on the invoice. Decisions only: no baseline ever pays.
         </p>
         <div className="po-base__score" role="list">
           {MODES.map((m) => (

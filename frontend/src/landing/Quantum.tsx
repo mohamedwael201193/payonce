@@ -33,7 +33,7 @@ export function Quantum() {
         </ol>
         <div className="po-q__foot">
           <Link to="/app/proof/quantum" className="po-btn po-btn--solid po-q__cta" data-testid="quantum-cta">Try the Q-day switch</Link>
-          <small>Live on testnet: keys anchored in <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">{KEY_ANCHOR_TX.slice(0, 10)}…</a>, a payee key binding in <a href={EXPLORER + BIND_TX} target="_blank" rel="noreferrer">{BIND_TX.slice(0, 10)}…</a>. Not claimed: quantum-safe payments; Concordium accounts sign with Ed25519.</small>
+          <small>Live on testnet: keys anchored in <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">{KEY_ANCHOR_TX.slice(0, 10)}…</a>, a payee key binding in <a href={EXPLORER + BIND_TX} target="_blank" rel="noreferrer">{BIND_TX.slice(0, 10)}…</a>. Scope: the post-quantum signature covers the record; Concordium accounts sign with Ed25519.</small>
         </div>
       </div>
     </section>

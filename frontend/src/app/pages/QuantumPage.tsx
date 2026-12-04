@@ -141,7 +141,7 @@ export function QuantumPage() {
             ))}
           </dl>
         ) : null}
-        <p className="pq2-caveat" data-testid="pq-limits">Not claimed: quantum-safe payments. Concordium transfers and consensus are signed with Ed25519 and the identity proof is discrete-log ZK; the Bridge does not replace them. PayOnce is one signer, not validator consensus.</p>
+        <p className="pq2-caveat" data-testid="pq-limits">Scope: the post-quantum signature covers the record of who was paid, and why. Concordium transfers and consensus are signed with Ed25519 and the identity proof is discrete-log ZK; the Bridge does not replace them. PayOnce is one signer, not validator consensus.</p>
       </section>
 
       <section className="pq2-bridge" aria-labelledby="pq-what">
