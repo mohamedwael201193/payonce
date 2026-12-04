@@ -1,3 +1,4 @@
+import { art12SiblingForPqReceipt, art12RowForLedgerEntry, rowsToCsv, ART12_EXPORT_COLUMNS, ART12_PROVIDER, ART12_MODEL_ACCURATE, ART12_RETENTION_MIN, ART12_OWNER_ROUTE } from './art12-fields.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 // PayOnce API — Verification of Payee + sponsored relayer routes.
 //   GET  /api/vop/check?seller=&payee=&name=[&country=&buyer=]   check_payee (also POST with JSON)
@@ -87,7 +88,9 @@ import { parsePayment as parseDeliveryPayment } from './pq-attest.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
-import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS, PAYER_ADDRESS } from './config.mjs';
+import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS, PAYER_ADDRESS, ENV } from './config.mjs';
+import { anchorConsentVra, approveConsentHeadless } from './consent.mjs';
+import { createApprovalConsent, ApprovalConsentError } from './approval-consent.mjs';
 
 const toPlain = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
@@ -193,6 +196,17 @@ export const approvals = createApprovals({
   kv: { get: kvGet, put: kvPut }, vop: vopDemo, seller: OWNER_ADDRESS, ledger,
   accountInfo: (a) => vClient().getAccountInfo(AccountAddressV.fromBase58(a)),
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
+});
+// ---- V&A consent anchor for a Close match (workshop 1, "the undisputed anchor of me saying yes") ----
+export const approvalConsent = createApprovalConsent({
+  kv: { get: kvGet, put: kvPut },
+  approvals,
+  budget: (ip) => hitWindowRef(`cns:${ip}`, 3_600_000, 3),
+  anchorVra: async (record) => anchorConsentVra({ grpcClient: await chainGrpc(), signers, record }),
+  approveHeadless: async (record) => {
+    if (!(ENV.CONCORDIUM_WALLET_SEED_PHRASE || '').trim() && (ENV.seed_phares || '').trim()) process.env.CONCORDIUM_WALLET_SEED_PHRASE = String(ENV.seed_phares).trim();
+    return approveConsentHeadless({ grpcClient: await chainGrpc(), signers, record, env: process.env });
+  },
 });
 /** Append a check_payee answer to the ledger (testnet only) and anchor the head when due; never blocks the answer. */
 function logCheck(r, input) {
@@ -543,7 +557,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (e instanceof X402Error) return apiError(res, e.status, e.code, 'app', e.message);
       if (e instanceof AnchorError) return apiError(res, e.status, e.code, 'app', e.message, { retryable: e.retryable === true, ...(e.retry_after_s ? { retry_after_s: e.retry_after_s } : {}), ...(e.evidence_hash ? { evidence_hash: e.evidence_hash } : {}) });
       if (e instanceof VopError || e instanceof RelayError) return apiError(res, e.status, e.code, 'app', e.message);
-      if (e instanceof DashError || e instanceof ApprovalError || e instanceof AgeError || e instanceof MandateError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
+      if (e instanceof DashError || e instanceof ApprovalError || e instanceof AgeError || e instanceof MandateError || e instanceof ApprovalConsentError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
       if (/body too large|invalid JSON/.test(e?.message ?? '')) return apiError(res, 400, 'bad_request', 'app', e.message);
       if (e instanceof BusyError || (isTransientCheck(e) && !(Number(e?.status) >= 400 && Number(e?.status) < 500))) {
         res.setHeader?.('retry-after', String(e?.retry_after_s ?? 3));
@@ -705,6 +719,8 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/approvals\/request$/, wrap(async (req) => { await limited('approval:req', 6)(req); return approvals.request(await readBody(req, 8192), clientIp(req)); })],
     ['POST', /^\/api\/approvals\/([0-9a-f]{24})\/verify$/, wrap(async (req, res, m) => { await limited('approval:verify', 12)(req); return approvals.verify(m[1], await readBody(req, 8192)); })],
     ['GET', /^\/api\/approvals\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('approval:get', 60)(req); return approvals.get(m[1]); })],
+    ['POST', /^\/api\/approvals\/([0-9a-f]{24})\/consent-anchor$/, wrap(async (req, res, m) => { await limited('approval:consent', 3)(req); return approvalConsent.anchor(m[1], clientIp(req)); })],
+    ['GET', /^\/api\/approvals\/([0-9a-f]{24})\/consent-anchor$/, wrap(async (req, res, m) => { await limited('approval:consent:get', 60)(req); return approvalConsent.get(m[1]); })],
     // ---- G16 hash-chained receipts ----
     ['GET', /^\/api\/vop\/ledger\/head$/, wrap(async (req) => {
       await limited('ledger:head', 60)(req); ledger.anchorHead().catch(() => {});
@@ -737,7 +753,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { const r = await pqAttest.get(m[1]); const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { const r = await pqAttest.get(m[1]); const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r) }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     // ---- delivery/receipt reference (R22): only the account that signed the payment can attach it (wallet signature) ----
     ['POST', /^\/api\/delivery-ref\/message$/, wrap(async (req) => { await limited('delivery:msg', 20)(req); try { return await deliveryRefs.message(await readBody(req, 4096)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
     ['POST', /^\/api\/delivery-ref$/, wrap(async (req) => { await limited('delivery:submit', 10)(req); try { return await deliveryRefs.submit(await readBody(req, 16 * 1024)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
@@ -777,6 +793,42 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       return { account: m[1], chain: b.chain, address: b.address, ok: rows.every((x) => x.ok), anchor_tx: b.anchor?.tx_hash ?? null, rows, trustless: 'node api/scripts/verify-xchain.mjs ' + m[1] + ' ' + b.chain };
     })],
     ['GET', /^\/api\/pq\/receipts$/, wrap(async (req) => { await limited('pq:receipts', 60)(req); if (qs(req).sweep === '1') { await limited('pq:sweep', 2)(req); return { ...(await pqSweep.sweep()), ...(await pqAttest.latest()) }; } return pqAttest.latest(); })],
+    // EU AI Act Art. 12 export of the verdict ledger: ?format=json (default) or csv; ?from=&limit= pages by seq.
+    ['GET', /^\/api\/vop\/ledger\/export$/, async (req, res) => {
+      await limited('ledger:export', 20)(req);
+      const q = qs(req);
+      const format = String(q.format ?? 'json').toLowerCase() === 'csv' ? 'csv' : 'json';
+      const from = Math.max(1, Number(q.from) || 1);
+      const limit = Math.min(Math.max(1, Number(q.limit) || 500), 5000);
+      const rows = [];
+      let cursor = from;
+      while (rows.length < limit) {
+        const page = await ledger.entries({ from: cursor, limit: 500 });
+        if (!page.length) break;
+        rows.push(...page);
+        cursor = page[page.length - 1].seq + 1;
+        if (page.length < 500) break;
+      }
+      const out = rows.slice(0, limit).map(art12RowForLedgerEntry);
+      const st = await ledger.status().catch(() => null);
+      if (format === 'csv') {
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="payonce-art12-ledger-from-${from}.csv"`, 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+        return res.end(rowsToCsv(out));
+      }
+      return sendJson(res, 200, {
+        schema: 'payonce-art12-export/1',
+        basis: 'EU AI Act Art. 12 logging fields as listed in Concordium workshop 4 (agent, model, task, task giver, authoriser, decisions, payment, errors, human overrides) + event timestamp + retention >= 6 months; not legal advice',
+        provider: ART12_PROVIDER,
+        model: ART12_MODEL_ACCURATE,
+        retention_minimum: ART12_RETENTION_MIN,
+        owner_route: ART12_OWNER_ROUTE,
+        ledger_head: st?.head ?? null,
+        last_anchor: st?.last_anchor ?? null,
+        from, count: out.length, next_from: out.length ? out[out.length - 1].seq + 1 : null,
+        columns: ART12_EXPORT_COLUMNS,
+        rows: out,
+      });
+    }],
     ['GET', /^\/api\/vop\/ledger\/verify$/, wrap(async (req) => { await limited('ledger:verify', 4)(req); return ledger.verify(); })],
     ['GET', /^\/api\/vop\/ledger$/, wrap(async (req) => { await limited('ledger:list', 30)(req); const q = qs(req); return { entries: await ledger.entries({ from: q.from, limit: q.limit }) }; })],
     // ---- /app dashboard on the demo book (dash.mjs) ----

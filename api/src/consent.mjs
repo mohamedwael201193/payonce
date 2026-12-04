@@ -132,9 +132,9 @@ export function isAboveAskMeThreshold(view) {
   }
 }
 
-function publicInfoFor({ payableId, consentSha256 }) {
+function publicInfoFor({ payableId, consentSha256, label }) {
   return {
-    label: consentLabelFor(payableId),
+    label: label ?? consentLabelFor(payableId),
     consentSha256,
     domain: CONSENT_DOMAIN,
     validitySeconds: CONSENT_VALIDITY_SECS,
@@ -251,7 +251,7 @@ export async function anchorConsentVra({ grpcClient, signers, record }) {
   const nonce = Buffer.from(record.consentSha256, 'hex');
   const context = VerificationRequestV1.createSimpleContext(
     new Uint8Array(nonce),
-    `payonce-consent-${record.payableId}`,
+    record.connectionId ?? `payonce-consent-${record.payableId}`,
     CONSENT_DOMAIN,
     record.question,
   );
@@ -263,7 +263,7 @@ export async function anchorConsentVra({ grpcClient, signers, record }) {
     { sender: AccountAddress.fromBase58(owner.address), signer: owner.signer },
     context,
     statements,
-    publicInfoFor({ payableId: record.payableId, consentSha256: record.consentSha256 }),
+    publicInfoFor({ payableId: record.payableId, consentSha256: record.consentSha256, label: record.connectionId }),
   );
   const txHash = request.transactionRef?.toString?.() ?? String(request.transactionRef);
   const updated = { ...record, vraTx: txHash.toLowerCase(), requestJson: request.toJSON() };
@@ -458,10 +458,10 @@ export async function anchorConsentVaa({ grpcClient, signers, record, request, p
   assertContextsMatch(request, presentation);
   const { owner } = await signers();
   const metadata = { sender: AccountAddress.fromBase58(owner.address), signer: owner.signer };
-  const info = publicInfoFor({ payableId: record.payableId, consentSha256: record.consentSha256 });
+  const info = record.vaaInfo ?? publicInfoFor({ payableId: record.payableId, consentSha256: record.consentSha256 });
   try {
     const result = await VerificationAuditRecordV1.createAndAnchor(
-      `payonce-consent-${record.payableId}`,
+      record.connectionId ?? `payonce-consent-${record.payableId}`,
       request,
       presentation,
       vClient(),
@@ -488,7 +488,7 @@ export async function anchorConsentVaa({ grpcClient, signers, record, request, p
     // sees a mismatched pair here.
     try {
       const recordObj = await VerificationAuditRecordV1.createChecked(
-        `payonce-consent-${record.payableId}`,
+        record.connectionId ?? `payonce-consent-${record.payableId}`,
         request,
         presentation,
         vClient(),

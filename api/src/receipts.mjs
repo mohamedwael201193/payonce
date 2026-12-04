@@ -1,3 +1,4 @@
+import { art12SiblingForReceipt, ART12_MODEL_ACCURATE } from './art12-fields.mjs';
 // PayOnce API server — receipts (P3 §7.6, §16.13).
 // A receipt is rebuilt LIVE from the chain on every request: the payable
 // row, the payment transaction(s), and a fresh verifier re-run. The
@@ -57,8 +58,7 @@ export const ART12_AGENT_SELLER2 = {
   owner: SELLER2,
   badge: 'JyP9Y9nGU4KaM7DBDXRgm',
 };
-export const ART12_MODEL =
-  'No language model — deterministic decision code (co-signer decide() + mandate contract on <13150,0>). No LLM is anywhere in this payment flow.';
+export const ART12_MODEL = ART12_MODEL_ACCURATE;
 
 /** The stable Art. 12 core for a paid payable (no volatile fields). */
 export function buildArt12Core({ payableId, view, txs, verifier, consent }) {
@@ -469,7 +469,8 @@ export async function buildReceiptFor(payableId, seller = SELLER) {
           };
         }
         await saveReceipt(receipt);
-        return receipt;
+        if (receipt?.art12) receipt.art12_log = art12SiblingForReceipt(receipt);
+  return receipt;
       }
       receipt.art12 = {
         ...stored.art12,
@@ -477,7 +478,8 @@ export async function buildReceiptFor(payableId, seller = SELLER) {
         anchor_verified_at: anchor.ok ? new Date().toISOString() : stored.art12.anchor_verified_at ?? null,
       };
       await saveReceipt(receipt);
-      return receipt;
+      if (receipt?.art12) receipt.art12_log = art12SiblingForReceipt(receipt);
+  return receipt;
     }
   }
   const core = buildArt12Core({ payableId, view, txs, verifier, consent });
@@ -494,5 +496,6 @@ export async function buildReceiptFor(payableId, seller = SELLER) {
     anchor_verified_at: null,
   };
   await saveReceipt(receipt);
+  if (receipt?.art12) receipt.art12_log = art12SiblingForReceipt(receipt);
   return receipt;
 }

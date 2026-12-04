@@ -1,0 +1,28 @@
+{
+  "title": "Close-match consent anchor with Concordium Verify and Access V1 (testnet)",
+  "approval_id": "d2a0b4abbed833d6c45cd5af",
+  "approval": {
+    "payer": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "payee": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "name": "PayOnce Lab",
+    "amount_micro": "1000",
+    "verdict": "CLOSE_MATCH",
+    "evidence_hash": "58680a17d84e869ecbbaa2257cd3e9ea84fc8617b20cb56af7a2986083c3c49a",
+    "approval_hash": "3104f39619a45a6e0f3c2142cabcfbb1b61531c686f0ad934f5151e6270f80c0",
+    "approved_at": "2026-12-04T04:12:14.035Z",
+    "ledger_seq": 8677
+  },
+  "approval_ledger": {
+    "seq": 8677,
+    "anchor_tx": "30fdfb5ec62bf791e7c222ae69297d23228018afd9a5d497df97140f5d14d4aa"
+  },
+  "consent_text": "PayOnce consent v1 (Concordium testnet)\nI consent: the payer 3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr may pay 0.001 CCD to account 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB.\nInvoice payee name: PayOnce Lab\ncheck_payee verdict: CLOSE_MATCH (evidence 58680a17d84e869ecbbaa2257cd3e9ea84fc8617b20cb56af7a2986083c3c49a)\nInvoice hash: a1df274f5349d925ba6c1898719faf6dda909888194117960607864d46f6f7a3\nWallet-signed approval id: d2a0b4abbed833d6c45cd5af\nApproval hash: 3104f39619a45a6e0f3c2142cabcfbb1b61531c686f0ad934f5151e6270f80c0",
+  "consent_sha256": "25e7d56f03e8b9a98b083fd38a87850d767c776969a9fdd91fa45d85a99ca897",
+  "vra_tx": "45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d",
+  "vra_url": "https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d",
+  "vaa_tx": "2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006",
+  "vaa_url": "https://ccdexplorer.io/testnet/transaction/2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006",
+  "on_chain": "Both registerData blobs (VRA 248 bytes, VAA 199 bytes) carry label po-cm-d2a0b4abbed833d6c45cd5af and consentSha256 25e7d56f\u2026; both finalized, success.",
+  "node_verified": true,
+  "routes": "POST /api/approvals/:id/consent-anchor, GET /api/approvals/:id/consent-anchor"
+}
