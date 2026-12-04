@@ -41,6 +41,6 @@ export function serve({ input = process.stdin, output = process.stdout, url = pr
 
 if (process.argv[1] && /payonce-mcp(\.mjs)?$/.test(process.argv[1])) {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
-    process.stdout.write('payonce-mcp: stdio MCP server for PayOnce Verification of Payee (Concordium testnet, read-only).\nTools: check_payee, check_x402_seller, get_payee_card, list_payables, check_payable, receipt.\nEnv: PAYONCE_MCP_URL (default ' + DEFAULT_URL + ')\n');
+    process.stdout.write('payonce-mcp: stdio MCP server for PayOnce Verification of Payee (Concordium testnet, read-only).\nTools: check_payee, check_x402_seller, get_payee_card, list_payables, check_payable, receipt, concordium_pq_get_mandate, concordium_pq_check_payment, concordium_pq_verify_release.\nEnv: PAYONCE_MCP_URL (default ' + DEFAULT_URL + ')\n');
   } else { await serve(); }
 }

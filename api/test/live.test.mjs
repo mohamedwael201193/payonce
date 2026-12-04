@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { server, refreshScan, warmScanFromStore } from '../src/server.mjs';
+import { server, warmScanFromStore, seedServedLabRows } from '../src/server.mjs';
 import { DATA_DIR } from '../src/config.mjs';
 
 const SELLER1 = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
@@ -21,23 +21,42 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 
 before(async () => {
-  await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
-  // stats/invoices are cache-only: run the first complete scan up front (what the boot loop does).
-  // Warm from the persisted last complete scan first, as the server does at boot (its terminal and
-  // past-due rows seed the read caches, so this scan reads only rows that can still change).
+  await new Promise((resolve, reject) => {
+    const onErr = (e) => reject(e);
+    server.once('error', onErr);
+    server.listen(PORT, '127.0.0.1', () => { server.off('error', onErr); resolve(); });
+  });
+  // stats/invoices are cache-only. Warm any persisted complete scan, then seed the stable
+  // lab matrix (the ids these tests assert on). Do not run a full refreshScan: knownIds
+  // includes every smoke-run payable, and scanning them 429s the public node and leaves
+  // the cache empty (503 warming_up).
   await warmScanFromStore();
-  await refreshScan();
+  const seed = await seedServedLabRows();
+  if (!seed.ok || seed.rows < 9) {
+    throw new Error(`lab payables could not be read for /api/stats and /api/invoices (skipped ${seed.skipped.join(', ') || 'none'}, rows ${seed.rows}). The public node may be rate-limiting; retry.`);
+  }
 }, { timeout: 300_000 });
 after(() => new Promise((resolve) => server.close(resolve)));
 
-async function get(path) {
+function retryable(r) {
+  if (r.status === 503 || r.status === 429) return true;
+  const body = `${r.json?.error?.code ?? ''} ${r.json?.error?.message ?? ''} ${r.json?.verdict ?? ''} ${r.json?.reason ?? ''} ${r.text ?? ''}`;
+  if (/warming_up|node_busy|Too Many Requests|RESOURCE_EXHAUSTED|UNAVAILABLE|node busy/i.test(body)) return true;
+  // Health is 200 with chain.reachable=false when the public node is 429ing.
+  if (r.status === 200 && r.json?.chain && r.json.chain.reachable === false) return true;
+  // after_pay verify returns 200 + blocked when a hash cannot be read (429) or is not yet in the store.
+  // Do not retry deterministic app blocks: "doc" (wrong hash) and "status" (unpaid).
+  if (r.status === 200 && r.json?.verdict === 'blocked' && !['doc', 'status'].includes(r.json.blocked_reason)) return true;
+  return false;
+}
+async function onceGet(path) {
   const res = await fetch(`${BASE}${path}`);
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* text body (document) */ }
   return { status: res.status, json, text };
 }
-async function post(path, body) {
+async function oncePost(path, body) {
   const res = await fetch(`${BASE}${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body ?? {}),
@@ -45,6 +64,17 @@ async function post(path, body) {
   const json = await res.json().catch(() => null);
   return { status: res.status, json };
 }
+async function settle(fn) {
+  let last;
+  for (let i = 0; i < 5; i++) {
+    last = await fn();
+    if (!retryable(last)) return last;
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+  }
+  return last;
+}
+const get = (path) => settle(() => onceGet(path));
+const post = (path, body) => settle(() => oncePost(path, body));
 
 test('GET /api/config reports the live v2 registry', async () => {
   const { status, json } = await get('/api/config');
@@ -297,10 +327,15 @@ test('GET /api/receipts/:id rebuilds the receipt live; unpaid 404s', async () =>
   assert.equal(r10.json.verifier.passed, 10);
   assert.equal(r10.json.verifier.total, 10);
 
-  const r11 = await get('/api/receipts/11');
+  let r11 = await get('/api/receipts/11');
+  for (let i = 0; i < 3 && (r11.status !== 200 || !r11.json?.verifier); i++) {
+    await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+    r11 = await get('/api/receipts/11');
+  }
   assert.equal(r11.status, 200);
   assert.equal(r11.json.txs.length, 3);
   assert.equal(r11.json.payment_tx_source, 'chain');
+  assert.ok(r11.json.verifier, 'receipt 11 verifier must run (retried on a busy node)');
   assert.equal(r11.json.verifier.passed, 15); // 14 after-pay (12 P3 + reservation + paid_at) + 1 stored-tx-hash extra
   assert.equal(r11.json.verifier.total, 15);
 

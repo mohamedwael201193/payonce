@@ -523,6 +523,39 @@ export async function refreshScan() {
   return scanInFlight;
 }
 
+/** Seed or merge specific lab payables into `served` so /api/stats and /api/invoices
+    can answer without a complete scan of every smoke-run id (those scans 429 the public node
+    and leave the cache empty). Used by live tests; production still warms from the persisted scan. */
+export const LAB_SCAN_KEYS = Object.freeze([
+  // seller 1 lab matrix
+  ...[1, 2, 3, 4, 5, 10, 11].map((id) => ({ seller: SELLER, id })),
+  // seller 2 lab matrix
+  ...[1, 2].map((id) => ({ seller: SELLER2, id })),
+]);
+export async function seedServedLabRows(keys = LAB_SCAN_KEYS) {
+  const c = chainReaderOverride ? null : await grpc();
+  const got = [];
+  let pending = [...keys];
+  // Three short passes, not 8 retries per id: a long backoff after a full test
+  // run would otherwise spend the live-test hook's entire 300s budget on 429s.
+  for (let pass = 0; pass < 3 && pending.length; pass++) {
+    if (pass) await new Promise((r) => setTimeout(r, 1500 * pass));
+    const still = [];
+    for (const { seller, id } of pending) {
+      const { view, ok } = await readPayableWithRetry(c, id, seller, 3);
+      if (ok && view) got.push(view);
+      else still.push({ seller, id });
+    }
+    pending = still;
+  }
+  const skipped = pending.map(({ seller, id }) => `${seller}:${id}`);
+  if (!got.length && !served) return { ok: false, skipped, rows: 0 };
+  const map = new Map((served?.rows ?? []).map((r) => [`${r.seller}:${r.id}`, r]));
+  for (const r of got) map.set(`${r.seller}:${r.id}`, r);
+  served = { at: Date.now(), rows: [...map.values()] };
+  return { ok: skipped.length === 0, skipped, rows: served.rows.length };
+}
+
 /** Read-through update of ONE row in the served scan (after a create or a pay), so the list the
     UI refetches is current at once instead of after the next full scan (B12). Never throws. */
 export async function upsertServedRow(seller, id) {

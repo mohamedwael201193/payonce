@@ -347,6 +347,34 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
     inputSchema: { type: 'object', properties: { account: { type: 'string' } }, required: ['account'], additionalProperties: false },
     async handler(args = {}) { return (await client.request('GET', `/api/p/${encodeURIComponent(args.account)}`)).body; },
   });
+  // CPQR-1.1 mandate + release (read-only; never pays, never signs).
+  tools.push({
+    name: 'concordium_pq_get_mandate',
+    description: 'CPQR-1.1: read one PQ Agent Mandate from the live cpqr_v1_1 contract on Concordium testnet (owner, agent, caps, allowlist, spent, nonce, epoch, active). Read-only; never pays.',
+    inputSchema: { type: 'object', properties: { mandate_id: { type: 'integer', minimum: 0, description: 'mandate id' } }, required: ['mandate_id'], additionalProperties: false },
+    async handler(args = {}) { return (await client.request('GET', `/api/cpqr/mandate/${encodeURIComponent(String(args.mandate_id ?? ''))}`)).body; },
+  });
+  tools.push({
+    name: 'concordium_pq_check_payment',
+    description: 'CPQR-1.1: dry-run a pay decision against a mandate (agent identity, cap, budget, allowlist, expiry, nonce, VoP). Returns green (allowed, with remaining budget) or red (code + reason). Read-only: never pays and does not consume the nonce.',
+    inputSchema: { type: 'object', properties: {
+      mandate_id: { type: 'integer', minimum: 0 },
+      nonce: { type: 'integer', minimum: 0, description: 'expected nonce; default 0' },
+      rail: { type: 'string', enum: ['ccd', 'x402', 'plt'], description: 'default ccd' },
+      seller: { type: 'string' },
+      payee: { type: 'string' },
+      amount_micro: { type: 'string', description: 'amount in micro-units' },
+      reference: { type: 'string', description: 'optional 32-byte hex payment reference' },
+    }, required: ['mandate_id', 'seller', 'payee', 'amount_micro'], additionalProperties: false },
+    async handler(args = {}) { return (await client.request('POST', '/api/cpqr/check', { body: args })).body; },
+  });
+  tools.push({
+    name: 'concordium_pq_verify_release',
+    description: 'CPQR-1.1: verify a ReleaseParam (WOTS+ one-time signature + Merkle path) for a vault lock. The API reads the on-chain key and lock; a signature under a retired key still verifies but would_release is false. Does not send a transaction.',
+    inputSchema: { type: 'object', properties: { param_hex: { type: 'string' }, lock_id: { type: 'integer' }, version: { type: 'string', description: 'omit for live CPQR-1.1; "v1" for the history module' } }, required: ['param_hex'], additionalProperties: false },
+    async handler(args = {}) { return (await client.request('POST', '/api/cpqr/verify', { body: { param_hex: args.param_hex, lock_id: args.lock_id, version: args.version } })).body; },
+  });
+
   // PayOnce PQ Bridge (app-level PQC attestations until Concordium's native PQC Attestation Layer). Read-only.
   tools.push({
     name: 'verify_pq_receipt',

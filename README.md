@@ -61,7 +61,7 @@ A wallet-binding check proves that a payout address is the agent’s registered 
 | Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
 | Post-quantum release of contract-held CCD | **CPQR-1.1** (Concordium PQ Release): reference vault `<13231,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ key, verified on chain, to a payee with a VoP Match; a valid signature always consumes its leaf and every digest binds the network. 7,660 NRG per release | [spec](docs/CPQR-1.md) · [v1.1 live run](docs/proof/cpqr-v1-1-testnet-run.json) · [v1 run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
 
-Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.2.0`](https://www.npmjs.com/package/payonce-pq-verify).
+Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.3.0`](https://www.npmjs.com/package/payonce-pq-verify).
 
 ```sh
 npx payonce-pq-verify receipt --tx 816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f   # 11/11
@@ -83,8 +83,8 @@ Release of CCD held in a CPQR-1 vault requires a hash-based post-quantum signatu
 | Attacks refused on chain | v1.1: exact replay, re-aimed signature, forged signature, reserved last key; v1: [7 tx](docs/proof/PQ_GATED_RELEASE.md#attack-suite-all-refused-on-chain) |
 | Key lifecycle on chain | rotation, emergency recovery started, cancelled, restarted and finished after its time lock (key epoch 1): [run journal](docs/proof/cpqr-v1-1-testnet-run.json) |
 | Challenge | 100 testnet CCD in lock 0 of `<13231,0>`: [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) |
-| Sign / verify | `npx payonce-pq-verify cpqr keygen\|register\|sign\|verify\|status`; MCP `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
-| API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify`; v1 history `/api/cpqr/v1/vault`, `/api/cpqr/v1/attempts` |
+| Sign / verify | `npx payonce-pq-verify@0.3.0 cpqr keygen\|register\|sign\|verify\|status`; `import { verifyReleaseV11 } from 'payonce-pq-verify/cpqr-mandate'`; MCP `concordium_pq_verify_release`, `concordium_pq_get_mandate`, `concordium_pq_check_payment`, `concordium_pq_vault_status` |
+| API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify`, `GET /api/cpqr/mandate/:id`, `GET|POST /api/cpqr/check`; v1 history `/api/cpqr/v1/vault`, `/api/cpqr/v1/attempts` |
 
 Migration: once Concordium's validators attest blocks with PQ signatures, the verifier adds that attestation as a second, independent witness for every pinned block. Records and formats stay the same. See [PQ_SPEC.md](PQ_SPEC.md).
 
@@ -177,8 +177,8 @@ Earlier addresses keep working and open their new home: `/app/check` → `/app/p
 | Spend mandate | Buyer-signed: 0.1 CCD per purchase, 1 CCD total, until 12 Dec 2026; enforced before the agent signs | anchor [`20532cf4…`](https://ccdexplorer.io/testnet/transaction/20532cf4ef2ce8416f5c307510ac8893f9eadc1f9039a80d81653e98fa828a68) |
 | PayOnce sells `check_payee` over x402 | 402 for 0.01 CCD (fee sponsored), then the verdict; two-way gate verifies the buyer before settling | [sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [`d7899b4f…`](https://ccdexplorer.io/testnet/transaction/d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61) · [/app/proof/x402](https://payonce-tau.vercel.app/app/proof/x402) |
 | x402 delivery read-back | A paid check is delivered for a confirmed payment by reading the submitted transfer back from the chain, one delivery per payment (a repeat read returns the same recorded delivery) | [`e0af30e1…`](https://ccdexplorer.io/testnet/transaction/e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f) · `GET /api/x402/delivery?tx=e0af30e1…&payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo` → `delivered: true`, MATCH · [proof](docs/proof/X402_PAID_CHECK.md) |
-| Hosted MCP and A2A | 11 MCP tools (check_payee, preview_payment, check_x402_seller, get_payee_card, verify_pq_receipt, verify_pq_binding, buy_x402, pay_payable, …); A2A `message/send` | `https://payonce-api-n98a.onrender.com/mcp` · `/a2a` |
-| npm and GitHub Action | `payonce-check-payee` 0.1.2, `payonce-mcp` 0.1.2, `payonce-pq-verify` 0.2.0; Action fails the step unless the payee matches; listed in the official MCP Registry | [npm](https://www.npmjs.com/package/payonce-check-payee) · [Action](https://github.com/mohamedwael201193/payonce-check-payee-action) |
+| Hosted MCP and A2A | 14 read-only MCP tools (check_payee, preview_payment, invoice tools, verify_pq_receipt, verify_pq_binding, check_agent_badge, verify_agent_card, plus CPQR-1.1 `concordium_pq_get_mandate`, `concordium_pq_check_payment`, `concordium_pq_verify_release`); `pay_payable` and `buy_x402` when payment is enabled; A2A `message/send` | `https://payonce-api-n98a.onrender.com/mcp` · `/a2a` |
+| npm and GitHub Action | `payonce-check-payee` 0.1.2, `payonce-mcp` 0.2.0, `payonce-pq-verify` 0.3.0; Action fails the step unless the payee matches; listed in the official MCP Registry | [npm](https://www.npmjs.com/package/payonce-check-payee) · [Action](https://github.com/mohamedwael201193/payonce-check-payee-action) |
 
 ### Proof
 
@@ -252,7 +252,7 @@ Agent-to-agent: `POST https://payonce-api-n98a.onrender.com/a2a` (JSON-RPC `mess
 **Preview before you pay** (read-only, nothing signed or sent): `GET /api/vop/preview?payee=<account>&name=<invoice payee name>[&payer=<account>][&payable_id=<id>][&delivery_hash=<64 hex>]` returns the check_payee verdict plus what the v3 demo book `<13173,0>` would do, as node dry runs (InvokeInstance) of `register_payable`, `acknowledge_payee` and, with `payable_id`, `pay_ccd`. `decision` is `pay`, `pay_after_acknowledgment`, `person_decides`, `do_not_pay` or `retry` (the node did not answer). The same answer is the MCP tool `preview_payment`.
 
 Pay-per-check over x402 on testnet: `GET /api/x402/check-payee?payee=<account>&name=<name>` answers 402 (0.01 CCD, fee sponsored), then the verdict after payment.
-Packages: [payonce-check-payee](https://www.npmjs.com/package/payonce-check-payee) · [payonce-mcp](https://www.npmjs.com/package/payonce-mcp). Official MCP Registry: [io.github.mohamedwael201193/payonce-check-payee](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (v0.1.2).
+Packages: [payonce-check-payee](https://www.npmjs.com/package/payonce-check-payee) · [payonce-mcp](https://www.npmjs.com/package/payonce-mcp). Official MCP Registry: [io.github.mohamedwael201193/payonce-check-payee](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (`payonce-mcp` 0.2.0).
 
 ## Verify it yourself
 

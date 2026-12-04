@@ -57,7 +57,7 @@ test('summary + routes', async () => {
   assert.equal(s.version, 'CPQR-1.1'); assert.equal(s.challenge.vault, r11.contract); assert.equal(s.history.vault, run.vault);
   assert.doesNotMatch(JSON.stringify(s), /quantum-proof|quantum-safe/i);
   const routes = A.cpqrRoutes({ sendJson() {}, apiError() {}, readBody() {}, clientIp: () => 'x', hitWindow: async () => ({ allowed: true }) });
-  assert.equal(routes.length, 7);
+  assert.equal(routes.length, 10);
   let got; const r = A.cpqrRoutes({ sendJson: (res, st, o) => { got = [st, o]; }, apiError: (res, st, code) => { got = [st, code]; }, readBody: async () => ({ param_hex: 'zz' }), clientIp: () => 'x', hitWindow: async () => ({ allowed: true }) });
   await r.find(([m, re]) => m === 'POST' && re.test('/api/cpqr/verify'))[2]({ url: '/api/cpqr/verify' }, {});
   assert.deepEqual(got, [400, 'bad_param']);
@@ -119,3 +119,15 @@ test('v1.1 decoders: view, key (reserved last leaf), Refused with consumed leaf,
   assert.deepEqual([mr.kind, mr.leaf, mr.reason], ['MandateRefused', 3, 'Expired']);
 });
 const AccountBytes = (a) => P.accountBytes(a);
+
+test('mandate and check routes: malformed input is a 400 before any node call', async () => {
+  const acct = r11.owner;
+  await assert.rejects(A.getMandate('abc'), (e) => e.status === 400);
+  await assert.rejects(A.checkPayment({ mandate_id: '0', rail: 'btc', seller: acct, payee: acct, amount_micro: '1' }), (e) => e.status === 400);
+  await assert.rejects(A.checkPayment({ mandate_id: '0', rail: 'ccd', seller: 'x', payee: acct, amount_micro: '1' }), (e) => e.status === 400);
+  await assert.rejects(A.checkPayment({ mandate_id: '0', rail: 'ccd', seller: acct, payee: acct, amount_micro: '1', reference: 'zz' }), (e) => e.status === 400);
+  let got;
+  const r = A.cpqrRoutes({ sendJson: (res, st, o) => { got = [st, o]; }, apiError: (res, st, code) => { got = [st, code]; }, readBody: async () => ({ mandate_id: 'zz' }), clientIp: () => 'x', hitWindow: async () => ({ allowed: true }) });
+  await r.find(([m, re]) => m === 'POST' && re.test('/api/cpqr/check'))[2]({ url: '/api/cpqr/check' }, {});
+  assert.deepEqual(got, [400, 'bad_input']);
+});

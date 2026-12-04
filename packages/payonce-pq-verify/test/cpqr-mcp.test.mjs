@@ -9,7 +9,7 @@ const OWNER = '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', DEVMO = '3vf
 const call = async (name, args, opts) => { const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, opts); if (r.result.isError) throw new Error(r.result.content[0].text); return r.result.structuredContent; };
 
 test('tools/list exposes the CPQR-1 tools', () => {
-  for (const n of ['concordium_pq_keygen', 'concordium_pq_sign_register', 'concordium_pq_sign_release', 'concordium_pq_verify_release', 'concordium_pq_vault_status']) assert.ok(TOOLS.find((t) => t.name === n), n);
+  for (const n of ['concordium_pq_keygen', 'concordium_pq_sign_register', 'concordium_pq_sign_release', 'concordium_pq_verify_release', 'concordium_pq_vault_status', 'concordium_pq_get_mandate', 'concordium_pq_check_payment']) assert.ok(TOOLS.find((t) => t.name === n), n);
 });
 
 test('keygen -> register -> sign -> verify (local), one-time keys enforced', async () => {

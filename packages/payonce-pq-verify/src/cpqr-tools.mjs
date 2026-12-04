@@ -4,8 +4,10 @@
 // transaction: the signed ReleaseParam is submitted by the lock owner's own Concordium wallet.
 import fs from 'node:fs';
 import * as P from './cpqr.mjs';
+import * as M from './cpqr-mandate.mjs';
 
 export const DEFAULT_VAULT = '<13228,0>';
+export const DEFAULT_VAULT_V11 = '<13231,0>';
 const api0 = (o) => (o.api ?? process.env.PAYONCE_API_URL ?? 'https://payonce-api-n98a.onrender.com').replace(/\/$/, '');
 const need = (o, ks) => { for (const k of ks) if (o[k] === undefined || o[k] === null || o[k] === '') throw new Error(`${k} required`); };
 
@@ -54,17 +56,42 @@ export async function signReleaseTool(a, { fetchImpl = fetch } = {}) {
   return { entrypoint: 'concordium_pq_vault.release', vault: o.vault, lock_id: String(o.lock_id), leaf: s.leaf, digest: s.digest, digest_checked_on_chain: Boolean(check), param_hex: s.param_hex, param_bytes: s.param_bytes, next_leaf: s.leaf + 1 };
 }
 
-/** Verify a ReleaseParam. With root/seed/height/amount/payable_ref given: fully local. Otherwise via /api/cpqr/verify. */
+/** Verify a ReleaseParam. With root/seed/height/amount/payable_ref given: fully local. Otherwise via /api/cpqr/verify.
+    Pass network and contract (or version "v1.1") to verify a CPQR-1.1 digest (network id + contract address). */
 export async function verifyReleaseTool(a, { fetchImpl = fetch } = {}) {
   need(a, ['param_hex']);
-  if (a.root && a.seed && a.height && a.amount_micro_ccd != null && a.payable_ref && a.owner) {
-    const v = P.verifyRelease({ paramHex: a.param_hex, vault: a.vault ?? DEFAULT_VAULT, owner: a.owner, root: a.root, seed: a.seed, height: Number(a.height), amountMicroCcd: BigInt(a.amount_micro_ccd), payableRef: a.payable_ref });
+  const amount = a.amount_micro ?? a.amount_micro_ccd;
+  const useV11 = a.version === 'v1.1' || a.version === 'v11' || a.network || a.contract;
+  if (a.root && a.seed && a.height && amount != null && a.payable_ref && a.owner) {
+    if (useV11) {
+      const v = M.verifyReleaseV11({ paramHex: a.param_hex, network: a.network ?? M.NETWORK.testnet, contract: a.contract ?? a.vault ?? DEFAULT_VAULT_V11, owner: a.owner, root: a.root, seed: a.seed, height: Number(a.height), amountMicro: BigInt(amount), payableRef: a.payable_ref });
+      return { mode: 'local', version: 'CPQR-1.1', ...v };
+    }
+    const v = P.verifyRelease({ paramHex: a.param_hex, vault: a.vault ?? DEFAULT_VAULT, owner: a.owner, root: a.root, seed: a.seed, height: Number(a.height), amountMicroCcd: BigInt(amount), payableRef: a.payable_ref });
     return { mode: 'local', ...v };
   }
-  const r = await fetchImpl(`${api0(a)}/api/cpqr/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ param_hex: a.param_hex, lock_id: a.lock_id }), signal: AbortSignal.timeout(30_000) });
+  const r = await fetchImpl(`${api0(a)}/api/cpqr/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ param_hex: a.param_hex, lock_id: a.lock_id, version: a.version }), signal: AbortSignal.timeout(30_000) });
   const js = await r.json();
   if (!r.ok) throw new Error(js?.error?.message ?? `HTTP ${r.status}`);
   return { mode: 'api (on-chain key + lock read by PayOnce; pass root/seed/height/amount/payable_ref/owner to verify fully locally)', ...js };
+}
+
+/** Read a CPQR-1.1 mandate from the live contract via the PayOnce API. */
+export async function getMandateTool(a, { fetchImpl = fetch } = {}) {
+  need(a, ['mandate_id']);
+  const r = await fetchImpl(`${api0(a)}/api/cpqr/mandate/${encodeURIComponent(String(a.mandate_id))}`, { signal: AbortSignal.timeout(30_000) });
+  const js = await r.json();
+  if (!r.ok) throw new Error(js?.error?.message ?? `HTTP ${r.status}`);
+  return js;
+}
+
+/** Dry-run a pay decision against a CPQR-1.1 mandate (green/red). Never pays. */
+export async function checkPaymentTool(a, { fetchImpl = fetch } = {}) {
+  need(a, ['mandate_id', 'seller', 'payee', 'amount_micro']);
+  const r = await fetchImpl(`${api0(a)}/api/cpqr/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mandate_id: a.mandate_id, nonce: a.nonce, rail: a.rail, seller: a.seller, payee: a.payee, amount_micro: a.amount_micro, reference: a.reference }), signal: AbortSignal.timeout(30_000) });
+  const js = await r.json();
+  if (!r.ok) throw new Error(js?.error?.message ?? `HTTP ${r.status}`);
+  return js;
 }
 
 export async function vaultStatusTool(a = {}, { fetchImpl = fetch } = {}) {

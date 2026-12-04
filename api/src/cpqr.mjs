@@ -243,6 +243,30 @@ export async function verifyParam({ param_hex, lock_id, version }) {
   return { version: d.version, ...v, signature_valid: v.ok, signed_under: v.ok ? 'current' : null, current_key: key.root, leaf_status: v.leaf < key.next_leaf ? 'spent' : reserved ? 'reserved' : v.leaf === key.next_leaf ? 'next_unused' : 'out_of_order', lock_status: lock.status, would_release: v.ok && !reserved && v.leaf === key.next_leaf && lock.status === 'Open' ? 'only if the VoP gate also passes (or payee == owner)' : false };
 }
 
+
+export async function getMandate(idRaw) {
+  const id = checkLockId(idRaw, 'mandate_id');
+  const b = await invoke('get_mandate', u64(id));
+  const m = M.decodeMandate(b);
+  if (!m) throw new CpqrError(404, 'mandate_not_found', `No mandate ${id}.`);
+  return { version: LIVE.version, contract: runFacts()?.contract, mandate: m };
+}
+export async function checkPayment({ mandate_id, nonce = 0, rail = 'ccd', seller, payee, amount_micro, reference }) {
+  const id = checkLockId(mandate_id, 'mandate_id');
+  const sellerA = checkAccount(seller, 'seller');
+  const payeeA = checkAccount(payee, 'payee');
+  const amt = checkLockId(amount_micro, 'amount_micro');
+  const railN = typeof rail === 'number' ? rail : M.RAIL[String(rail).toLowerCase()];
+  if (railN == null) throw new CpqrError(400, 'bad_input', 'rail must be ccd, x402 or plt.');
+  const nonceN = nonce == null || nonce === '' ? 0 : checkLeaf(nonce) ?? 0;
+  let ref = reference;
+  if (ref == null || ref === '') ref = '00'.repeat(32);
+  if (!/^[0-9a-f]{64}$/i.test(String(ref))) throw new CpqrError(400, 'bad_input', 'reference must be 32 bytes hex.');
+  const param = M.encodeIntent({ mandateId: BigInt(id), nonce: nonceN, rail: railN, seller: sellerA, payee: payeeA, amountMicro: BigInt(amt), reference: ref });
+  const v = M.decodeVerdict(await invoke('check', param));
+  return { version: LIVE.version, contract: runFacts()?.contract, mandate_id: id, nonce: nonceN, rail: ['ccd', 'x402', 'plt'][railN], seller: sellerA, payee: payeeA, amount_micro: amt, ...v };
+}
+
 export function summary() {
   const run = runFacts(); const v1 = runFacts(DEPLOYMENTS.v1);
   const rel = run?.releases?.[0];
@@ -256,8 +280,8 @@ export function summary() {
     scheme: { alg: 1, name: 'WOTS+ w=16 n=32 SHA-256 under a Merkle tree (XMSS-style)', sig_chains: P.LEN, sig_bytes: P.LEN * 32, tree_height: run?.pq_key?.height ?? 10, release_param_bytes: rel?.param_hex ? rel.param_hex.length / 2 : null, reserved_leaf: 'the last leaf (2^h - 1) is kept for rotate / cancel_recovery' },
     deployment: run ? { network: 'testnet', network_id: run.network_id, module: LIVE.name, vault: run.contract, book: run.book, cis8004: run.cis8004, module_ref: run.module_ref, owner: run.owner, pq_public_key_at_first_release: run.pq_key, costs: run.costs ?? null } : null,
     challenge: run?.locks?.challenge ? { lock_id: Number(run.locks.challenge.lock_id), amount_ccd: Number(run.locks.challenge.amount_micro ?? run.locks.challenge.amount_micro_ccd) / 1e6, vault: run.contract, rules: 'https://github.com/mohamedwael201193/payonce/blob/main/docs/challenge/BREAK_THE_VAULT.md' } : null,
-    history: v1 ? { version: 'CPQR-1 v1', module: DEPLOYMENTS.v1.name, vault: v1.vault, module_ref: v1.module_ref, note: 'first module, kept as history; superseded by CPQR-1.1', api: ['GET /api/cpqr/v1/vault', 'GET /api/cpqr/v1/attempts'] } : null,
-    endpoints: ['GET /api/cpqr', 'GET /api/cpqr/vault', 'GET /api/cpqr/attempts', 'GET /api/cpqr/digest?lock_id=&seller=&payee=&leaf=', 'POST /api/cpqr/verify {param_hex, lock_id?, version?}', 'GET /api/cpqr/v1/vault', 'GET /api/cpqr/v1/attempts'],
+    history: v1 ? { version: 'CPQR-1 v1', module: DEPLOYMENTS.v1.name, vault: v1.vault, module_ref: v1.module_ref, note: 'first module, kept as history; superseded by CPQR-1.1', api: ['GET /api/cpqr/v1/vault', 'GET /api/cpqr/v1/attempts', 'GET /api/cpqr/mandate/:id', 'GET|POST /api/cpqr/check'] } : null,
+    endpoints: ['GET /api/cpqr', 'GET /api/cpqr/vault', 'GET /api/cpqr/attempts', 'GET /api/cpqr/digest?lock_id=&seller=&payee=&leaf=', 'POST /api/cpqr/verify {param_hex, lock_id?, version?}', 'GET /api/cpqr/v1/vault', 'GET /api/cpqr/v1/attempts', 'GET /api/cpqr/mandate/:id', 'GET|POST /api/cpqr/check'],
   };
 }
 
@@ -282,5 +306,8 @@ export function cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }
     ['POST', /^\/api\/cpqr\/verify$/, wrap(async (req) => { await limited('cpqr:verify', 30)(req); return verifyParam(await readBody(req, 64 * 1024)); })],
     ['GET', /^\/api\/cpqr\/v1\/vault$/, wrap(async (req) => { await limited('cpqr:vault', 60)(req); return vaultState({ d: DEPLOYMENTS.v1 }); })],
     ['GET', /^\/api\/cpqr\/v1\/attempts$/, wrap(async (req) => { await limited('cpqr:attempts', 30)(req); return attempts({ d: DEPLOYMENTS.v1 }); })],
+    ['GET', /^\/api\/cpqr\/mandate\/(\d+)$/, wrap(async (req, _res, m) => { await limited('cpqr:mandate', 30)(req); return getMandate(m[1]); })],
+    ['GET', /^\/api\/cpqr\/check$/, wrap(async (req) => { await limited('cpqr:check', 30)(req); return checkPayment(qs(req)); })],
+    ['POST', /^\/api\/cpqr\/check$/, wrap(async (req) => { await limited('cpqr:check', 30)(req); return checkPayment(await readBody(req, 8 * 1024)); })],
   ];
 }
