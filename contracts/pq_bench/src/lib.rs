@@ -1,12 +1,12 @@
 #![no_std]
-//! Feasibility bench for PQREL1 (never deployed). Measures, with the same energy accounting
+//! Feasibility bench for CPQR-1 (never deployed). Measures, with the same energy accounting
 //! as the chain (concordium-smart-contract-testing), the cost of:
 //!   sha_n      : n SHA-256 calls on 80-byte inputs (one WOTS+ chain step each)
 //!   sha_big    : one SHA-256 call on `len` bytes
-//!   wots       : full PQREL1 WOTS+ (w=16) + Merkle verification
+//!   wots       : full CPQR-1 WOTS+ (w=16) + Merkle verification
 //!   lamport    : Lamport-SHA256 (256 revealed preimages + 256 opposite hashes) + Merkle
 use concordium_std::*;
-use payonce_pq_vault::{root_from_path, verify, Sha256 as Sha};
+use concordium_pq_vault::{root_from_path, verify, Sha256 as Sha};
 
 struct HostSha<'a, C: HasCryptoPrimitives>(&'a C);
 impl<C: HasCryptoPrimitives> Sha for HostSha<'_, C> {

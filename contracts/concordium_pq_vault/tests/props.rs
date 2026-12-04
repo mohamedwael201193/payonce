@@ -1,10 +1,10 @@
-//! PQREL1 property tests (fixed seeds) and a seeded fuzz pass over random operation
+//! CPQR-1 property tests (fixed seeds) and a seeded fuzz pass over random operation
 //! sequences against the vault + the real v3 book. Seeds are fixed so CI is reproducible;
-//! set PQREL1_FUZZ_SEED / PQREL1_FUZZ_ROUNDS to explore further.
+//! set CPQR_FUZZ_SEED / CPQR_FUZZ_ROUNDS to explore further.
 mod common;
 use common::*;
 use concordium_smart_contract_testing::*;
-use payonce_pq_vault::*;
+use concordium_pq_vault::*;
 
 struct Rng(u64);
 impl Rng {
@@ -107,7 +107,8 @@ fn p04_digest_domain_separation() {
         release_digest(&Sha, v, &o, &root, 1, 2, &s, &acc(6), Amount::from_micro_ccd(3), &pr),
         release_digest(&Sha, v, &o, &root, 1, 2, &s, &p, Amount::from_micro_ccd(4), &pr),
         release_digest(&Sha, v, &o, &root, 1, 2, &s, &p, Amount::from_micro_ccd(3), &r.h32()),
-        rotate_digest(&Sha, v, &o, &root, 1, &pr, &pr, 3),
+        rotate_digest(&Sha, v, &o, &root, 1, 1, &pr, &pr, 3),
+        pop_digest(&Sha, v, &o, 1, &root, &pr, 3),
     ];
     for x in variants { assert_ne!(x, base); }
 }
@@ -117,8 +118,8 @@ enum Mut { None, Sig, Path, Leaf, Payee, Lock }
 
 #[test]
 fn f01_fuzz_random_operation_sequences_keep_invariants() {
-    let seed: u64 = std::env::var("PQREL1_FUZZ_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0x5EED_2026);
-    let rounds: usize = std::env::var("PQREL1_FUZZ_ROUNDS").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
+    let seed: u64 = std::env::var("CPQR_FUZZ_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0x5EED_2026);
+    let rounds: usize = std::env::var("CPQR_FUZZ_ROUNDS").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
     let mut total_ops = 0;
     for round in 0..rounds {
         let mut r = Rng(seed ^ (round as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
@@ -130,7 +131,7 @@ fn f01_fuzz_random_operation_sequences_keep_invariants() {
         let mut open: Vec<(u64, AccountAddress, u64)> = vec![];
         let mut locked_total = 0u64;
         let mut paid = [0u64; 2];
-        let mut leafs = [0u32; 2];
+        let mut leafs = [1u32; 2]; // leaf 0 is the proof of possession
         let start = [e.balance(payee()), e.balance(payee_b())];
         for _ in 0..60 {
             total_ops += 1;

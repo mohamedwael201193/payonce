@@ -1,10 +1,10 @@
-//! PQREL1 hash-based signatures: WOTS+ (w = 16, n = 32, SHA-256, tweakable hash in the
+//! CPQR-1 hash-based signatures: WOTS+ (w = 16, n = 32, SHA-256, tweakable hash in the
 //! style of SPHINCS+-SHA2 "simple") under a Merkle tree of one-time keys (XMSS-style).
 //!
 //! Everything here is a pure function of a SHA-256 implementation, so the same code
 //! runs inside the contract (Concordium's `hash_sha2_256` host function), in the Rust
 //! tests (the `sha2` crate) and is mirrored byte for byte by the JavaScript signer in
-//! `packages/payonce-pq-verify/src/pqrel.mjs`. Spec: `docs/proof/PQREL1_SPEC.md`.
+//! `packages/payonce-pq-verify/src/cpqr.mjs`. Spec: `docs/CPQR-1.md`.
 //!
 //! Layout of the 16-byte address (ADRS) that tweaks every hash call:
 //!   [kind u8][0 u8; 3][a u32 BE][b u32 BE][c u32 BE]

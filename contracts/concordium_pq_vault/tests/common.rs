@@ -3,7 +3,7 @@
 //! testnet) + the mock CIS-8004 registry, and the vault under test.
 use concordium_smart_contract_testing::*;
 use concordium_std::{Deserial, Serial};
-use payonce_pq_vault::*;
+use concordium_pq_vault::*;
 use sha2::Digest;
 
 pub struct Sha;
@@ -68,6 +68,13 @@ pub struct V3Ack {
 pub struct V3Ref {
     pub seller: AccountAddress,
     pub payee: AccountAddress,
+}
+
+/// RegisterParam with a valid proof of possession (leaf 0 of `t`).
+pub fn register_param(vault: ContractAddress, who: AccountAddress, t: &Tree) -> RegisterParam {
+    let d = pop_digest(&Sha, vault, &who, ALG_WOTS_SHA256_W16, &t.root(), &t.seed, t.height);
+    let (pop_sig, pop_path) = t.sign(0, &d);
+    RegisterParam { alg: ALG_WOTS_SHA256_W16, root: t.root(), seed: t.seed, height: t.height, pop_sig, pop_path }
 }
 
 pub fn identity() -> BookIdentity {
@@ -148,7 +155,7 @@ impl Env {
         let vault = chain
             .contract_init(Signer::with_one_key(), admin(), energy(), InitContractPayload {
                 mod_ref: vref,
-                init_name: OwnedContractName::new_unchecked("init_payonce_pq_vault".into()),
+                init_name: OwnedContractName::new_unchecked("init_concordium_pq_vault".into()),
                 param: OwnedParameter::from_serial(&InitParam { book }).unwrap(),
                 amount: Amount::zero(),
             })
@@ -199,7 +206,7 @@ impl Env {
     pub fn call(&mut self, sender: AccountAddress, ep: &str, param: OwnedParameter, amount: Amount) -> Result<ContractInvokeSuccess, ContractInvokeError> {
         self.chain.contract_update(Signer::with_one_key(), sender, Address::Account(sender), energy(), UpdateContractPayload {
             address: self.vault,
-            receive_name: OwnedReceiveName::new_unchecked(format!("payonce_pq_vault.{ep}")),
+            receive_name: OwnedReceiveName::new_unchecked(format!("concordium_pq_vault.{ep}")),
             message: param,
             amount,
         })
@@ -208,7 +215,7 @@ impl Env {
         self.chain
             .contract_invoke(admin(), Address::Account(admin()), energy(), UpdateContractPayload {
                 address: self.vault,
-                receive_name: OwnedReceiveName::new_unchecked(format!("payonce_pq_vault.{ep}")),
+                receive_name: OwnedReceiveName::new_unchecked(format!("concordium_pq_vault.{ep}")),
                 message: param,
                 amount: Amount::zero(),
             })
@@ -217,7 +224,8 @@ impl Env {
             .unwrap()
     }
     pub fn register(&mut self, who: AccountAddress, t: &Tree) -> Result<ContractInvokeSuccess, ContractInvokeError> {
-        self.call(who, "register_pq_key", OwnedParameter::from_serial(&RegisterParam { root: t.root(), seed: t.seed, height: t.height }).unwrap(), Amount::zero())
+        let p = register_param(self.vault, who, t);
+        self.call(who, "register_pq_key", OwnedParameter::from_serial(&p).unwrap(), Amount::zero())
     }
     pub fn lock(&mut self, who: AccountAddress, micro: u64, r: [u8; 32]) -> u64 {
         let res = self.call(who, "lock", OwnedParameter::from_serial(&LockParam { payable_ref: r }).unwrap(), Amount::from_micro_ccd(micro)).unwrap();

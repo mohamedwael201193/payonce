@@ -691,6 +691,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "concordium_pq_vault"
+version = "0.1.0"
+dependencies = [
+ "concordium-smart-contract-testing",
+ "concordium-std",
+ "hex",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.9.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1669,17 +1680,6 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
-name = "payonce_pq_vault"
-version = "0.1.0"
-dependencies = [
- "concordium-smart-contract-testing",
- "concordium-std",
- "hex",
- "serde_json",
- "sha2",
-]
 
 [[package]]
 name = "pbkdf2"

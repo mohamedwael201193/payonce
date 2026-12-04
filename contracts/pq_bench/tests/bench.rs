@@ -1,5 +1,5 @@
 use concordium_smart_contract_testing::*;
-use payonce_pq_vault::*;
+use concordium_pq_vault::*;
 use pq_bench::{LamportParam, WotsParam};
 use sha2::Digest;
 

@@ -1,5 +1,6 @@
-// PQREL1: PayOnce PQ-gated release. Signer + verifier for the on-chain vault `payonce_pq_vault`.
-// Byte-for-byte mirror of contracts/payonce_pq_vault/src/{wots.rs,lib.rs}. Spec: docs/proof/PQREL1_SPEC.md.
+// Concordium PQ Release (CPQR-1): signer + verifier for `concordium_pq_vault` and any CPQR-1 contract.
+// Reference implementation by PayOnce, built by devmo: https://github.com/mohamedwael201193/payonce
+// Byte-for-byte mirror of contracts/concordium_pq_vault/src/{wots.rs,lib.rs}. Spec: docs/CPQR-1.md.
 //
 // WOTS+ (w=16, n=32, SHA-256, SPHINCS+-style tweakable hash) under a Merkle tree of one-time keys.
 // The signer is STATEFUL: each leaf signs once. `signRelease` advances and persists the key state
@@ -8,14 +9,18 @@ import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 
 export const N = 32, W = 16, LEN1 = 64, LEN2 = 3, LEN = 67, MAX_HEIGHT = 20;
-export const TAG_RELEASE = Buffer.concat([Buffer.from('PayOnce/PQREL1/release'), Buffer.alloc(2)]);
-export const TAG_ROTATE = Buffer.concat([Buffer.from('PayOnce/PQREL1/rotate'), Buffer.alloc(3)]);
+export const TAG_RELEASE = Buffer.concat([Buffer.from('Concordium/CPQR1/release'), Buffer.alloc(0)]);
+export const TAG_ROTATE = Buffer.concat([Buffer.from('Concordium/CPQR1/rotate'), Buffer.alloc(1)]);
+export const TAG_POP = Buffer.concat([Buffer.from('Concordium/CPQR1/keypop'), Buffer.alloc(1)]);
+/** CPQR-1 algorithm 1: WOTS+ w=16 n=32 SHA-256 under a Merkle tree of one-time keys. */
+export const ALG_WOTS_SHA256_W16 = 1;
 export const ERRORS = Object.freeze({
   [-1]: 'ParseParams', [-2]: 'NotAccount', [-3]: 'KeyAlreadyRegistered', [-4]: 'BadKeyParams', [-5]: 'NoPqKey',
   [-6]: 'ZeroAmount', [-7]: 'LockNotFound', [-8]: 'LockNotOpen', [-9]: 'LeafUsed', [-10]: 'LeafOutOfOrder',
   [-11]: 'KeysExhausted', [-12]: 'BadSignatureShape', [-13]: 'BadSignature', [-14]: 'BookUnavailable',
   [-15]: 'PayeeNotInBook', [-16]: 'PayeeNotBound', [-17]: 'PayeeNotMature', [-18]: 'NoVopAck', [-19]: 'VopNotMatch',
   [-20]: 'VopAckStale', [-21]: 'TransferFailed', [-22]: 'LogFull', [-23]: 'NoInitAmount',
+  [-24]: 'KeyPreviouslyUsed', [-25]: 'UnsupportedAlg', [-26]: 'BadProofOfPossession',
 });
 
 const sha = (...parts) => { const h = createHash('sha256'); for (const p of parts) h.update(p); return h.digest(); };
@@ -42,7 +47,7 @@ export function rootFromPath(seed, leaf, lh, path) {
   path.forEach((sib, lvl) => { const p = idx >>> 1; node = (idx & 1) === 0 ? nodeHash(seed, lvl + 1, p, node, sib) : nodeHash(seed, lvl + 1, p, sib, node); idx = p; });
   return node;
 }
-/** Verify a PQREL1 signature: true iff (sig, path) authorizes digest d at `leaf` under (root, seed, height). */
+/** Verify a CPQR-1 signature: true iff (sig, path) authorizes digest d at `leaf` under (root, seed, height). */
 export function verify({ seed, root, height, leaf, digest, sig, path }) {
   [seed, root, digest] = [seed, root, digest].map((x) => (Buffer.isBuffer(x) ? x : hexb(x)));
   sig = sig.map((x) => (Buffer.isBuffer(x) ? x : hexb(x))); path = path.map((x) => (Buffer.isBuffer(x) ? x : hexb(x)));
@@ -87,9 +92,14 @@ export function releaseDigest({ vault, owner, root, leaf, lockId, seller, payee,
   const [i, s] = cAddr(vault);
   return sha(TAG_RELEASE, u64le(i), u64le(s), accountBytes(owner), hexb(root), u32be(leaf), u64le(lockId), accountBytes(seller), accountBytes(payee), u64le(amountMicroCcd), hexb(payableRef));
 }
-export function rotateDigest({ vault, owner, root, leaf, newRoot, newSeed, newHeight }) {
+export function rotateDigest({ vault, owner, root, leaf, newAlg = 1, newRoot, newSeed, newHeight }) {
   const [i, s] = cAddr(vault);
-  return sha(TAG_ROTATE, u64le(i), u64le(s), accountBytes(owner), hexb(root), u32be(leaf), hexb(newRoot), hexb(newSeed), Buffer.from([newHeight]));
+  return sha(TAG_ROTATE, u64le(i), u64le(s), accountBytes(owner), hexb(root), u32be(leaf), Buffer.from([newAlg]), hexb(newRoot), hexb(newSeed), Buffer.from([newHeight]));
+}
+/** Proof-of-possession digest, signed by leaf 0 of the key being registered / rotated to. */
+export function popDigest({ vault, owner, alg = 1, root, seed, height }) {
+  const [i, s] = cAddr(vault);
+  return sha(TAG_POP, u64le(i), u64le(s), accountBytes(owner), Buffer.from([alg]), hexb(root), hexb(seed), Buffer.from([height]));
 }
 /** Serialized `ReleaseParam` (lock_id u64 LE, seller, payee, leaf u32 LE, Vec sig, Vec path; Vec = u32 LE length + items). */
 export function encodeReleaseParam({ lockId, seller, payee, leaf, sig, path }) {
@@ -104,9 +114,10 @@ export function decodeReleaseParam(buf) {
   if (o !== buf.length) throw new Error('trailing bytes');
   return { lockId, seller, payee, leaf, sig, path };
 }
-export function encodeRegisterParam({ root, seed, height }) { return Buffer.concat([hexb(root), hexb(seed), Buffer.from([height])]); }
-export function encodeRotateParam({ newRoot, newSeed, newHeight, leaf, sig, path }) {
-  return Buffer.concat([hexb(newRoot), hexb(newSeed), Buffer.from([newHeight]), u32le(leaf), u32le(sig.length), ...sig, u32le(path.length), ...path]);
+const vec = (xs) => Buffer.concat([u32le(xs.length), ...xs.map((x) => (Buffer.isBuffer(x) ? x : hexb(x)))]);
+export function encodeRegisterParam({ alg = 1, root, seed, height, popSig, popPath }) { return Buffer.concat([Buffer.from([alg]), hexb(root), hexb(seed), Buffer.from([height]), vec(popSig), vec(popPath)]); }
+export function encodeRotateParam({ newAlg = 1, newRoot, newSeed, newHeight, leaf, sig, path, newPopSig, newPopPath }) {
+  return Buffer.concat([Buffer.from([newAlg]), hexb(newRoot), hexb(newSeed), Buffer.from([newHeight]), u32le(leaf), vec(sig), vec(path), vec(newPopSig), vec(newPopPath)]);
 }
 
 // ---- stateful key file (SECRET; keep it out of any repo, mode 600) ----
@@ -114,13 +125,13 @@ export function encodeRotateParam({ newRoot, newSeed, newHeight, leaf, sig, path
 export function keygen({ height = 10, skSeed = randomBytes(32), seed = randomBytes(32) } = {}) {
   if (!(height >= 1 && height <= MAX_HEIGHT)) throw new Error('height 1..20');
   const levels = buildTree(skSeed, seed, height);
-  const pub = { format: 'PQREL1-pk', scheme: 'WOTS+ w=16 n=32 SHA-256 / Merkle', height, root: levels[height][0].toString('hex'), seed: seed.toString('hex') };
-  const secret = { ...pub, format: 'PQREL1-sk', sk_seed: skSeed.toString('hex'), next_leaf: 0, signed: [] };
+  const pub = { format: 'CPQR-1-pk', alg: ALG_WOTS_SHA256_W16, scheme: 'WOTS+ w=16 n=32 SHA-256 / Merkle', height, root: levels[height][0].toString('hex'), seed: seed.toString('hex') };
+  const secret = { ...pub, format: 'CPQR-1-sk', sk_seed: skSeed.toString('hex'), next_leaf: 0, signed: [] };
   return { secret, public: pub, levels };
 }
 export function saveKey(file, secret) { const tmp = `${file}.tmp`; fs.writeFileSync(tmp, JSON.stringify(secret, null, 2), { mode: 0o600 }); fs.renameSync(tmp, file); }
-export function loadKey(file) { const k = JSON.parse(fs.readFileSync(file, 'utf8')); if (k.format !== 'PQREL1-sk') throw new Error('not a PQREL1 secret key file'); return k; }
-export const publicOf = (k) => ({ format: 'PQREL1-pk', scheme: k.scheme, height: k.height, root: k.root, seed: k.seed });
+export function loadKey(file) { const k = JSON.parse(fs.readFileSync(file, 'utf8')); if (k.format !== 'CPQR-1-sk') throw new Error('not a CPQR-1 secret key file'); return k; }
+export const publicOf = (k) => ({ format: 'CPQR-1-pk', alg: k.alg ?? 1, scheme: k.scheme, height: k.height, root: k.root, seed: k.seed });
 
 const treeCache = new Map();
 function levelsFor(k) {
@@ -149,16 +160,34 @@ export function signRelease({ file, key = file ? loadKey(file) : null, vault, ow
   return { leaf: use, digest: digest.toString('hex'), sig: sig.map((x) => x.toString('hex')), path: path.map((x) => x.toString('hex')), param_hex: param.toString('hex'), param_bytes: param.length };
 }
 
-export function signRotate({ file, key = file ? loadKey(file) : null, vault, owner, newPublic }) {
+/** Leaf 0 proves possession for registration on `vault` by `owner`. Persists next_leaf = 1 first. */
+export function signRegister({ file, key = file ? loadKey(file) : null, vault, owner }) {
+  if (key.next_leaf !== 0) throw new Error('leaf 0 already used: a registered key cannot be registered again');
+  const pub = publicOf(key);
+  const digest = popDigest({ vault, owner, alg: pub.alg, root: key.root, seed: key.seed, height: key.height });
+  const levels = levelsFor(key);
+  key.next_leaf = 1; key.signed.push({ leaf: 0, digest: digest.toString('hex'), pop_for: `${vault} ${owner}`, at: new Date().toISOString() });
+  if (file) saveKey(file, key);
+  const popSig = wotsSign(hexb(key.sk_seed), hexb(key.seed), 0, digest); const popPath = authPath(levels, 0);
+  return { digest: digest.toString('hex'), param_hex: encodeRegisterParam({ alg: pub.alg, root: key.root, seed: key.seed, height: key.height, popSig, popPath }).toString('hex') };
+}
+
+/** Dual-signed rotation: the current key signs with its next leaf, the new key proves possession with leaf 0. */
+export function signRotate({ file, key = file ? loadKey(file) : null, newFile, newKey = newFile ? loadKey(newFile) : null, vault, owner }) {
   const use = key.next_leaf;
   if (use >= 2 ** key.height) throw new Error('all one-time keys used');
-  const digest = rotateDigest({ vault, owner, root: key.root, leaf: use, newRoot: newPublic.root, newSeed: newPublic.seed, newHeight: newPublic.height });
-  const levels = levelsFor(key);
-  key.next_leaf = use + 1; key.signed.push({ leaf: use, digest: digest.toString('hex'), rotate_to: newPublic.root, at: new Date().toISOString() });
+  if (newKey.next_leaf !== 0) throw new Error('new key leaf 0 already used');
+  const np = publicOf(newKey);
+  const digest = rotateDigest({ vault, owner, root: key.root, leaf: use, newAlg: np.alg, newRoot: np.root, newSeed: np.seed, newHeight: np.height });
+  const popD = popDigest({ vault, owner, alg: np.alg, root: np.root, seed: np.seed, height: np.height });
+  const levels = levelsFor(key); const nlevels = levelsFor(newKey);
+  key.next_leaf = use + 1; key.signed.push({ leaf: use, digest: digest.toString('hex'), rotate_to: np.root, at: new Date().toISOString() });
+  newKey.next_leaf = 1; newKey.signed.push({ leaf: 0, digest: popD.toString('hex'), pop_for: `${vault} ${owner}`, at: new Date().toISOString() });
   if (file) saveKey(file, key);
-  const sig = wotsSign(hexb(key.sk_seed), hexb(key.seed), use, digest);
-  const path = authPath(levels, use);
-  return { leaf: use, digest: digest.toString('hex'), param_hex: encodeRotateParam({ newRoot: newPublic.root, newSeed: newPublic.seed, newHeight: newPublic.height, leaf: use, sig, path }).toString('hex') };
+  if (newFile) saveKey(newFile, newKey);
+  const sig = wotsSign(hexb(key.sk_seed), hexb(key.seed), use, digest); const path = authPath(levels, use);
+  const newPopSig = wotsSign(hexb(newKey.sk_seed), hexb(newKey.seed), 0, popD); const newPopPath = authPath(nlevels, 0);
+  return { leaf: use, digest: digest.toString('hex'), param_hex: encodeRotateParam({ newAlg: np.alg, newRoot: np.root, newSeed: np.seed, newHeight: np.height, leaf: use, sig, path, newPopSig, newPopPath }).toString('hex') };
 }
 
 /**

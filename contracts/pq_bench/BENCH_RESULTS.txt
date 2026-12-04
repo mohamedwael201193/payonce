@@ -1,7 +1,7 @@
-sha_n: 0 calls 635 NRG, 1000 x 80-byte SHA-256 1914 NRG -> 1.28 NRG per chain step
+sha_n: 0 calls 644 NRG, 1000 x 80-byte SHA-256 1923 NRG -> 1.28 NRG per chain step
 sha_big: one SHA-256 over 16432 bytes costs 158 NRG over the empty call
-WOTS+ w=16 h=10 best: 375 chain steps, param 2573 B, 4339 NRG
-WOTS+ w=16 h=10 median: 510 chain steps, param 2573 B, 4627 NRG
-WOTS+ w=16 h=10 worst-of-20k: 660 chain steps, param 2573 B, 4947 NRG
+WOTS+ w=16 h=10 best: 375 chain steps, param 2573 B, 4348 NRG
+WOTS+ w=16 h=10 median: 510 chain steps, param 2573 B, 4636 NRG
+WOTS+ w=16 h=10 worst-of-20k: 660 chain steps, param 2573 B, 4956 NRG
 WOTS+ theoretical max chain steps: 990
-Lamport-SHA256 h=10: param 16816 B, 19662 NRG
+Lamport-SHA256 h=10: param 16816 B, 19671 NRG

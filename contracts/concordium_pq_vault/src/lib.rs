@@ -1,5 +1,7 @@
 #![no_std]
-//! PayOnce `payonce_pq_vault` — PQREL1, the PQ-gated release protocol. Concordium TESTNET.
+//! `concordium_pq_vault` — reference vault of **Concordium PQ Release (CPQR-1)**, a PQ-gated release
+//! standard any Concordium dApp can adopt (spec: docs/CPQR-1.md). Reference implementation by PayOnce,
+//! built by devmo: https://github.com/mohamedwael201193/payonce . Concordium TESTNET.
 //!
 //! CCD locked in this contract leaves it only through `release` / `attempt_release`, and
 //! only when BOTH hold at the moment of release:
@@ -17,8 +19,11 @@
 //!       authorizes at most one release (replay protection on chain).
 //!
 //! There is no admin, no upgrade entrypoint and no classical withdrawal path: the owner's
-//! Ed25519 account key alone cannot move locked CCD. A PQ root, once registered, changes
-//! only through `rotate_pq_key`, which itself needs a PQ signature from the current tree.
+//! Ed25519 account key alone cannot move locked CCD. Key management is hybrid: `register_pq_key`
+//! and `rotate_pq_key` are sent by the owner's account (Ed25519) AND carry PQ signatures:
+//! registration proves possession of the new tree (leaf 0 signs a keypop digest); rotation is
+//! dual-signed (the current tree's next leaf + the new tree's leaf 0). A root is never accepted
+//! twice, by any account. Keys carry a CPQR-1 algorithm id (crypto-agility; 1 = WOTS+-SHA256-w16).
 //!
 //! Ordering rule: every check that can refuse a release runs BEFORE the signature check, and
 //! after a valid signature nothing can fail, so a valid one-time signature is never published
@@ -29,9 +34,15 @@ pub use wots::*;
 
 use concordium_std::*;
 
-pub const TAG_RELEASE: &[u8; 24] = b"PayOnce/PQREL1/release\0\0";
-pub const TAG_ROTATE: &[u8; 24] = b"PayOnce/PQREL1/rotate\0\0\0";
+pub const TAG_RELEASE: &[u8; 24] = b"Concordium/CPQR1/release";
+pub const TAG_ROTATE: &[u8; 24] = b"Concordium/CPQR1/rotate\0";
+pub const TAG_POP: &[u8; 24] = b"Concordium/CPQR1/keypop\0";
+/// CPQR-1 algorithm 1: WOTS+ w=16 n=32 SHA-256, Merkle tree of one-time keys.
+pub const ALG_WOTS_SHA256_W16: u8 = 1;
 pub const VERDICT_MATCH: u8 = 0;
+/// Shown by the `impl_info` view and logged once at init.
+pub const IMPL: &str = "PayOnce CPQR-1";
+pub const SPEC: &str = "CPQR-1 (Concordium PQ Release) https://github.com/mohamedwael201193/payonce/blob/main/docs/CPQR-1.md";
 
 // ---------------------------------------------------------------- book mirror (v3 layout)
 
@@ -89,6 +100,8 @@ struct BookAckRef {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serial, Deserial, SchemaType)]
 pub struct PqKey {
+    /// CPQR-1 algorithm id. 1 = WOTS+ (w=16, n=32, SHA-256) under a Merkle tree. Unknown ids are refused.
+    pub alg: u8,
     /// Merkle root of the owner's one-time WOTS+ keys.
     pub root: [u8; 32],
     /// Public seed that tweaks every hash call (SPHINCS+-style).
@@ -136,6 +149,8 @@ pub struct Stats {
 pub struct State<S = StateApi> {
     pub book: ContractAddress,
     pub keys: StateMap<AccountAddress, PqKey, S>,
+    /// Every root ever registered or rotated to, by any account: a root is never accepted twice.
+    pub used_roots: StateSet<[u8; 32], S>,
     pub locks: StateMap<u64, Lock, S>,
     pub next_lock: u64,
     pub stats: Stats,
@@ -191,6 +206,12 @@ pub enum Error {
     LogFull,
     /// -23 init takes no CCD
     NoInitAmount,
+    /// -24 this root was registered before (by any account): one-time keys are never re-armed
+    KeyPreviouslyUsed,
+    /// -25 unknown CPQR-1 algorithm id
+    UnsupportedAlg,
+    /// -26 the new key's proof of possession does not verify
+    BadProofOfPossession,
 }
 
 impl Error {
@@ -207,8 +228,14 @@ impl From<LogError> for Error {
 
 #[derive(Debug, Serial, SchemaType)]
 pub enum Event {
+    /// Logged once by `init`: which payee book gates releases, and the implementation tag.
+    Initialized {
+        book: ContractAddress,
+        r#impl: String,
+    },
     PqKeyRegistered {
         owner: AccountAddress,
+        alg: u8,
         root: [u8; 32],
         seed: [u8; 32],
         height: u8,
@@ -241,6 +268,7 @@ pub enum Event {
     KeyRotated {
         owner: AccountAddress,
         leaf: u32,
+        new_alg: u8,
         new_root: [u8; 32],
         new_seed: [u8; 32],
         new_height: u8,
@@ -257,9 +285,14 @@ pub struct InitParam {
 
 #[derive(Debug, Serial, Deserial, SchemaType)]
 pub struct RegisterParam {
+    pub alg: u8,
     pub root: [u8; 32],
     pub seed: [u8; 32],
     pub height: u8,
+    /// Proof of possession: leaf 0 of the new tree signs the keypop digest (vault, owner, alg, root,
+    /// seed, height). After registration the next unused leaf is 1.
+    pub pop_sig: Vec<[u8; 32]>,
+    pub pop_path: Vec<[u8; 32]>,
 }
 
 #[derive(Debug, Serial, Deserial, SchemaType)]
@@ -281,12 +314,17 @@ pub struct ReleaseParam {
 
 #[derive(Debug, Clone, Serial, Deserial, SchemaType)]
 pub struct RotateParam {
+    pub new_alg: u8,
     pub new_root: [u8; 32],
     pub new_seed: [u8; 32],
     pub new_height: u8,
+    /// Old key: its next unused leaf signs the rotate digest.
     pub leaf: u32,
     pub sig: Vec<[u8; 32]>,
     pub path: Vec<[u8; 32]>,
+    /// New key: leaf 0 signs its own keypop digest (dual-signed rotation).
+    pub new_pop_sig: Vec<[u8; 32]>,
+    pub new_pop_path: Vec<[u8; 32]>,
 }
 
 #[derive(Debug, Serial, Deserial, SchemaType)]
@@ -354,11 +392,12 @@ pub fn rotate_digest<S: Sha256 + ?Sized>(
     owner: &AccountAddress,
     root: &[u8; 32],
     leaf: u32,
+    new_alg: u8,
     new_root: &[u8; 32],
     new_seed: &[u8; 32],
     new_height: u8,
 ) -> [u8; 32] {
-    let mut b = [0u8; 24 + 16 + 32 + 32 + 4 + 32 + 32 + 1];
+    let mut b = [0u8; 24 + 16 + 32 + 32 + 4 + 1 + 32 + 32 + 1];
     let mut o = 0;
     let mut put = |x: &[u8]| {
         b[o..o + x.len()].copy_from_slice(x);
@@ -370,10 +409,38 @@ pub fn rotate_digest<S: Sha256 + ?Sized>(
     put(&owner.0);
     put(root);
     put(&leaf.to_be_bytes());
+    put(&[new_alg]);
     put(new_root);
     put(new_seed);
     put(&[new_height]);
     s.sha256(&b)
+}
+
+/// Proof-of-possession digest, signed by leaf 0 of the tree being registered.
+pub fn pop_digest<S: Sha256 + ?Sized>(s: &S, vault: ContractAddress, owner: &AccountAddress, alg: u8, root: &[u8; 32], seed: &[u8; 32], height: u8) -> [u8; 32] {
+    let mut b = [0u8; 24 + 16 + 32 + 1 + 32 + 32 + 1];
+    b[..24].copy_from_slice(TAG_POP);
+    b[24..32].copy_from_slice(&vault.index.to_le_bytes());
+    b[32..40].copy_from_slice(&vault.subindex.to_le_bytes());
+    b[40..72].copy_from_slice(&owner.0);
+    b[72] = alg;
+    b[73..105].copy_from_slice(root);
+    b[105..137].copy_from_slice(seed);
+    b[137] = height;
+    s.sha256(&b)
+}
+
+/// Checks a new key (alg, params, never used, proof of possession at leaf 0).
+#[allow(clippy::too_many_arguments)]
+fn check_new_key<C: HasCryptoPrimitives>(host: &Host<State>, crypto: &C, vault: ContractAddress, owner: &AccountAddress, alg: u8, root: &[u8; 32], seed: &[u8; 32], height: u8, sig: &[[u8; 32]], path: &[[u8; 32]]) -> Result<(), Error> {
+    ensure!(alg == ALG_WOTS_SHA256_W16, Error::UnsupportedAlg);
+    ensure!(height >= 1 && height <= MAX_HEIGHT && *root != [0; 32] && *seed != [0; 32], Error::BadKeyParams);
+    ensure!(!host.state().used_roots.contains(root), Error::KeyPreviouslyUsed);
+    ensure!(sig.len() == LEN && path.len() == height as usize, Error::BadSignatureShape);
+    let s = HostSha(crypto);
+    let d = pop_digest(&s, vault, owner, alg, root, seed, height);
+    ensure!(verify(&s, seed, root, height, 0, &d, sig, path), Error::BadProofOfPossession);
+    Ok(())
 }
 
 struct HostSha<'a, C: HasCryptoPrimitives>(&'a C);
@@ -383,19 +450,18 @@ impl<C: HasCryptoPrimitives> Sha256 for HostSha<'_, C> {
     }
 }
 
-fn sig_arrays(v: &[[u8; 32]]) -> &[H32] {
-    v
-}
 
 // ---------------------------------------------------------------- init
 
-#[init(contract = "payonce_pq_vault", parameter = "InitParam", event = "Event", error = "Error", payable)]
-fn init(ctx: &InitContext, state_builder: &mut StateBuilder, amount: Amount) -> Result<State, Error> {
+#[init(contract = "concordium_pq_vault", parameter = "InitParam", event = "Event", error = "Error", payable, enable_logger)]
+fn init(ctx: &InitContext, state_builder: &mut StateBuilder, amount: Amount, logger: &mut Logger) -> Result<State, Error> {
     ensure!(amount == Amount::zero(), Error::NoInitAmount);
     let p: InitParam = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
+    logger.log(&Event::Initialized { book: p.book, r#impl: String::from(IMPL) })?;
     Ok(State {
         book: p.book,
         keys: state_builder.new_map(),
+        used_roots: state_builder.new_set(),
         locks: state_builder.new_map(),
         next_lock: 0,
         stats: Stats::default(),
@@ -411,34 +477,39 @@ fn sender_account(ctx: &ReceiveContext) -> Result<AccountAddress, Error> {
 
 // ---------------------------------------------------------------- key management
 
-#[receive(contract = "payonce_pq_vault", name = "register_pq_key", parameter = "RegisterParam", error = "Error", mutable, enable_logger)]
-fn register_pq_key(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> Result<(), Error> {
+#[receive(contract = "concordium_pq_vault", name = "register_pq_key", parameter = "RegisterParam", error = "Error", mutable, enable_logger, crypto_primitives)]
+fn register_pq_key(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, crypto: &impl HasCryptoPrimitives) -> Result<(), Error> {
     let owner = sender_account(ctx)?;
     let p: RegisterParam = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
-    ensure!(p.height >= 1 && p.height <= MAX_HEIGHT && p.root != [0; 32] && p.seed != [0; 32], Error::BadKeyParams);
     ensure!(host.state().keys.get(&owner).is_none(), Error::KeyAlreadyRegistered);
+    check_new_key(host, crypto, ctx.self_address(), &owner, p.alg, &p.root, &p.seed, p.height, &p.pop_sig, &p.pop_path)?;
     let now = ctx.metadata().slot_time();
-    let _ = host.state_mut().keys.insert(owner, PqKey { root: p.root, seed: p.seed, height: p.height, next_leaf: 0, registered_at: now, rotations: 0 });
-    logger.log(&Event::PqKeyRegistered { owner, root: p.root, seed: p.seed, height: p.height })?;
+    let st = host.state_mut();
+    let _ = st.used_roots.insert(p.root);
+    let _ = st.keys.insert(owner, PqKey { alg: p.alg, root: p.root, seed: p.seed, height: p.height, next_leaf: 1, registered_at: now, rotations: 0 });
+    logger.log(&Event::PqKeyRegistered { owner, alg: p.alg, root: p.root, seed: p.seed, height: p.height })?;
     Ok(())
 }
 
-#[receive(contract = "payonce_pq_vault", name = "rotate_pq_key", parameter = "RotateParam", error = "Error", mutable, enable_logger, crypto_primitives)]
+/// Dual-signed rotation: the CURRENT key signs the rotate digest with its next unused leaf, and the NEW
+/// key proves possession with its leaf 0. The account's Ed25519 key alone can never change the PQ key.
+#[receive(contract = "concordium_pq_vault", name = "rotate_pq_key", parameter = "RotateParam", error = "Error", mutable, enable_logger, crypto_primitives)]
 fn rotate_pq_key(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, crypto: &impl HasCryptoPrimitives) -> Result<(), Error> {
     let owner = sender_account(ctx)?;
     let p: RotateParam = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
-    ensure!(p.new_height >= 1 && p.new_height <= MAX_HEIGHT && p.new_root != [0; 32] && p.new_seed != [0; 32], Error::BadKeyParams);
     let key = host.state().keys.get(&owner).map(|k| (*k).clone()).ok_or(Error::NoPqKey)?;
     check_leaf(&key, p.leaf)?;
     ensure!(p.sig.len() == LEN && p.path.len() == key.height as usize, Error::BadSignatureShape);
+    check_new_key(host, crypto, ctx.self_address(), &owner, p.new_alg, &p.new_root, &p.new_seed, p.new_height, &p.new_pop_sig, &p.new_pop_path)?;
     let s = HostSha(crypto);
-    let d = rotate_digest(&s, ctx.self_address(), &owner, &key.root, p.leaf, &p.new_root, &p.new_seed, p.new_height);
-    ensure!(verify(&s, &key.seed, &key.root, key.height, p.leaf, &d, sig_arrays(&p.sig), sig_arrays(&p.path)), Error::BadSignature);
+    let d = rotate_digest(&s, ctx.self_address(), &owner, &key.root, p.leaf, p.new_alg, &p.new_root, &p.new_seed, p.new_height);
+    ensure!(verify(&s, &key.seed, &key.root, key.height, p.leaf, &d, &p.sig, &p.path), Error::BadSignature);
     let now = ctx.metadata().slot_time();
-    let rotations = key.rotations + 1;
-    let _ = host.state_mut().keys.insert(owner, PqKey { root: p.new_root, seed: p.new_seed, height: p.new_height, next_leaf: 0, registered_at: now, rotations });
-    host.state_mut().stats.rotations += 1;
-    logger.log(&Event::KeyRotated { owner, leaf: p.leaf, new_root: p.new_root, new_seed: p.new_seed, new_height: p.new_height })?;
+    let st = host.state_mut();
+    let _ = st.used_roots.insert(p.new_root);
+    let _ = st.keys.insert(owner, PqKey { alg: p.new_alg, root: p.new_root, seed: p.new_seed, height: p.new_height, next_leaf: 1, registered_at: now, rotations: key.rotations + 1 });
+    st.stats.rotations += 1;
+    logger.log(&Event::KeyRotated { owner, leaf: p.leaf, new_alg: p.new_alg, new_root: p.new_root, new_seed: p.new_seed, new_height: p.new_height })?;
     Ok(())
 }
 
@@ -451,7 +522,7 @@ fn check_leaf(key: &PqKey, leaf: u32) -> Result<(), Error> {
 
 // ---------------------------------------------------------------- lock
 
-#[receive(contract = "payonce_pq_vault", name = "lock", parameter = "LockParam", error = "Error", mutable, payable, enable_logger, return_value = "u64")]
+#[receive(contract = "concordium_pq_vault", name = "lock", parameter = "LockParam", error = "Error", mutable, payable, enable_logger, return_value = "u64")]
 fn lock(ctx: &ReceiveContext, host: &mut Host<State>, amount: Amount, logger: &mut Logger) -> Result<u64, Error> {
     let owner = sender_account(ctx)?;
     let p: LockParam = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
@@ -510,7 +581,7 @@ fn check_release<C: HasCryptoPrimitives>(ctx: &ReceiveContext, host: &Host<State
     let gate = if p.payee == lock.owner { Gate { proof_anchor: [0; 32], vop_evidence: [0; 32] } } else { vop_gate(host, now, lock.owner, p.seller, p.payee)? };
     let s = HostSha(crypto);
     let d = release_digest(&s, ctx.self_address(), &lock.owner, &key.root, p.leaf, p.lock_id, &p.seller, &p.payee, lock.amount, &lock.payable_ref);
-    ensure!(verify(&s, &key.seed, &key.root, key.height, p.leaf, &d, sig_arrays(&p.sig), sig_arrays(&p.path)), Error::BadSignature);
+    ensure!(verify(&s, &key.seed, &key.root, key.height, p.leaf, &d, &p.sig, &p.path), Error::BadSignature);
     Ok((lock, gate, d))
 }
 
@@ -542,7 +613,7 @@ fn commit(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, p: 
 }
 
 /// Strict release: any failed check rejects the transaction with its error code.
-#[receive(contract = "payonce_pq_vault", name = "release", parameter = "ReleaseParam", error = "Error", mutable, enable_logger, crypto_primitives)]
+#[receive(contract = "concordium_pq_vault", name = "release", parameter = "ReleaseParam", error = "Error", mutable, enable_logger, crypto_primitives)]
 fn release(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, crypto: &impl HasCryptoPrimitives) -> Result<(), Error> {
     let p: ReleaseParam = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
     let (lock, gate, d) = check_release(ctx, host, crypto, &p)?;
@@ -551,7 +622,7 @@ fn release(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, cr
 
 /// Challenge release: same checks; a refusal is recorded on chain (counter + `Refused` event)
 /// instead of rejecting, so every failed attempt to break the vault stays visible.
-#[receive(contract = "payonce_pq_vault", name = "attempt_release", parameter = "ReleaseParam", error = "Error", mutable, enable_logger, crypto_primitives, return_value = "AttemptOutcome")]
+#[receive(contract = "concordium_pq_vault", name = "attempt_release", parameter = "ReleaseParam", error = "Error", mutable, enable_logger, crypto_primitives, return_value = "AttemptOutcome")]
 fn attempt_release(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger, crypto: &impl HasCryptoPrimitives) -> Result<AttemptOutcome, Error> {
     let p: ReleaseParam = match ctx.parameter_cursor().get() {
         Ok(p) => p,
@@ -576,29 +647,46 @@ fn attempt_release(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Lo
 
 // ---------------------------------------------------------------- views
 
-#[receive(contract = "payonce_pq_vault", name = "view", return_value = "VaultView", error = "Error")]
+#[receive(contract = "concordium_pq_vault", name = "view", return_value = "VaultView", error = "Error")]
 fn view(_ctx: &ReceiveContext, host: &Host<State>) -> Result<VaultView, Error> {
     let st = host.state();
     Ok(VaultView { book: st.book, next_lock: st.next_lock, stats: st.stats, balance: host.self_balance() })
 }
 
-#[receive(contract = "payonce_pq_vault", name = "get_key", parameter = "AccountAddress", return_value = "Option<PqKey>", error = "Error")]
+#[receive(contract = "concordium_pq_vault", name = "get_key", parameter = "AccountAddress", return_value = "Option<PqKey>", error = "Error")]
 fn get_key(ctx: &ReceiveContext, host: &Host<State>) -> Result<Option<PqKey>, Error> {
     let a: AccountAddress = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
     Ok(host.state().keys.get(&a).map(|k| (*k).clone()))
 }
 
-#[receive(contract = "payonce_pq_vault", name = "get_lock", parameter = "u64", return_value = "Option<Lock>", error = "Error")]
+#[receive(contract = "concordium_pq_vault", name = "get_lock", parameter = "u64", return_value = "Option<Lock>", error = "Error")]
 fn get_lock(ctx: &ReceiveContext, host: &Host<State>) -> Result<Option<Lock>, Error> {
     let id: u64 = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
     Ok(host.state().locks.get(&id).map(|l| (*l).clone()))
 }
 
 /// The digest a signer must sign for (lock, seller, payee, leaf), computed by the contract.
-#[receive(contract = "payonce_pq_vault", name = "release_digest", parameter = "DigestQuery", return_value = "[u8; 32]", error = "Error", crypto_primitives)]
+#[receive(contract = "concordium_pq_vault", name = "release_digest", parameter = "DigestQuery", return_value = "[u8; 32]", error = "Error", crypto_primitives)]
 fn view_release_digest(ctx: &ReceiveContext, host: &Host<State>, crypto: &impl HasCryptoPrimitives) -> Result<[u8; 32], Error> {
     let q: DigestQuery = ctx.parameter_cursor().get().map_err(|_| Error::ParseParams)?;
     let lock = host.state().locks.get(&q.lock_id).map(|l| (*l).clone()).ok_or(Error::LockNotFound)?;
     let key = host.state().keys.get(&lock.owner).map(|k| (*k).clone()).ok_or(Error::NoPqKey)?;
     Ok(release_digest(&HostSha(crypto), ctx.self_address(), &lock.owner, &key.root, q.leaf, q.lock_id, &q.seller, &q.payee, lock.amount, &lock.payable_ref))
+}
+
+#[derive(Debug, Serial, Deserial, SchemaType)]
+pub struct ImplInfo {
+    pub r#impl: String,
+    pub spec: String,
+    pub scheme: String,
+}
+
+/// Implementation and spec identifiers (CPQR-1 reference implementation by PayOnce, built by devmo).
+#[receive(contract = "concordium_pq_vault", name = "impl_info", return_value = "ImplInfo", error = "Error")]
+fn impl_info(_ctx: &ReceiveContext, _host: &Host<State>) -> Result<ImplInfo, Error> {
+    Ok(ImplInfo {
+        r#impl: String::from(IMPL),
+        spec: String::from(SPEC),
+        scheme: String::from("WOTS+ w=16 n=32 SHA-256, Merkle tree of one-time keys (h<=20), VoP Match gate"),
+    })
 }
