@@ -4,7 +4,7 @@
 
 An agent checks that the receiving account belongs to the name on the invoice before any money moves, and pays exactly once. Outcomes: Match, Close match, No match, Not possible (EU VoP, Reg 2024/886). The agent itself pays only on Match.
 
-Other checks look at whether that a payTo is the agent's registered wallet. PayOnce checks a different object: the name on the invoice.
+A wallet-binding check proves that a payTo is the agent's registered wallet. PayOnce checks a different object: the name on the invoice.
 
 ## Live
 
@@ -31,7 +31,7 @@ Other checks look at whether that a payTo is the agent's registered wallet. PayO
 - Try to break it (no wallet): GET /api/proof/attacks (40 live attacks; ?fresh=1 re-runs) and /app/proof/judges#break-it
 - Quantum-durable payee proofs (PVOPQ2): POST /api/pq/attest {payment_tx, name}; GET /api/pq/receipt/:tx; GET /api/pq/receipts; keys GET /api/pq/key (ML-DSA-65 sha256 f20389a3…, SLH-DSA-SHA2-128f sha256 3b947c31…). Record pins the payment and binding block hashes; signed by both. Not quantum-safe payments. Verify: node api/scripts/verify-pq-receipt.mjs --tx <tx> [--q-day]. Page: /app/proof/quantum
 - status/check-live.json — 35 public claims re-checked by GitHub Actions every 6 hours
-- docs/proof/baselines-latest.json — executed baselines (12 live scenarios, 6 policies): naive 2/12, wallet-binding policy (badge + payTo is the agent’s wallet) 4/12, business-owner gate 9/12, escrow + payout hold 8/12 (vetted suppliers, best case) and 4/12 (self-registered suppliers), PayOnce 12/12 (node api/scripts/baselines.mjs)
+- docs/proof/baselines-latest.json — executed baselines (12 live scenarios, 6 policies): naive 2/12, wallet-binding policy (badge + payTo is the agent’s wallet) 4/12, business-owner gate 9/12, escrow + payout hold 8/12 (vetted suppliers, best case) and 4/12 (open onboarding), PayOnce 12/12 (node api/scripts/baselines.mjs)
 - THREAT_MODEL.md — attackers, defences, what the chain does not verify
 - docs/DETAILS.md — longer limits and verify steps
 - tools/census/METHOD.md — census wording and definitions

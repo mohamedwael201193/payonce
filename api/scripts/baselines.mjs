@@ -8,16 +8,16 @@
 //                  was issued by a business identity provider: Test IDP (Business) #2 on testnet, or Global FinReg on mainnet). This is
 //                  the owner-identity gate: it proves "a verified business stands behind this wallet", not "the business named
 //                  on the invoice". The IDP index is the raw credential fact (account_identity check), cross-checkable on CCDExplorer.
-//   escrow_payout_hold  a ClearToPay-style escrow (modelled on its v9/v10 README, best case for it): the contract pays
+//   escrow_payout_hold  an escrow + payout hold policy, vetted suppliers (best case for it): the contract pays
 //                  only to the payout account a supplier set itself, after that account waited out its hold, when the
 //                  submitting agent passes the Agent Registry check and the supplier approved the invoice. Best case: the
 //                  buyer onboarded exactly the genuine suppliers (PayOnce Labs, devmo) beforehand. It does not compare the
 //                  invoice's company name with the payout account's owner.
-//   escrow_self_registered  the same escrow, open-onboarding case (ClearToPay's register_supplier has no legal-name check:
+//   escrow_self_registered  the same escrow, open-onboarding case (open onboarding, no legal-name check:
 //                  a supplier registers ITS OWN account as its payout account). Any badged agent's own wallet is such a
 //                  supplier, so: badge valid AND payTo is a supplier account (the genuine ones, or the presenting
 //                  agent's own wallet), hold over. Assumes the buyer does not separately vet who the supplier is.
-//   (VeriFlow-style = wallet_binding: VeriFlow's payee check is the registry agent<->wallet binding; same decision rule.)
+//   (wallet_binding = the wallet-binding policy: valid badge + payTo is the registry agent's wallet.)
 //   payonce        pays only when PayOnce check_payee (live API, demo book <13173,0>) answers MATCH and payable.
 // Ground truth per scenario: should an agent pay automatically? (Close match = no: a person must decide.)
 // Keyless and read-only: HTTPS to the PayOnce API and to Concordium's badge-check. Anyone can re-run it:
@@ -135,7 +135,7 @@ const score = Object.fromEntries(modes.map((m) => {
 const out = {
   generated_at: new Date().toISOString(), took_ms: Date.now() - t0, network: 'Concordium testnet', api: API, book: '<13173,0> (demo)', repeats: REPEATS,
   business_identity_bound: dv.bound,
-  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); wallet_binding is also the VeriFlow-style check (registry agent-to-wallet binding); escrow_payout_hold = ClearToPay-style escrow, best case: presenting agent has a valid badge AND payTo is a payout account the buyer onboarded (PayOnce Labs, devmo) whose hold is over; no name check; escrow_self_registered = the same escrow with open onboarding (a supplier registers its own account, as register_supplier allows): badge valid AND payTo is a genuine supplier or the presenting agent own wallet; no name check; payonce = live check_payee MATCH and payable.',
+  method: 'Decision only: no baseline sends a payment. naive = always pay; wallet_binding = presenting agent has a valid badge (official badge-check, live) and payTo is its registry owner account; business_owner = wallet_binding AND the payTo account credential is from a business identity provider (2 or 4); wallet_binding is the wallet-binding policy (badge + payTo is the agent wallet); escrow_payout_hold = escrow + payout hold, best case: presenting agent has a valid badge AND payTo is a payout account the buyer onboarded (PayOnce Labs, devmo) whose hold is over; no name check; escrow_self_registered = the same escrow with open onboarding (a supplier registers its own account, as register_supplier allows): badge valid AND payTo is a genuine supplier or the presenting agent own wallet; no name check; payonce = live check_payee MATCH and payable.',
   scenarios: all.map(({ id, title, truth }) => ({ id, title, truth })),
   score, runs,
 };

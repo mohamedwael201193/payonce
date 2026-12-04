@@ -4,7 +4,7 @@ Written 28 Nov 2026 (Cairo). Basis: `/workspace/story/FINAL_STORY.md` (levers E1
 **Criteria** (official, equal weight, as used by Judge A): **D** = Depth of ID / Registry / agent-pay integration · **M** = Mainnet path and real users · **E** = End-to-end working · **P** = Real problem.
 **Effort**: S = under half a day, M = 1–2 days, L = 3+ days. Rank = (score gain × how well it uses what already exists) ÷ effort. Every item is testnet-write or mainnet-read-only.
 
-Where we stand (Judge A R1, PayOnce 9be3793): D 8.0 · **M 5.5** · E 8.0 · P 8.5. M is the weak criterion and the field leaders are strong on it (VeriFlow 8.5). So the ranking favours **M** first.
+Where we stand (Judge A R1, PayOnce 9be3793): D 8.0 · **M 5.5** · E 8.0 · P 8.5. M is the weak criterion and the field leaders are strong on it. So the ranking favours **M** first.
 
 | # | Differentiator | Criteria moved | Effort | Story fit |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ Where we stand (Judge A R1, PayOnce 9be3793): D 8.0 · **M 5.5** · E 8.0 · P 8
 
 ## 1. Mainnet public payee check (rank 1)
 - **What.** Anyone pastes a mainnet account (or an x402 URL, we read its `payTo`) into `/app/proof/check` and gets MATCH / CLOSE_MATCH / NO_MATCH / UNVERIFIED with reasons and an `evidence_hash`. Backend: `GET /api/vop/check?network=mainnet` (shipped, identity-only, never MATCH, never payable, labelled). Left: the page (WS2), `network` argument on the hosted MCP tool and the GitHub Action (WS3).
-- **Why it scores.** M is our worst criterion (5.5). A read-only mainnet path that returns real answers on real accounts (5,492 active mainnet agents; one account with a business identity holds the 5 that can pass) is the cheapest honest M gain. It also answers VeriFlow's `check_seller` on mainnet with a different object: the **receiving account**, not the seller's badge.
+- **Why it scores.** M is our worst criterion (5.5). A read-only mainnet path that returns real answers on real accounts (5,492 active mainnet agents; one account with a business identity holds the 5 that can pass) is the cheapest honest M gain. It also answers a seller-badge check on mainnet with a different object: the **receiving account**, not the seller's badge.
 - **Evidence it is needed.** Census: 1,995 mainnet agents hold a valid badge, but only 5 have a payee with a business identity (upper bound). Workshop evidence that badge validity is not assumed: "only 4 of 148 registered agents were valid in Doris's live test" (workshops analysis §3.23).
 - **Risk.** Overclaiming. Mitigation: the response says `mode: identity_only`; the page says "UNVERIFIED is the honest answer for almost every mainnet account today".
 
