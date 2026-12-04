@@ -1,0 +1,24 @@
+[package]
+name = "pq_bench"
+version = "0.1.0"
+edition = "2021"
+description = "PQREL1 feasibility bench (not deployed): energy of WOTS+ vs Lamport verification and of the SHA-256 host function in a Concordium V1 contract."
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "11"
+payonce_pq_vault = { path = "../payonce_pq_vault" }
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+sha2 = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"

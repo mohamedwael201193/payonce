@@ -23,3 +23,7 @@ api/data/kv.json
 
 # local output of qa/verify/verify.sh (CI uploads it as an artifact)
 verify-out/
+
+# PQREL1 local build output
+contracts/payonce_pq_vault/out/
+contracts/pq_bench/out/
