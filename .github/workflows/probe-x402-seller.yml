@@ -1,6 +1,7 @@
-# check_payee action against another team's live x402 seller (Oracle Scout). It depends on a third party's uptime, so it runs on a
-# schedule (and by hand), never on every push; a red run here is reported, not blocking.
-name: probe-rival-seller
+# check_payee action against a public live x402 seller (Oracle Scout). The seller's
+# uptime is outside this repo, so the job runs on a schedule (and by hand), never
+# on every push; a red run here is reported, not blocking.
+name: scheduled external x402 seller probe
 on:
   schedule:
     - cron: '41 */6 * * *'
@@ -9,7 +10,7 @@ permissions:
   contents: read
 jobs:
   check-payee-action:
-    name: check_payee action vs a rival team's live x402 seller
+    name: scheduled external x402 seller probe
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
