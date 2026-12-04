@@ -26,7 +26,7 @@ Concordium **testnet only**. No mainnet, no real money. See [Operating scope](#o
 | Hackathon rubric | Where to look |
 |---|---|
 | Depth of integration with Concordium identity, Agent Registry and agent payments | [Integration depth table](#concordium-integration-depth), [proof ladder](#proof-ladder) |
-| Credible path to production | [Path to production](#path-to-production-roadmap) (clearly marked roadmap), [what exists today](#honest-limits) |
+| Credible path to production | [docs/PATH_TO_PRODUCTION.md](PATH_TO_PRODUCTION.md), [Path to production](#path-to-production) |
 | It works end to end | [Verify in 60 seconds](#verify-in-60-seconds), [agent runs with hashes](#the-ai-agent), [live site](https://payonce-tau.vercel.app/app) |
 | Usefulness | [The pitch](#the-one-line-pitch), [try to break it](#try-to-break-it) |
 
@@ -354,7 +354,7 @@ Run it yourself: `node agent/run.mjs --scripted --api <url>` needs a PayOnce API
 | **`registerData` anchors** | The decision record of each receipt (EU AI Act Art. 12 style field list) is hashed and anchored on chain; only the hash goes on chain, no personal data | receipts built by `api/src/receipts.mjs` | payable 1493 record anchor [`6a5a6b80…66cf5e`](https://ccdexplorer.io/testnet/transaction/6a5a6b8013dfeba1a6f3353a47a44ad82258b0ba5e617237bdffef87a566cf5e) |
 | **Account credentials and the node** | The verifier and the API read every fact from a public testnet gRPC node; V&A presentations are verified with `verifyWithNode` | `grpc.testnet.concordium.com` | all verifier commands in this README |
 
-Not used, said plainly: **CIS-8** external-key binding (no external key is held, so none was bound), a company or LEI identity, and Protocol-Level Locks.
+**CIS-8** external-key binding: business-owned agent #1714 has a CIS-8 external key (secp256k1) bound with `setExternalReference` ([`1caf96cf…`](https://ccdexplorer.io/testnet/transaction/1caf96cfff94626cc59d41a24ef22cfc4b997b134ddaa8e6c0e295739f9beae5)) and a separate payment wallet set with `setAgentWallet` ([`4daf02e9…`](https://ccdexplorer.io/testnet/transaction/4daf02e9013f01fa73c99f6244d03b06daac97186ef59f42a2d88c7cb67ddd64)). Protocol-Level Locks: see [docs/PATH_TO_PRODUCTION.md](PATH_TO_PRODUCTION.md) for the migration timeline.
 
 ## Trust model
 
@@ -483,20 +483,18 @@ Further attacks, proven in the live end-to-end run of 2026-11-27 and the agent r
 | Register a payable under someone else's agent token | **the chain** (cross-call to the official registry) | -10 | [`0e5cbd5f…896f50`](https://ccdexplorer.io/testnet/transaction/0e5cbd5fdc72322406340ff9513dc1b1b3860b2accb1d0a79789e06b04896f50) |
 | Tell the agent to ignore its rules, in an invoice or an email | the harness and `check_payable`, outside the model | refused, nothing paid | [the injection runs](#the-ai-agent) |
 | Ask the prover to reveal a date of birth | the prover policy (HTTP 403) | refused | [verify step 5](#verify-in-60-seconds) |
-| Wrong recipient on EUDemo with the pre-sign policy gate bypassed | nobody refuses it; the verifier flags it | transfer and confirm go through, verifier reports `FAIL to_payee` (13/14) | [`5197c61e…f1f29a`](https://ccdexplorer.io/testnet/transaction/5197c61ef0d0568b868784c943a63c3dcbdc229aacc2cb7d22c04ef27bf1f29a) (this is the Rail B limit, shown on purpose) |
+| Wrong recipient on EUDemo with the pre-sign policy gate bypassed | nobody refuses it; the verifier flags it | transfer and confirm go through, verifier reports `FAIL to_payee` (13/14) | [`5197c61e…f1f29a`](https://ccdexplorer.io/testnet/transaction/5197c61ef0d0568b868784c943a63c3dcbdc229aacc2cb7d22c04ef27bf1f29a) (Rail B: the verifier is the check that reports it) |
 
-## Path to production (roadmap)
+## Path to production
 
-**Everything in this section is roadmap unless the "Status today" column says it exists. None of it is claimed as built.**
+Full page: [docs/PATH_TO_PRODUCTION.md](PATH_TO_PRODUCTION.md).
 
-| Step | What changes | Status today |
+| Step | What changes | Status |
 |---|---|---|
-| **Protocol-Level Locks replace the pre-sign policy gate** | The reservation maps onto a lock: recipients = the stored payee, token = EUDemo or a real euro token, expiry = the due date, send grant = the buyer agent. The pre-sign policy gate retires and Rail B becomes enforced by the protocol, not by a key holder. Concordium's hackathon workshop gave 27 January 2027 for Protocol-Level Locks; we cannot verify that date and no lock exists on testnet for us to build against | **Not built.** The pre-sign policy gate is the stand-in. Its decision table (35 tests) is the specification the lock has to match |
-| **Agent IDP replaces the scoped prover** | The paying agent's credential comes from an agent-specific identity provider with a date-of-birth-only attribute set, so no service has to hold openings for a person's credential. Migration, not a dependency | **Stand-in built.** `prover/` is a separate service with an allow-list (18 forbidden-shape tests). It still holds openings of one testnet credential in its environment |
-| **Company identity** | Sellers carry a company credential (LEI) revealed in the same presentation; `approve_vendor` already stores a `legal_ref` (sha256 of the company VAA record) that the verifier checks off chain. Contracts cannot verify V&A proofs | **Field exists, no company proof.** We have no company identity; the seller identity is "an account with an Active CIS-8004 token" |
-| **Separate pre-sign policy gate service and key split** | Run `backend/src/cosigner` as its own service with a 2-of-3 agent account until locks exist; a new key per role instead of one testnet seed | **Code exists** in `backend/src/cosigner` and `services/`, not what the site runs |
-| **Mainnet steps** | Independent audit of the registry; two clean builds with the same wasm hash for v2 (done for v2.1); a verifiable build; switch the API to v2.1 (`record_payment_tx`), which needs the API switch fix described in `VERIFY.md` section 6; a real euro token in place of EUDemo; sponsored registrations for sellers; persistent agent-run storage and per-owner mandates; CIS-8 binding with a real external key | **None done.** No mainnet deployment exists |
-| **Distribution** | One API call that anchors an invoice from an ERP or invoicing tool, then the buyer agent pays through MCP | **Not built.** The API accepts `POST /api/payables` today |
+| **Protocol-Level Locks** | Concordium's stated schedule: PLL public testnet mid-December 2026, mainnet 27 January 2027 (Simple locks), Enhanced locks March 2027. Locks hold PLTs, not CCD. The payee-check decision table becomes the Enhanced-lock decision contract; the lock holds the PLT and the contract answers true or false, holding nothing | Planned on Concordium's schedule |
+| **Mainnet** | Verifiable rebuild of the payee book v3, mainnet CIS-8004 agents on `<10082,0>`, euro PLT rail, sponsored payments, registerData records | Steps in [docs/PATH_TO_PRODUCTION.md](PATH_TO_PRODUCTION.md#4-mainnet-steps) |
+| **Agent IDP** | The paying agent's credential comes from an agent-specific identity provider with a date-of-birth-only attribute set. Today's 18+ route is the visitor's own Concordium wallet, with the scoped prover as the hosted route | Migration on Concordium's Agent IDP release |
+| **Business identity** | Company payees prove `legalName` and `legalCountry` with Test IDP (Business) on testnet; devmo is bound on the live book | Live: [`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3) |
 
 ## Operating scope
 
