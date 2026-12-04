@@ -100,7 +100,7 @@ export function WotsChains({ leaf = 5 }: { leaf?: number }) {
               {Array.from({ length: 16 }, (_, j) => {
                 const y = y0 + (15 - j) * (ch + gap)
                 const delay = phase === 1 ? (i * 12 + j * 30) : phase === 2 ? (i * 8 + (j - mv) * 35) : 0
-                let fill = 'var(--pq-sunken)'
+                let fill = 'var(--pd-line-2, var(--pq-sunken))'
                 if (phase >= 1 && j <= mi) fill = j === mi ? 'var(--pq-ink)' : 'var(--pq-accent)'
                 if (phase >= 2 && j > mv) fill = ok ? 'var(--pq-ok)' : 'var(--pq-bad)'
                 if (phase >= 2 && j === 15) fill = ok ? 'var(--pq-ok)' : 'var(--pq-bad)'
