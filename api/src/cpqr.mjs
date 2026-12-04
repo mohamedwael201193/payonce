@@ -96,12 +96,36 @@ export async function attempts({ fetchImpl = fetch } = {}) {
   return out;
 }
 
-export async function digestFor({ lock_id, seller, payee, leaf }) {
+const U64 = /^(0|[1-9]\d{0,19})$/;
+const U32 = /^(0|[1-9]\d{0,9})$/;
+const ACCT = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
+/** Strict query/body checks: a malformed id or leaf is a 400, never a node call with a coerced value. */
+export function checkLockId(v, name = 'lock_id') {
+  const s = String(v ?? '');
+  if (!U64.test(s) || BigInt(s) > 0xffffffffffffffffn) throw new CpqrError(400, 'bad_input', `${name} must be an unsigned integer (u64).`);
+  return s;
+}
+export function checkLeaf(v) {
+  if (v == null || v === '') return null;
+  const s = String(v);
+  if (!U32.test(s) || Number(s) > 0xffffffff) throw new CpqrError(400, 'bad_input', 'leaf must be an unsigned integer (u32).');
+  return Number(s);
+}
+export function checkAccount(v, name) {
+  const s = String(v ?? '');
+  if (!ACCT.test(s)) throw new CpqrError(400, 'bad_input', `${name} must be a Concordium account address.`);
+  try { AccountAddress.fromBase58(s); } catch { throw new CpqrError(400, 'bad_input', `${name} must be a Concordium account address.`); }
+  return s;
+}
+
+export async function digestFor({ lock_id: lockIdRaw, seller: sellerRaw, payee: payeeRaw, leaf: leafRaw }) {
+  const lock_id = checkLockId(lockIdRaw); const seller = checkAccount(sellerRaw, 'seller'); const payee = checkAccount(payeeRaw, 'payee'); const leaf = checkLeaf(leafRaw);
   const run = runFacts();
   const lock = parseLock(await invoke('get_lock', u64(lock_id)));
   if (!lock) throw new CpqrError(404, 'lock_not_found', `No lock ${lock_id}.`);
   const key = parseKey(await invoke('get_key', Buffer.from(AccountAddress.fromBase58(lock.owner).decodedAddress)));
-  const leafN = leaf == null || leaf === '' ? key.next_leaf : Number(leaf);
+  if (!key) throw new CpqrError(404, 'no_pq_key', 'The lock owner has no registered PQ key.');
+  const leafN = leaf == null ? key.next_leaf : leaf;
   const local = P.releaseDigest({ vault: run.vault, owner: lock.owner, root: key.root, leaf: leafN, lockId: BigInt(lock_id), seller, payee, amountMicroCcd: BigInt(lock.amount_micro_ccd), payableRef: lock.payable_ref }).toString('hex');
   const q = Buffer.concat([u64(lock_id), Buffer.from(AccountAddress.fromBase58(seller).decodedAddress), Buffer.from(AccountAddress.fromBase58(payee).decodedAddress), (() => { const b = Buffer.alloc(4); b.writeUInt32LE(leafN); return b; })()]);
   const onchain = (await invoke('release_digest', q)).toString('hex');
@@ -112,10 +136,14 @@ export async function verifyParam({ param_hex, lock_id }) {
   if (!/^[0-9a-f]+$/i.test(String(param_hex ?? '')) || String(param_hex).length > 20000) throw new CpqrError(400, 'bad_param', 'param_hex must be the hex ReleaseParam.');
   const run = runFacts();
   const d = P.decodeReleaseParam(param_hex);
-  const id = lock_id ?? String(d.lockId);
+  // The lock is the one named inside the signed parameter; a different lock_id would mix one lock's amount with
+  // another lock's digest, so it is refused rather than silently used.
+  if (lock_id != null && lock_id !== '' && checkLockId(lock_id) !== String(d.lockId)) throw new CpqrError(400, 'lock_mismatch', `lock_id ${lock_id} differs from the lock in the ReleaseParam (${d.lockId}).`);
+  const id = String(d.lockId);
   const lock = parseLock(await invoke('get_lock', u64(id)));
   if (!lock) throw new CpqrError(404, 'lock_not_found', `No lock ${id}.`);
   const key = parseKey(await invoke('get_key', Buffer.from(AccountAddress.fromBase58(lock.owner).decodedAddress)));
+  if (!key) throw new CpqrError(404, 'no_pq_key', 'The lock owner has no registered PQ key.');
   const v = P.verifyRelease({ paramHex: param_hex, vault: run.vault, owner: lock.owner, root: key.root, seed: key.seed, height: key.height, amountMicroCcd: BigInt(lock.amount_micro_ccd), payableRef: lock.payable_ref });
   return { ...v, signature_valid: v.ok, leaf_status: v.leaf < key.next_leaf ? 'spent' : v.leaf === key.next_leaf ? 'next_unused' : 'out_of_order', lock_status: lock.status, would_release: v.ok && v.leaf === key.next_leaf && lock.status === 'Open' ? 'only if the VoP gate also passes (or payee == owner)' : false };
 }
@@ -142,6 +170,7 @@ export function cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }
     try { return sendJson(res, 200, plain(await fn(req, res, m))); }
     catch (e) {
       if (e instanceof CpqrError) return apiError(res, e.status, e.code, 'app', e.message);
+      if (/body too large|invalid JSON body/.test(String(e?.message))) return apiError(res, 400, 'bad_request', 'app', e.message);
       if (/bad base58|checksum|Concordium account|ReleaseParam|trailing|too long/i.test(String(e?.message))) return apiError(res, 400, 'bad_input', 'app', e.message);
       return apiError(res, 503, 'node_busy', 'chain', 'Could not read the vault from the node right now; retry shortly.');
     }

@@ -58,3 +58,20 @@ test('summary + routes', async () => {
   await r.find(([m, re]) => m === 'POST' && re.test('/api/cpqr/verify'))[2]({ url: '/api/cpqr/verify' }, {});
   assert.deepEqual(got, [400, 'bad_param']);
 });
+
+test('strict input checks: malformed lock id, leaf or account is a 400 before any node call', async () => {
+  const acct = run.owner;
+  for (const bad of ['abc', '-1', '1.5', '', '18446744073709551616', '01']) assert.throws(() => A.checkLockId(bad), (e) => e.status === 400);
+  assert.equal(A.checkLockId('18446744073709551615'), '18446744073709551615');
+  for (const bad of ['zz', '-1', '4294967296', '1e3']) assert.throws(() => A.checkLeaf(bad), (e) => e.status === 400);
+  assert.equal(A.checkLeaf(''), null); assert.equal(A.checkLeaf('7'), 7);
+  assert.throws(() => A.checkAccount('x', 'seller'), (e) => e.status === 400);
+  assert.equal(A.checkAccount(acct, 'seller'), acct);
+  await assert.rejects(A.digestFor({ lock_id: '1', seller: acct, payee: acct, leaf: 'zz' }), (e) => e.status === 400);
+  await assert.rejects(A.digestFor({ lock_id: 'abc', seller: acct, payee: acct }), (e) => e.status === 400);
+});
+
+test('verify refuses a lock_id that differs from the lock inside the signed parameter', async () => {
+  const rel = run.releases[0];
+  await assert.rejects(A.verifyParam({ param_hex: rel.param_hex, lock_id: '1' }), (e) => e.status === 400 && e.code === 'lock_mismatch');
+});
