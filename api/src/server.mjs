@@ -7,6 +7,7 @@
 // an .env value. Signers load lazily, in-process only, on the first send
 // (POST /api/payables, POST /payables/:id/pay, live attacks); every
 // read-only endpoint works without them.
+import { clientIp } from './client-ip.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -182,11 +183,7 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function clientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
-  return req.socket?.remoteAddress ?? 'unknown';
-}
+// clientIp: see client-ip.mjs (CF-Connecting-IP; a caller-chosen X-Forwarded-For never picks the rate-limit key).
 
 // ---- V&A age proof (G8): prover proxy + pay-flow gate. The prover is a
 // separate service (PAYONCE_PROVER_URL + bearer PAYONCE_PROVER_TOKEN; local
@@ -1739,9 +1736,22 @@ async function handleTopUp(req, res) {
   if (!budget.allowed) {
     return apiError(res, 429, 'budget_exhausted', 'app', 'The demo budget for top-ups is used up for this hour (3/hour).', { retryable: true, retry_after_s: Math.ceil(budget.resetMs / 1000) });
   }
-  const body = await readBody(req).catch(() => ({}));
-  const amount = body.amount_micro_ccd != null ? BigInt(body.amount_micro_ccd) : 50_000_000n;
+  const day = await hitWindow('top:all', 86_400_000, 12);
+  if (!day.allowed) {
+    return apiError(res, 429, 'budget_exhausted', 'app', 'The demo budget for top-ups is used up for today.', { retryable: true, retry_after_s: Math.ceil(day.resetMs / 1000) });
+  }
+  // The caller never picks the amount, and nothing moves while the payer still has enough: a top-up is the fixed
+  // demo amount (50 CCD), sent only when the payer is below twice the "ok" level.
+  const amount = 50_000_000n;
   const c = await grpc();
+  try {
+    const info = await getAccount(c, PAYER_ADDRESS);
+    const have = BigInt(microCcdOf(info.accountAvailableBalance ?? info.accountAmount));
+    if (have >= BALANCE_OK_MICROCCD * 2n) return sendJson(res, 200, { sent: false, reason: 'not_needed', payer: PAYER_ADDRESS, payer_balance_micro_ccd: have.toString(), note: 'The payer has enough testnet CCD; no top-up was sent.' });
+  } catch (e) {
+    if (isNodeError(e)) return chainUnreachable(res, e);
+    throw e;
+  }
   try {
     const out = await topUpPayer({ grpcClient: c, signers, amountMicroCcd: amount });
     return sendJson(res, 200, { ...out, note: 'Owner -> payer top-up (testnet CCD). Record the tx hash; the balance watch reports the new balance.' });
@@ -1763,6 +1773,8 @@ async function handleCis8Status(req, res) {
 }
 
 async function handleCis8Request(req, res) {
+  const w = await hitWindow(`cis8:${clientIp(req)}`, 60_000, 6);
+  if (!w.allowed) return rateLimited(res, Math.ceil(w.resetMs / 1000));
   const body = await readBody(req).catch(() => ({}));
   const key = body.key ?? null;
   const proof = body.proof ?? null;
@@ -1867,6 +1879,7 @@ const server = createServer(async (req, res) => {
     return internal(res, new Error(`store unavailable: ${e.message}`));
   }
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Accept');
   if (req.method === 'OPTIONS') return res.writeHead(204).end();

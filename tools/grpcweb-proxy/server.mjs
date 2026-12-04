@@ -66,7 +66,7 @@ export function grpcWebProxy(req, res) {
   if (req.method !== 'POST' || !PATH_RE.test(url)) { fail(res, 404, 'only POST /concordium.v2.Queries/<Method>'); return true; }
   const ct = String(req.headers['content-type'] || '');
   if (!/^application\/grpc-web/.test(ct)) { fail(res, 415, 'grpc-web content-type required'); return true; }
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
+  const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim(); // CF-Connecting-IP is set by Cloudflare and cannot be supplied by the client
   if (!allowed(ip)) { res.setHeader('retry-after', '1'); fail(res, 429, 'rate limited'); return true; }
   if (inflight >= MAX_INFLIGHT) { fail(res, 503, 'busy'); return true; }
   inflight++;
