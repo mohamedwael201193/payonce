@@ -30,7 +30,7 @@ Concordium **testnet only**. No mainnet, no real money. See [Operating scope](#o
 | It works end to end | [Verify in 60 seconds](#verify-in-60-seconds), [agent runs with hashes](#the-ai-agent), [live site](https://payonce-tau.vercel.app/app) |
 | Usefulness | [The pitch](#the-one-line-pitch), [try to break it](#try-to-break-it) |
 
-Live state: read [`/api/stats`](https://payonce-api-n98a.onrender.com/api/stats) and [`/api/config`](https://payonce-api-n98a.onrender.com/api/config) (registry `<13150,0>`). Most payables on the registry are our own automated test runs; the stats split them by kind (`by_kind`). There are no outside users yet.
+Live state: read [`/api/stats`](https://payonce-api-n98a.onrender.com/api/stats) and [`/api/config`](https://payonce-api-n98a.onrender.com/api/config) (registry `<13150,0>`). Most payables on the registry are our own automated test runs; the stats split them by kind (`by_kind`). Outside users and agents are listed in `headline.outside_user_evidence`.
 
 ## Verify in 60 seconds
 

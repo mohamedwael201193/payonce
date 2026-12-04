@@ -140,6 +140,14 @@ export const OUTSIDE_USERS = Object.freeze([{
     { step: 'received 1 CCD as a bound payee', ...TX('2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc') },
     { step: 'paid 1 CCD from their own wallet', ...TX('99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21') },
   ],
+}, {
+  label: 'Outside agent #1, external project',
+  account: '46FcpKjf1LFJb3NSiGVZLiPGbic1U9Pztp1bBs2UfcdfJiMCXZ',
+  account_url: 'https://ccdexplorer.io/testnet/account/46FcpKjf1LFJb3NSiGVZLiPGbic1U9Pztp1bBs2UfcdfJiMCXZ',
+  first_used: '2026-12-04',
+  evidence: [
+    { step: 'paid the PayOnce seller account 0.01 CCD from its own wallet (sponsored transfer, finalized)', ...TX('837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4') },
+  ],
 }]);
 export function statsHeadline(byKind, totals) {
   const d = byKind.demo, t = byKind.test_runs
@@ -154,7 +162,7 @@ export function statsHeadline(byKind, totals) {
     outside_users_counted: true,
     outside_users: OUTSIDE_USERS.length,
     outside_user_evidence: OUTSIDE_USERS,
-    note: 'Quote headline.payables / headline.paid. The top-level payables_total and paid_total include the automated test runs. outside_users counts people outside the team who used PayOnce from their own wallet, each with account and transactions.',
+    note: 'Quote headline.payables / headline.paid. The top-level payables_total and paid_total include the automated test runs. outside_users counts people and agents outside the team who used PayOnce from their own wallet, each with account and transactions.',
   }
 }
 export function invoiceItem(r, { label, amountDisplay, demoKeys }) {
