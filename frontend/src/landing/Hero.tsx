@@ -6,8 +6,8 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import type { LandingData } from './data'
 import { HeroDashboard } from './HeroDashboard'
 
-export const HERO_H1 = 'Who receives its payments?\nVerified human behind the agent. Verified payee before it pays.'
-export const HERO_HOOK = 'Every record of who was paid, and why, is post-quantum signed and anchored on Concordium, complementing Concordium’s PQC roadmap.'
+export const HERO_H1 = 'Before an AI agent pays,\nPayOnce checks who gets the money.'
+export const HERO_HOOK = 'The record of who was paid, and why, stays verifiable after Q-day: post-quantum signed, anchored on Concordium.'
 // Hero (doctrine judge D1): line 1 = the payee check (h1), line 2 = the post-quantum signed record (hook). Keep both in sync with index.html #po-boot.
 export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.'
 export const IC3_2025_URL = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'

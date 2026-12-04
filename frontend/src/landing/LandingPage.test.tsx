@@ -27,7 +27,7 @@ const mountDeep = () => render(<MemoryRouter><HowPage /><ProofLandingPage /><Jud
 describe('landing', () => {
   it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
     mount()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Who receives its payments? Verified human behind the agent. Verified payee before it pays.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Before an AI agent pays, PayOnce checks who gets the money.')
     for (const id of ['how', 'faq']) expect(document.getElementById(id)).not.toBeNull()
     for (const href of ['/how', '/proof', '/for-judges']) expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
     const dash = screen.getByTestId('hero-dashboard')
