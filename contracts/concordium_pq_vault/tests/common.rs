@@ -108,6 +108,8 @@ pub struct Env {
     pub book: ContractAddress,
     pub vault: ContractAddress,
     pub registry: ContractAddress,
+    pub vref: ModuleReference,
+    pub v3_ref: ModuleReference,
 }
 
 impl Env {
@@ -161,9 +163,45 @@ impl Env {
             })
             .unwrap()
             .contract_address;
-        Env { chain, book, vault, registry }
+        Env { chain, book, vault, registry, vref, v3_ref }
     }
 
+    /// Another vault instance of the same module, gated by `book`.
+    pub fn new_vault(&mut self, book: ContractAddress) -> ContractAddress {
+        self.chain
+            .contract_init(Signer::with_one_key(), admin(), energy(), InitContractPayload {
+                mod_ref: self.vref,
+                init_name: OwnedContractName::new_unchecked("init_concordium_pq_vault".into()),
+                param: OwnedParameter::from_serial(&InitParam { book }).unwrap(),
+                amount: Amount::zero(),
+            })
+            .unwrap()
+            .contract_address
+    }
+    /// Another v3 book instance (e.g. an attacker-run book).
+    pub fn new_book(&mut self) -> ContractAddress {
+        self.chain
+            .contract_init(Signer::with_one_key(), admin(), energy(), InitContractPayload {
+                mod_ref: self.v3_ref,
+                init_name: OwnedContractName::new_unchecked("init_payable_registry_v3".into()),
+                param: OwnedParameter::from_serial(&V3Init { cis8004: self.registry, reservation_secs: 3600, cooling_off_secs: COOL_SECS }).unwrap(),
+                amount: Amount::zero(),
+            })
+            .unwrap()
+            .contract_address
+    }
+    /// Call any vault instance.
+    pub fn call_at(&mut self, vault: ContractAddress, sender: Address, invoker: AccountAddress, ep: &str, param: OwnedParameter, amount: Amount) -> Result<ContractInvokeSuccess, ContractInvokeError> {
+        self.chain.contract_update(Signer::with_one_key(), invoker, sender, energy(), UpdateContractPayload {
+            address: vault,
+            receive_name: OwnedReceiveName::new_unchecked(format!("concordium_pq_vault.{ep}")),
+            message: param,
+            amount,
+        })
+    }
+    pub fn call_raw(&mut self, sender: AccountAddress, ep: &str, bytes: Vec<u8>, amount: Amount) -> Result<ContractInvokeSuccess, ContractInvokeError> {
+        self.call(sender, ep, OwnedParameter::try_from(bytes).unwrap(), amount)
+    }
     /// Bind (seller -> payee) in the book, let the cooling-off pass, and have `buyer` acknowledge `verdict`.
     pub fn bind(&mut self, seller: AccountAddress, agent: u64, payee: AccountAddress) {
         self.book_call(seller, "propose_payee", OwnedParameter::from_serial(&V3Propose { payee, agent_token: agent, identity: identity() }).unwrap()).unwrap();

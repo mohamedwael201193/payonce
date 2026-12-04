@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["payable_registry", "cis8004_mock"]
-exclude = ["payable_registry_v2", "payable_registry_v2_1", "payable_registry_v3", "mock-registry", "concordium_pq_vault", "pq_bench"]
+exclude = ["payable_registry_v2", "payable_registry_v2_1", "payable_registry_v3", "mock-registry", "concordium_pq_vault", "cpqr_mandate", "mock-registry-wallet", "pq_bench"]
 
 [profile.release]
 opt-level = "z"
