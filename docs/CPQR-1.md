@@ -185,19 +185,15 @@ Measured with `concordium-smart-contract-testing` (same energy accounting as the
 | Full `release` on testnet (VoP cross-calls + verify + transfer), tx total | **6,866** ([`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28)) |
 | `register_pq_key` with PoP | 5,248 |
 
-The testnet release used 6,866 NRG and was charged 57.255581 testnet CCD (8,339 µCCD/NRG). Concordium prices energy in EUR and converts it to CCD with on-chain exchange-rate parameters; on 4 Dec 2026 finalized **mainnet** transactions were charged 8,340.69 µCCD per NRG (fee ÷ energy of the latest mainnet transactions on CCDScan), so the same release costs about 57.3 CCD on mainnet at that rate, the same as 13.7 simple transfers (501 NRG). For comparison, Ethereum WOTS+ verifiers report 47.8k gas (QVault, Keccak) to 222k gas (poqeth).
+The testnet release used 6,866 NRG and was charged 57.255581 testnet CCD (8,339 µCCD/NRG). Concordium prices energy in EUR and converts it to CCD with on-chain exchange-rate parameters; on 4 Dec 2026 finalized **mainnet** transactions were charged 8,340.69 µCCD per NRG (fee ÷ energy of the latest mainnet transactions on CCDScan), so the same release costs about 57.3 CCD on mainnet at that rate, the same as 13.7 simple transfers (501 NRG).
 
-## 10. Prior art and what CPQR-1 takes from it
+## 10. Standards this builds on
 
-| Work | Link | Adopted |
+| Standard | Link | Used for |
 | --- | --- | --- |
-| XMSS (RFC 8391), QRL | [rfc-editor.org/rfc/rfc8391](https://www.rfc-editor.org/rfc/rfc8391), [theqrl.org](https://www.theqrl.org/) | Merkle tree of WOTS+ keys, stateful one-time leaves |
-| SPHINCS+ / SLH-DSA (FIPS 205) | [csrc.nist.gov/pubs/fips/205/final](https://csrc.nist.gov/pubs/fips/205/final) | Seeded tweakable hash with typed addresses |
-| QoreChain hybrid signing and key binding | [docs.qorechain.io/qoresign/spec/hybrid-signing-v1](https://docs.qorechain.io/qoresign/spec/hybrid-signing-v1/), [key binding](https://docs.qorechain.io/build-before-qday/key-binding/), [ALGORITHM_AGILITY.md](https://github.com/qorechain/qorechain-core/blob/main/docs/ALGORITHM_AGILITY.md) | Proof of possession at registration, dual-signed rotation, refusing a previously used key, algorithm ids. Ideas only; no code copied |
-| QVault (WOTS+-128/XMSS vault on Ethereum, 47,795 gas verify) | [github.com/regitxx/qvault](https://github.com/regitxx/qvault); also [qvltmy/quantum-vault](https://github.com/qvltmy/quantum-vault) | Contract-held funds released by an on-chain hash-based verifier |
-| poqeth (ASIA CCS '25) | [eprint.iacr.org/2025/091](https://eprint.iacr.org/2025/091) | Gas/energy benchmarking of on-chain WOTS+ / XMSS |
-| Lifeboat: PQ Vault (ETHGlobal Mumbai) | [ethglobal.com/showcase/lifeboat-pq-vault-pus9k](https://ethglobal.com/showcase/lifeboat-pq-vault-pus9k) | WOTS+/XMSS key that controls vault funds; vault, action and leaf bound into the signed digest |
-| Quantum canaries (QCAP, Bitcoin puzzle canary) | [Bitcoin puzzle transaction](https://privatekeys.pw/puzzles/bitcoin-puzzle-tx) | Public funded challenge with a visible attempt counter |
-| EIP-8141, EIP-8425, Vitalik's quantum emergency post, EF leanXMSS | [ethereum-magicians.org](https://ethereum-magicians.org/), [ethresear.ch: quantum emergency hard fork](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901), [github.com/leanEthereum](https://github.com/leanEthereum) | Hash-based signatures as the conservative PQ choice; release authorization as the place to enforce it |
+| RFC 8391, XMSS: eXtended Merkle Signature Scheme | [rfc-editor.org/rfc/rfc8391](https://www.rfc-editor.org/rfc/rfc8391) | WOTS+ one-time signatures under a Merkle tree; stateful, strictly sequential leaf use |
+| NIST FIPS 205, SLH-DSA (SPHINCS+) | [csrc.nist.gov/pubs/fips/205/final](https://csrc.nist.gov/pubs/fips/205/final) | Seeded tweakable hash with typed 16-byte addresses; WOTS+ chain and checksum layout |
+| NIST FIPS 180-4, SHA-256 | [csrc.nist.gov/pubs/fips/180-4/upd1/final](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) | The only hash function in the release path |
+| NIST SP 800-208, stateful hash-based signatures | [csrc.nist.gov/pubs/sp/800/208/final](https://csrc.nist.gov/pubs/sp/800/208/final) | Signer state handling: never reuse a one-time key, advance state before releasing a signature |
 
-**What CPQR-1 adds:** the release is gated on a Verification-of-Payee Match in the same transaction, only hash-based keys are used, and it runs today on Concordium with a verifiable build.
+**What CPQR-1 adds:** the release is gated on a Verification-of-Payee Match in the same transaction, only hash-based keys are used, key registration carries a proof of possession, rotation is signed by the old and the new key, and it runs today on Concordium with a verifiable build.
