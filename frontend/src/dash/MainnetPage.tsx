@@ -144,6 +144,7 @@ export function MainnetPage() {
                   <dt>Agent</dt><dd>#{a.token_id} · {a.status}</dd>
                   <dt>Badge</dt><dd><code>{a.token_address ?? a.badge}</code>{a.badge_check?.badge_valid ? <> · Concordium badge check: <b>valid</b></> : null}</dd>
                   {a.registration_tx ? (<><dt>Registration</dt><dd><TxLink tx={a.registration_tx} /> · <a href={`https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=${a.registration_tx}`} target="_blank" rel="noreferrer">CCDScan</a></dd></>) : null}
+                  {a.card_pin_tx ? (<><dt>Card pin</dt><dd><TxLink tx={a.card_pin_tx} /> · <a href={`https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=${a.card_pin_tx}`} target="_blank" rel="noreferrer">CCDScan</a></dd></>) : null}
                   <dt>Owner</dt><dd><a href={`https://ccdexplorer.io/mainnet/account/${a.owner}`} target="_blank" rel="noreferrer"><code>{short(a.owner, 8)}</code></a></dd>
                   {a.history?.length ? (<><dt>Transactions</dt><dd><ul className="mn-txs">{a.history.map((h, i) => <li key={`${h.tx}-${i}`}>{h.event}: <TxLink tx={h.tx} /></li>)}</ul></dd></>) : null}
                   {a.agent_uri ? (<><dt>Agent card</dt><dd><a href={a.agent_uri} target="_blank" rel="noreferrer">{a.agent_uri}</a></dd></>) : null}
