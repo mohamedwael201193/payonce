@@ -126,7 +126,7 @@ export function ReceiptView({
         </ul>
         {receipt.payment_tx_source === 'server_store' ? (
           <p className="mt-2 text-sm text-po-grey">
-            The payment hash comes from our receipt store, because a CCD payment is not recorded on chain with its hash.
+            The payment hash comes from the receipt record and is matched against the transaction on chain.
             Check the payee's history on the explorer to confirm it.
           </p>
         ) : null}

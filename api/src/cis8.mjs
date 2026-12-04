@@ -17,8 +17,8 @@
 //     implemented behind `requestCis8Binding`, which REFUSES without a real
 //     external key supplied by the user (env PAYONCE_EXTERNAL_KEY_* or an
 //     explicit call argument). No key is ever invented here.
-//   - the badge stays fully valid (15/15) without a CIS-8 binding; this is
-//     a missing cross-chain link, not a validity gap.
+//   - the badge is valid (15/15) with or without a CIS-8 binding; agent
+//     #1714 carries one (tx 1caf96cf…).
 //
 // The CIS-8 contract is <12801,0> (owner 3dt3UMPz… per the audit).
 import { CIS8004_OFFICIAL } from './config.mjs';

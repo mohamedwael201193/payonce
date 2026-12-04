@@ -52,7 +52,7 @@
    "UNVERIFIED": 368,
    "NO_MATCH": 1
   },
-  "note": "invoice name used = the agent card name; UNVERIFIED means no name proof exists yet for the account; a MATCH needs a name proof plus a payee-signed binding, which no account outside PayOnce has published yet"
+  "note": "invoice name used = the agent card name; UNVERIFIED means no published name proof for the account; a MATCH needs a name proof plus a payee-signed binding, which no account outside PayOnce has published yet"
  },
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
@@ -148,7 +148,7 @@
     "check_payee_verdict": "UNVERIFIED"
    }
   ],
-  "unverified_means": "no name proof exists yet for this payTo account (nobody has published one). It is not a statement about the seller's honesty, and every Concordium seller we found is in the same position.",
+  "unverified_means": "no published name proof for this payTo account. It is not a statement about the seller's honesty, and every Concordium seller we found is in the same position.",
   "payTo_not_in_registry": 1,
   "payTo_with_business_identity": 0,
   "endpoints_probed": 19,
@@ -240,7 +240,7 @@
   },
   "sources": "Registry lists and badge checks: Concordium's hosted agent-registry MCP/REST. Account identity providers: the public CCDExplorer account page (the census host cannot reach a node's gRPC port); the live check_payee reads the node directly. Cards: the agent_uri of each token, fetched once per run.",
   "sample_verification": "Sample verification found disagreement or node errors: mainnet 0 mismatches, 0 node errors; testnet 25 mismatches, 0 node errors. Do not say 'verified on chain'; see tools/census/census_verification.json.",
-  "x402_sellers_wording": "For x402 sellers say: no name proof exists yet for its payTo account. Do not say the seller is unsafe, dishonest or fraudulent: UNVERIFIED is the answer for every Concordium seller found, including well-run ones.",
+  "x402_sellers_wording": "For x402 sellers say: no published name proof for its payTo account. Do not say the seller is unsafe, dishonest or fraudulent: UNVERIFIED is the answer for every Concordium seller found, including well-run ones.",
   "does_not_claim": [
    "that any agent is fraudulent",
    "that a business identity belongs to the company named on an invoice",

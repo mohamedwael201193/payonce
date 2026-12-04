@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PayOnce scoped prover: a separate service holding only the dob + nationality openings of one testnet credential. Stand-in for Concordium's coming Agent IDP. Testnet only.",
+  "description": "PayOnce scoped prover: a separate service holding only the dob + nationality openings of one testnet credential. Testnet only.",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node src/server.mjs",

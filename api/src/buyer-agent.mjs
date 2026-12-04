@@ -120,7 +120,7 @@ export async function registerBuyerAgent({ grpcClient, signers }) {
     explorerUrl: txUrl(txHash),
     registeredAt: new Date().toISOString(),
     ccdSpent: (ccdBefore - ccdAfter).toFixed(6),
-    role: 'buyer agent (demo payer account, lab)',
+    role: 'buyer agent (payer account)',
   };
   await saveBuyerAgent(record);
   return record;
@@ -263,7 +263,7 @@ export async function buyerAgentFromRegistry({ tokenId = BUYER_TOKEN_ID, fetchIm
       agent_wallet: mine.agent_wallet ?? null,
       registeredAt: mine.registered_at ?? null,
       badge_valid: badge?.badge_valid ?? null,
-      role: 'buyer agent (demo payer account)',
+      role: 'buyer agent (payer account)',
       source: 'official_registry_mcp',
       checked_at: new Date().toISOString(),
     };

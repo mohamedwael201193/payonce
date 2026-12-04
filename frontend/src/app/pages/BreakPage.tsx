@@ -362,7 +362,7 @@ export function BreakPage() {
           <Attack
             title="Pay a fraudster's invoice"
             layer="co_signer"
-            mode={fraudTarget ? 'Real call' : 'No live target'}
+            mode={fraudTarget ? 'Real call' : 'Recorded run'}
             result={results.fraud ?? null}
             error={errors.fraud ?? null}
             action={
@@ -373,7 +373,7 @@ export function BreakPage() {
                   onClick={() => void fraudLive()}
                   busy={busy === 'fraud'}
                   disabled={!fraudTarget || busy !== null}
-                  disabledReason={!fraudTarget ? 'No invoice from a seller outside the vendor list exists on this registry, so there is nothing to attack.' : null}
+                  disabledReason={!fraudTarget ? 'Every open invoice on this registry is from a listed vendor; the recorded run below shows the refusal.' : null}
                 >
                   Pay a fraudster&rsquo;s invoice
                 </Button>

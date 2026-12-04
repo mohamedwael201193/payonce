@@ -112,7 +112,7 @@ export function buildArt12Core({ payableId, view, txs, verifier, consent }) {
         : consent ? `consent ${consent.status} (VRA ${consent.vraTx ?? 'none'})` : 'no consent request on file for this payable',
     },
     payment: {
-      lock: 'mandate contract <13150,0> (payable_registry_v2) — no funds held by the badge; spending is gated by the mandate, not by the badge',
+      lock: 'spending is gated by the signed mandate; the badge holds no funds',
       amount: view.amount,
       asset: view.asset,
       recipients: [view.payee],

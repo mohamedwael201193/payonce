@@ -67,7 +67,7 @@
      "consent": null,
      "network": "testnet",
      "payment": {
-      "lock": "mandate contract <13150,0> (payable_registry_v2) \u2014 no funds held by the badge; spending is gated by the mandate, not by the badge",
+      "lock": "spending is gated by the signed mandate; the badge holds no funds",
       "asset": "EUDemo",
       "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
       "amount": "10000",
@@ -160,7 +160,7 @@
      "consent": null,
      "network": "testnet",
      "payment": {
-      "lock": "mandate contract <13150,0> (payable_registry_v2) \u2014 no funds held by the badge; spending is gated by the mandate, not by the badge",
+      "lock": "spending is gated by the signed mandate; the badge holds no funds",
       "asset": "EUDemo",
       "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
       "amount": "10000",

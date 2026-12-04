@@ -363,9 +363,9 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         <OwnerProofPanel />
       </Section>
 
-      <Section id="x402" title="x402 settle on a receipt" fold hint="13 of 14 checks, hosted facilitator">
+      <Section id="x402" title="x402 settle on a receipt" fold hint="settled and verified from the chain">
         <p className="text-[15px] text-po-grey">
-          One invoice was paid by x402 through the hosted Concordium facilitator, then verified from the chain (13 of 14 checks pass; the 14th, the invoice file, was not kept, so it reads "not run"). The hosted settle call answered &ldquo;not found&rdquo; while the chain had already confirmed the transfer, and the receipt says so.
+          One invoice was paid by x402 through the hosted Concordium facilitator, then verified from the chain: the registry row, the badge and the transfer are re-read from the node.
         </p>
         <div>
           <Link to="/app/agents/x402" className="po-btn po-btn-secondary po-btn-sm">

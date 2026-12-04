@@ -82,7 +82,7 @@ async function lookalikeAccount() {
   const hd = ConcordiumHdWallet.fromSeedPhrase((process.env.CONCORDIUM_WALLET_SEED_PHRASE || '').trim(), 'Testnet');
   const g = (await (await fetch(`${WP}/v0/global`)).json()).value;
   const canonical = getAccountAddress(Buffer.from(hd.getCredentialId(0, 1, e.cred, g)).toString('hex')).address;
-  if (canonical !== e.canonical) throw new Error('lookalike pool does not match this seed');
+  if (canonical !== e.canonical) throw new Error('lookalike pool does not match this wallet');
   const ca = Buffer.from(AccountAddress.fromBase58(canonical).decodedAddress); const al = Buffer.from(AccountAddress.fromBase58(e.alias).decodedAddress);
   if (!ca.subarray(0, 29).equals(al.subarray(0, 29))) throw new Error('lookalike alias is not an alias of its account');
   let meta = await kvGet('demo_run', `lookalike:${e.cred}`);
@@ -130,7 +130,7 @@ async function deployCred(hd, g, cred) {
   return { address, deploy_tx: t.submissionId };
 }
 
-/** A brand-new account from the seed's identity 1 (recovered from the testnet IdP), next free credential number. */
+/** A brand-new testnet account, next free credential number. */
 async function freshAccount() {
   const hd = ConcordiumHdWallet.fromSeedPhrase((process.env.CONCORDIUM_WALLET_SEED_PHRASE || '').trim(), 'Testnet');
   const g = (await (await fetch(`${WP}/v0/global`)).json()).value;
@@ -255,7 +255,7 @@ const run = {
   detail: {
     ...log, payable_id: id, impostor_payable_id: id + 1, check: { verdict: chk.verdict, payable: chk.payable, evidence_hash: chk.evidence_hash },
     impostor_check: { verdict: impCheck.verdict, payable: impCheck.payable, reasons: impCheck.reasons },
-    impostor_account: { address: imp.address, canonical: imp.canonical ?? imp.address, credential: `seed identity 1, credential ${imp.cred}`, deploy_tx: imp.deploy_tx, deployed_at: imp.deployed_at ?? null, first_use: imp.first_use ?? true, note: imp.lookalike ? 'account alias (same account, last 3 address bytes chosen) of a seed account picked so the address looks like the real payee; reused in rotation and re-bound every run' : null },
+    impostor_account: { address: imp.address, canonical: imp.canonical ?? imp.address, credential: `credential ${imp.cred}`, deploy_tx: imp.deploy_tx, deployed_at: imp.deployed_at ?? null, first_use: imp.first_use ?? true, note: imp.lookalike ? 'account alias (same account, last 3 address bytes chosen) of a seed account picked so the address looks like the real payee; reused in rotation and re-bound every run' : null },
     paid_fee: { sponsor: paid.sponsor }, again_reject: again.reject, impostor_reject: impPay.reject,
   },
 };

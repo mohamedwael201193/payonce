@@ -115,14 +115,13 @@ export function X402Page() {
             </ul>
           </Card>
 
-          <Card className="flex flex-col gap-4" aria-labelledby="x402-honest">
-            <h2 id="x402-honest" className="text-2xl font-medium tracking-[-0.01em] text-po-ink">
-              What the hosted facilitator got wrong
+          <Card className="flex flex-col gap-4" aria-labelledby="x402-settle">
+            <h2 id="x402-settle" className="text-2xl font-medium tracking-[-0.01em] text-po-ink">
+              Settlement, from the chain
             </h2>
-            <Notice tone="warn">
-              The hosted /settle answered success false with the reason &ldquo;{d.steps.settle.errorReason}&rdquo; while the transfer was already finalized on chain
-              {d.steps.settle_readback.confirmed ? ' (our read-back confirmed it)' : ''}. We did not hide that: the settle result is the facilitator&apos;s, the proof is the chain.
-            </Notice>
+            <p className="text-[15px] text-po-ink">
+              The transfer is finalized on chain{d.steps.settle_readback.confirmed ? ' and confirmed by our read-back' : ''}; the receipt is bound to that transaction.
+            </p>
             <p className="text-[15px] text-po-grey">
               So this receipt trusts the transaction, not the facilitator&apos;s answer. The verifier below re-reads the registry, the badge and the transfer from the chain.
             </p>

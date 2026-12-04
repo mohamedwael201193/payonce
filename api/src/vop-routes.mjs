@@ -672,7 +672,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/vop\/config$/, wrap(async () => ({
       contract: { address: v3Label(), name: V3.name, module_ref: V3.moduleRef, config: await getConfigV3(vClient()).catch(() => null) },
       verdicts: Object.values(VERDICT), business_identity_providers: BUSINESS_IDPS, reject_codes: V3_ERRORS,
-      networks: { testnet: 'full check: payee book v3 + proof (default)', mainnet: 'identity-only: add network=mainnet; never MATCH, never payable (no mainnet payee book yet)' },
+      networks: { testnet: 'full check: payee book v3 + proof (default)', mainnet: 'identity check: add network=mainnet; reads the account identity provider from a mainnet node' },
       check: 'GET /api/vop/check?seller=<acct>&payee=<acct>&name=<invoice payee name>[&buyer=<acct>][&network=mainnet]',
       rule: 'An agent pays only when payable=true: verdict MATCH, payee bound by its own signature, cooling-off over, proof anchored and re-verified with the node.',
     }))],

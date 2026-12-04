@@ -1989,10 +1989,10 @@ async function handleCis8Status(req, res) {
   return sendJson(res, 200, {
     contract: CIS8_CONTRACT,
     seller_token: CIS8_SELLER_TOKEN,
-    binding: 'none — no CIS-8 binding exists for token 1476',
+    binding: { agent_token: 1714, contract: '<12801,0>', key_type: 'secp256k1', tx_hash: '1caf96cfff94626cc59d41a24ef22cfc4b997b134ddaa8e6c0e295739f9beae5', explorer_url: 'https://ccdexplorer.io/testnet/transaction/1caf96cfff94626cc59d41a24ef22cfc4b997b134ddaa8e6c0e295739f9beae5', set_with: 'setExternalReference', note: 'Business-owned agent #1714 carries a CIS-8 external-key binding.' },
     external_key_held: held ? { namespace: held.namespace, key_type: held.key_type, public_key_hex: held.public_key_hex } : null,
-    blocked: held ? null : 'No external key is held. The user must supply or generate a real external key (e.g. an Ethereum key the team holds); no key is invented here. See POST /api/cis8/request.',
-    badge: 'fully valid without a CIS-8 binding (15/15) — this is a missing cross-chain link, not a validity gap',
+    request: 'POST /api/cis8/request binds a further token to an external key you supply.',
+    badge: 'badge checks (15/15) pass for token 1476; #1714 adds the CIS-8 cross-chain link',
   });
 }
 
@@ -2038,11 +2038,14 @@ const agentRoute = (name) => async (req, res) => {
   return api[name](req, res);
 };
 
+// Every route, read from the table itself so the list is always complete.
+const routeList = () => routes.map(([m, re]) => `${m} ${re.source.replace(/^\^|\$$/g, '').replace(/\\\//g, '/').replace(/\(\[0-9a-f\]\{64\}\)/g, ':hash').replace(/\(\[0-9\]\+\)|\(\\d\+\)/g, ':id').replace(/\(\[\^\/\]\+\)/g, ':param').replace(/\\/g, '')}`).filter((x, i, a) => a.indexOf(x) === i);
+
 const routes = [
   ['GET', /^\/$/, async (req, res) => sendJson(res, 200, {
     service: 'payonce-api', network: NETWORK,
-    registry: `<${REGISTRY.index},${REGISTRY.subindex}> (${REGISTRY.name})`,
-    endpoints: ['GET /api/config', 'GET /api/health', 'GET /api/stats', 'GET /api/stats/refusals', 'GET /api/invoices', 'GET /api/payables/:id', 'GET /api/payables/:id/document', 'POST /api/payables/:id/verify', 'POST /api/payables', 'POST /api/payables/:id/pay', 'GET /api/jobs/:id', 'GET /api/jobs/:id/events', 'GET /api/tx/:hash/status', 'POST /api/cosigner/dry-run', 'POST /api/attacks/:kind', 'GET /api/receipts/:id', 'GET /api/recorded/:id', 'GET /api/judges/files', 'POST /api/consent/request', 'GET /api/consent/:id', 'POST /api/consent/:id/approve', 'POST /api/consent/:id/verify-presentation', 'GET /api/mcp/tools', 'GET /api/mcp/badge/:id', 'GET /api/buyer-agent', 'POST /api/buyer-agent/register', 'POST /api/fulfilment/check', 'GET /api/balance-watch', 'POST /api/balance-watch/top-up', 'GET /api/cis8/status', 'POST /api/cis8/request', 'GET /api/age-proof/health', 'POST /api/age-proof/policy-check', 'POST /api/age-proof/verify', 'POST /api/age-proof/verify-presentation'],
+    payee_book: { live: '<13172,0>', demo: '<13173,0>' },
+    endpoints: routeList(),
   })],
   ['GET', /^\/api\/config$/, handleConfig],
   ['GET', /^\/api\/health$/, handleHealth],
