@@ -19,7 +19,7 @@ import { createHash, randomBytes } from 'node:crypto';
 //   GET  /api/vop/ledger/head | /api/vop/ledger?from=&limit= | /api/vop/ledger/verify   hash-chained receipts, head anchored (registerData PVOH1); a prev-link break is accepted only with a PVOR1 chain_repair (ML-DSA-65 + SLH-DSA, registerData PVOR1)
 //   POST /api/pq/bind/request {account, pq_public_key_b64}  POST /api/pq/bind/:id/verify {pq_signature_b64, wallet_signature}  GET /api/pq/payee/:account
 //   POST /api/pq/challenge {account}  POST /api/pq/challenge/:id/answer {signature_b64}  GET /api/pq/challenge/:id   (PVOPB1/PVOPC1, pq-bind.mjs)
-//   GET  /api/pq/key   POST /api/pq/attest {payment_tx, name}   GET /api/pq/receipt/:tx   GET /api/pq/receipts   quantum-durable payee proofs (PVOPQ2: ML-DSA-65 + SLH-DSA)
+//   GET  /api/pq/key   POST /api/pq/attest {payment_tx, name}   GET /api/pq/receipt/:tx   GET /api/pq/receipts   post-quantum signed records of who was paid, and why (PVOPQ2: ML-DSA-65 + SLH-DSA)
 //   POST /api/payee/propose {account}      GET /api/payee/:account     (dashboard, demo book <13173,0>; dash.mjs)
 //   POST /api/getpaid {payee, invoice}     GET /api/getpaid/:job       POST /api/getpaid/:job/redirect {to}   POST /api/getpaid/:job/again
 //   GET  /api/badge/:account.svg?name=     embeddable payee-check badge (Match is the only green)
@@ -42,6 +42,8 @@ import { fileURLToPath } from 'node:url';
 import { createVopService, VopError } from './vop-service.mjs';
 import { createRelayer, RelayError } from './relayer.mjs';
 import { V3, DEMO_V3, v3Label, V3_ERRORS, getPayeeRecord, getConfigV3, getPayableV3, accountIdentity } from './vop-chain.mjs';
+import { REGISTRY } from './config.mjs';
+import { listStoredPaymentTxs } from './receipts.mjs';
 import { createCcdscan, cachedBindTxFinder } from './ccdscan.mjs';
 import { createDashboard, DashError } from './dash.mjs';
 import { createDashChain } from './dash-chain.mjs';
@@ -295,10 +297,17 @@ async function wpStatus(hash) {
   if (!r.ok) throw new Error(`wallet-proxy ${r.status}`);
   return r.json();
 }
+const PQ_BOOKS = [v3Label(V3), v3Label(DEMO_V3), `<${REGISTRY.index},${REGISTRY.subindex}>`];
+export async function pqNameFor(payee) {
+  if (!payee) return { name: 'invoice payee', source: 'invoice_fallback' };
+  const c = await cards.card(payee).catch(() => null);
+  if (c?.name) return { name: c.name, source: c.name_source === 'standin' ? 'payee_standin_name' : 'payee_proven_name' };
+  return { name: 'invoice payee', source: 'invoice_fallback' };
+}
 export const pqAttest = createPqAttest({
   pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
   check: ({ payee, name }) => cards.check(payee, name, {}),
-  kv: { get: kvGet, put: kvPut }, books: [v3Label(V3), v3Label(DEMO_V3)],
+  kv: { get: kvGet, put: kvPut }, books: PQ_BOOKS,
 });
 /** Both PQ key fingerprints, anchored once on chain (registerData PVOK1); a claimed/unknown anchor is never resent. */
 export const pqKeyAnchor = createKeyAnchor({
@@ -307,13 +316,18 @@ export const pqKeyAnchor = createKeyAnchor({
 });
 /** Every successful pay_ccd on both books gets a PVOPQ2 record, also the ones sent from visitors' own wallets. */
 export const pqSweep = createPqSweep({
-  attest: (a) => pqAttest.attest(a), kv: { get: kvGet, put: kvPut }, txStatus: wpStatus, books: [v3Label(V3), v3Label(DEMO_V3)],
-  listPayTxs: async () => [...await ccdscanPayTxs(DEMO_V3.index), ...await ccdscanPayTxs(V3.index).catch(() => [])],
-  nameFor: async (payee) => { const c = await cards.card(payee); return c?.name ? { name: c.name, source: c.name_source === 'standin' ? 'payee_standin_name' : 'payee_proven_name' } : null; },
+  attest: (a) => pqAttest.attest(a), kv: { get: kvGet, put: kvPut }, txStatus: wpStatus, books: PQ_BOOKS,
+  listPayTxs: async () => [...new Set([
+    ...await ccdscanPayTxs(DEMO_V3.index).catch(() => []),
+    ...await ccdscanPayTxs(V3.index).catch(() => []),
+    ...await ccdscanPayTxs(REGISTRY.index).catch(() => []),
+    ...await listStoredPaymentTxs().catch(() => []),
+  ])],
+  nameFor: (payee) => pqNameFor(payee),
 });
 if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && !process.env.PQ_SWEEP_OFF) {
-  setTimeout(() => { pqKeyAnchor.ensure().catch(() => {}); pqSweep.sweep({ max: 12 }).catch(() => {}); }, 45_000).unref?.();
-  setInterval(() => { pqSweep.sweep().catch(() => {}); }, 10 * 60_000).unref?.();
+  setTimeout(() => { pqKeyAnchor.ensure().catch(() => {}); pqSweep.sweep({ max: 24 }).catch(() => {}); }, 45_000).unref?.();
+  setInterval(() => { pqSweep.sweep({ max: 12 }).catch(() => {}); }, 10 * 60_000).unref?.();
 }
 // Public payee checks: 60 s shared answers, retry with backoff on node 429s, last-good fallback (check-cache.mjs).
 export const checkCache = createCheckCache({ kv: { get: kvGet, put: kvPut } });
@@ -795,7 +809,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { const r = await pqAttest.get(m[1]); const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r) }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { let r; try { r = await pqAttest.get(m[1]); } catch (e) { if (!(e instanceof PqAttestError) || e.status !== 404) throw e; const pay = parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS); if (!pay) throw e; const who = await pqNameFor(pay.payee); r = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source }); } const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r) }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     // ---- delivery/receipt reference (R22): only the account that signed the payment can attach it (wallet signature) ----
     ['POST', /^\/api\/delivery-ref\/message$/, wrap(async (req) => { await limited('delivery:msg', 20)(req); try { return await deliveryRefs.message(await readBody(req, 4096)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
     ['POST', /^\/api\/delivery-ref$/, wrap(async (req) => { await limited('delivery:submit', 10)(req); try { return await deliveryRefs.submit(await readBody(req, 16 * 1024)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],

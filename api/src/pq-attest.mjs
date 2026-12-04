@@ -1,6 +1,6 @@
 // Quantum-durable payee proofs (PVOPQ2). Testnet.
 //
-// Concordium's roadmap (PQC Attestation Layer, Jan 2027; CTO AMA 26 Nov 2026) has validators sign quantum-safe
+// Concordium's roadmap (PQC Attestation Layer, Jan 2027; CTO AMA 26 Nov 2026) has validators sign post-quantum
 // attestations of blocks, so a future quantum computer cannot rewrite history without contradicting them. PayOnce does
 // the same today for the part of history an agent payment depends on:
 //
@@ -25,21 +25,49 @@ export class PqAttestError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-/** Parse a wallet-proxy submissionStatus of a PayOnce pay_ccd. Returns null when it is not a successful one. */
+/** Decode a wallet-proxy memo (hex of UTF-8, or already plain) that names a PayOnce payable. */
+export function memoText(memo) {
+  if (typeof memo !== 'string' || !memo) return '';
+  if (/payable:/.test(memo)) return memo;
+  if (/^[0-9a-fA-F]+$/.test(memo) && memo.length % 2 === 0) {
+    try {
+      const s = Buffer.from(memo, 'hex').toString('utf8');
+      if (/payable:/.test(s)) return s;
+    } catch { /* not UTF-8 hex */ }
+  }
+  return memo;
+}
+
+/** Parse a wallet-proxy submissionStatus of a PayOnce payment (pay_ccd on a book, or an EUDemo transfer whose memo names a payable). Returns null when it is not a successful one. */
 export function parsePayment(ws, books) {
   if (!ws || ws.status !== 'finalized' || ws.outcome !== 'success') return null;
   const trace = Array.isArray(ws.trace) ? ws.trace : [];
   const pay = trace.find((t) => t.type === 'updated' && String(t.receiveName ?? '').endsWith('.pay_ccd') && books.includes(bookStr(t.address)));
-  if (!pay) return null;
-  const book = bookStr(pay.address);
-  const tr = trace.find((t) => t.type === 'transferred' && bookStr(t.from) === book && typeof t.to === 'string');
-  if (!tr) return null;
-  const reg = trace.find((t) => t.type === 'updated' && String(t.receiveName ?? '').endsWith('.agentOf'));
+  if (pay) {
+    const book = bookStr(pay.address);
+    const tr = trace.find((t) => t.type === 'transferred' && bookStr(t.from) === book && typeof t.to === 'string');
+    if (!tr) return null;
+    const reg = trace.find((t) => t.type === 'updated' && String(t.receiveName ?? '').endsWith('.agentOf'));
+    return {
+      tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book, entrypoint: pay.receiveName,
+      payer: ws.sender ?? null, payee: tr.to, amount_micro: String(tr.amount),
+      registry_call: reg ? { contract: bookStr(reg.address), entrypoint: reg.receiveName } : null,
+      sponsored: !!ws.sponsor,
+    };
+  }
+  const token = String(ws.tokenId ?? '').trim();
+  if (!token || typeof ws.to !== 'string') return null;
+  const named = String(memoText(ws.memo)).match(/payable:([1-9A-HJ-NP-Za-km-z]{50,60}):(\d+)/);
+  if (!named) return null;
+  const amt = ws.tokenAmount;
+  const amount_micro = amt && typeof amt === 'object' && amt.value != null ? String(amt.value) : (amt == null ? '' : String(amt));
+  if (!amount_micro) return null;
   return {
-    tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book, entrypoint: pay.receiveName,
-    payer: ws.sender ?? null, payee: tr.to, amount_micro: String(tr.amount),
-    registry_call: reg ? { contract: bookStr(reg.address), entrypoint: reg.receiveName } : null,
-    sponsored: !!ws.sponsor,
+    tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null,
+    book: null, entrypoint: 'token_transfer',
+    payer: ws.sender ?? null, payee: ws.to, amount_micro,
+    token_id: token, payable_id: named[2], seller: named[1],
+    registry_call: null, sponsored: !!ws.sponsor,
   };
 }
 
@@ -76,7 +104,7 @@ export function createPqAttest(deps) {
     const h = String(tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
     const r = await deps.kv.get('pq_attest', h);
-    if (!r) throw new PqAttestError(404, 'no_receipt', 'No quantum-durable receipt for this payment yet: POST /api/pq/attest {payment_tx, name}.');
+    if (!r) throw new PqAttestError(404, 'no_receipt', 'No post-quantum signed record for this payment yet.');
     return r;
   }
 
@@ -85,15 +113,20 @@ export function createPqAttest(deps) {
     if (!p?.keys) throw new PqAttestError(503, 'no_pq_key', 'The post-quantum key is not configured on this server.');
     const ws = await deps.txStatus(payment_tx);
     const pay = parsePayment(ws, deps.books);
-    if (!pay) throw new PqAttestError(422, 'not_a_payment', 'That transaction is not a finalized, successful PayOnce pay_ccd on a PayOnce book.');
+    if (!pay) throw new PqAttestError(422, 'not_a_payment', 'That transaction is not a finalized, successful PayOnce payment.');
     pay.tx ??= payment_tx;
     const nm = String(name ?? '').trim().slice(0, 140);
     const verdictRaw = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : null);
     if (!verdictRaw) throw new PqAttestError(400, 'name_required', 'Give the invoice name the agent paid (name).');
     const proofAnchor = verdictRaw.subject?.book?.proof_anchor ?? verdictRaw.subject?.proof_anchor ?? null;
-    const bindTx = await deps.findBindTx(pay.payee, pay.book).catch(() => null);
-    const binding = bindTx ? parseBinding(await deps.txStatus(bindTx).catch(() => null), { payee: pay.payee, book: pay.book, proofAnchor }) : null;
-    if (binding) binding.tx ??= bindTx;
+    const booksToTry = pay.book ? [pay.book] : (deps.books ?? []);
+    let bindTx = null, binding = null;
+    for (const b of booksToTry) {
+      bindTx = await deps.findBindTx(pay.payee, b).catch(() => null);
+      if (!bindTx) continue;
+      binding = parseBinding(await deps.txStatus(bindTx).catch(() => null), { payee: pay.payee, book: b, proofAnchor });
+      if (binding) { binding.tx ??= bindTx; break; }
+    }
     const pins = [{ of: 'payment', tx: pay.tx, block_hash: pay.block_hash }];
     if (binding) pins.push({ of: 'payee_binding', tx: binding.tx, block_hash: binding.block_hash });
     for (const [of, h] of Object.entries(extra ?? {})) {
@@ -132,7 +165,7 @@ export function createPqAttest(deps) {
     };
     await deps.kv.put('pq_attest', pay.tx, out);
     const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
-    await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq }, ...idx.filter((x) => x.tx !== pay.tx)].slice(0, 25) }).catch(() => {});
+    await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq }, ...idx.filter((x) => x.tx !== pay.tx)].slice(0, 200) }).catch(() => {});
     deps.ledger.anchorHead({ urgent: true }).catch(() => {});
     return out;
   }
@@ -192,7 +225,7 @@ export function createKeyAnchor(deps) {
 /** deps: { attest, kv, listPayTxs() -> [hash] newest first, nameFor(payee) -> {name, source}|null, txStatus, books } */
 export function createPqSweep(deps) {
   let running = null;
-  async function sweep({ max = 6 } = {}) {
+  async function sweep({ max = 12 } = {}) {
     if (running) return running;
     running = (async () => {
       const out = { attested: [], skipped: [], errors: [] };
@@ -203,10 +236,10 @@ export function createPqSweep(deps) {
         if (await deps.kv.get('pq_attest_skip', tx).catch(() => null)) continue;
         try {
           const pay = parsePayment(await deps.txStatus(tx), deps.books);
-          if (!pay) { await deps.kv.put('pq_attest_skip', tx, { reason: 'not a successful pay_ccd', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
+          if (!pay) { await deps.kv.put('pq_attest_skip', tx, { reason: 'not a successful PayOnce payment', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
           const who = await deps.nameFor(pay.payee).catch(() => null);
-          if (!who?.name) { await deps.kv.put('pq_attest_skip', tx, { reason: 'payee has no proven or declared name', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
-          const r = await deps.attest({ payment_tx: tx, name: who.name, name_source: who.source ?? 'payee_name' });
+          const name = who?.name || 'invoice payee';
+          const r = await deps.attest({ payment_tx: tx, name, name_source: who?.source ?? (who?.name ? 'payee_name' : 'invoice_fallback') });
           out.attested.push({ tx, seq: r.ledger?.seq });
         } catch (e) { out.errors.push(`${tx.slice(0, 10)}: ${String(e?.message ?? e).slice(0, 100)}`); }
       }

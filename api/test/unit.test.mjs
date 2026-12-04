@@ -187,7 +187,7 @@ import { parseMcpBody, mcpToolText, mcpToolJson, assertTestnet, clearMcpCache } 
 import { balanceStatus, BALANCE_OK_MICROCCD } from '../src/balance-watch.mjs';
 import { parseRegisteredTokenId } from '../src/buyer-agent.mjs';
 import { externalKeyFromEnv, CIS8_CONTRACT } from '../src/cis8.mjs';
-import { buildArt12Core, ART12_RETENTION, isDeadAnchor } from '../src/receipts.mjs';
+import { buildArt12Core, ART12_RETENTION, isDeadAnchor, art12VerifierStale } from '../src/receipts.mjs';
 
 test('consent: question text is hash-bound (one word changed => different hash)', () => {
   const view = { payableId: 42, amount: '2000000', asset: 'EUDemo', payee: '4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg', seller: OWNER_ADDRESS };
@@ -774,4 +774,16 @@ test('receipt + consent stores key by (seller, payable_id), never by bare id (fi
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('art12VerifierStale is true only when a live full pass is not yet stored', () => {
+  const stored13 = { decisions: { verifier: 'after-pay verifier 13/15 (checked 2026-11-28T00:11:18.982Z)' } };
+  const stored15 = { decisions: { verifier: 'after-pay verifier 15/15 (checked 2026-12-04T11:00:00.000Z)' } };
+  const live15 = { passed: 15, total: 15, checked_at: '2026-12-04T12:00:00.000Z' };
+  const live13 = { passed: 13, total: 15, checked_at: '2026-12-04T12:00:00.000Z' };
+  assert.equal(art12VerifierStale(stored13, live15), true);
+  assert.equal(art12VerifierStale(stored15, live15), false);
+  assert.equal(art12VerifierStale({ decisions: { verifier: 'verifier did not run on this build' } }, live15), true);
+  assert.equal(art12VerifierStale(stored13, live13), false);
+  assert.equal(art12VerifierStale(stored13, null), false);
 });

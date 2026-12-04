@@ -26,7 +26,7 @@ import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, rejectOf, feeOf } from './jobs.mjs';
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
 import { strictVendorListEnabled, onChainStrict } from './vendor-gate.mjs';
-import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL, lastVerifiedAfterPay } from './receipts.mjs';
+import { buildReceiptFor, paymentTxsFor, waitForAnchorFinalized, SEEDED_PAYER_LABEL, lastVerifiedAfterPay, setPqReceiptHook } from './receipts.mjs';
 import { resolvePayableOrNull, missingPayableMessage, knownBooks } from './payable-resolve.mjs';
 import {
   docForPayable, docForPayableForSeller, generateLabDocument, storeDocument, recordedRunFor,
@@ -57,7 +57,13 @@ import { listableRows, scanIsComplete, statsBody, kindCounts, invoiceItem, demoK
 import { reconcile } from './reconcile.mjs';
 import { registerWithFreshId, foldDiscoveredIds } from './fresh-id.mjs';
 import { ledgerForDecide } from './ledger.mjs';
-import { vopRoutes, ledger, pq } from './vop-routes.mjs';
+import { vopRoutes, ledger, pq, pqAttest, pqNameFor } from './vop-routes.mjs';
+
+setPqReceiptHook(async ({ payment_tx, payee }) => {
+  const who = await pqNameFor(payee);
+  return pqAttest.attest({ payment_tx, name: who.name, name_source: who.source });
+});
+
 import { maybeApplyKnownLedgerRepair } from './ledger-repair.mjs';
 import { open as openSellers, openRoutes, initSchemas as initOpenSchemas, setOpenRowRefresher, setVisitorInvoiceCreator } from './open-wiring.mjs';
 import { OpenError } from './open-sellers.mjs';
@@ -1250,6 +1256,9 @@ async function handleVerify(req, res, id) {
     checks: result.checks,
     checked_at: new Date().toISOString(), read_ms: Date.now() - started,
   });
+  if (result.allPass && payHash) {
+    void pqNameFor(view.payee).then((who) => pqAttest.attest({ payment_tx: payHash, name: who.name, name_source: who.source })).catch(() => {});
+  }
   } catch (e) {
     if (!isNodeError(e)) throw e;
     const stored = (await loadReceipts())[receiptKey(seller, id)];

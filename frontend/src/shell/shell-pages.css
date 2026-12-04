@@ -216,7 +216,8 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: var(--po-shadow-key); }
 .pqs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--po-card-line); background: var(--po-ground); font-size: 14px; color: var(--po-ink); }
 .pqs.is-ok { border-color: #bfe3cc; background: #f1faf4; }
 .pqs.is-bad { border-color: #f1c0bb; background: #fdf2f1; }
-.pqs--none { color: var(--po-grey); }
+.pqs--none, .pqs--wait { color: var(--po-grey); }
+.pqs__cmd { display: block; flex: 1 1 100%; font-size: 12px; color: var(--po-grey); overflow-wrap: anywhere; }
 .pqs__txt { flex: 1 1 220px; }
 .pqs__btn { border: 1px solid var(--po-pill); background: var(--po-surface); color: var(--po-pill-ink, #c2410c); border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
 .pqs__wait { color: var(--po-grey); }

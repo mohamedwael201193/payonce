@@ -9,7 +9,7 @@ export type PqPin = { of: string; tx: string; block_hash: string }
 export type PqReceipt = {
   record: {
     v: string; attested_at: string
-    payment: { tx: string; block_hash: string; book: string; payer: string; payee: string; amount_micro: string; registry_call: { contract: string } | null }
+    payment: { tx: string; block_hash: string; book: string | null; payer: string; payee: string; amount_micro: string; registry_call: { contract: string } | null }
     payee_binding: { tx: string; block_hash: string; proof_anchor: string | null } | null
     verdict: { source: string; invoice_name: string | null; verdict: string; verified_name: string | null; verified_country: string | null; identity_kind: string | null; proof_anchor: string | null; evidence_hash: string | null }
     history_pins: PqPin[]

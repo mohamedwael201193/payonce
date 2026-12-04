@@ -1,12 +1,14 @@
 // The hero's product frame: the PayOnce dashboard, built in HTML/CSS (crisp at every width, no screenshot).
 // Every row is a real testnet result: the four check outcomes were answered by GET /api/check-payee on the v3 demo
-// book <13173,0> (30 Nov 2026), and the payments are the latest buyer-agent run from GET /api/demo/run (live when the
-// API answers, else the bundled recording of a real v3 run). Nothing animates in: it is painted complete on first frame.
+// book <13173,0>. First paint uses the last recorded answers so the frame is complete; the table date (and evidence
+// prefixes) then follow the live API checked_at. The payments are the latest buyer-agent run from GET /api/demo/run
+// (live when the API answers, else the bundled recording of a real v3 run). Nothing animates in: it is painted complete on first frame.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Mark } from './Nav'
 import { RECORDED_RUN, loadDemoFeed, ago, type DemoRun } from '../demo/demoData'
 import { PAID_INVOICE_FEE_TEXT, eurOfNrg, NRG } from '../lib/feeEur'
+import { API_BASE } from '../lib/api'
 
 const TX = 'https://ccdexplorer.io/testnet/transaction/'
 const short = (a: string, h = 4, t = 4) => `${a.slice(0, h)}…${a.slice(-t)}`
@@ -27,6 +29,48 @@ export const HERO_CHECKS: { name: string; account: string; outcome: Outcome; evi
   { name: 'Northwind Supplies', account: PAYEE, outcome: 'nomatch', evidence: 'b5c88de2' },
   { name: 'PayOnce Labs', account: LOOKALIKE, outcome: 'na', evidence: '7907c71a' },
 ]
+
+function formatCairo(iso: string): string | null {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return `${get('day')} ${get('month')} ${get('year')}, ${get('hour')}:${get('minute')} Africa/Cairo`
+}
+
+function useHeroChecks() {
+  const [rows, setRows] = useState(HERO_CHECKS)
+  const [checkedAt, setCheckedAt] = useState<string | null>(null)
+  useEffect(() => {
+    const ctl = new AbortController()
+    const seller = PAYEE
+    void Promise.all(HERO_CHECKS.map(async (c) => {
+      const q = new URLSearchParams({ book: 'demo', seller, payee: c.account, legal_name: c.name })
+      const r = await fetch(`${API_BASE}/api/check-payee?${q}`, { signal: ctl.signal, headers: { accept: 'application/json' } })
+      if (!r.ok) return { ...c, checked_at: null as string | null }
+      const d = await r.json() as { checked_at?: string; evidence_hash?: string }
+      return {
+        ...c,
+        checked_at: d.checked_at ?? null,
+        evidence: String(d.evidence_hash ?? c.evidence).slice(0, 8),
+      }
+    })).then((next) => {
+      const at = next.map((x) => x.checked_at).filter((x): x is string => !!x).sort().at(-1) ?? null
+      setRows(next)
+      setCheckedAt(at)
+    }).catch(() => { /* keep the first-paint rows */ })
+    return () => ctl.abort()
+  }, [])
+  return { rows, checkedAt }
+}
 
 function Ico({ d }: { d: string }) {
   return (
@@ -59,6 +103,8 @@ function useRun(): { run: DemoRun; live: boolean } {
 
 export function HeroDashboard() {
   const { run, live } = useRun()
+  const { rows: checkRows, checkedAt } = useHeroChecks()
+  const checksDate = checkedAt ? formatCairo(checkedAt) : null
   const synced = live && run.ageSecs != null ? `Synced with Concordium testnet · ${ago(run.ageSecs)}` : 'Concordium testnet · recorded run'
   const payments = [
     { label: 'pay_ccd', who: 'PayOnce Labs', amount: run.invoice.amount, state: 'Paid once', tone: 'ok', hash: run.paid.hash },
@@ -108,11 +154,11 @@ export function HeroDashboard() {
 
         <div className="hd-grid">
           <section className="hd-card hd-card--checks" aria-label="Latest payee checks">
-            <div className="hd-card__h"><b>Latest checks</b><span>Who owns the receiving account?</span></div>
+            <div className="hd-card__h"><b>Latest checks</b><span>{checksDate ?? 'Who owns the receiving account?'}</span></div>
             <table className="hd-table">
               <thead><tr><th>Name on invoice</th><th>Account</th><th>Result</th><th>Agent</th></tr></thead>
               <tbody>
-                {HERO_CHECKS.map((c) => (
+                {checkRows.map((c) => (
                   <tr key={c.name + c.account} className={`is-${c.outcome}`}>
                     <td className="hd-td-name"><b>{c.name}</b></td>
                     <td className="hd-mono">{short(c.account)}</td>

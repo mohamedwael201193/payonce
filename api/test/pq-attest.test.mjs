@@ -37,6 +37,27 @@ test('parsePayment reads the real devmo pay_ccd: book 13173, payee, 1 CCD, regis
   assert.equal(parsePayment({ ...fx(PAY), outcome: 'reject' }, BOOKS), null);
 });
 
+test('parsePayment reads a finalized EUDemo transfer whose memo names a PayOnce payable', () => {
+  const ws = {
+    status: 'finalized', outcome: 'success',
+    sender: '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs',
+    to: '4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg',
+    tokenId: 'EUDemo', tokenAmount: { decimals: 6, value: '10000' },
+    memo: '783d70617961626c653a34326a615a5a676436396f58634757504e6a436a5966636265345a326679657759417779664642485a4c71567a6d526a4e423a3131',
+    transactionHash: '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214',
+    blockHashes: ['875d18717c9d14901a428420886abd9580e7eade5f0ed848405efdad8b78e624'],
+  };
+  const p = parsePayment(ws, BOOKS);
+  assert.equal(p.token_id, 'EUDemo');
+  assert.equal(p.payee, ws.to);
+  assert.equal(p.amount_micro, '10000');
+  assert.equal(p.payable_id, '11');
+  assert.equal(p.entrypoint, 'token_transfer');
+  assert.equal(p.block_hash, ws.blockHashes[0]);
+  assert.equal(parsePayment({ ...ws, outcome: 'reject' }, BOOKS), null);
+  assert.equal(parsePayment({ ...ws, memo: '00' }, BOOKS), null);
+});
+
 test('parseBinding requires the payee as signer and the proof_anchor in accept_payee', () => {
   const b = parseBinding(fx(BIND), { payee: DEVMO, book: '<13173,0>', proofAnchor: ANCHOR });
   assert.equal(b.proof_anchor, ANCHOR); assert.equal(b.signer, DEVMO);

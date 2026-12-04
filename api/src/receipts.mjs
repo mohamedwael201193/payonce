@@ -141,6 +141,42 @@ export function isDeadAnchor(check) {
   return /transaction not found/i.test(text);
 }
 
+
+/** True when a live after-pay verifier is a complete pass and the stored Art. 12
+ *  verifier line does not already record that same pass count. A stale stored
+ *  record is rebuilt once (new nonce, hash, and anchor); a matching count is kept. */
+export function art12VerifierStale(storedArt12, verifier) {
+  if (!verifier || verifier.passed !== verifier.total || !(verifier.total > 0)) return false;
+  const line = storedArt12?.decisions?.verifier;
+  const prefix = `after-pay verifier ${verifier.passed}/${verifier.total}`;
+  return typeof line !== 'string' || !line.startsWith(prefix);
+}
+
+const PAY_TX_LABELS = new Set(['Payment', 'Transfer']);
+const HEX64_TX = /^[0-9a-f]{64}$/i;
+
+/** Payment hashes already stored on paid receipts (CCD Payment or EUDemo Transfer). */
+export async function listStoredPaymentTxs() {
+  const receipts = await loadReceipts();
+  const out = [];
+  for (const r of Object.values(receipts ?? {})) {
+    const h = r?.txs?.find((tx) => PAY_TX_LABELS.has(tx.label))?.tx_hash ?? null;
+    if (h && HEX64_TX.test(h)) out.push(String(h).toLowerCase());
+  }
+  return [...new Set(out)];
+}
+
+/** Optional hook: issue the post-quantum signed record of a payment (wired from the server). */
+let pqReceiptHook = null;
+export function setPqReceiptHook(fn) { pqReceiptHook = fn; }
+async function issuePqRecord(view, txs) {
+  if (!pqReceiptHook) return;
+  const payHash = (txs.find(([label]) => PAY_TX_LABELS.has(label)) ?? txs[0])?.[1] ?? null;
+  if (!payHash || !HEX64_TX.test(payHash)) return;
+  await pqReceiptHook({ payment_tx: String(payHash).toLowerCase(), payee: view?.payee ?? null }).catch(() => null);
+}
+
+
 /**
  * FIX-BACK-3 (M1): wait until a just-sent anchor tx is finalized on chain.
  * A send that the node accepted into the mempool can still be dropped
@@ -454,6 +490,8 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
     payment_tx_source: source,
   };
 
+  await issuePqRecord(view, txs);
+
   // ---- Art. 12 record (W-42) ----
   // The stable core + nonce + recordHash + anchor live in the stored
   // receipt and are reused on every rebuild, so the hash stays verifiable.
@@ -496,10 +534,11 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
       // keeps the stored hash — the tx may still land.
       const anchor = stored.art12.anchor_tx ? await verifyRecordAnchor(stored.art12.anchor_tx) : { ok: false, reason: 'not_anchored' };
       const deadAnchor = stored.art12.anchor_tx && !anchor.ok && isDeadAnchor(anchor) ? stored.art12.anchor_tx : null;
-      if (!stored.art12.anchor_tx || deadAnchor) {
+      if ((!stored.art12.anchor_tx || deadAnchor) && !art12VerifierStale(stored.art12, verifier)) {
         // First-build anchor failed transiently — or the stored anchor is
         // dead (see above). Re-attempt it now for the same record hash
         // (nonce-retry + finality confirmation inside anchorRecordHash).
+        // A stale verifier line falls through to a new record instead.
         const reanchored = await anchorRecordHash(stored.art12.record_hash);
         if (reanchored.txHash) {
           receipt.art12 = {
@@ -524,6 +563,11 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
         if (receipt?.art12) receipt.art12_log = art12SiblingForReceipt(receipt);
   return receipt;
       }
+      if (art12VerifierStale(stored.art12, verifier)) {
+        // Live verifier is a complete pass the stored record does not yet
+        // name (e.g. 13/15 while the live run is 15/15). Fall through and
+        // mint a new record + anchor for the updated decisions.verifier line.
+      } else {
       receipt.art12 = {
         ...stored.art12,
         anchor_status: anchor.ok ? 'verified' : `anchor_tx_${anchor.status ?? anchor.reason}`,
@@ -532,6 +576,7 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
       await saveReceipt(receipt);
       if (receipt?.art12) receipt.art12_log = art12SiblingForReceipt(receipt);
   return receipt;
+      }
     }
   }
   const core = buildArt12Core({ payableId, view, txs, verifier, consent });
