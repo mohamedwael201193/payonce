@@ -15,7 +15,7 @@ export const STORY_STEPS: { title: string; body: string }[] = [
   },
   {
     title: 'Match: paid once. No match: nothing moves.',
-    body: 'The agent itself pays only on a Match, exactly once. No match cannot be overridden. Close match and Not possible wait for a person. The contract refuses a second payment.',
+    body: 'The agent itself pays only on a Match, exactly once. No match and Not possible are refused, with nothing offered to sign. Close match waits for a person. The contract refuses a second payment.',
   },
   {
     title: 'Anyone can read the receipt.',

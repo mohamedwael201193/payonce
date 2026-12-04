@@ -3,8 +3,8 @@
 .jg-summary ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .jg-summary li { display: grid; align-content: start; gap: 4px; padding: 14px; border-radius: 16px; background: var(--po-paper); }
 .jg-summary small { font-size: 13px; color: var(--po-grey); }
-.jg-summary b { font-size: 32px; line-height: 1.05; letter-spacing: -0.03em; color: var(--po-ink); font-variant-numeric: tabular-nums; }
-.jg-summary span { font-size: 13px; color: var(--po-grey); line-height: 1.4; }
+.jg-summary b { font-size: 32px; white-space: nowrap; line-height: 1.05; letter-spacing: -0.03em; color: var(--po-ink); font-variant-numeric: tabular-nums; }
+.jg-summary li > span { font-size: 13px; color: var(--po-grey); line-height: 1.4; }
 .jg-summary a { font-size: 14px; font-weight: 500; color: var(--po-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 980px) { .jg-summary { grid-template-columns: 1fr; } .jg-summary__fig { display: none; } .jg-summary ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .jg-summary ul { grid-template-columns: 1fr; } }

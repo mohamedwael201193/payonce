@@ -26,6 +26,8 @@ export const receiptPath = (k: PayableKey, q?: { tx?: string; book?: string }): 
 export function parseKeyPath(splat: string | undefined): { sellerParam: string; id: number } | null {
   if (!splat) return null
   const parts = splat.split('/').filter(Boolean)
+  // A bare number (/app/receipt/11) is resolved across sellers and books.
+  if (parts.length === 1 && /^[1-9]\d*$/.test(parts[0])) return { sellerParam: 'any', id: Number(parts[0]) }
   if (parts.length !== 2) return null
   const id = Number.parseInt(parts[1], 10)
   if (!Number.isFinite(id) || id <= 0 || String(id) !== parts[1]) return null

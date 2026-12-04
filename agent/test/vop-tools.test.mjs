@@ -23,12 +23,13 @@ test('the four outcomes map from the raw verdict, unknown is not_possible', () =
   assert.equal(outcomeOf('weird'), 'not_possible');
 });
 
-test('only MATCH allows; UNVERIFIED and CLOSE_MATCH ask a person; NO_MATCH refuses', () => {
+test('only MATCH allows; CLOSE_MATCH asks a person; UNVERIFIED and NO_MATCH refuse', () => {
   const base = { verdict: 'MATCH', payable: true, standin: false, evidence_hash: 'e'.repeat(64), checks: [], subject: { seller: ACC, payee: ACC, book: { version: 1 } } };
   const payable = { seller: ACC, payee: ACC, payee_version: 1 };
   const g = (verdict) => vopGuard({ check: { ...base, verdict }, payable });
   assert.equal(g('MATCH').allow, true);
-  for (const v of ['CLOSE_MATCH', 'UNVERIFIED']) { const r = g(v); assert.equal(r.allow, false); assert.equal(r.ask, true); }
+  { const r = g('CLOSE_MATCH'); assert.equal(r.allow, false); assert.equal(r.ask, true); }
+  { const r = g('UNVERIFIED'); assert.equal(r.allow, false); assert.equal(r.ask, false); }
   const n = g('NO_MATCH'); assert.equal(n.allow, false); assert.equal(n.ask, undefined);
 });
 

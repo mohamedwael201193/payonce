@@ -353,7 +353,7 @@ describe('try to fool it', () => {
     renderAt('/app/proof/break')
     const btn = await screen.findByRole('button', { name: /Pay a fraudster/ })
     expect(btn).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByText(/No invoice from a seller outside the vendor list/)).toBeInTheDocument()
+    expect(screen.getByText(/Every open invoice on this registry is from a listed vendor/)).toBeInTheDocument()
   })
 })
 

@@ -421,7 +421,7 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
   if (canPay && x402Buy) {
     tools.push({
       name: 'buy_x402',
-      description: 'Buy from an x402 seller on Concordium testnet (max 2.5 CCD). It runs check_payee on the payTo first. MATCH: pays once. CLOSE_MATCH or UNVERIFIED: pays only if `approved` is true, and set that ONLY when a person said so in this conversation. NO_MATCH: never pays. It sends the signed payment once and never retries.',
+      description: 'Buy from an x402 seller on Concordium testnet (max 2.5 CCD). It runs check_payee on the payTo first. MATCH: pays once. CLOSE_MATCH: pays only if `approved` is true, and set that ONLY when a person said so in this conversation. UNVERIFIED (Not possible) and NO_MATCH: never pays. It sends the signed payment once and never retries.',
       inputSchema: { type: 'object', properties: { url: { type: 'string' }, name: { type: 'string', description: 'who you meant to pay' }, method: { type: 'string', enum: ['GET', 'POST'] }, body: { type: 'object' }, approved: { type: 'boolean', description: 'a person approved this purchase after seeing the verdict' } }, required: ['url', 'name'], additionalProperties: false },
       async handler(args = {}) {
         // A purchase is never retried: a lost answer must not become a second payment.

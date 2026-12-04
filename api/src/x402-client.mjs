@@ -44,7 +44,7 @@ export function decide({ verdict, payable = false, standin = false }, { approved
     return approved ? { outcome, action: 'pay', human_can_override: true, why: 'Match, not bound to a payee book yet; a person approved this payment.' } : { outcome, action: 'ask_human', human_can_override: true, why: 'Match, but the payee is not bound and cooled off yet (or is a labelled stand-in): a person decides.' };
   }
   if (outcome === OUTCOME.CLOSE_MATCH) return approved ? { outcome, action: 'pay', human_can_override: true, why: 'Close match; a person approved this payment.' } : { outcome, action: 'ask_human', human_can_override: true, why: 'Close match: the name is nearly the same, not the same. A person decides.' };
-  return approved ? { outcome, action: 'pay', human_can_override: true, why: 'Verification was not possible; a person approved this payment.' } : { outcome, action: 'ask_human', human_can_override: true, why: 'Verification not possible: nothing proves who owns the receiving account. A person decides.' };
+  return { outcome, action: 'refuse', human_can_override: false, why: 'Verification not possible: nothing proves who owns the receiving account. Refused; nothing is offered to sign.' };
 }
 
 // ---- 402 parsing ----

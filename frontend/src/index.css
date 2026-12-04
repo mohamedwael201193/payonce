@@ -396,3 +396,12 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Narrow screens: tables, code and long buttons stay inside the viewport. */
+@media (max-width: 480px) {
+  main table { display: block; max-width: 100%; overflow-x: auto; }
+  main pre, main code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  main pre { max-width: 100%; }
+  main .po-btn, main button { max-width: 100%; white-space: normal; }
+}

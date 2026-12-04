@@ -37,7 +37,7 @@ export function stampText(r: Pick<CheckPayee, 'verdict' | 'payable' | 'verified_
   if (v === 'MATCH') return { word: 'Not payable yet', line: 'The name fits, but the payee is not bound and matured yet. The agent waits.', tone: 'warn', glyph: 'ask' }
   if (v === 'CLOSE_MATCH') return { word: 'Close match', line: r.verified_name ? `Did you mean “${r.verified_name}”? The agent asks you first.` : 'Nearly the same name. The agent asks you first.', tone: 'warn', glyph: 'near' }
   if (v === 'NO_MATCH') return { word: 'No match', line: 'The agent pays nothing.', tone: 'bad', glyph: 'cross' }
-  return { word: 'Not possible', line: 'Nothing stands behind this name, so the agent asks you first.', tone: 'warn', glyph: 'ask' }
+  return { word: 'Not possible', line: 'Nothing proves who owns this account, so the agent refuses. Nothing is offered to sign.', tone: 'warn', glyph: 'ask' }
 }
 
 const D = (still: boolean, delay = 0): Record<string, never> => ({ initial: still ? false : { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 0.55, ease: EASE, delay: still ? 0 : delay } }) as never

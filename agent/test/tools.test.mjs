@@ -221,5 +221,5 @@ test('hosted MCP verify_pq_receipt: tx / tx_hash aliases reach the requested tx;
   assert.equal(none.result.isError, true);
   assert.match(none.result.content[0].text, /payment_tx is required/);
   const init = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, server);
-  assert.equal(init.result.serverInfo.version, '0.2.1');
+  assert.equal(init.result.serverInfo.version, '0.2.2');
 });

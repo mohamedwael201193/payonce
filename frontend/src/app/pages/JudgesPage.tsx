@@ -24,7 +24,6 @@ import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
 import { walletApi } from '../../wallet/api'
 import { FigLens } from '../../design/Figures'
-import { CountUp } from '../../design/CountUp'
 import baselines from '../../landing/baselines.json'
 import { HeadToHead } from '../../landing/HeadToHead'
 import './judges.css'
@@ -132,10 +131,10 @@ function JudgeSummary() {
   const q = useQuery({ queryKey: ['proof-attacks'], queryFn: () => walletApi<{ passed: number; total: number; generated_at: string }>('/api/proof/attacks'), staleTime: 300_000, retry: 1 })
   const s = baselines.score
   const tiles = [
-    { k: 'Attacks refused, live', v: q.data ? <><CountUp value={q.data.passed} />/{q.data.total}</> : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
-    { k: 'Scenarios right vs baselines', v: <><CountUp value={s.payonce.scenarios_correct} />/{s.payonce.scenarios}</>, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
+    { k: 'Attacks refused, live', v: q.data ? `${q.data.passed}/${q.data.total}` : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
+    { k: 'Scenarios right vs baselines', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
     { k: 'Contract module', v: 'Verified', sub: `Source verified on CCDExplorer, module ${MODULE_REF.slice(0, 8)}…`, href: `https://ccdexplorer.io/testnet/module/${MODULE_REF}` },
-    { k: 'Post-quantum record', v: <><CountUp value={2} /> sigs</>, sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
+    { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
   ]
   return (
     <div className="jg-summary" data-testid="judges-summary">

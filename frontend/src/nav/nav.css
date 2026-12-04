@@ -4,7 +4,7 @@
 .sx-seg__tab.is-on { background: #fff; color: #0e1219; box-shadow: 0 1px 3px rgba(14, 18, 25, 0.12); }
 .sx-seg__tab:focus-visible { outline: 2px solid #f26a1b; outline-offset: 2px; }
 @media (max-width: 560px) {
-  .sx-seg { display: flex; flex-wrap: nowrap; overflow-x: auto; border-radius: 16px; scrollbar-width: none; }
+  .sx-seg { display: flex; flex-wrap: wrap; overflow-x: visible; border-radius: 16px; }
   .sx-seg__tab { min-height: 44px; padding: 6px 13px; font-size: 13.5px; }
 }
 .sx-ledger { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }

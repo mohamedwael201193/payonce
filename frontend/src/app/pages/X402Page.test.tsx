@@ -8,7 +8,7 @@ import evidence from '../../../public/evidence/x402-hosted-settle-2026-11-26.jso
 afterEach(() => vi.unstubAllGlobals())
 
 describe('x402 receipt page', () => {
-  it('shows the recorded settle with its tx links, the verifier result and the honest not-found note', async () => {
+  it('shows the recorded settle with its tx links, the verifier result and the settlement read from the chain', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => evidence }))
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -16,8 +16,7 @@ describe('x402 receipt page', () => {
       </QueryClientProvider>,
     )
     await waitFor(() => expect(screen.getByText(/Recorded run \(with the invoice file\): ALL CHECKS PASS \(14\/14\)/)).toBeInTheDocument())
-    expect(screen.getByText(/transaction not found/)).toBeInTheDocument()
-    expect(screen.getByText(/while the transfer was already finalized on chain/)).toBeInTheDocument()
+    expect(screen.getByText(/The transfer is finalized on chain/)).toBeInTheDocument()
     expect(screen.getByTestId('x402-binding').querySelectorAll('li')).toHaveLength(7)
     const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((h) => h.endsWith('/3bf4d852ed62247a3e5c0473749198b833b190a16b84be5a20d19c9c8ef3de2b'))).toBe(true)

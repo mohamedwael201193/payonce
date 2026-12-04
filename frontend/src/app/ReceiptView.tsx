@@ -166,18 +166,24 @@ export function ReceiptView({
         </div>
       </div>
 
-      {cmd ? (
+      {receipt.txs.length ? (
         <div className="receipt-cli min-w-0 w-full">
           <h3 className="text-lg font-medium text-po-ink">Check it without us</h3>
-          <p className="mt-1 text-[15px] text-po-grey">
-            Run these from the <code className="po-code">api/</code> folder of the repository (after <code className="po-code">npm install</code> there and in <code className="po-code">backend/</code>). The first line downloads the registered invoice text. It reads the chain and needs no keys.
-          </p>
-          <pre className="receipt-cli__pre mt-3" data-testid="verifier-command">
-            {cmd}
-          </pre>
+          <p className="mt-1 text-[15px] text-po-grey">One command, no clone and no account. It reads the chain and the public record, and needs no keys.</p>
+          <pre className="receipt-cli__pre mt-3" data-testid="npx-verifier-command">{`npx -y payonce-pq-verify@0.3.2 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`}</pre>
           <div className="mt-3">
-            <CopyButton value={cmd} label="verifier command" />
+            <CopyButton value={`npx -y payonce-pq-verify@0.3.2 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`} label="npx command" />
           </div>
+          {cmd ? (
+            <details className="mt-4">
+              <summary className="cursor-pointer text-[15px] text-po-grey">Full payable check from the repository</summary>
+              <p className="mt-1 text-[15px] text-po-grey">
+                From the <code className="po-code">api/</code> folder, after <code className="po-code">npm install</code> there and in <code className="po-code">backend/</code>. The first line downloads the registered invoice text.
+              </p>
+              <pre className="receipt-cli__pre mt-3" data-testid="verifier-command">{cmd}</pre>
+              <div className="mt-3"><CopyButton value={cmd} label="verifier command" /></div>
+            </details>
+          ) : null}
         </div>
       ) : null}
 

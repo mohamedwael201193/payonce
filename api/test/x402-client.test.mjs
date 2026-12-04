@@ -26,9 +26,9 @@ test('decide: the four outcomes', () => {
   assert.equal(decide({ verdict: 'MATCH', payable: true }).action, 'pay');
   assert.equal(decide({ verdict: 'MATCH', payable: false }).action, 'ask_human');
   assert.equal(decide({ verdict: 'CLOSE_MATCH' }).action, 'ask_human');
-  assert.equal(decide({ verdict: 'UNVERIFIED' }).action, 'ask_human');
+  assert.equal(decide({ verdict: 'UNVERIFIED' }).action, 'refuse');
   assert.equal(decide({ verdict: 'NO_MATCH' }).action, 'refuse');
-  assert.equal(decide({ verdict: 'UNVERIFIED' }, { approved: true }).action, 'pay');
+  assert.equal(decide({ verdict: 'UNVERIFIED' }, { approved: true }).action, 'refuse');
   assert.equal(decide({ verdict: 'CLOSE_MATCH' }, { approved: true }).action, 'pay');
   const nm = decide({ verdict: 'NO_MATCH' }, { approved: true });
   assert.equal(nm.action, 'refuse');
@@ -79,18 +79,20 @@ test('probe: reads the 402, runs check_payee on payTo, pays nothing', async () =
   assert.equal(r.selected.amount_ccd, '2');
   assert.equal(r.check.verdict, 'UNVERIFIED');
   assert.equal(r.decision.outcome, 'not_possible');
-  assert.equal(r.decision.action, 'ask_human');
+  assert.equal(r.decision.action, 'refuse');
   assert.equal(r.paid, false);
   assert.equal(f.calls.length, 1);
   assert.equal(built.length, 0);
   assert.ok(!('_check' in r) && !('_requirement' in r));
 });
 
-test('buy: not possible without approval pays nothing; with approval pays once', async () => {
+test('buy: not possible pays nothing even with approval; a close match with approval pays once', async () => {
   const a = client({ verdict: 'UNVERIFIED' });
   const no = await a.c.buy({ url: 'https://seller.example/x', name: 'Oracle Scout' });
-  assert.equal(no.paid, false); assert.equal(no.decision.action, 'ask_human'); assert.equal(a.built.length, 0); assert.equal(a.f.calls.length, 1);
-  const b = client({ verdict: 'UNVERIFIED' });
+  assert.equal(no.paid, false); assert.equal(no.decision.action, 'refuse'); assert.equal(a.built.length, 0); assert.equal(a.f.calls.length, 1);
+  const refused = await client({ verdict: 'UNVERIFIED' }).c.buy({ url: 'https://seller.example/x', name: 'Oracle Scout', approved: true });
+  assert.equal(refused.paid, false); assert.equal(refused.decision.human_can_override, false);
+  const b = client({ verdict: 'CLOSE_MATCH' });
   const yes = await b.c.buy({ url: 'https://seller.example/x', name: 'Oracle Scout', approved: true });
   assert.equal(yes.paid, true); assert.equal(yes.tx_hash, 'f'.repeat(64)); assert.equal(yes.delivered, true);
   assert.equal(b.built.length, 1); assert.equal(b.f.calls.length, 2);
