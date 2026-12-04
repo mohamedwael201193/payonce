@@ -4,11 +4,11 @@
 // discrete-log ZK fall; the tamper switch shows a rejected record. Never claims quantum-safe payments.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { walletApi } from '../../wallet/api'
 import { useDocumentTitle } from '../hooks'
 import { CopyButton, Skeleton } from '../ui'
-import { survives, verifyInBrowser, walletProxyStatus, type PqKey, type PqReceipt, type PqRow } from '../pq'
+import { survives, verifyInBrowser, walletProxyStatus, paymentAmountLabel, payeeHeading, type PqKey, type PqReceipt, type PqRow } from '../pq'
 import { BridgeFigure, StatTiles } from '../../figures/Hairline'
 
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
@@ -27,8 +27,8 @@ export const PLAIN: Record<string, { t: string; c: string }> = {
   slh: { t: 'Post-quantum signature #2 checks out', c: 'SLH-DSA-SHA2-128f · NIST FIPS 205 · hash-based' },
   'pin-pay': { t: 'The payment is still in its original block', c: 'Concordium history, re-read now' },
   'pin-bind': { t: 'The payee’s own binding is still in its block', c: 'Concordium history, re-read now' },
-  sigs: { t: 'The accounts signed the payment and the binding', c: 'Ed25519 account signatures' },
-  zk: { t: 'The business proved its legal name', c: 'Zero-knowledge proof · discrete log' },
+  pay: { t: 'Chain today: same payment, payee and amount', c: 'Ed25519 + Concordium history · CCD or CIS-2 / EUDemo' },
+  zk: { t: 'The business proved its legal name', c: 'Zero-knowledge proof · discrete log · SHA-256' },
 }
 
 type State = 'ok' | 'fail' | 'gone' | 'rejected'
@@ -46,7 +46,7 @@ function stateOf(row: PqRow, qday: boolean, tampered: boolean): State {
 function Row({ row, qday, tampered }: { row: PqRow; qday: boolean; tampered: boolean }) {
   const st = stateOf(row, qday, tampered)
   const p = PLAIN[row.id] ?? { t: row.label, c: row.rests.join(' + ') }
-  const title = pqRowTitle(row.id, st, p.t)
+  const title = pqRowTitle(row.id, st, (row.id === 'zk' || row.id === 'pay') ? row.label : p.t)
   const note = st === 'gone' ? 'Broken on Q-day' : st === 'rejected' ? 'Signed a different hash: rejected' : st === 'fail' ? (row.id === 'record' ? 'Does not match: edited' : 'Failed') : qday ? 'Still holds on Q-day' : 'Holds today'
   return (
     <li className={`pq2-row is-${st}`} data-testid={`pq-row-${row.id}`} data-state={st}>
@@ -76,12 +76,25 @@ export function QuantumPage() {
   const key = useQuery({ queryKey: ['pq-key'], queryFn: () => walletApi<PqKey>('/api/pq/key'), staleTime: 3_600_000 })
   const list = useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: { tx: string; name: string | null; verdict: string }[] }>('/api/pq/receipts'), staleTime: 60_000 })
   const want = (params.get('tx') ?? '').toLowerCase()
+  const wantRecord = (params.get('record') ?? '').toLowerCase()
+  const wantSeq = (params.get('seq') ?? '').trim()
+  const recordQ = /^[0-9a-f]{64}$/.test(wantRecord) ? wantRecord : null
+  const seqQ = /^\d+$/.test(wantSeq) ? wantSeq : null
   const tx = (/^[0-9a-f]{64}$/.test(want) ? want : null) ?? list.data?.items.find((i) => i.tx === DEVMO_PAY)?.tx ?? list.data?.items[0]?.tx ?? null
-  const rc = useQuery({ queryKey: ['pq-receipt', tx], enabled: !!tx, retry: 1, queryFn: () => walletApi<PqReceipt>(`/api/pq/receipt/${tx}`), staleTime: 3_600_000 })
+  const rc = useQuery({
+    queryKey: ['pq-receipt', tx, recordQ, seqQ],
+    enabled: !!tx,
+    retry: 1,
+    queryFn: () => {
+      const q = recordQ ? `?record=${recordQ}` : seqQ ? `?seq=${seqQ}` : ''
+      return walletApi<PqReceipt>(`/api/pq/receipt/${tx}${q}`)
+    },
+    staleTime: 3_600_000,
+  })
   const bind = useQuery({ queryKey: ['pq-bind', DEVMO], retry: 0, queryFn: () => walletApi<{ pk_sha256: string; anchor: { tx_hash: string | null } | null; bound_at: string; ledger: { seq: number } | null }>(`/api/pq/payee/${DEVMO}`), staleTime: 600_000 })
   const xc = useQuery({ queryKey: ['xchain', DEVMO], retry: 0, queryFn: () => walletApi<{ addresses: Record<string, { address: string; anchor_tx: string | null }> }>(`/api/xchain/payee/${DEVMO}`), staleTime: 300_000 })
   const rows = useQuery({
-    queryKey: ['pq-verify', tx, tampered, !!key.data, !!rc.data],
+    queryKey: ['pq-verify', tx, recordQ, seqQ, rc.data?.record_sha256, tampered, !!key.data, !!rc.data],
     enabled: !!rc.data && !!key.data,
     queryFn: () => {
       const r = structuredClone(rc.data!)
@@ -93,9 +106,12 @@ export function QuantumPage() {
   const all = rows.data ?? []
   const kept = all.filter(survives)
   const holds = kept.every((r) => r.ok)
-  const npx = `npx payonce-pq-verify receipt --tx ${tx ?? '<payment tx>'} --q-day`
+  const npx = `npx payonce-pq-verify@0.3.2 receipt --tx ${tx ?? '<payment tx>'} --q-day`
   const repo = `node api/scripts/verify-pq-receipt.mjs --tx ${tx ?? '<payment tx>'} --q-day`
-  const amount = rec ? `${(Number(rec.payment.amount_micro) / 1e6).toString()} CCD` : '…'
+  const amount = rec ? paymentAmountLabel(rec.payment) : '…'
+  const who = rec ? payeeHeading(rec.verdict) : ''
+  const priorHref = rc.data?.supersedes && tx ? `/app/proof/quantum?tx=${tx}&record=${rc.data.supersedes}` : null
+  const laterHref = rc.data?.superseded_by && tx ? `/app/proof/quantum?tx=${tx}&record=${rc.data.superseded_by}` : null
 
   return (
     <div className={`pq2 ${qday ? 'is-qday' : ''} ${tampered ? 'is-tampered' : ''}`}>
@@ -108,8 +124,10 @@ export function QuantumPage() {
       <section className="pq2-card" aria-labelledby="pq-live">
         <div className="pq2-card__top">
           <div>
-            <h2 id="pq-live" className="pq2-h2">{rec ? <>{amount} paid to {rec.verdict.verified_name ?? 'a verified payee'}</> : 'Loading a real payment…'}</h2>
+            <h2 id="pq-live" className="pq2-h2">{rec ? (rec.verdict.verified_name ? <>{amount} paid to {who}</> : <>{amount} paid · {who}</>) : 'Loading a real payment…'}</h2>
             {rec ? <p className="pq2-sub">Payment <a href={EXPLORER + rec.payment.tx} target="_blank" rel="noreferrer" className="pq2-mono">{short(rec.payment.tx)}</a> · ledger seq {rc.data!.ledger.seq} · verdict {rec.verdict.verdict === 'MATCH' ? 'Match' : rec.verdict.verdict}</p> : null}
+            {laterHref ? <p className="pq2-sub" data-testid="pq-superseded">This record was superseded by a later record · <Link to={laterHref}>open the current record</Link></p> : null}
+            {priorHref && !laterHref ? <p className="pq2-sub" data-testid="pq-supersedes">This record supersedes an earlier record · <Link to={priorHref}>open the earlier record</Link></p> : null}
           </div>
           <div className="pq2-controls">
             <QdaySwitch on={qday} set={setQday} />
