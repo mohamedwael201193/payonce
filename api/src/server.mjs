@@ -129,7 +129,7 @@ const chainUnreachable = (res, e) =>
 export function isNodeError(e) {
   const msg = String(e?.message ?? e ?? '');
   if ([4, 8, 14].includes(Number(e?.code))) return true; // gRPC DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, UNAVAILABLE
-  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|node busy|Too Many Requests/i.test(msg);
+  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|\b429\b|\b502\b|\b503\b|\b504\b|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|socket disconnected|No connection established|fetch failed|network|node busy|node_busy|Too Many Requests|TLS|unexpected eof|Connection dropped|EHOSTUNREACH|ENETUNREACH/i.test(msg);
 }
 const internal = (res, e) => {
   console.error('[api] internal error:', e?.message ?? e);
@@ -408,6 +408,34 @@ export async function warmScanFromStore() {
 }
 export function __resetScanForTests() { served = null; scanInFlight = null; }
 
+
+function lastKnownView(seller, id) {
+  const ck = `${seller}:${id}`;
+  if (terminalRows.has(ck)) return terminalRows.get(ck);
+  const exp = expiredRows.get(ck);
+  if (exp?.view) return exp.view;
+  return served?.rows.find((r) => r.seller === seller && r.id === id) ?? null;
+}
+
+/** When a row read hits a transient node error, reuse the last complete
+    view for that id so a short 429 burst can still produce a complete scan.
+    A mixed pass that both failed some reads AND successfully observed a
+    previously-served id as absent is left incomplete (never shrink totals). */
+function resolveSkippedRows(rows, skippedEntries) {
+  if (!skippedEntries.length) return { rows, skipped: [], complete: true };
+  const filled = [];
+  const still = [];
+  for (const { seller, id } of skippedEntries) {
+    const prev = lastKnownView(seller, id);
+    if (prev) { rows.push(prev); filled.push({ seller, id }); } else still.push({ seller, id });
+  }
+  if (still.length) return { rows, skipped: still.map((s) => s.id), complete: false };
+  const skippedKeys = new Set(skippedEntries.map((s) => `${s.seller}:${s.id}`));
+  const droppedServed = served?.rows.some((r) => !rows.some((x) => x.seller === r.seller && x.id === r.id) && !skippedKeys.has(`${r.seller}:${r.id}`));
+  if (droppedServed) return { rows, skipped: skippedEntries.map((s) => s.id), complete: false };
+  return { rows, skipped: [], complete: true };
+}
+
 async function scanOnce(c) {
   const rows = [];
   const skipped = [];
@@ -416,7 +444,7 @@ async function scanOnce(c) {
     if (ok) {
       if (view) rows.push(view);
     } else {
-      skipped.push(id);
+      skipped.push({ seller: SELLER, id });
     }
   }
   // Frontier discovery: payables registered beyond the server's counter
@@ -430,7 +458,7 @@ async function scanOnce(c) {
     let misses = 0;
     for (let id = top + 1; misses < 3 && id <= top + 200; id += 1) {
       const { view, ok } = await readPayableWithRetry(c, id);
-      if (!ok) { skipped.push(id); break; }
+      if (!ok) { skipped.push({ seller: SELLER, id }); break; }
       if (view) { rows.push(view); found.push(id); misses = 0; } else misses += 1;
     }
     if (found.length) await foldDiscoveredIds(found);
@@ -441,7 +469,7 @@ async function scanOnce(c) {
     if (ok) {
       if (view) rows.push(view);
     } else {
-      skipped.push(id);
+      skipped.push({ seller: SELLER2, id });
     }
   }
   {
@@ -451,7 +479,7 @@ async function scanOnce(c) {
     let misses2 = 0;
     for (let id = top2 + 1; misses2 < 3 && id <= top2 + 200; id += 1) {
       const { view, ok } = await readPayableWithRetry(c, id, SELLER2);
-      if (!ok) { skipped.push(id); break; }
+      if (!ok) { skipped.push({ seller: SELLER2, id }); break; }
       if (view) { rows.push(view); found2.push(id); misses2 = 0; } else misses2 += 1;
     }
     if (found2.length) await foldDiscoveredIds(found2, 2);
@@ -459,9 +487,10 @@ async function scanOnce(c) {
   // Open sellers' recorded invoices (registered from the sellers' own wallets).
   for (const { seller, id } of await openSellers.invoiceKeys()) {
     const { view, ok } = await readPayableWithRetry(c, id, seller);
-    if (ok) { if (view) rows.push(view); } else skipped.push(id);
+    if (ok) { if (view) rows.push(view); } else skipped.push({ seller, id });
   }
-  return { rows, skipped, complete: scanIsComplete(skipped) };
+  const resolved = resolveSkippedRows(rows, skipped);
+  return { rows: resolved.rows, skipped: resolved.skipped, complete: resolved.complete && scanIsComplete(resolved.skipped) };
 }
 
 /** Run ONE scan (single-flight). A complete scan replaces `served` and is
@@ -858,38 +887,73 @@ function rememberRead(kind, seller, id, body) {
   LAST_GOOD_READS.set(`${kind}:${seller}:${id}`, body);
 }
 function sendLastGood(res, kind, seller, id) {
-  const body = LAST_GOOD_READS.get(`${kind}:${seller}:${id}`);
+  const body = lastGoodBody(kind, seller, id);
   if (!body) return false;
   res.setHeader('x-payonce-stale', '1');
   sendJson(res, 200, body);
   return true;
 }
+function lastGoodBody(kind, seller, id) {
+  const cached = LAST_GOOD_READS.get(`${kind}:${seller}:${id}`);
+  if (cached) {
+    return { ...cached, stale: true, served_at: cached.checked_at || cached.served_at || new Date().toISOString() };
+  }
+  if (kind !== 'payable') return null;
+  const row = lastKnownView(seller, id);
+  if (!row) return null;
+  // Build facts from the last complete scan (or terminal cache) without a node read.
+  // chain time falls back to the scan timestamp so is_past_due stays consistent with that snapshot.
+  const slotMs = Number(served?.at ?? Date.now());
+  return null; // filled in sendPayableLastGood below (async payableFacts)
+}
+async function sendPayableLastGood(res, seller, id) {
+  const cached = lastGoodBody('payable', seller, id);
+  if (cached && cached.payable_id != null) {
+    res.setHeader('x-payonce-stale', '1');
+    sendJson(res, 200, cached);
+    return true;
+  }
+  const row = lastKnownView(seller, id);
+  if (!row) return false;
+  try {
+    const facts = await payableFacts(null, row, Number(served?.at ?? Date.now()));
+    facts.checked_at = new Date(served?.at ?? Date.now()).toISOString();
+    facts.stale = true;
+    facts.served_at = facts.checked_at;
+    res.setHeader('x-payonce-stale', '1');
+    sendJson(res, 200, facts);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function __rememberReadForTests(kind, seller, id, body) { rememberRead(kind, seller, id, body); }
+export function __resetLastGoodForTests() { LAST_GOOD_READS.clear(); }
 
 async function handleGetPayable(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
-  const c = await grpc();
-  // Fix-back-9 MF-4: the read goes through the S5 test seam
-  // (readPayableWithRetry) like the stats/invoices scans, so the
-  // handler is testable offline with a stubbed chain reader. A read
-  // that fails all 3 retries is a 503, never a partial answer; the
-  // live-chain path is unchanged when no override is set.
-  const { view, ok } = await readPayableWithRetry(c, id, seller, 3, { fresh: true });
-  if (!ok) {
-    if (sendLastGood(res, 'payable', seller, id)) return;
-    return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
-  }
-  if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
-  let facts;
+  // Never throw out to the dispatcher (that used to become a raw 500). Retry the
+  // node, then serve the last good facts (in-memory or the persisted scan) with
+  // their timestamp. A 503 is only sent when we have no last value at all.
   try {
+    const c = await grpc();
+    const { view, ok } = await readPayableWithRetry(c, id, seller, 3, { fresh: true });
+    if (!ok) {
+      if (await sendPayableLastGood(res, seller, id)) return;
+      return chainUnreachable(res, new Error(`the testnet node did not answer for payable ${id}`));
+    }
+    if (!view) return notFound(res, `No payable ${id} is on the test registry <${REGISTRY.index},${REGISTRY.subindex}>.`);
     const now = await retryNode(() => chainNow(c));
-    facts = await payableFacts(c, view, now.slotMs);
+    const facts = await payableFacts(c, view, now.slotMs);
+    facts.checked_at = new Date().toISOString();
+    facts.stale = false;
+    rememberRead('payable', seller, id, facts);
+    return sendJson(res, 200, facts);
   } catch (e) {
-    if (sendLastGood(res, 'payable', seller, id)) return;
-    throw e;
+    if (await sendPayableLastGood(res, seller, id)) return;
+    return chainUnreachable(res, isNodeError(e) ? e : new Error(`the testnet node did not answer for payable ${id}`));
   }
-  if (facts?.status?.kind === 'paid') rememberRead('payable', seller, id, facts);
-  sendJson(res, 200, facts);
 }
 
 async function handleDocument(req, res, id) {
@@ -1911,7 +1975,9 @@ const server = createServer(async (req, res) => {
   try {
     await ready();
   } catch (e) {
-    return internal(res, new Error(`store unavailable: ${e.message}`));
+    // A store blip must never be a raw 500 on a read: continue and let
+    // handlers serve the last persisted scan / last-good body.
+    console.error('[api] store not ready:', e?.message ?? e);
   }
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1929,6 +1995,8 @@ const server = createServer(async (req, res) => {
   } catch (e) {
     if (e?.message === 'body too large' || e?.message === 'invalid JSON body') return badRequest(res, e.message);
     if (isNodeError(e)) return chainUnreachable(res, e);
+    // Read paths must not surface a raw 500 when the node or store blips.
+    if (req.method === 'GET') return chainUnreachable(res, e);
     return internal(res, e);
   }
 });

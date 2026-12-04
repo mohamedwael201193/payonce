@@ -123,6 +123,26 @@ export async function vaultState({ c, d = LIVE } = {}) {
     return v;
   } catch (e) {
     if (hit) return { ...hit.v, live: false, stale_since: new Date(hit.at).toISOString(), node_error: String(e.message ?? e).slice(0, 160) };
+    // Last recorded run (the challenge file) so the UI can show a real balance and time, never 0 or a bare 503.
+    const rec = run;
+    const ch = rec?.locks?.challenge;
+    const amt = ch ? Number(ch.amount_micro ?? ch.amount_micro_ccd ?? 0) / 1e6 : (Number(rec?.balance_ccd ?? 0) || 0);
+    if (rec?.contract || rec?.vault || amt) {
+      return {
+        live: false,
+        read_at: rec.released_at ?? rec.at ?? rec.locks?.challenge?.created_at ?? new Date().toISOString(),
+        stale_since: new Date().toISOString(),
+        version: d.version,
+        module: d.name,
+        vault: d.addr(rec) ?? rec.contract ?? rec.vault ?? null,
+        book: rec.book ?? null,
+        balance_ccd: amt,
+        owner: rec.owner ?? null,
+        pq_key: rec.pq_key ?? null,
+        locks: rec.locks ?? {},
+        node_error: String(e.message ?? e).slice(0, 160),
+      };
+    }
     throw e;
   }
 }

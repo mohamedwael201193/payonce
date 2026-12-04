@@ -23,7 +23,8 @@
 // (404 absent payable, 503 unreadable payable).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { handleGetPayable, payableFacts, __setChainReaderForTests } from '../src/server.mjs'
+import { handleGetPayable, payableFacts, __setChainReaderForTests, __rememberReadForTests, __resetLastGoodForTests } from '../src/server.mjs'
+import { SELLER } from '../src/chain-v2.mjs'
 
 const CHAIN_TIME_MS = Date.parse('2026-11-25T10:00:00.000Z')
 const DUE = '2026-12-01T08:03:26.555Z'
@@ -49,6 +50,10 @@ function fakeRes() {
   const captured = {}
   return {
     captured,
+    setHeader(name, value) {
+      captured.headers = captured.headers || {}
+      captured.headers[name] = value
+    },
     writeHead(status) {
       captured.status = status
     },
@@ -122,6 +127,28 @@ test('handleGetPayable: stubbed reader throwing on all retries → 503 chain_unr
   assert.equal(res.json.error.retryable, true)
 })
 
+test('handleGetPayable: a busy node after a remembered read returns 200 last-good with its timestamp, never 500', async () => {
+  __resetLastGoodForTests()
+  __rememberReadForTests('payable', SELLER, 10, {
+    payable_id: 10,
+    status: { kind: 'paid', payer: '4MvdMEGC', paid_at: '2026-11-24T08:37:45.593Z' },
+    checked_at: '2026-12-04T04:00:00.000Z',
+    label: 'Lab invoice (testnet, not a real invoice)',
+  })
+  __setChainReaderForTests(async () => {
+    throw new Error('Received HTTP status code 429')
+  })
+  const res = await callGetPayable(10)
+  assert.equal(res.status, 200)
+  assert.equal(res.json.payable_id, 10)
+  assert.equal(res.json.stale, true)
+  assert.equal(res.json.status.kind, 'paid')
+  assert.ok(res.json.served_at || res.json.checked_at)
+  assert.notEqual(res.status, 500)
+  __resetLastGoodForTests()
+})
+
 test('cleanup: the chain stub is removed so no other test file inherits it', () => {
   __setChainReaderForTests(null)
+  __resetLastGoodForTests()
 })

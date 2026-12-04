@@ -42,7 +42,12 @@ export function createStatus({ fetchImpl = fetch, loadCensus, testnetNode, mainn
   }
   return async function status() {
     if (cache && now() - cache.at < ttlMs) return { ...cache.value, cached: true };
-    if (!inflight) inflight = compute().then((v) => { cache = { at: now(), value: v }; return v; }).finally(() => { inflight = null; });
-    return { ...(await inflight), cached: false };
+    try {
+      if (!inflight) inflight = compute().then((v) => { cache = { at: now(), value: v }; return v; }).finally(() => { inflight = null; });
+      return { ...(await inflight), cached: false };
+    } catch (e) {
+      if (cache) return { ...cache.value, cached: true, stale: true, stale_since: new Date(cache.at).toISOString() };
+      throw e;
+    }
   };
 }
