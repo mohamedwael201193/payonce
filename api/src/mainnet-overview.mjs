@@ -11,13 +11,13 @@ import { checkMainnet } from './vop-mainnet.mjs';
 
 const REGISTRY_MCP = process.env.AGENT_REGISTRY_MCP_URL ?? 'https://agent-registry-mcp.concordium.com/mcp';
 
-/** PayOnce's own agent on the mainnet registry. Filled in when the sponsored registration finalizes. */
+/** PayOnce's own agent on the mainnet registry: #5729, registered 4 Dec 2026 12:46 Cairo by sponsored CIS-8004.register. */
 export const MAINNET_AGENT = Object.freeze({
   registry: '<10082,0>',
-  token_id: null,
-  badge: null,
-  owner: null,
-  registration_tx: null,
+  token_id: 5729,
+  badge: 'Mf22qL3p1w4rvzDsegvv7',
+  owner: '3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo',
+  registration_tx: '40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9',
   card_pin_tx: null,
 });
 

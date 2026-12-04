@@ -1,0 +1,69 @@
+{
+  "name": "PayOnce",
+  "description": "Verification of Payee for AI agents on Concordium. Before an agent pays, ask who the account really is: MATCH (pay once), CLOSE_MATCH (a person decides), NO_MATCH (pay nothing) or UNVERIFIED (a person decides). Free to call over REST, hosted MCP, npx payonce-check-payee and npx payonce-mcp. Mainnet mode reads the identity behind a mainnet account.",
+  "url": "https://payonce-tau.vercel.app/.well-known/registry/payonce-mainnet.v1.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "check-payee",
+      "name": "Check a payee before paying",
+      "description": "Verification of Payee: compare the name on an invoice with the identity behind the payee account.",
+      "tags": [
+        "verification-of-payee",
+        "payments",
+        "concordium"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:9dd9ca4d19e9393877d2c44b70f89acb/cis-2:Mf22qL3p1w4rvzDsegvv7",
+          "owner": {
+            "account": "ccd:9dd9ca4d19e9393877d2c44b70f89acb:3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo"
+          },
+          "agentWallet": "ccd:9dd9ca4d19e9393877d2c44b70f89acb:3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo",
+          "contracts": {
+            "cis8004": "ccd:9dd9ca4d19e9393877d2c44b70f89acb:10082.0",
+            "cis8": "ccd:9dd9ca4d19e9393877d2c44b70f89acb:10081.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/Mf22qL3p1w4rvzDsegvv7",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "PayOnce",
+    "url": "https://payonce-tau.vercel.app"
+  },
+  "documentationUrl": "https://github.com/mohamedwael201193/payonce/blob/main/docs/PATH_TO_PRODUCTION.md",
+  "registrations": [
+    {
+      "agentId": 5729,
+      "agentRegistry": "ccd:9dd9ca4d19e9393877d2c44b70f89acb:10082.0"
+    }
+  ]
+}
