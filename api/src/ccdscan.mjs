@@ -78,3 +78,17 @@ export function cachedBindTxFinder(find, kv) {
     return h ?? null;
   };
 }
+
+const HEX64 = /^[0-9a-f]{64}$/i;
+
+/** Recent pay_ccd transaction hashes on a contract instance, newest first (CCDScan GraphQL). */
+export async function ccdscanPayCcdTxs(index, { url = CCDSCAN_GRAPHQL, take = 200, fetch: f = globalThis.fetch, timeoutMs = 15_000 } = {}) {
+  const q = `{ contract(contractAddressIndex:${Number(index)}, contractAddressSubIndex:0){ contractEvents(skip:0, take:${take}){ items{ transactionHash event{ __typename ... on ContractUpdated { receiveName } } } } } }`;
+  const r = await f(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }), signal: AbortSignal.timeout(timeoutMs) });
+  if (!r?.ok) throw new Error(`ccdscan ${r.status}`);
+  const items = (await r.json())?.data?.contract?.contractEvents?.items ?? [];
+  return [...new Set(items
+    .filter((i) => i.event?.__typename === 'ContractUpdated' && String(i.event.receiveName ?? '').endsWith('.pay_ccd'))
+    .map((i) => String(i.transactionHash).toLowerCase())
+  )].filter((h) => HEX64.test(h));
+}

@@ -71,7 +71,7 @@ export function AttackPlayground() {
   return (
     <div className="pq">
       <div className="pq-head">
-        <h4 className="pq-title">Attack playground: tamper with a real release</h4>
+        <h4 className="pq-title">Attack playground: try a changed release</h4>
         <span className="pq-tag live">POST /api/cpqr/verify</span>
       </div>
       <p className="pq-note" style={{ marginTop: 0 }}>

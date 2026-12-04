@@ -31,7 +31,7 @@ describe('/demo', () => {
     render(<MemoryRouter><DemoPage /></MemoryRouter>)
     await user.click(await screen.findByRole('button', { name: 'Run it' }))
     expect(screen.getByTestId('demo-label')).toHaveTextContent('Replay')
-    expect(screen.getByTestId('demo-label')).toHaveTextContent('practice name')
+    expect(screen.getByTestId('demo-label')).toHaveTextContent('labelled testnet test name')
     expect(await screen.findByRole('heading', { name: 'Match' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Pay' }))
     expect(await screen.findByRole('heading', { name: 'Paid once.' })).toBeInTheDocument()

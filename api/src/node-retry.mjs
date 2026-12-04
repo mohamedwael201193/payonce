@@ -4,6 +4,7 @@
 export const READ_METHODS = Object.freeze(new Set([
   'getAccountInfo', 'invokeContract', 'getInstanceInfo', 'getConsensusStatus', 'getBlockInfo', 'getBlockItemStatus',
   'getAccountBalance', 'getCryptographicParameters', 'getModuleSource', 'getEmbeddedSchema',
+  'getBlockTransactionEvents', 'getBlocksAtHeight',
 ]));
 
 const TRANSIENT = /\b429\b|UNAVAILABLE|RESOURCE_EXHAUSTED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|Too Many Requests|socket disconnected|No connection established|DEADLINE_EXCEEDED/i;

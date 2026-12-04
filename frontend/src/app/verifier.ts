@@ -12,6 +12,8 @@ export interface VerifierCommandInput {
   docPath?: string
   /** Seller address. Omitted for seller 1 (the CLI default). */
   seller?: string | null
+  /** Book the payment used (v3 demo, v3, or <index,0>). Omitted for the default v2 registry. */
+  book?: string | null
   /** EUDemo rail: the reservation and confirm transactions. */
   reserveTx?: string | null
   confirmTx?: string | null
@@ -22,9 +24,10 @@ export const PUBLIC_API_BASE = ((import.meta.env.VITE_API_BASE as string | undef
 
 export const VERIFIER_SCRIPT = 'src/verify-payable-v2.mjs'
 
-export function verifierCommand({ payableId, txHash, docPath, seller, reserveTx, confirmTx }: VerifierCommandInput): string {
+export function verifierCommand({ payableId, txHash, docPath, seller, book, reserveTx, confirmTx }: VerifierCommandInput): string {
   const parts = [`node ${VERIFIER_SCRIPT} ${payableId} ${txHash}`]
   if (seller) parts.push(`--seller ${seller}`)
+  if (book) parts.push(`--book ${book}`)
   if (docPath) parts.push(`--doc ${docPath}`)
   if (reserveTx) parts.push(`--reserve ${reserveTx}`)
   if (confirmTx) parts.push(`--confirm ${confirmTx}`)
@@ -46,12 +49,14 @@ export interface ReceiptCommandInput {
   txs: Array<{ label: string; tx_hash: string }>
   /** Base URL of the API, to fetch the registered invoice text. */
   apiBase: string
+  /** Book the payment used, printed as --book when it is not the v2 registry. */
+  book?: string | null
 }
 
 /** The exact commands a receipt prints. The document is fetched from the API
     (the registered LF text) so the run shows the same checks the page shows;
     without it the document row would be "not run". */
-export function receiptCommands({ payableId, seller, sellerOne, txs, apiBase }: ReceiptCommandInput): string | null {
+export function receiptCommands({ payableId, seller, sellerOne, txs, apiBase, book }: ReceiptCommandInput): string | null {
   const paymentTx = paymentTxOf(txs)
   if (!paymentTx) return null
   const leg = (re: RegExp) => txs.find((t) => re.test(t.label))?.tx_hash ?? null
@@ -62,6 +67,7 @@ export function receiptCommands({ payableId, seller, sellerOne, txs, apiBase }: 
     payableId,
     txHash: paymentTx,
     seller: isSellerOne ? null : seller,
+    book: book || null,
     docPath: doc,
     reserveTx: leg(/^reserv/i),
     confirmTx: leg(/^confirm/i),

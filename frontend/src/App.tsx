@@ -234,6 +234,7 @@ export function AppRoutes() {
         <Route path="judges" element={<OldTo to="/app/proof/judges" />} />
         <Route path="age" element={<KeepSearch to="/app/proof/age" />} />
         <Route path="invoices" element={<OldTo to="/app" />} />
+        <Route path="home" element={<OldTo to="/app" />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="/p/:account" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f1f3f8' }} aria-busy="true" />}><PayeePage /></Suspense>} />

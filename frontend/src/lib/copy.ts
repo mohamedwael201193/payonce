@@ -62,6 +62,8 @@ export const COPY = {
     `Refused by this app: ${plain} Nothing was sent to the chain.`,
   reserved: 'Reserved for this payment. The policy gate approved the reservation and the transfer.',
   labInvoiceLabel: 'Lab invoice (testnet, not a real invoice)',
+  dropInvoice: 'Drop the invoice file to check its hash against the chain',
+  dropInvoiceHint: 'Hashed in this browser, then compared to the on-chain document hash. Nothing is uploaded.',
 } as const
 
 // One refused number, one basis, everywhere: the chain total since deploy
@@ -149,4 +151,24 @@ export const LAYER_LABEL: Record<string, string> = {
   app: 'This app',
   node: 'Node',
   server: 'Server',
+}
+
+
+/** When the only incomplete row is the optional invoice-file check, say so — not "9 of 10" as a gap. */
+export function verifierHeadline(
+  result: { passed: number; total: number; checks: Array<{ id: string; status: string }> },
+  time: string,
+): string {
+  const doc = result.checks.find((c) => c.id === 'doc')
+  const othersFailed = result.checks.some((c) => c.id !== 'doc' && c.status === 'fail')
+  if (doc?.status === 'not_run' && !othersFailed) {
+    const chain = result.checks.filter((c) => c.id !== 'doc')
+    const passed = chain.filter((c) => c.status === 'ok').length
+    return `${passed} of ${chain.length} chain checks passed when we re-read the chain at ${time} UTC. Drop the invoice file to check its hash against the chain.`
+  }
+  return COPY.verifierLine(result.passed, result.total, time)
+}
+
+export function receiptBookRef(facts?: { book?: string | null } | null, receipt?: { book?: string | null } | null): string | null {
+  return facts?.book || receipt?.book || null
 }

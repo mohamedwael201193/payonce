@@ -57,3 +57,19 @@ describe('printed verifier commands parse with the real CLI parser', () => {
     expect(a.confirm).toBe(H('f'))
   })
 })
+
+  it('a v3 receipt command carries --book and still parses', () => {
+    const out = receiptCommands({
+      payableId: 187742641995,
+      seller: S1,
+      sellerOne: S1,
+      txs: [{ label: 'Payment', tx_hash: H('7') }],
+      apiBase: 'https://api.example',
+      book: '<13173,0>',
+    })!
+    const run = out.split('\n')[1]
+    expect(run).toContain('--book <13173,0>')
+    const a = parseVerifyArgs(argvOf(run))
+    expect(a.payableId).toBe(187742641995)
+    expect(a.book).toBe('<13173,0>')
+  })

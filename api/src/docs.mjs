@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import { BACKEND_DIR } from './backend.mjs';
 import { SELLER2_ADDRESS, SELLER2_FRESH_ID_START, FRESH_ID_START, OWNER_ADDRESS } from './config.mjs';
 import { storeDocumentRecord, storedDocumentRecord } from './store.mjs';
+import { payLinkInvoiceText } from './dash-invoice.mjs';
 
 const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 
@@ -76,13 +77,41 @@ export async function docForPayableForSeller(seller, id) {
   const found = await docForPayableForSellerStored(seller, id);
   if (found) return found;
   if (seller && seller !== SELLER2_ADDRESS && seller !== OWNER_ADDRESS && isOpen(seller)) return null;
-  return regenerateLabDocument(seller, id);
+  const lab = await regenerateLabDocument(seller, id);
+  if (lab) return lab;
+  return regenerateDashInvoice(seller, id);
 }
 
 // A lab invoice is deterministic given its on-chain fields, so a payable
 // whose stored copy is missing (registered outside this server, or the disk
 // was lost) gets its document regenerated and is served ONLY when the sha256
 // equals the on-chain doc hash. Never guessed: a mismatch returns null.
+
+// PayOnce seller-flow invoices (get-paid, pay link) hash a fixed preimage.
+// When that preimage still matches the on-chain doc_hash, store and serve it
+// so a receipt can run the document check without a visitor dropping the file.
+async function regenerateDashInvoice(seller, id) {
+  try {
+    const { grpc } = await import('./chain-v2.mjs');
+    const { resolvePayableOrNull } = await import('./payable-resolve.mjs');
+    const view = await resolvePayableOrNull(await grpc(), seller, id);
+    if (!view?.expectedPayer || !view.docHash) return null;
+    const text = payLinkInvoiceText({
+      payee: view.payee,
+      payer: view.expectedPayer,
+      amount: view.amount,
+      asset: view.asset,
+      payableId: view.id,
+    });
+    const bytes = Buffer.from(text, 'utf8');
+    if (sha256Hex(bytes) !== String(view.docHash).toLowerCase()) return null;
+    await storeDocument(id, text).catch(() => {});
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
 async function regenerateLabDocument(seller, id) {
   const start = seller === SELLER2_ADDRESS ? SELLER2_FRESH_ID_START : FRESH_ID_START;
   if (id < start) return null;

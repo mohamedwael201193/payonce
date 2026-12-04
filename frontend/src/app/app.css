@@ -525,3 +525,25 @@ textarea.po-input {
 .bl-carried { margin: 6px 0 0; font-size: 13.5px; color: var(--po-warn); }
 .bl-carried--ok { color: var(--po-ok); }
 .bl-lv { color: var(--po-grey) !important; font-weight: 500 !important; }
+
+/* Receipt "Check it without us": keep the command block full width and scroll, never one word per line. */
+.po-app .receipt-cli { min-width: 0; width: 100%; max-width: 100%; }
+.po-app .receipt-cli__pre {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: pre;
+  border-radius: 10px;
+  background: var(--po-ink);
+  color: var(--po-paper);
+  font-family: var(--po-mono);
+  font-size: 13px;
+  line-height: 1.6;
+}

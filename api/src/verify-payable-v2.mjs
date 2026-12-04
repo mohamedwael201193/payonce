@@ -27,16 +27,13 @@ async function main() {
   }
   const { backend } = await import('./backend.mjs');
   const {
-    grpc, getPayable, getRegistryBalance, getTx, getBlockTime, SELLER, SELLER2, updatedEvent,
+    grpc, getRegistryBalance, getTx, getBlockTime, SELLER, updatedEvent,
   } = await import('./chain-v2.mjs');
   const { REGISTRY } = await import('./config.mjs');
   const { verifyCcdV2, verifyPltV2 } = await import('./verifier-v2.mjs');
+  const { resolvePayableOrNull } = await import('./payable-resolve.mjs');
 
-  const { payableId, txHash, docPath, rail: railArg, seller: sellerArg, reserve: reserveArg, confirm: confirmArg } = args;
-  if (sellerArg && sellerArg !== SELLER && sellerArg !== SELLER2) {
-    console.error('error: unknown --seller: expected the seller 1 or seller 2 address.\n' + USAGE);
-    return 2;
-  }
+  const { payableId, txHash, docPath, rail: railArg, seller: sellerArg, reserve: reserveArg, confirm: confirmArg, book: bookArg } = args;
   const seller = sellerArg ?? SELLER;
   let docBytes = null;
   if (docPath) {
@@ -45,13 +42,18 @@ async function main() {
   const c = await grpc();
   let view;
   try {
-    view = await getPayable(c, seller, payableId);
+    view = await resolvePayableOrNull(c, seller, payableId, { book: bookArg, tx: txHash });
   } catch (e) {
-    if (/payable view is None/.test(String(e?.message))) {
-      console.error(`error: payable ${payableId} does not exist for seller ${seller}. ${seller === SELLER ? 'If it belongs to seller 2, add --seller <seller 2 address>.' : 'Check the payable number.'}`);
+    const msg = String(e?.message ?? e ?? '');
+    if (/UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE|429|502|503|ECONN|socket|TLS/i.test(msg)) {
+      console.error(`error: the testnet node could not be read (${msg.slice(0, 180)}). Retry.`);
       return 3;
     }
     throw e;
+  }
+  if (!view) {
+    console.error(`error: payable ${payableId} does not exist for seller ${seller} on the known books. If it is on a v3 book, add --book demo (or the book index). If it belongs to another seller, add --seller <address>.`);
+    return 3;
   }
   // A checkout with CRLF line endings changes the document hash; the registered text is LF.
   if (docBytes && docBytes.includes(13)) {
@@ -65,7 +67,7 @@ async function main() {
   const rail = railArg ?? (view.asset === 'CCD' ? 'ccd' : 'eudemo');
   const summary = await getTx(c, txHash);
   const blockTime = await getBlockTime(c, summary.blockHash);
-  const balance = await getRegistryBalance(c);
+  const balance = await getRegistryBalance(c, view);
   // PLT evidence (same shapes the server builds in pltEvidenceFor).
   async function evidence(hash, name) {
     if (!hash) return null;

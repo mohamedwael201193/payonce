@@ -5,11 +5,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { api } from '../lib/api'
-import { COPY } from '../lib/copy'
+import { COPY, receiptBookRef, verifierHeadline } from '../lib/copy'
 import { formatUtcTime } from '../lib/format'
 import { ApiError, type PayableFacts, type Receipt } from '../lib/types'
+import type { PayableLookup } from '../lib/api'
 import { useConfig } from '../hooks/useApi'
 import { CheckRows, CheckRowsSkeleton } from './Checks'
+import { InvoiceHashCheck } from './InvoiceHashCheck'
 import { tidyAmount } from './format'
 import { sellerName, type PayableKey, type SellerInfo } from './keys'
 import { PUBLIC_API_BASE, receiptCommands } from './verifier'
@@ -19,22 +21,34 @@ import { Button, Card, CopyButton, ExplorerTx, KeyValue, Notice, StatusPill, use
 import { MandateCaps } from '../shell/Mandate'
 import { Address } from './Address'
 
+export function receiptLookup(opts: { lookup?: PayableLookup; facts?: PayableFacts | null; receipt?: Receipt }): PayableLookup {
+  const tx =
+    opts.lookup?.tx ||
+    (opts.facts?.status.kind === 'paid' ? opts.facts.status.payment_tx : undefined) ||
+    opts.receipt?.txs?.[0]?.tx_hash
+  const book = opts.lookup?.book || opts.facts?.book || opts.receipt?.book || undefined
+  return { tx: tx || undefined, book: book || undefined }
+}
+
 export function ReceiptView({
   keyOf,
   receipt,
   facts,
   sellers,
+  lookup,
 }: {
   keyOf: PayableKey
   receipt: Receipt
   facts?: PayableFacts | null
   sellers: SellerInfo[]
+  lookup?: PayableLookup
 }) {
   const explorer = useExplorerBase()
   const config = useConfig()
+  const lookupOf = receiptLookup({ lookup, facts, receipt })
   const verify = useQuery({
-    queryKey: ['verify-after', keyOf.seller, keyOf.id],
-    queryFn: () => api.verify(keyOf.id, 'after_pay', undefined, keyOf.seller),
+    queryKey: ['verify-after', keyOf.seller, keyOf.id, lookupOf.book, lookupOf.tx],
+    queryFn: () => api.verify(keyOf.id, 'after_pay', undefined, keyOf.seller, lookupOf),
     retry: 1,
     staleTime: 30_000,
     refetchOnMount: 'always',
@@ -45,6 +59,7 @@ export function ReceiptView({
     sellerOne: sellers[0]?.seller,
     txs: receipt.txs,
     apiBase: PUBLIC_API_BASE,
+    book: lookupOf.book,
   })
   const result = verify.data
 
@@ -68,7 +83,18 @@ export function ReceiptView({
         <KeyValue label="Payee, from the chain">
           <Address value={receipt.payee} kind="account" label="payee account" expandable />
         </KeyValue>
-        <KeyValue label="Paid from">{receipt.payer_label}</KeyValue>
+        <KeyValue label="Paid from">
+          {receipt.payer ? (
+            <>
+              <Address value={receipt.payer} kind="account" label="payer account" expandable />
+              {receipt.payer_label && receipt.payer_label !== receipt.payer ? (
+                <span className="text-sm text-po-grey"> ({receipt.payer_label})</span>
+              ) : null}
+            </>
+          ) : (
+            receipt.payer_label
+          )}
+        </KeyValue>
         {facts?.status.kind === 'paid' ? <KeyValue label="Paid at">{formatPaidAt(facts.status.paid_at)}</KeyValue> : null}
       </dl>
 
@@ -128,24 +154,25 @@ export function ReceiptView({
           ) : result ? (
             <>
               <p className="text-[15px] text-po-ink" data-testid="verifier-line">
-                {COPY.verifierLine(result.passed, result.total, formatUtcTime(result.checked_at))}
+                {verifierHeadline(result, formatUtcTime(result.checked_at))}
               </p>
               <details>
                 <summary className="cursor-pointer text-[15px] text-po-grey">Show every check</summary>
                 <div className="mt-3"><CheckRows result={result} /></div>
               </details>
+              {facts?.doc_sha256 ? <div className="mt-3"><InvoiceHashCheck onChainHash={facts.doc_sha256} /></div> : null}
             </>
           ) : null}
         </div>
       </div>
 
       {cmd ? (
-        <div>
+        <div className="receipt-cli min-w-0 w-full">
           <h3 className="text-lg font-medium text-po-ink">Check it without us</h3>
           <p className="mt-1 text-[15px] text-po-grey">
             Run these from the <code className="po-hash">api/</code> folder of the repository (after <code className="po-hash">npm install</code> there and in <code className="po-hash">backend/</code>). The first line downloads the registered invoice text. It reads the chain and needs no keys.
           </p>
-          <pre className="mt-3 overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] text-po-paper" data-testid="verifier-command">
+          <pre className="receipt-cli__pre mt-3" data-testid="verifier-command">
             {cmd}
           </pre>
           <div className="mt-3">
@@ -156,11 +183,13 @@ export function ReceiptView({
 
       <PqSignatureRow txs={receipt.txs.map((t) => t.tx_hash)} />
 
-      <p className="border-t border-po-line pt-4 text-sm text-po-grey">
+      <p className="border-t border-po-line pt-4 text-sm text-po-grey" data-testid="receipt-footer">
         {COPY.receiptFooter}
-        {config.data
-          ? ` Registry <${config.data.registry.index},${config.data.registry.subindex}>, verifier ${config.data.verifier.file}.`
-          : ''}
+        {receiptBookRef(facts, receipt)
+          ? ` Registry ${receiptBookRef(facts, receipt)}, verifier ${config.data?.verifier.file ?? 'verify-payable-v2.mjs'}.`
+          : config.data?.verifier.file
+            ? ` Verifier ${config.data.verifier.file}.`
+            : ''}
       </p>
     </Card>
   )

@@ -40,6 +40,12 @@ export async function grpc() {
   return client;
 }
 
+/** Drop a cached client after a broken TLS/gRPC connection so the next read opens a new one. */
+export function resetGrpc() {
+  client = null;
+}
+
+
 export async function chainNow(c) {
   const { chain } = await backend();
   const consensus = chain.toJson(await c.getConsensusStatus());

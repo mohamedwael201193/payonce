@@ -133,7 +133,7 @@ export function ReceiptPage() {
           {loading ? 'Reading the testnet live. Meanwhile this is the copy saved' : 'The testnet read is slow right now, so this is the copy saved'} {saved.source === 'bundled' ? 'with the site' : 'in this browser'} at{' '}
           {formatUtcDateTime(saved.saved_at)}. The payment itself is final on chain.
         </Notice>
-        <ReceiptView keyOf={key!} receipt={saved.receipt} facts={saved.payable} sellers={dir.sellers} />
+        <ReceiptView keyOf={key!} receipt={saved.receipt} facts={saved.payable} sellers={dir.sellers} lookup={lookup} />
       </div>
     )
   } else if (payable.isLoading) {
@@ -193,7 +193,7 @@ export function ReceiptPage() {
       </Notice>
     )
   } else {
-    body = <ReceiptView keyOf={key!} receipt={receipt.data} facts={payable.data} sellers={dir.sellers} />
+    body = <ReceiptView keyOf={key!} receipt={receipt.data} facts={payable.data} sellers={dir.sellers} lookup={lookup} />
   }
 
   return (

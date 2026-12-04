@@ -6,10 +6,12 @@
 // and the contract's paidAt IS the pay block's slot time, so the block is
 // found by binary search on height (slotTime is monotonic in height).
 // Proven live for payable 1005: returns 24494923… (see API_PERSIST_REPORT).
-import { grpc, SELLER } from './chain-v2.mjs';
+import { grpc, resetGrpc, getTx, SELLER } from './chain-v2.mjs';
 import { REGISTRY } from './config.mjs';
 import { backend } from './backend.mjs';
-import { resolvePayableOrNull } from './payable-resolve.mjs';
+import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
+import { withRetry, isTransient } from './node-retry.mjs';
+import { ccdscanPayCcdTxs } from './ccdscan.mjs';
 
 /** Slot time (ms) of the FINALIZED block at a height, or null. */
 async function finalizedSlotMsAt(c, height) {
@@ -50,10 +52,32 @@ export async function findBlockAtTime(c, paidAtMs) {
     else hi = mid;
   }
   const slotMs = await finalizedSlotMsAt(c, lo);
-  if (slotMs !== paidAtMs) return null;
+  if (slotMs == null) return null;
+  // Accept the first finalized block at or after paidAt, within 30 s — slot
+  // time and the contract's paidAt can differ by a tick, and an exact
+  // inequality used to drop a real payment (no receipt).
+  if (Math.abs(slotMs - paidAtMs) > 30_000) return null;
   const hash = await finalizedHashAt(c, lo);
   if (!hash) return null;
   return { height: lo, hash, slotMs };
+}
+
+
+/** The SDK returns a Promise of an async iterable (not the iterable itself).
+ *  The whole read (including iteration) is retried: a TLS drop after the
+ *  promise resolves used to look like "no receipt" or fail the sweep mid-scan. */
+export async function listBlockTransactionEvents(c, blockHash) {
+  return withRetry(async () => {
+    const ret = await c.getBlockTransactionEvents(blockHash);
+    if (ret != null && typeof ret[Symbol.asyncIterator] === 'function') {
+      const out = [];
+      for await (const item of ret) out.push(item);
+      return out;
+    }
+    if (Array.isArray(ret)) return ret;
+    if (ret != null && typeof ret[Symbol.iterator] === 'function') return [...ret];
+    return [];
+  }, { onRetry: () => resetGrpc() });
 }
 
 /** Scan one block's tx events for the Paid event of a payable. Returns the
@@ -61,7 +85,7 @@ export async function findBlockAtTime(c, paidAtMs) {
  *  view (amount + payee) when a view is supplied. */
 export async function scanBlockForPaidTx(c, blockHash, payableId, seller, view = null) {
   const { v2ev } = await backend();
-  for await (const item of c.getBlockTransactionEvents(blockHash)) {
+  for (const item of await listBlockTransactionEvents(c, blockHash)) {
     const it = JSON.parse(JSON.stringify(item, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
     const evs = it.events ?? [];
     const bookIndex = Number(view?.book_index ?? REGISTRY.index);
@@ -110,7 +134,40 @@ export async function recoverCcdPaymentTx(payableId, seller = SELLER) {
   if (view.asset !== 'CCD') return null;
   const paidAtMs = Number(view.record?.paidAtMs);
   if (!Number.isFinite(paidAtMs) || paidAtMs <= 0) return null;
-  const block = await findBlockAtTime(c, paidAtMs);
-  if (!block) return null;
-  return scanBlockForPaidTx(c, block.hash, payableId, seller, view);
+  try {
+    const block = await findBlockAtTime(c, paidAtMs);
+    if (block) {
+      try {
+        const tx = await scanBlockForPaidTx(c, block.hash, payableId, seller, view);
+        if (tx) return tx;
+        for (const d of [-2n, -1n, 1n, 2n]) {
+          const hash = await finalizedHashAt(c, block.height + d);
+          if (!hash) continue;
+          const n = await scanBlockForPaidTx(c, hash, payableId, seller, view);
+          if (n) return n;
+        }
+      } catch (e) {
+        if (!isTransient(e)) throw e;
+        // Public node often drops GetBlockTransactionEvents; CCDScan is the fallback.
+      }
+    }
+  } catch (e) {
+    if (!isTransient(e)) throw e;
+  }
+  return recoverFromCcdscan(view);
+}
+
+/** When the node will not serve block events, match the payable against recent pay_ccd txs on its book. */
+export async function recoverFromCcdscan(view, { fetch: f, list = ccdscanPayCcdTxs } = {}) {
+  const index = Number(view?.book_index);
+  if (!Number.isFinite(index) || index <= 0) return null;
+  const hashes = await list(index, f ? { fetch: f } : {});
+  const c = await grpc();
+  for (const h of hashes) {
+    try {
+      const summary = await withRetry(() => getTx(c, h));
+      if (paymentTxMatches(summary, view)) return h;
+    } catch { /* try the next hash */ }
+  }
+  return null;
 }

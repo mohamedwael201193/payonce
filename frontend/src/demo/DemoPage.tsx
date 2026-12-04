@@ -256,9 +256,9 @@ export function DemoPage() {
       <footer className="dm-foot" data-testid="demo-label">
         <span className={`dm-pill ${run.live ? 'is-live' : ''}`}>{ready ? (run.live ? 'Live run' : run.source === 'recent' ? 'Last run' : 'Replay') : 'Loading'}</span>
         {ready
-          ? (run.live ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a practice name.`
-            : run.source === 'recent' ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a practice name.`
-            : 'A recorded payment on the test network. The name on the invoice is a practice name.')
+          ? (run.live ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a labelled testnet test name.`
+            : run.source === 'recent' ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a labelled testnet test name.`
+            : 'A recorded payment on the test network. The name on the invoice is a labelled testnet test name.')
           : 'Looking for a live run. If it takes too long, a recording will play instead.'}
         {ready ? (
           <details className="dm-details">

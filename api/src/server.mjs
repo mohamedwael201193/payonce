@@ -132,6 +132,10 @@ export function isNodeError(e) {
   if ([4, 8, 14].includes(Number(e?.code))) return true; // gRPC DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, UNAVAILABLE
   return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|\b429\b|\b502\b|\b503\b|\b504\b|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|socket disconnected|No connection established|fetch failed|network|node busy|node_busy|Too Many Requests|TLS|unexpected eof|Connection dropped|EHOSTUNREACH|ENETUNREACH/i.test(msg);
 }
+export function isStoreError(e) {
+  return /out of range for type integer|invalid input syntax for type|deadlock detected|could not connect to server|the database system is|too many clients|connection terminated unexpectedly|ECONNRESET/i.test(String(e?.message ?? e ?? ''));
+}
+
 const internal = (res, e) => {
   console.error('[api] internal error:', e?.message ?? e);
   apiError(res, 500, 'internal', 'server', 'Something went wrong on our side. Nothing was sent unless a transaction link appears above.');
@@ -1092,7 +1096,8 @@ async function handleVerify(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
   const c = await grpc();
-  const view = await retryNode(() => resolvePayableOrNull(c, seller, id));
+  const q = requestQuery(req);
+  const view = await retryNode(() => resolvePayableOrNull(c, seller, id, { book: q.get('book'), tx: q.get('tx') }));
   if (!view) return notFound(res, missingPayableMessage(id));
   const now = await retryNode(() => chainNow(c));
   const docBytes = docSha256 ? null : await docForPayableForSeller(seller, id);
@@ -1138,9 +1143,9 @@ async function handleVerify(req, res, id) {
     });
   }
 
-  // after_pay: the payment tx comes from the store / evidence index.
-  const { txs } = await paymentTxsFor(id, view);
-  const balance = await retryNode(() => getRegistryBalance(c));
+  // after_pay: hinted ?tx= / ?book= first, then store / chain recover.
+  const { txs } = await paymentTxsFor(id, view, { tx: q.get('tx') });
+  const balance = await retryNode(() => getRegistryBalance(c, view));
   if (view.status !== 'Paid') {
     return sendJson(res, 200, {
       payable_id: id, mode, verdict: 'blocked',
@@ -1172,6 +1177,19 @@ async function handleVerify(req, res, id) {
     });
   }
   const summary = await retryNode(() => getTx(c, payHash));
+  if (!summary?.blockHash) {
+    return sendJson(res, 200, {
+      payable_id: id, mode, verdict: 'blocked',
+      passed: 0, total: view.asset === 'CCD' ? 10 : 14,
+      blocked_reason: 'tx_unreadable',
+      checks: [{
+        id: 'tx_finalized', label: 'Payment transaction is finalized', status: 'not_run',
+        detail: 'The payment hash is known but the node has not returned its finalized block yet. Retry in a moment.',
+        layer: 'node',
+      }],
+      checked_at: new Date().toISOString(), read_ms: Date.now() - started,
+    });
+  }
   const blockTime = await retryNode(() => getBlockTime(c, summary.blockHash));
   // MF-3: the EUDemo run supplies the stored reserve/confirm evidence
   // (pltEvidenceFor) — without it the fail-closed rows would fail every
@@ -2061,7 +2079,7 @@ const server = createServer(async (req, res) => {
     return notFound(res, `No route ${req.method} ${url.pathname}.`);
   } catch (e) {
     if (e?.message === 'body too large' || e?.message === 'invalid JSON body') return badRequest(res, e.message);
-    if (isNodeError(e)) return chainUnreachable(res, e);
+    if (isNodeError(e) || isStoreError(e)) return chainUnreachable(res, e);
     // Read paths must not surface a raw 500 when the node or store blips.
     if (req.method === 'GET') return chainUnreachable(res, e);
     return internal(res, e);

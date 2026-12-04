@@ -27,6 +27,11 @@ export function blockedText(result: VerifyResponse): string {
 
 const WORD: Record<CheckRow['status'], string> = { ok: 'Passed', fail: 'Failed', info: 'Info', not_run: 'Not run' }
 
+export function checkWord(c: CheckRow): string {
+  if (c.id === 'doc' && c.status === 'not_run') return 'Optional'
+  return WORD[c.status]
+}
+
 export function CheckRows({ result }: { result: VerifyResponse }) {
   return (
     <ul className="divide-y divide-po-line rounded-[10px] border border-po-line bg-po-surface" aria-label="Checks">
@@ -43,7 +48,7 @@ export function CheckRows({ result }: { result: VerifyResponse }) {
             <span
               className={`text-xs font-semibold ${c.status === 'ok' ? 'text-po-ok' : c.status === 'fail' ? 'text-po-bad' : 'text-po-grey'}`}
             >
-              {WORD[c.status]}
+              {checkWord(c)}
             </span>
             <LayerLabel layer={c.layer} />
           </div>

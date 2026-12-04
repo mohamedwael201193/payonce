@@ -180,6 +180,9 @@ const payableSchema = z.object({
   }),
   doc_sha256: z.string(),
   label: z.string(),
+  book: z.string().nullable().optional(),
+  book_index: z.union([z.string(), z.number()]).nullable().optional(),
+  registry_name: z.string().nullable().optional(),
 })
 
 const checkSchema = z.object({
@@ -235,7 +238,11 @@ const receiptSchema = z.object({
   seller: z.string().optional(),
   amount_display: z.string(),
   payee: z.string(),
+  payer: z.string().nullable().optional(),
   payer_label: z.string(),
+  book: z.string().nullable().optional(),
+  book_index: z.union([z.string(), z.number()]).nullable().optional(),
+  registry_name: z.string().nullable().optional(),
   txs: z.array(z.object({ label: z.string(), tx_hash: z.string(), explorer_url: z.string() })),
   verifier: z
     .object({ passed: z.number(), total: z.number(), checked_at: z.string() })
@@ -629,8 +636,8 @@ export const api = {
   // v9: the key of a payable is (seller, id). The seller travels as
   // ?seller=<address> on every call that names a payable, so a seller-2 row
   // can never read, check or pay seller 1's payable of the same id.
-  verify: (id: number, mode: 'before_pay' | 'after_pay', doc_sha256?: string, seller?: string) =>
-    request<VerifyResponse>(`/api/payables/${id}/verify${sellerQuery(seller)}`, verifySchema, {
+  verify: (id: number, mode: 'before_pay' | 'after_pay', doc_sha256?: string, seller?: string, lookup?: PayableLookup) =>
+    request<VerifyResponse>(`/api/payables/${id}/verify${sellerQuery(seller, lookup)}`, verifySchema, {
       method: 'POST',
       body: JSON.stringify({ mode, ...(doc_sha256 ? { doc_sha256 } : {}) }),
     }),

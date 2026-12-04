@@ -154,6 +154,9 @@ export interface PayableFacts {
   agent: { registry: { index: number; subindex: number }; token: string }
   doc_sha256: string
   label: string
+  book?: string | null
+  book_index?: string | number | null
+  registry_name?: string | null
 }
 
 export interface CheckRow {
@@ -212,7 +215,11 @@ export interface Receipt {
   seller?: string
   amount_display: string
   payee: string
+  payer?: string | null
   payer_label: string
+  book?: string | null
+  book_index?: string | number | null
+  registry_name?: string | null
   txs: Array<{ label: string; tx_hash: string; explorer_url: string }>
   verifier: { passed: number; total: number; checked_at: string } | null
   payment_tx_source: 'chain' | 'server_store'

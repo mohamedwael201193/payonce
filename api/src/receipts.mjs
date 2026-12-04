@@ -38,10 +38,20 @@ import {
 import { verifyCcdV2, verifyPltV2, pltReceiptExtraChecks } from './verifier-v2.mjs';
 import { docForPayable, docForPayableForSeller, recordedPaymentTx, recordedPaymentTxForSeller } from './docs.mjs';
 import { loadReceipts, saveReceipt, updateCounters, loadConsents, receiptKey, consentKey } from './store.mjs';
-import { REGISTRY, OWNER_ADDRESS, txUrl } from './config.mjs';
+import { REGISTRY, OWNER_ADDRESS, PAYER_ADDRESS, txUrl } from './config.mjs';
 import { recoverCcdPaymentTx } from './recover.mjs';
 import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
 import { withRetry } from './node-retry.mjs';
+
+/** The account that paid, plus a short label only when it is the lab payer. */
+export function receiptPayerFields(view) {
+  const payer = view?.record?.payer ?? null;
+  if (!payer) return { payer: null, payer_label: '' };
+  return {
+    payer,
+    payer_label: payer === PAYER_ADDRESS ? 'Demo payer account (lab)' : payer,
+  };
+}
 
 export const ART12_RETENTION =
   'Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.';
@@ -91,7 +101,7 @@ export function buildArt12Core({ payableId, view, txs, verifier, consent }) {
       : [],
     consent: consent ? { status: consent.status, vra_tx: consent.vraTx, vaa_tx: consent.vaaTx, consent_sha256: consent.consentSha256 } : null,
     retention: ART12_RETENTION,
-    registry: `<${REGISTRY.index},${REGISTRY.subindex}>`,
+    registry: view.book ?? `<${REGISTRY.index},${REGISTRY.subindex}>`,
     network: 'testnet',
   };
 }
@@ -302,7 +312,12 @@ export async function paymentTxsFor(payableId, view, opts = {}) {
       const tx = await recoverCcdPaymentTx(payableId, view.seller);
       if (tx) return { txs: [['Payment', tx]], source: 'chain' };
     }
-  } catch { /* fall through: no receipt rather than a guessed one */ }
+  } catch (e) {
+    // A node or store blip must surface (503), not look like "no receipt".
+    const msg = String(e?.message ?? e ?? '');
+    if (/UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE|429|502|503|504|ECONN|ETIMEDOUT|socket|TLS|Too Many Requests|node busy/i.test(msg)) throw e;
+    /* other errors: fall through rather than invent a hash */
+  }
   return found;
 }
 
@@ -404,7 +419,10 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
     seller: view.seller,
     amount_display: amountDisplay,
     payee: view.payee,
-    payer_label: 'Demo payer account (lab)',
+    ...receiptPayerFields(view),
+    book: view.book ?? null,
+    book_index: view.book_index ?? null,
+    registry_name: view.registry_name ?? null,
     txs: txs.map(([label, hash]) => ({ label, tx_hash: hash, explorer_url: txUrl(hash) })),
     verifier,
     payment_tx_source: source,

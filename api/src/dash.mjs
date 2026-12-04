@@ -14,6 +14,8 @@
 import { randomBytes } from 'node:crypto';
 import { V3_ERRORS, serProposePayee, serRegisterPayable, serPayableKey, serConfirmPlt } from './vop-chain.mjs';
 import { legalNameHash, presentationAnchor, sha256Hex } from './vop.mjs';
+import { getPaidInvoiceText, redirectInvoiceText, payLinkInvoiceText } from './dash-invoice.mjs';
+import { storeDocument } from './docs.mjs';
 import { factsFromPresentation } from './vop-service.mjs';
 
 export const DASH_POLICY = Object.freeze({
@@ -28,6 +30,11 @@ export const PAYER_LABEL = 'reference payer run by PayOnce';
 export const ERR_NAMES = { '-5': 'WrongStatus', ...V3_ERRORS };
 import { ADDR } from './addr.mjs';
 const HOUR = 3_600_000; const DAY = 86_400_000;
+async function persistDashInvoice(payableId, text) {
+  try { await storeDocument(payableId, text); }
+  catch (e) { console.error('[dash] store invoice', payableId, e?.message ?? e); }
+}
+
 const TERMINAL = new Set(['paid', 'refused', 'failed']);
 
 export class DashError extends Error {
@@ -265,13 +272,15 @@ export function createDashboard(deps) {
       }
       if (j.payable_id == null) await save(j, { payable_id: randomPayableId() });
       const due = now() + DAY;
+      const invoiceText = getPaidInvoiceText(j);
       const reg = serRegisterPayable({
         payable_id: j.payable_id, payee: j.payee, amount: BigInt(j.amount_micro), asset: 'CCD', due_ms: due,
-        doc_hash: sha256Hex(`payonce dashboard invoice ${j.job_id} ${j.name} ${j.reference ?? ''}`), agent_token: agentToken, expected_payer: payer, legal_ref: null,
+        doc_hash: sha256Hex(invoiceText), agent_token: agentToken, expected_payer: payer, legal_ref: null,
       }).toString('hex');
       const r1 = await op(`register:${j.job_id}`, 'seller', () => chain.sign('seller', 'register_payable', reg, 0n, 12000n), (h) => save(j, { register_tx: h }));
       await save(j, { register_tx: r1.hash, stage: 'paying' });
       if (!r1.ok) throw new Error(`register_payable was refused (reject ${r1.reject}, ${r1.hash})`);
+      await persistDashInvoice(j.payable_id, invoiceText);
       const key = serPayableKey({ seller, payable_id: j.payable_id }).toString('hex');
       const r2 = await op(`pay:${j.job_id}`, 'payer', () => chain.sign('payer', 'pay_ccd', key, BigInt(j.amount_micro), policy.payEnergy + 6000n), (h) => save(j, { pay_tx_pending: h }));
       if (r2.ok) {
@@ -326,14 +335,16 @@ export function createDashboard(deps) {
     } else {
       // Forced: even if the agent ignored check_payee, the book will not put this account on an invoice.
       const pid = randomPayableId();
+      const invoiceText = redirectInvoiceText({ job_id: j.job_id, to });
       const reg = serRegisterPayable({
         payable_id: pid, payee: to, amount: BigInt(j.amount_micro), asset: 'CCD', due_ms: now() + DAY,
-        doc_hash: sha256Hex(`payonce dashboard redirect ${j.job_id} ${to}`), agent_token: agentToken, expected_payer: payer, legal_ref: null,
+        doc_hash: sha256Hex(invoiceText), agent_token: agentToken, expected_payer: payer, legal_ref: null,
       }).toString('hex');
       const pv = await chain.preview(seller, 'register_payable', reg, 0n);
       if (!pv.ok && Number(pv.reject) <= -28 && Number(pv.reject) >= -36) {
         const r = await op(`redirect:${j.job_id}`, 'seller', () => chain.sign('seller', 'register_payable', reg, 0n, policy.refusedEnergy));
         if (!r.ok && r.reject != null) refusal = { code: r.reject, name: ERR_NAMES[String(r.reject)] ?? 'Rejected', tx_hash: r.hash };
+        else if (r.ok) await persistDashInvoice(pid, invoiceText);
         note = refusal ? `Forced anyway, the chain refused: ${refusal.name} (${refusal.code}).` : 'Forced attempt did not produce a refusal.';
       } else {
         note = pv.ok ? 'This account is bound in the book, so only check_payee stops the agent here; nothing was sent.' : `The book would refuse (reject ${pv.reject}); nothing was sent.`;
@@ -402,12 +413,14 @@ export function createDashboard(deps) {
       await budget(`dash:paytx:payer:${payerAcct}`, DAY, policy.payTxPerPayerPerDay, 'This wallet made several payment links today; try again tomorrow.');
       await budget('dash:paytx:day', DAY, policy.payTxPerDay, 'Daily limit for payment links reached; try again tomorrow.');
       const pid = randomPayableId();
+      const invoiceText = payLinkInvoiceText({ payee, payer: payerAcct, amount, asset, payableId: pid });
       const reg = serRegisterPayable({
         payable_id: pid, payee, amount, asset, due_ms: now() + DAY,
-        doc_hash: sha256Hex(`payonce dashboard pay link ${payee} ${payerAcct} ${amount} ${asset} ${pid}`), agent_token: agentToken, expected_payer: payerAcct, legal_ref: null,
+        doc_hash: sha256Hex(invoiceText), agent_token: agentToken, expected_payer: payerAcct, legal_ref: null,
       }).toString('hex');
       const r = await op(`paylink:${key}:${pid}`, 'seller', () => chain.sign('seller', 'register_payable', reg, 0n, 12000n));
       if (!r.ok) throw new DashError(502, 'chain_rejected', `The book refused the invoice for this payment (reject ${r.reject}).`, { tx_hash: r.hash, reject: r.reject });
+      await persistDashInvoice(pid, invoiceText);
       link = { payable_id: pid, register_tx: r.hash, payee, payer: payerAcct, amount_micro: amount.toString(), asset, verdict: check.verdict, at: iso(now()) };
       await kv.put('dash_paylink', key, link);
       await kv.put('dash_paylink_by_payer', `${payerAcct}:${pid}`, link);

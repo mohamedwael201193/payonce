@@ -199,6 +199,7 @@ describe('legacy redirects', () => {
     ['/app/age?x=1', '/app/proof/age?x=1'],
     [`/app/pay/${S1}/2`, '/app'],
     ['/app/invoices', '/app'],
+    ['/app/home', '/app'],
     ['/app/x402', '/app/agents/x402'],
     ['/app/check', '/app/pay/check'],
     ['/app/payments', '/app/pay/agents'],

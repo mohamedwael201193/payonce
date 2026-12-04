@@ -62,7 +62,7 @@ function docCheck(view, docBytes, docSha256) {
   if (docSha256) {
     return row('doc', 'Invoice document matches the on-chain hash', docSha256.toLowerCase() === view.docHash.toLowerCase() ? 'ok' : 'fail', `supplied sha256=${docSha256.slice(0, 16)}…, stored=${view.docHash.slice(0, 16)}…`, 'chain');
   }
-  return row('doc', 'Invoice document matches the on-chain hash', 'not_run', 'no invoice document supplied; stored doc_hash recorded, not passed', 'chain');
+  return row('doc', 'Invoice document matches the on-chain hash', 'not_run', 'No invoice file is on hand. This is optional: drop the invoice file on the receipt to check its hash against the chain.', 'chain');
 }
 
 function registryZeroCheck(balance) {
