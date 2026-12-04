@@ -1,6 +1,7 @@
 // /app/vault: "Break the Vault". Live CPQR-1 vault state (GET /api/cpqr/vault), the refused attempts recorded on chain
 // (GET /api/cpqr/attempts) and an interactive tamper check (POST /api/cpqr/verify).
 import { useQuery } from '@tanstack/react-query'
+import { VAULT } from '../docs/data'
 import { BookOpen, ExternalLink } from 'lucide-react'
 import { useDocumentTitle } from '../app/hooks'
 import { PageHeader } from '../app/ui'
@@ -33,7 +34,7 @@ export function VaultPage() {
   const num = (n: number | undefined) => (n == null ? '…' : n.toLocaleString('en-US'))
   return (
     <div className="vt" data-testid="vault-page">
-      <PageHeader title="Break the Vault" lead="100 testnet CCD. One post-quantum lock. The contract releases it only for a hash-based signature from our published root, checked on chain." />
+      <PageHeader title="Break the Vault" lead="100 testnet CCD in a reference lock. The contract releases it only for a hash-based signature from the owner's registered key, checked on chain. A valid signature always consumes its one-time key." />
       <div className="vt-kpis" data-testid="vault-kpis">
         <div className="vt-kpi"><small>In the vault</small><b>{v ? `${num(v.balance_ccd)} CCD` : '…'}</b></div>
         <div className="vt-kpi"><small>Refused attempts</small><b>{num(v?.stats.refused_attempts)}</b></div>
@@ -44,14 +45,15 @@ export function VaultPage() {
       <section className="sx-card" aria-labelledby="vt-root-h">
         <h2 id="vt-root-h" className="text-[17px] font-bold">The published post-quantum root</h2>
         <div className="vt-root" data-testid="vault-root">
-          <span>Vault <code>{v?.vault ?? '<13228,0>'}</code> on Concordium testnet</span>
+          <span>Vault <code>{v?.vault ?? VAULT}</code> (CPQR-1.1) on Concordium testnet</span>
           <span>Root <code>{v ? short(v.pq_key.root, 10, 8) : '…'}</code></span>
           <span>WOTS+ w=16 · SHA-256 · height {v?.pq_key.height ?? '…'}</span>
         </div>
         <ol className="vt-how mt-3">
           <li>The owner registers a hash-based key root with proof of possession.</li>
           <li>Every release names the lock, payee and amount, and is signed by the next one-time key.</li>
-          <li>The contract checks the VoP Match and the signature before any CCD moves.</li>
+          <li>The contract checks the signature first and spends that one-time key, then the lock and the VoP Match, before any CCD moves.</li>
+          <li>The last key is kept for rotation, and every digest includes the network, so a testnet signature is useless on mainnet.</li>
         </ol>
       </section>
       <section className="sx-card" aria-labelledby="vt-att-h">

@@ -1,4 +1,4 @@
-// "Try to break it": take the published release of lock 0 (a real, finalized testnet release), tamper with it,
+// "Try to break it": take the published release of lock 1 (a real, finalized CPQR-1.1 testnet release), tamper with it,
 // and ask POST /api/cpqr/verify what the vault's hash-based check says. Nothing is signed or sent on chain.
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -6,10 +6,10 @@ import { ShieldAlert } from 'lucide-react'
 import { applyTamper, explainVerify, fetchReferenceRelease, postCpqrVerify, readLockId, type CpqrVerify, type TamperKind } from './cpqr'
 
 const OPTS: { k: TamperKind; label: string }[] = [
-  { k: 'none', label: 'Our real release of lock 0' },
+  { k: 'none', label: 'Our real release of lock 1' },
   { k: 'sig', label: 'Change one signature byte' },
   { k: 'payee', label: 'Swap the payee' },
-  { k: 'lock1', label: 'Point it at the 100 CCD lock' },
+  { k: 'bounty', label: 'Point it at the 100 CCD lock' },
   { k: 'custom', label: 'Paste your own' },
 ]
 
@@ -37,7 +37,7 @@ export function TryBreak({ compact = false }: { compact?: boolean }) {
   const ex = res ? explainVerify(res.v, res.kind) : null
   return (
     <div className="vt-try" data-testid="vault-try">
-      {!compact ? <p className="vt-scope">Start from the published release of lock 0 (finalized on testnet), change it, and check it against the vault's published post-quantum root. This is a read-only check: nothing is signed or sent.</p> : null}
+      {!compact ? <p className="vt-scope">Start from the published release of lock 1 (finalized on testnet), change it, and check it against the vault's post-quantum key. This is a read-only check: nothing is signed or sent.</p> : null}
       <div className="vt-opts" role="radiogroup" aria-label="Choose a tampered release">
         {OPTS.map((o) => (
           <button key={o.k} type="button" role="radio" aria-checked={kind === o.k} className={`vt-opt${kind === o.k ? ' is-on' : ''}`} onClick={() => setKind(o.k)} data-testid={`vault-opt-${o.k}`}>{o.label}</button>
@@ -58,7 +58,7 @@ export function TryBreak({ compact = false }: { compact?: boolean }) {
           <span>{ex.detail}</span>
           <div className="vt-facts">
             <span>Lock {res.v.lock_id} ({res.v.lock_status})</span>
-            <span>Leaf {res.v.leaf} ({res.v.leaf_status.replace('_', ' ')})</span>
+            <span>Leaf {res.v.leaf} ({res.v.leaf_status.replace(/_/g, ' ')})</span>
             <span>Signature {res.v.signature_valid ? 'valid' : 'invalid'}</span>
           </div>
         </div>

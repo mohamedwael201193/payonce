@@ -1,13 +1,14 @@
-// Figure 3: send tampered copies of the real release (tx a8a08d8b…) to POST /api/cpqr/verify and read
-// the live answer. The verifier recomputes the CPQR-1 digest from the on-chain key and lock: pure hashing,
-// nothing signed, nothing sent to the chain.
+// Figure 3: send tampered copies of the real CPQR-1.1 release (lock 1, tx 0b59b6f0…) to POST /api/cpqr/verify and
+// read the live answer. The verifier recomputes the CPQR-1.1 digest (network id, contract, owner, key root, leaf,
+// lock, seller, payee, amount, payable ref) from the on-chain key and lock: pure hashing, nothing signed or sent.
 import { useState } from 'react'
 import { ATTACKS, EXPLORER_TX, OWNER_BYTES, RELEASE } from '../../docs/data'
 import { getJson } from './api'
 import { hex, unhex } from './sha256'
 import './pq.css'
 
-type Answer = { ok: boolean; signature_valid: boolean; leaf: number; lock_id: string; payee: string; leaf_status: 'spent' | 'next_unused' | 'out_of_order'; lock_status: string; would_release: string | false; digest: string }
+type LeafStatus = 'spent' | 'next_unused' | 'out_of_order' | 'reserved' | 'retired_key'
+type Answer = { ok: boolean; signature_valid: boolean; signed_under?: string | null; leaf: number; lock_id: string; payee: string; leaf_status: LeafStatus; lock_status: string; would_release: string | false; digest: string }
 type Region = 'lock' | 'seller' | 'payee' | 'leaf' | 'sig' | 'path'
 const LAYOUT: Array<{ id: Region; label: string; from: number; to: number }> = [
   { id: 'lock', label: 'lock', from: 0, to: 8 },
@@ -19,25 +20,29 @@ const LAYOUT: Array<{ id: Region; label: string; from: number; to: number }> = [
 ]
 const setU32 = (b: Uint8Array, off: number, v: number) => new DataView(b.buffer).setUint32(off, v, true)
 const setLock = (b: Uint8Array, v: number) => new DataView(b.buffer).setBigUint64(0, BigInt(v), true)
+const BOUNTY = 0 // the challenge lock of the CPQR-1.1 vault
+const RESERVED = 1023 // 2^10 - 1: kept for rotate / cancel_recovery, never spent on a release
 
 type Attack = { id: string; title: string; how: string; regions: Region[]; mutate: (b: Uint8Array) => void; onchain?: string }
 const tx = (kind: string) => ATTACKS.find((a) => a.kind === kind)
 const ATTACK_LIST: Attack[] = [
-  { id: 'replay', title: 'Replay the real release', how: 'Send the exact bytes of the release that already paid devmo.', regions: [], mutate: () => {}, onchain: 'replay_exact' },
-  { id: 'relock', title: 'Aim it at the bounty lock', how: 'Same signature, lock 0 → lock 1 (the challenge lock).', regions: ['lock'], mutate: (b) => setLock(b, 1), onchain: 'replay_leaf' },
-  { id: 'nextkey', title: 'Claim the next one-time key', how: 'Lock 1, key #1 → #2: the old signature under the next unused key.', regions: ['lock', 'leaf'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2) }, onchain: 'forged_sig' },
-  { id: 'payee', title: 'Swap the payee', how: 'Lock 1, key #2, payee devmo → another account.', regions: ['lock', 'leaf', 'payee'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2); b.set(unhex(OWNER_BYTES), 40) }, onchain: 'payee_swap' },
-  { id: 'sigbyte', title: 'Edit one signature byte', how: 'Lock 1, key #2, and one bit of chain 0 flipped.', regions: ['lock', 'leaf', 'sig'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2); b[80] ^= 1 }, onchain: 'forged_sig' },
-  { id: 'path', title: 'Forge the Merkle path', how: 'Lock 1, key #2, one bit of the first path hash flipped.', regions: ['lock', 'leaf', 'path'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 2); b[2232] ^= 1 } },
-  { id: 'skip', title: 'Skip ahead to key #7', how: 'Lock 1, key #7: out of order.', regions: ['lock', 'leaf'], mutate: (b) => { setLock(b, 1); setU32(b, 72, 7) }, onchain: 'wrong_leaf' },
+  { id: 'replay', title: 'Replay the real release', how: 'Send the exact bytes of the release that already paid devmo from lock 1.', regions: [], mutate: () => {}, onchain: 'replay_exact' },
+  { id: 'relock', title: 'Aim it at the bounty lock', how: 'Same signature, lock 1 → lock 0 (the challenge lock).', regions: ['lock'], mutate: (b) => setLock(b, BOUNTY) },
+  { id: 'payee', title: 'Swap the payee', how: 'Lock 0, payee devmo → another account.', regions: ['lock', 'payee'], mutate: (b) => { setLock(b, BOUNTY); b.set(unhex(OWNER_BYTES), 40) }, onchain: 'payee_swap' },
+  { id: 'sigbyte', title: 'Edit one signature byte', how: 'Lock 0, and one bit of chain 0 flipped.', regions: ['lock', 'sig'], mutate: (b) => { setLock(b, BOUNTY); b[80] ^= 1 }, onchain: 'forged_sig' },
+  { id: 'path', title: 'Forge the Merkle path', how: 'Lock 0, one bit of the first path hash flipped.', regions: ['lock', 'path'], mutate: (b) => { setLock(b, BOUNTY); b[2232] ^= 1 } },
+  { id: 'lastkey', title: 'Use the reserved last key', how: `Lock 0, key #${RESERVED}: the key kept for rotation.`, regions: ['lock', 'leaf'], mutate: (b) => { setLock(b, BOUNTY); setU32(b, 72, RESERVED) }, onchain: 'last_leaf' },
 ]
 
-/** The first rule, in the contract's order (CPQR-1 §5.3), that this answer fails. */
+/** The first rule, in the CPQR-1.1 contract's order, that this answer fails. The key and signature come first;
+ *  a valid signature always consumes its leaf, and the lock and VoP gate run after it. */
 function contractAnswer(a: Answer): { code: number; name: string; why: string } | null {
-  if (a.lock_status !== 'Open') return { code: -8, name: 'LockNotOpen', why: `lock ${a.lock_id} is ${a.lock_status}` }
   if (a.leaf_status === 'spent') return { code: -9, name: 'LeafUsed', why: `one-time key #${a.leaf} is already spent` }
+  if (a.leaf_status === 'reserved') return { code: -10, name: 'LeafOutOfOrder', why: `key #${a.leaf} is the last key, reserved for rotation` }
   if (a.leaf_status === 'out_of_order') return { code: -10, name: 'LeafOutOfOrder', why: `key #${a.leaf} is not the next unused key` }
+  if (a.leaf_status === 'retired_key') return { code: -13, name: 'BadSignature', why: 'it was signed under a key the owner has since rotated away; the contract checks only the current key' }
   if (!a.signature_valid) return { code: -13, name: 'BadSignature', why: 'the WOTS+ chains and Merkle path do not reach the registered root' }
+  if (a.lock_status !== 'Open') return { code: -46, name: 'LockNotOpen', why: `lock ${a.lock_id} is ${a.lock_status} (the valid signature would still consume its key)` }
   return null
 }
 
@@ -92,7 +97,7 @@ export function AttackPlayground() {
             <ul className="pq-checks">
               <li><span>Lock {ans.lock_id}</span><span className={`pq-pill ${ans.lock_status === 'Open' ? 'ok' : 'bad'}`}>{ans.lock_status}</span></li>
               <li><span>One-time key #{ans.leaf}</span><span className={`pq-pill ${ans.leaf_status === 'next_unused' ? 'ok' : 'bad'}`}>{ans.leaf_status.replace(/_/g, ' ')}</span></li>
-              <li><span>WOTS+ signature → Merkle root</span><span className={`pq-pill ${ans.signature_valid ? 'ok' : 'bad'}`}>{ans.signature_valid ? 'valid' : 'invalid'}</span></li>
+              <li><span>WOTS+ signature → Merkle root</span><span className={`pq-pill ${ans.signature_valid && ans.leaf_status !== 'retired_key' ? 'ok' : 'bad'}`}>{!ans.signature_valid ? 'invalid' : ans.leaf_status === 'retired_key' ? 'valid under a retired key' : 'valid'}</span></li>
               <li><span>Digest the verifier computed</span><span className="pq-mono">{ans.digest.slice(0, 20)}…</span></li>
             </ul>
             <div className="pq-verdict">
@@ -101,7 +106,7 @@ export function AttackPlayground() {
                 : <span className="pq-stamp ok">signature valid; {ans.would_release || 'would not release'}</span>}
               {verdict && <span className="pq-note" style={{ margin: 0 }}>First contract rule that fails: {verdict.why}.</span>}
             </div>
-            {rec && <p className="pq-note">The same attack, sent on chain: <a className="pq-a" href={`${EXPLORER_TX}${rec.tx}`} target="_blank" rel="noreferrer">{rec.tx.slice(0, 10)}…</a>, refused {rec.expected_code} {rec.expected}.</p>}
+            {rec && <p className="pq-note">The same attack, sent on chain: <a className="pq-a" href={`${EXPLORER_TX}${rec.tx}`} target="_blank" rel="noreferrer">{rec.tx.slice(0, 10)}…</a>, refused {rec.expected_code} {rec.expected} at the time it was sent.</p>}
           </>
         )}
       </div>

@@ -1,4 +1,6 @@
-# PQ-gated release on Concordium: CPQR-1 live run
+# PQ-gated release on Concordium: CPQR-1 v1 live run (history)
+
+> **v1, kept as history.** The live module is CPQR-1.1 (`cpqr_v1_1` at `<13231,0>`): a valid signature always consumes its leaf, the last leaf is reserved for rotation, and every digest includes the network id. The public challenge moved there: [Break the Vault](../challenge/BREAK_THE_VAULT.md), run journal [`cpqr-v1-1-testnet-run.json`](cpqr-v1-1-testnet-run.json). Everything below is the v1 run on `<13228,0>`, unchanged.
 
 CPQR-1 (Concordium PQ Release) reference vault `concordium_pq_vault` on Concordium testnet: a public break-it challenge holding a testnet bounty, separate from the PayOnce payment flow (which never routes through it). In production CPQR is a release condition on Protocol-Level Locks ([CPQR-1 §10](../CPQR-1.md#10-production-path-protocol-level-locks)). CCD held by the contract is released only when the contract verifies a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of 1,024 one-time keys) from the lock owner's registered key **and** the payee has a VoP Match on the PayOnce book. Spec: [CPQR-1](../CPQR-1.md). Reference implementation by PayOnce, built by devmo.
 

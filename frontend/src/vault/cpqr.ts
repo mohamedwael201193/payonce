@@ -1,5 +1,5 @@
 // CPQR-1 (Concordium PQ Release): live read API types and the tamper helpers for "Break the Vault".
-// Only the release authorization of a CPQR-1 vault is post-quantum (hash-based WOTS+/SHA-256 signature checked on chain).
+// Scope: the release authorization of a CPQR-1.1 lock is post-quantum signed (hash-based WOTS+/SHA-256, checked on chain).
 import { PUBLIC_API_BASE } from '../app/verifier'
 
 export interface CpqrVault {
@@ -24,7 +24,8 @@ export interface CpqrVerify {
   payee: string
   digest: string
   signature_valid: boolean
-  leaf_status: 'spent' | 'next_unused' | 'out_of_order'
+  leaf_status: 'spent' | 'next_unused' | 'out_of_order' | 'reserved' | 'retired_key'
+  signed_under?: string | null
   lock_status: string
   would_release: string | false
 }
@@ -37,7 +38,7 @@ async function getJson<T>(path: string): Promise<T> {
 export const fetchCpqrVault = () => getJson<CpqrVault>('/api/cpqr/vault')
 export const fetchCpqrAttempts = () => getJson<CpqrAttempts>('/api/cpqr/attempts')
 export async function fetchReferenceRelease(): Promise<string> {
-  const r = await fetch('/cpqr-release-lock0.hex')
+  const r = await fetch('/cpqr-v1-1-release.hex')
   if (!r.ok) throw new Error('reference release ' + r.status)
   return (await r.text()).trim()
 }
@@ -56,7 +57,7 @@ export function flipHexByte(hex: string, byteOffset: number): string {
   const b = parseInt(hex.slice(i, i + 2), 16) ^ 0x01
   return hex.slice(0, i) + b.toString(16).padStart(2, '0') + hex.slice(i + 2)
 }
-/** Replay the published release against the 100 CCD challenge lock (lock 1) by rewriting the lock id field. */
+/** Aim the published release (lock 1) at the 100 CCD challenge lock (lock 0) by rewriting the lock id field. */
 export function setLockId(hex: string, lockId: number): string {
   const b = new ArrayBuffer(8)
   new DataView(b).setBigUint64(0, BigInt(lockId), true)
@@ -70,11 +71,11 @@ export function readLockId(hex: string): number {
   return Number(v)
 }
 
-export type TamperKind = 'none' | 'sig' | 'payee' | 'lock1' | 'custom'
+export type TamperKind = 'none' | 'sig' | 'payee' | 'bounty' | 'custom'
 export function applyTamper(base: string, kind: TamperKind): string {
   if (kind === 'sig') return flipHexByte(base, OFF.sig + 32) // one bit of the second WOTS+ chain value
   if (kind === 'payee') return flipHexByte(base, OFF.payee + 5) // swap a byte of the payee account
-  if (kind === 'lock1') return setLockId(base, 1)
+  if (kind === 'bounty') return setLockId(base, 0)
   return base
 }
 
@@ -83,10 +84,13 @@ export function explainVerify(v: CpqrVerify, kind: TamperKind): { tone: 'ok' | '
   if (!v.signature_valid) {
     const why = kind === 'payee'
       ? 'The payee in the request was changed after it was signed, so the signed digest no longer matches.'
-      : kind === 'lock1'
-        ? 'The signature covers lock 0 and its amount; pointed at lock 1 it does not match.'
+      : kind === 'bounty'
+        ? 'The signature covers lock 1 and its amount; pointed at the challenge lock 0 it does not match.'
         : 'A byte of the hash-based signature was changed, so it no longer rebuilds the published root.'
     return { tone: 'bad', title: 'Refused: the post-quantum signature does not verify', detail: why }
+  }
+  if (v.leaf_status === 'retired_key') {
+    return { tone: 'warn', title: 'Signature valid, but under a retired key', detail: 'This release was signed under a key the owner has since rotated away. The contract checks only the current key, so it can never release anything again.' }
   }
   if (v.leaf_status === 'spent' || v.lock_status === 'Released') {
     const parts = []

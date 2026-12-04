@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.mjs",
     "./cpqr": "./src/cpqr.mjs",
+    "./cpqr-mandate": "./src/cpqr-mandate.mjs",
     "./cpqr-tools": "./src/cpqr-tools.mjs",
     "./mcp": "./bin/payonce-pq-mcp.mjs"
   },

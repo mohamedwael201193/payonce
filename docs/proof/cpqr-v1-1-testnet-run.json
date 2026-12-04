@@ -798,5 +798,32 @@
       "cost_micro_ccd": "7172071",
       "reject": "{\"tag\":\"RejectedReceive\",\"contractAddress\":{\"index\":\"13231\",\"subindex\":\"0\",\"__type\":\"ccd_contract_address\"},\"receiveName\":\"cpqr_v1_1.pay\",\"rejectReason\":-35,\"parameter\":\"01000000000000000000000000813e"
     }
-  ]
+  ],
+  "key_history": [
+    {
+      "root": "75137c0be759213503f14e6063cba464c2f857383d92655a6f6e30f4c1505d8e",
+      "seed": "cdd3b3170f66cfd9c6f7086974a4b5c81c54d1125c54af3079702704be13e565",
+      "height": 10,
+      "epoch": 0,
+      "retired_by": "rotate",
+      "tx": "b4a1e01cc0f37fdf73b5cbb38c073e6f05c95322756e87ba6705826b54ed2b90",
+      "signed": "release of lock 1 (leaf 1), mandate A (leaf 2), revoke of mandate 0 (leaf 3), mandate B (leaf 4)"
+    },
+    {
+      "root": "1f4ed8879e6d9adcc8c1c284a1eedad3937391b0593c1e345ce0a60e214de2a6",
+      "seed": "8c6b051e5226920d5a80b4fb4444255f7017def5088f2f357eb7ebe3a67edc59",
+      "height": 10,
+      "epoch": 0,
+      "retired_by": "finish_recovery (epoch 0 -> 1: mandates signed under epoch 0 turn red)",
+      "tx": "0e5c817ee84116d94cbf783aa51810d318fd908c087eb2017ff795dc71cbc012",
+      "signed": "cancel_recovery (leaf 1)"
+    }
+  ],
+  "pq_key_current": {
+    "root": "7adcb504bf46b3d08691a2285e60706c6b38802e43b398bf3340c0f9a62b86b2",
+    "seed": "8f76e4c259d5a9caf373751448bc174f3a784f9bd22b17c953376e5e49dca2b4",
+    "height": 10,
+    "epoch": 1,
+    "note": "live value: GET /api/cpqr/vault"
+  }
 }

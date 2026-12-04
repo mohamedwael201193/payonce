@@ -128,7 +128,7 @@ export function createPqAttest(deps) {
       record, record_sha256, message, signatures,
       ledger: { seq: led.seq, entry_hash: led.entry_hash, prev_hash: led.prev_hash },
       key_url: '/api/pq/key', verify: `node api/scripts/verify-pq-receipt.mjs --tx ${pay.tx}`,
-      limits: 'Quantum-durable evidence, not quantum-safe payments: the payment and binding are Ed25519 transactions and the identity proof is discrete-log ZK. One signer (PayOnce), not validator consensus.',
+      limits: 'Scope: post-quantum signatures cover this record; the payment and binding use Concordium\'s standard signatures (Ed25519), with Concordium\'s PQC layer on its roadmap, and the identity proof is discrete-log ZK pinned by its proof_anchor. One signer (PayOnce), not validator consensus.',
     };
     await deps.kv.put('pq_attest', pay.tx, out);
     const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];

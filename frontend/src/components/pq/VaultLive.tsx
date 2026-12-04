@@ -1,6 +1,6 @@
-// Figure 4: the live CPQR-1 vault <13228,0>, read from the node by the API.
+// Figure 4: the live CPQR-1.1 vault (cpqr_v1_1), read from the node by the API.
 import { useEffect, useState } from 'react'
-import { EXPLORER_INSTANCE, EXPLORER_TX, RECORDED_VAULT, VAULT } from '../../docs/data'
+import { EXPLORER_INSTANCE, EXPLORER_TX, RECORDED_VAULT, VAULT, VAULT_INDEX } from '../../docs/data'
 import { getJson, localTime } from './api'
 import './pq.css'
 
@@ -41,7 +41,7 @@ export function VaultLive({ compact = false }: { compact?: boolean }) {
   return (
     <div className="pq">
       <div className="pq-head">
-        <h4 className="pq-title">Reference vault <a className="pq-a" href={`${EXPLORER_INSTANCE}13228/0`} target="_blank" rel="noreferrer">{VAULT}</a> on Concordium testnet</h4>
+        <h4 className="pq-title">Reference vault <a className="pq-a" href={`${EXPLORER_INSTANCE}${VAULT_INDEX}/0`} target="_blank" rel="noreferrer">{VAULT}</a> on Concordium testnet</h4>
         <span className={`pq-tag ${v ? (live ? 'live' : 'stale') : ''}`}>
           {!v ? 'reading the node…' : live ? `live · read ${localTime(vault!.read_at)}` : `recorded ${localTime(vault?.stale_since ?? RECORDED_VAULT.read_at)}`}
         </span>
@@ -50,7 +50,7 @@ export function VaultLive({ compact = false }: { compact?: boolean }) {
         <div className="pq-stat"><b>{v ? `${bal.toLocaleString('en')} CCD` : '—'}</b><span>testnet bounty{challenge ? ` · lock ${challenge.lock_id} ${challenge.status}` : ''}</span></div>
         <div className="pq-stat"><b>{v ? v.stats.releases : '—'}</b><span>post-quantum releases</span></div>
         <div className="pq-stat"><b>{v ? v.stats.refused_attempts : '—'}</b><span>refused attempts recorded on chain</span></div>
-        <div className="pq-stat"><b>{v ? `#${v.pq_key.next_leaf}` : '—'}</b><span>next one-time key · {v ? v.pq_key.one_time_keys_left.toLocaleString('en') : '—'} left of {v ? (2 ** v.pq_key.height).toLocaleString('en') : '—'}</span></div>
+        <div className="pq-stat"><b>{v ? `#${v.pq_key.next_leaf}` : '—'}</b><span>next one-time key · {v ? v.pq_key.one_time_keys_left.toLocaleString('en') : '—'} left of {v ? (2 ** v.pq_key.height - 1).toLocaleString('en') : '—'} (the last is kept for rotation)</span></div>
       </div>
       {v && <p className="pq-note">Registered PQ root <span className="pq-mono">{v.pq_key.root.slice(0, 24)}…</span> · WOTS+ w=16, SHA-256, height {v.pq_key.height}</p>}
       {!compact && att && (

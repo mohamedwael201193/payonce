@@ -59,7 +59,7 @@ A wallet-binding check proves that a payout address is the agent’s registered 
 | Proof the payee holds the key now | PVOPC1 challenge-response with the bound key | `POST /api/pq/challenge` |
 | Agent-side enforcement | `require_pq=1` on any check: no PQ binding means not payable. MCP: `check_payee {require_pq: true}`, `verify_pq_binding`, `verify_pq_receipt` | [`/api/check-payee?…&require_pq=1`](https://payonce-api-n98a.onrender.com/api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo&require_pq=1) |
 | Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
-| Post-quantum release of contract-held CCD | **CPQR-1** (Concordium PQ Release): vault `<13228,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ root, verified on chain, to a payee with a VoP Match. 6,866 NRG per release | [spec](docs/CPQR-1.md) · [live run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
+| Post-quantum release of contract-held CCD | **CPQR-1.1** (Concordium PQ Release): reference vault `<13231,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ key, verified on chain, to a payee with a VoP Match; a valid signature always consumes its leaf and every digest binds the network. 7,660 NRG per release | [spec](docs/CPQR-1.md) · [v1.1 live run](docs/proof/cpqr-v1-1-testnet-run.json) · [v1 run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
 
 Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.2.0`](https://www.npmjs.com/package/payonce-pq-verify).
 
@@ -74,16 +74,17 @@ npx payonce-pq-verify head                                # 5/5: both head signa
 
 ### CPQR-1: Concordium PQ Release
 
-Release of CCD held in a CPQR-1 vault requires a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of one-time keys) verified on chain by the Concordium contract, to a payee with a recorded VoP Match. Registration carries a proof of possession, rotation is signed by the old and the new key, roots are never reused, and every refused attempt is recorded on chain. Spec: [CPQR-1: Concordium PQ Release, authored by PayOnce (devmo)](docs/CPQR-1.md).
+Release of CCD held in a CPQR-1 vault requires a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of one-time keys) verified on chain by the Concordium contract, to a payee with a recorded VoP Match. In CPQR-1.1 a valid signature always consumes its one-time key (checked before the lock and VoP gate), the last key is reserved for rotation, every digest includes the network id, a committed next key allows time-locked recovery, roots are never reused, and every refused attempt is recorded on chain. The same module carries the non-custodial PQ Agent Mandate. Spec: [CPQR-1: Concordium PQ Release, authored by PayOnce (devmo)](docs/CPQR-1.md).
 
 | | |
 | --- | --- |
-| Vault (testnet) | `<13228,0>`, verifiable module `040750ad…590daa5` |
-| PQ release | [`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28): 0.01 CCD to devmo, one-time key 1, 6,866 NRG |
-| Attacks refused on chain | payee swap, exact replay, used key, forged signature (twice), skipped leaf, payee without VoP Match: [all 7 tx](docs/proof/PQ_GATED_RELEASE.md#attack-suite-all-refused-on-chain) |
-| Challenge | 100 testnet CCD in lock 1: [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) |
+| Vault (testnet) | CPQR-1.1 `<13231,0>` (`cpqr_v1_1`), verifiable module `564af2bd…148e640d`. v1 history: `<13228,0>` |
+| PQ release | [`0b59b6f0…`](https://ccdexplorer.io/testnet/transaction/0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb): 1 CCD to devmo, one-time key 1, 7,660 NRG (≈ €0.15) |
+| Attacks refused on chain | v1.1: exact replay, re-aimed signature, forged signature, reserved last key; v1: [7 tx](docs/proof/PQ_GATED_RELEASE.md#attack-suite-all-refused-on-chain) |
+| Key lifecycle on chain | rotation, emergency recovery started, cancelled, restarted and finished after its time lock (key epoch 1): [run journal](docs/proof/cpqr-v1-1-testnet-run.json) |
+| Challenge | 100 testnet CCD in lock 0 of `<13231,0>`: [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) |
 | Sign / verify | `npx payonce-pq-verify cpqr keygen\|register\|sign\|verify\|status`; MCP `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
-| API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify` |
+| API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify`; v1 history `/api/cpqr/v1/vault`, `/api/cpqr/v1/attempts` |
 
 Migration: once Concordium's validators attest blocks with PQ signatures, the verifier adds that attestation as a second, independent witness for every pinned block. Records and formats stay the same. See [PQ_SPEC.md](PQ_SPEC.md).
 
@@ -136,7 +137,7 @@ The app sidebar has five items. Each opens in-page sub-tabs that have their own 
 
 Earlier addresses keep working and open their new home: `/app/check` → `/app/pay/check`, `/app/payments` → `/app/pay/agents`, `/app/wallet` → `/app/pay`, `/app/get-verified` → `/app/get-paid`, `/app/sell` → `/app/get-paid/sell`, `/app/books` → `/app/get-paid/books`, `/app/run` → `/app/agents`, `/app/x402` and `/app/proof/x402` → `/app/agents/x402`, `/app/receipts` → `/app/proof`, `/app/vault` → `/app/proof/vault`.
 
-**Break the Vault (CPQR-1).** [/app/proof/vault](https://payonce-tau.vercel.app/app/proof/vault) reads the vault `<13228,0>` live: CCD in the vault, refused attempts, releases and one-time keys left, plus every refused attempt recorded on chain with its transaction. "Try to break it" starts from the published release of lock 0, lets you change a signature byte, swap the payee or point it at the 100 CCD lock, and asks `POST /api/cpqr/verify` what the vault's hash-based check says. The release authorization is post-quantum: the vault releases held CCD only for a hash-based post-quantum signature checked on chain.
+**Break the Vault (CPQR-1).** [/app/proof/vault](https://payonce-tau.vercel.app/app/proof/vault) reads the CPQR-1.1 vault `<13231,0>` live: CCD in the vault, refused attempts, releases and one-time keys left, plus every refused attempt recorded on chain with its transaction. "Try to break it" starts from the published release of lock 1, lets you change a signature byte, swap the payee or point it at the 100 CCD lock, and asks `POST /api/cpqr/verify` what the vault's hash-based check says. The release authorization is post-quantum signed: the vault releases held CCD only for a hash-based post-quantum signature checked on chain.
 
 ### The product: what a person does
 

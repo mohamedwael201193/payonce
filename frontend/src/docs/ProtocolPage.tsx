@@ -52,7 +52,7 @@ export function ProtocolPage() {
                 <Link className="pd-btn ghost" to="/docs/cpqr-integrate">Integrate in 5 minutes</Link>
               </div>
               <div className="pp-facts" aria-label="Key facts">
-                <span>WOTS+ · SHA-256 · Merkle</span><span>verified on chain</span><span>VoP Match gate</span><span>≈ €0.14 per release</span>
+                <span>WOTS+ · SHA-256 · Merkle</span><span>verified on chain</span><span>VoP Match gate</span><span>≈ €0.15 per release</span>
               </div>
             </div>
             <HeroFigure />
@@ -97,7 +97,7 @@ export function ProtocolPage() {
         <section className="pp-sec" id="break">
           <div className="pp-wrap">
             <h2>Break the Vault: a public challenge</h2>
-            <p className="lead">The reference vault holds a testnet bounty in lock 1. Anyone may try to release it without the owner's key. Every attack below goes to the live verifier; the same attacks were sent on chain and refused.</p>
+            <p className="lead">The CPQR-1.1 reference vault holds a testnet bounty in lock 0. Anyone may try to release it without the owner's key. Every attack below goes to the live verifier; the same attacks were sent on chain and refused.</p>
             <div className="pp-two">
               <VaultLive />
               <AttackPlayground />

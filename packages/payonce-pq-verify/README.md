@@ -14,6 +14,9 @@ Reference implementation by PayOnce, built by devmo ([github.com/mohamedwael2011
 
 Sign and verify post-quantum release authorizations for the `concordium_pq_vault` contract: WOTS+ (w=16, SHA-256) one-time signatures under a Merkle tree, verified on chain by the contract before it releases CCD to a payee with a VoP Match. Live vault on testnet: `<13228,0>`.
 
+**CPQR-1.1** (live module `cpqr_v1_1` at `<13231,0>`: network id in every digest, a valid signature always consumes its leaf, last leaf reserved for rotation, PQ Agent Mandate): `import * as cpqr from 'payonce-pq-verify/cpqr-mandate'` (keyring, `signRegister`, `signRelease`, `placeholderRelease`, `verifyReleaseV11`, `signMandate`, `signRevoke`, `signRotate`, recovery). The CLI below targets the v1 history vault `<13228,0>`.
+
+
 ```bash
 npx payonce-pq-verify cpqr keygen ./owner.cpqr.json --height 10        # secret key file (mode 600) + public root
 npx payonce-pq-verify cpqr register ./owner.cpqr.json --owner <acct>   # register_pq_key param, PoP with leaf 0

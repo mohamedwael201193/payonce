@@ -1,21 +1,22 @@
 # CPQR-1: Concordium PQ Release, authored by PayOnce (devmo)
 
-**Status:** v1, live on Concordium testnet. **Reference implementation** by PayOnce, built by devmo: [github.com/mohamedwael201193/payonce](https://github.com/mohamedwael201193/payonce).
+**Status:** v1.1, live on Concordium testnet (module `cpqr_v1_1`). v1 (`concordium_pq_vault`) stays on chain as history. **Reference implementation** by PayOnce, built by devmo: [github.com/mohamedwael201193/payonce](https://github.com/mohamedwael201193/payonce).
 
 | Part | Where |
 | --- | --- |
-| Contract | [`contracts/concordium_pq_vault`](../contracts/concordium_pq_vault) (`concordium_pq_vault`), verifiable build in `verifiable/` |
-| Signer + verifier (JS) | [`packages/payonce-pq-verify/src/cpqr.mjs`](../packages/payonce-pq-verify/src/cpqr.mjs), exported as `concordiumPqRelease` |
+| Contract (v1.1) | [`contracts/cpqr_1_1`](../contracts/cpqr_1_1) (`cpqr_v1_1`): reference vault + PQ Agent Mandate in one module, verifiable build in `verifiable/` |
+| Contract (v1, history) | [`contracts/concordium_pq_vault`](../contracts/concordium_pq_vault) (`concordium_pq_vault`) |
+| Signer + verifier (JS) | v1.1: [`src/cpqr-mandate.mjs`](../packages/payonce-pq-verify/src/cpqr-mandate.mjs) (keyring, digests with the network id, release / mandate / rotate / recovery signers). WOTS+ core and v1: [`src/cpqr.mjs`](../packages/payonce-pq-verify/src/cpqr.mjs), exported as `concordiumPqRelease` |
 | Agent tools (MCP) | `concordium_pq_keygen`, `concordium_pq_sign_register`, `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
-| Reference vault (public break-it challenge, testnet bounty) | testnet `<13228,0>`, module `040750ad1c6db7045143a3f34f2f76c54025c723c15b51d6535858737590daa5` |
-| Test vectors | [`packages/payonce-pq-verify/test/cpqr.vector.json`](../packages/payonce-pq-verify/test/cpqr.vector.json), checked by both the Rust and JS suites |
-| Live run | [`docs/proof/PQ_GATED_RELEASE.md`](proof/PQ_GATED_RELEASE.md) |
+| Reference vault (public break-it challenge, testnet bounty) | testnet `<13231,0>`, module `564af2bd374b131e91cb8768cde6c7c886a909945634ac50fdf04256148e640d` (v1.1). v1 history: `<13228,0>`, module `040750ad…` |
+| Test vectors | v1.1: [`test/cpqr-mandate.vector.json`](../packages/payonce-pq-verify/test/cpqr-mandate.vector.json); WOTS+ core / v1: [`test/cpqr.vector.json`](../packages/payonce-pq-verify/test/cpqr.vector.json); both checked by the Rust and JS suites |
+| Live run | v1.1: [`docs/proof/cpqr-v1-1-testnet-run.json`](proof/cpqr-v1-1-testnet-run.json); v1: [`docs/proof/PQ_GATED_RELEASE.md`](proof/PQ_GATED_RELEASE.md) |
 
 ## 1. What CPQR-1 does
 
-CPQR-1 is a **release condition**: a post-quantum signed yes/no on one exact payment. The PayOnce payment flow never routes through a vault and its payment contract never holds funds (`pay_ccd` forwards in the same transaction). The v1 reference vault below is a separate public break-it challenge that holds a testnet bounty; in production the same verdict becomes the condition of a Protocol-Level Lock on a PLT (§10), and v1.1 (§11) applies it to an AI agent's spend mandate without holding anything.
+CPQR-1 is a **release condition**: a post-quantum signed yes/no on one exact payment. The PayOnce payment flow never routes through a vault and its payment contract never holds funds (`pay_ccd` forwards in the same transaction). The reference vault below is a separate public break-it challenge that holds a testnet bounty; in production the same verdict becomes the condition of a Protocol-Level Lock on a PLT (§10), and v1.1 (§11) applies it to an AI agent's spend mandate without holding anything.
 
-In the reference vault, funds leave a lock only when the contract itself verifies a **hash-based post-quantum signature** over the exact release (vault, lock, seller, payee, amount, payable reference) from the lock owner's registered PQ key, and, for any payee other than the owner, the payee has a **Verification-of-Payee Match** recorded on the PayOnce book. The signature check runs inside the contract on every release; there is no admin key, no upgrade path and no classical withdrawal entrypoint.
+In the reference vault, funds leave a lock only when the contract itself verifies a **hash-based post-quantum signature** over the exact release (network, vault, lock, seller, payee, amount, payable reference) from the lock owner's registered PQ key, and, for any payee other than the owner, the payee has a **Verification-of-Payee Match** recorded on the PayOnce book. The signature check runs inside the contract on every release; there is no admin key, no upgrade path and no classical withdrawal entrypoint.
 
 Release authorization rests on SHA-256 preimage and second-preimage resistance only (WOTS+ one-time signatures under a Merkle tree, XMSS-style). Concordium account keys, transaction signatures and consensus are Concordium's own (Ed25519); CPQR-1 adds a post-quantum signed release condition on top of them; it complements Concordium's own PQC roadmap (PQC Attestation Layer, January 2027) as a second witness for payment history, not a replacement.
 
@@ -24,14 +25,19 @@ Release authorization rests on SHA-256 preimage and second-preimage resistance o
 ```
 owner (Concordium account + CPQR-1 key file)
   1. keygen            2^h one-time WOTS+ keys -> Merkle root (secret stays in the owner's key file)
-  2. register_pq_key   root, seed, height, alg + proof of possession signed by one-time key 0
+  2. register_pq_key   root, seed, height, alg, commitment to the next key, recovery delay
+                       + proof of possession signed by one-time key 0
   3. lock              payable: CCD + a 32-byte payable_ref                         -> lock_id
   4. release           ReleaseParam signed by the next unused one-time key          -> CCD to payee
-     (the contract: lock open, leaf == next_leaf, VoP Match for payee, then WOTS+ + Merkle verify)
-  5. rotate_pq_key     signed by the current key AND the new key's leaf 0; a root is never reused
+     (the contract: leaf == next_leaf and not the last leaf, WOTS+ + Merkle verify, the leaf is spent,
+      then lock open and VoP Match for the payee)
+  5. rotate            signed by the current key (the reserved last leaf may be used) AND the committed
+                       next key's leaf 0; a root is never reused
+  6. recovery          begin_recovery reveals the committed next key; after the time lock finish_recovery
+                       installs it and bumps the key epoch; the current key can cancel_recovery
 ```
 
-Anyone may call `attempt_release` with any parameter: a refusal is recorded on chain (counter + `Refused` event with the error code) instead of reverting. `release` is the strict form and reverts on any failure.
+Anyone may call `attempt_release` with any parameter: a refusal is recorded on chain (counter + `Refused` event with the error code, and the leaf when a valid signature was spent) instead of reverting. `release` is the strict form and reverts on any failure.
 
 ## 3. Algorithm 1: WOTS+ (w=16, n=32, SHA-256) under a Merkle tree
 
@@ -103,29 +109,70 @@ RotateParam   { new_alg u8, new_root, new_seed, new_height u8, leaf u32, sig, pa
 
 A height-10 `ReleaseParam` is 2,548 bytes.
 
-## 5. Contract rules (normative)
+### 4.1 v1.1 digests (network-bound)
 
-1. `register_pq_key`: alg must be supported (`-25`), 1 ≤ height ≤ 20 (`-4`), the root never registered before by anyone (`-24`), the PoP must verify at leaf 0 (`-26`). `next_leaf` starts at 1.
-2. `lock` (payable, amount > 0) requires a registered key; it records owner, amount, payable_ref, time.
-3. `release` / `attempt_release` check, **in this order**, and refuse at the first failure:
-   lock exists and is open (`-7`, `-8`) → owner has a key (`-5`) → keys left (`-11`) → leaf not spent (`-9`) → leaf equals `next_leaf` (`-10`) → signature shape (`-12`) → VoP gate when payee ≠ owner: book readable (`-14`), payee in book (`-15`), Bound (`-16`), matured (`-17`), owner's acknowledgement exists (`-18`) for the current version (`-20`) with verdict Match (`-19`) → **WOTS+ + Merkle verify** (`-13`).
-   Every refusable condition is checked before the signature, so a valid one-time signature is never consumed by a release that would fail for another reason.
-4. On success: `next_leaf += 1`, the lock becomes `Released{seller, payee, leaf, at}`, CCD is transferred to the payee, and a `Released` event logs the digest, a proof anchor and the VoP evidence hash.
-5. A payee equal to the lock owner (refund) skips the VoP gate and still requires the PQ signature.
-6. `rotate_pq_key` needs the current key's next leaf over the rotate digest **and** the new key's PoP; the new root must be unused.
-7. Views: `view`, `get_key`, `get_lock`, `release_digest`, `impl_info` (`impl: "PayOnce CPQR-1"`, spec link, scheme).
+Every v1.1 digest starts with the **network id** (the 32-byte genesis block hash, fixed at `init`; testnet `4221332d…50f796`), so a signature made for testnet can never verify on mainnet or another chain, and vice versa. The release digest keeps the v1 tag and layout with the network id inserted after the tag; the other v1.1 messages use new tags.
 
-Error codes `-1..-26` are listed in `cpqr.mjs` (`ERRORS`) and `src/lib.rs`.
+| Tag | Hex |
+| --- | --- |
+| `Concordium/CPQR1/release` | `436f6e636f726469756d2f43505152312f72656c65617365` |
+| `Concordium/CPQR1/keypop2` | `436f6e636f726469756d2f43505152312f6b6579706f7032` |
+| `Concordium/CPQR1/rotate2` | `436f6e636f726469756d2f43505152312f726f7461746532` |
+| `Concordium/CPQR1/nextkey` | `436f6e636f726469756d2f43505152312f6e6578746b6579` |
+| `Concordium/CPQR1/cancel\0` | `436f6e636f726469756d2f43505152312f63616e63656c00` |
+| `Concordium/CPQR1/mandate` | `436f6e636f726469756d2f43505152312f6d616e64617465` |
+| `Concordium/CPQR1/revoke\0` | `436f6e636f726469756d2f43505152312f7265766f6b6500` |
+
+```
+key(k)         = alg u8 ‖ root ‖ seed ‖ height u8
+next commit    = SHA256( TAG_NEXTKEY ‖ key(next) )
+release digest = SHA256( TAG_RELEASE ‖ network(32) ‖ vault LE8 LE8 ‖ owner ‖ root ‖ leaf BE4 ‖ lock_id LE8
+                         ‖ seller ‖ payee ‖ amount_microCCD LE8 ‖ payable_ref )
+pop digest     = SHA256( TAG_POP2 ‖ network ‖ vault LE8 LE8 ‖ owner ‖ key(k) ‖ next_commit )        signed by leaf 0
+rotate digest  = SHA256( TAG_ROTATE2 ‖ network ‖ vault LE8 LE8 ‖ owner ‖ root ‖ leaf BE4 ‖ key(new) ‖ new_next_commit )
+cancel digest  = SHA256( TAG_CANCEL ‖ network ‖ vault LE8 LE8 ‖ owner ‖ root ‖ leaf BE4 ‖ started_at_ms LE8 )
+mandate core   = SHA256( TAG_MANDATE ‖ network ‖ vault LE8 LE8 ‖ owner ‖ agent ‖ agent_token LE8 ‖ max_total LE8
+                         ‖ per_payment_cap LE8 ‖ expiry_ms LE8 ‖ n u8 ‖ (seller ‖ payee) × n )
+mandate digest = SHA256( TAG_MANDATE ‖ core ‖ root ‖ leaf BE4 ‖ mldsa_hash )
+revoke digest  = SHA256( TAG_REVOKE ‖ network ‖ vault LE8 LE8 ‖ owner ‖ root ‖ leaf BE4 ‖ mandate_id LE8 )
+```
+
+v1.1 signatures are serialized as `leaf u32 ‖ Vec sig ‖ Vec path`, so the v1.1 `ReleaseParam` has the same layout and size as v1.
+
+## 5. Contract rules (normative, v1.1)
+
+**The core rule: a valid signature always consumes its leaf.** Once the contract has verified a signature at the next leaf, that leaf is spent in the same transaction, whatever a later check decides. A signature can never sit unspent in a refused transaction, public on chain, waiting for the state to change (a lock reopening, a payee maturing, a mandate still in force) so that someone else can replay it later.
+
+1. `register_pq_key`: alg must be supported (`-25`), 2 ≤ height ≤ 20 (`-4`), the root never registered before by anyone (`-24`), recovery delay ≥ 60 s, the PoP must verify at leaf 0 over the network-bound PoP digest (`-26`). `next_leaf` starts at 1.
+2. **The last leaf (`2^h − 1`) is reserved** for `rotate` and `cancel_recovery`. A release, mandate or revoke can never spend it (`-10` / `-11`), so a key can always be rotated and an open lock can never freeze behind an exhausted key.
+3. `lock` (payable, amount > 0) requires a registered key; it records owner, amount, payable_ref, time.
+4. `release` / `attempt_release`, **in this order**:
+   1. lock exists (`-45`) → owner has a key (`-5`) → a spendable leaf is left (`-11`) → leaf not spent (`-9`) → leaf equals `next_leaf` (`-10`) → signature shape (`-12`): refused here, nothing is spent.
+   2. **WOTS+ + Merkle verify** over the release digest (`-13`): a bad signature spends nothing.
+   3. **The leaf is spent** (`next_leaf += 1`).
+   4. Gate: lock open (`-46`) → refund rule (payee = owner needs seller = owner, `-27`) or the VoP gate (book readable `-14`, payee in book `-15`, Bound `-16`, matured `-17`, owner's acknowledgement `-18` for the current version `-20` with verdict Match `-19`).
+   5. On a gate refusal the lock stays open and nothing moves, but the transaction does not revert: both `release` and `attempt_release` return `Refused{code, leaf_consumed: true}`, log `Refused{lock_id, sender, code, leaf}` and keep the leaf spent. A refusal before the signature check (steps i and ii) spends nothing: `release` rejects, `attempt_release` logs `Refused{…, leaf: None}`.
+   6. On success the lock becomes `Released{seller, payee, leaf, at}`, CCD goes to the payee, and `Released` logs the digest, a proof anchor and the VoP evidence hash.
+5. `set_mandate` and `revoke_mandate` follow the same pattern: leaf and signature first, the leaf is spent, then the agent / expiry / active checks. A refusal returns `None` (or `()`), logs `MandateRefused{owner, leaf, code}` and keeps the spent leaf.
+6. `rotate` needs the current key's next leaf (the reserved last leaf is allowed) over the rotate digest **and** the committed next key with its PoP; the new root must be unused. The key epoch stays the same.
+7. `begin_recovery` (sent by the owner account) reveals the key matching the commitment; `finish_recovery` installs it after `recovery_delay_ms` and bumps the key epoch, which turns every mandate signed under an older epoch red (`-35`); `cancel_recovery` needs a signature from the current key.
+8. Views: `view`, `get_key`, `get_lock`, `get_mandate`, `release_digest`, `check`, `impl_info`.
+
+Error codes `-1..-46` are listed in `cpqr-mandate.mjs` (`ERRORS_V11`) and `contracts/cpqr_1_1/src/lib.rs`.
+
+**v1 difference (history module `<13228,0>`):** v1 ran every refusable check before the signature and did not reserve the last leaf. A valid signature refused by a later state check (for example a payee not yet matured) stayed unspent in a public transaction, and a key at its last leaf could not rotate. v1.1 fixes both; v1 is kept unchanged as history.
 
 ## 6. Threat model
 
 | Attacker can | CPQR-1 answer |
 | --- | --- |
 | Forge signatures with a quantum computer (Shor) | No ECC/RSA in the release path; WOTS+/Merkle rest on SHA-256 (Grover leaves ~128-bit security at n = 32) |
-| Replay a published release | Lock is no longer open (`-8`) and the leaf is spent (`-9`) |
+| Replay a published release | The leaf is spent (`-9`) and the lock is no longer open (`-46`) |
 | Re-aim a published signature at another lock, payee or amount | All are inside the digest: verify fails (`-13`) |
-| Pick another leaf | Leaves are strictly sequential (`-9`, `-10`) |
-| Replay across vaults or keys | Vault address, owner and root are in the digest |
+| Pick another leaf | Leaves are strictly sequential (`-9`, `-10`); the last leaf only rotates |
+| Replay across vaults, keys or networks | Network id (genesis hash), vault address, owner and root are in every digest |
+| Hold a refused, valid signature and replay it once the state changes | A valid signature always consumes its leaf, refused or not |
+| Drive the key to its last leaf so open locks freeze | The last leaf is reserved for `rotate`; lost key: time-locked recovery from the committed next key |
 | Register someone else's root | PoP at leaf 0 bound to vault + owner; roots are single-use |
 | Send funds to an unverified payee with a valid signature | VoP gate: Bound, matured, Match acknowledged by the owner |
 | Steal the owner's Ed25519 key | Cannot release: every release needs the PQ key |
@@ -134,29 +181,34 @@ Error codes `-1..-26` are listed in `cpqr.mjs` (`ERRORS`) and `src/lib.rs`.
 ## 7. Integration guide
 
 ```js
-import { concordiumPqRelease as cpqr } from 'payonce-pq-verify';   // or 'payonce-pq-verify/cpqr'
+import * as cpqr from 'payonce-pq-verify/cpqr-mandate';   // CPQR-1.1
 
-// 1. key (secret file: mode 600, keep it out of any repo)
-const { secret, public: pub } = cpqr.keygen({ height: 10 });
-cpqr.saveKey('/secure/owner.cpqr.json', secret);
+// 1. keyring: current key + committed next key (secret file: mode 600, keep it out of any repo; durable fsync writes)
+const kr = cpqr.newKeyring({ height: 10 });
+cpqr.saveKeyring('/secure/owner.cpqr11.json', kr);
 
-// 2. registration parameter (PoP with leaf 0) -> send concordium_pq_vault.register_pq_key from the owner account
-const reg = cpqr.signRegister({ file: '/secure/owner.cpqr.json', vault: '<13228,0>', owner: OWNER });
+// 2. registration parameter (PoP with leaf 0, bound to the network) -> cpqr_v1_1.register_pq_key from the owner account
+const reg = cpqr.signRegister({ file: '/secure/owner.cpqr11.json', network: 'testnet', contract: '<13231,0>', owner: OWNER, recoveryDelayMs: 7 * 86400000 });
 
-// 3. release parameter -> send concordium_pq_vault.release from any account
-const rel = cpqr.signRelease({ file: '/secure/owner.cpqr.json', vault: '<13228,0>', owner: OWNER,
-  lockId: 0n, seller, payee, amountMicroCcd: 10000n, payableRef, leaf: onChainNextLeaf });
+// 3. before signing a release: dry-run attempt_release with a placeholder signature; sign only on -13 (BadSignature)
+const probe = cpqr.placeholderRelease({ lockId: 0n, seller, payee, leaf: onChainNextLeaf, height: 10 }); // invokeContract, decodeOutcome(...)
+const rel = cpqr.signRelease({ file: '/secure/owner.cpqr11.json', network: 'testnet', contract: '<13231,0>', owner: OWNER,
+  lockId: 0n, seller, payee, amountMicro: 100000000n, payableRef, expectLeaf: onChainNextLeaf });  // refuses the reserved last leaf
 
-// 4. anyone can check it
-cpqr.verifyRelease({ paramHex: rel.param_hex, vault, owner: OWNER, root: pub.root, seed: pub.seed,
-  height: pub.height, amountMicroCcd: 10000n, payableRef });
+// 4. anyone can check it offline
+cpqr.verifyReleaseV11({ paramHex: rel.param_hex, network: 'testnet', contract: '<13231,0>', owner: OWNER,
+  root, seed, height: 10, amountMicro: 100000000n, payableRef });
 ```
+
+The live API does step 3's dry-run for you: `GET /api/cpqr/digest?lock_id=&seller=&payee=` returns the digest (checked against the contract's `release_digest` view), the dry-run code and `gate_ok`.
 
 CLI: `npx payonce-pq-verify cpqr keygen|register|sign|verify|status`. MCP: run `payonce-pq-mcp` and call `concordium_pq_sign_release` / `concordium_pq_verify_release`. Before signing for the PayOnce vault, the tool cross-checks its digest against the contract's `release_digest` view and the on-chain next leaf.
 
-Signer rules: one key file per owner and vault; never restore an older copy of a key file (it would point at a spent leaf); back up the file after each signature; keep the last leaf (`2^h − 1`) for `rotate_pq_key` and rotate before `next_leaf` reaches it. Before signing a release, dry-run it (`invokeContract` on `attempt_release`) with a placeholder signature for the same lock, seller, payee and leaf, and sign only when the answer is `-13`: that code means every other check already passes. A sent parameter is public on chain even when refused, and stays valid until its leaf is used, so the next message signed at that leaf must be the same release (re-signing the same digest at the same leaf gives the same signature).
+Signer rules: one key file per owner and vault; never restore an older copy of a key file (it would point at a spent leaf); back up the file (encrypted, off the machine) after each rotation or recovery; the SDK writes the advanced leaf durably (fsync) before it returns any signature; the last leaf (`2^h − 1`) is reserved for `rotate` (the SDK and the contract both refuse to spend it elsewhere). Before signing a release, dry-run it (`invokeContract` on `attempt_release`) with a placeholder signature for the same lock, seller, payee and leaf, and sign only when the answer is `-13`: that code means every other check already passes. In v1.1 a valid signature spends its leaf even when the gate refuses, so a refused real signature is never left replayable; the dry-run is there so the leaf is not wasted.
 
 ## 8. Test vectors
+
+The WOTS+ / Merkle vectors below are unchanged in v1.1 (the digests shown are the v1 forms). The v1.1 cross-implementation vector ([`cpqr-mandate.vector.json`](../packages/payonce-pq-verify/test/cpqr-mandate.vector.json): contract `<2,0>`, test network id `7e…7e`) covers register, mandate, intent, revoke, release and rotate; its release digest is `9dd07ced068a5170958dcac4b57a6b752b719f6667d126a76414290d7323e7d8`.
 
 TEST KEY, public on purpose: `sk_seed = 11…11`, `seed = 22…22`, h = 3, vault `<13300,0>`, owner `42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB`, seller = payee `3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue`, lock 7, leaf 5, 10000 µCCD, payable_ref `ab…ab`.
 
@@ -186,8 +238,13 @@ Measured with `concordium-smart-contract-testing` (same energy accounting as the
 | Lamport-SHA256 h=10 verify (rejected alternative, 16.8 KB parameter) | 19,671 |
 | Full `release` on testnet (VoP cross-calls + verify + transfer), tx total | **6,866** ([`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28)) |
 | `register_pq_key` with PoP | 5,248 |
+| v1.1 full `release` on testnet, tx total | **7,660** ([`0b59b6f0…`](https://ccdexplorer.io/testnet/transaction/0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb)) |
+| v1.1 `register_pq_key` (PoP + next-key commitment) | 5,602 |
+| v1.1 `rotate` (two signatures) | 9,518 |
+| v1.1 `set_mandate` / `revoke_mandate` | 6,606 – 6,838 / 5,577 |
+| v1.1 `begin_recovery` / `cancel_recovery` / `finish_recovery` | 1,626 / 5,335 / 5,776 |
 
-**A release costs about €0.14** (estimate): 6,866 NRG at the chain's energy price of €1 per 50,000 NRG (`euroPerEnergy = 1/50000`, read from the chain parameters on 4 Dec 2026), the same as 13.7 simple transfers (501 NRG, about €0.01 each). Concordium prices energy in EUR and converts to CCD with the on-chain exchange rate, so the CCD amount moves with the CCD price while the EUR cost stays put. `register_pq_key` is about €0.10 (5,248 NRG).
+**A release costs about €0.15** in v1.1 (7,660 NRG; v1: about €0.14 at 6,866 NRG), estimate: NRG at the chain's energy price of €1 per 50,000 NRG (`euroPerEnergy = 1/50000`, read from the chain parameters on 4 Dec 2026), the v1.1 release is the same as about 15 simple transfers (501 NRG, about €0.01 each). Concordium prices energy in EUR and converts to CCD with the on-chain exchange rate, so the CCD amount moves with the CCD price while the EUR cost stays put. `register_pq_key` is about €0.10 (5,248 NRG).
 
 ## 10. Production path: Protocol-Level Locks
 
@@ -199,9 +256,9 @@ The reference vault holds CCD only because it is a testnet challenge. Production
 
 Until PLLs ship, nothing here is claimed as chain-enforced except a payment that actually executes through a contract.
 
-## 11. v1.1: the PQ Agent Mandate (non-custodial)
+## 11. The PQ Agent Mandate (non-custodial, v1.1)
 
-`contracts/cpqr_mandate` applies the same verdict to an AI agent's spending. The verified human behind the agent signs **one** mandate twice: the Ed25519 signature of the owner's own identity-backed account (the contract requires the owner to send it) and a CPQR-1 post-quantum signature. Fields: per-payment cap, total cap, expiry, allowed payee accounts (each must hold a VoP Match), owner, agent account and the agent's Agent Registry token id; only hashes and accounts are stored, no personal data. The contract never holds funds.
+`contracts/cpqr_1_1` (module `cpqr_v1_1`, the same module as the reference vault) applies the same verdict to an AI agent's spending. The verified human behind the agent signs **one** mandate twice: the Ed25519 signature of the owner's own identity-backed account (the contract requires the owner to send it) and a CPQR-1 post-quantum signature. Fields: per-payment cap, total cap, expiry, allowed payee accounts (each must hold a VoP Match), owner, agent account and the agent's Agent Registry token id; only hashes and accounts are stored, no personal data. The contract never holds funds.
 
 | Path | What the chain enforces |
 | --- | --- |

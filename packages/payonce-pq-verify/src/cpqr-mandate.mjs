@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { keygen, wotsSign, authPath, buildTree, verify, accountBytes, accountFromBytes, LEN, writeDurable } from './cpqr.mjs';
+import { keygen, wotsSign, authPath, buildTree, verify, accountBytes, accountFromBytes, LEN, writeDurable, decodeReleaseParam } from './cpqr.mjs';
 
 export const DEFAULT_MANDATE_CONTRACT = process.env.CPQR_MANDATE_CONTRACT || null;
 export const PIN_MLDSA65 = 'f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985';
@@ -207,6 +207,13 @@ export function signRelease({ file, keyring = loadKeyring(file), network, contra
 export function placeholderRelease({ lockId, seller, payee, leaf, height }) {
   const z = (i) => sha(Buffer.from(`CPQR-1.1 gate dry-run ${i}`));
   return encodeRelease({ lockId, seller, payee, auth: { leaf, sig: Array.from({ length: LEN }, (_, i) => z(i)), path: Array.from({ length: height }, (_, i) => z(100 + i)) } }).toString('hex');
+}
+/** Verify a CPQR-1.1 ReleaseParam offline against a published key (pure hash check, no chain access). */
+export function verifyReleaseV11({ paramHex, network, contract, owner, root, seed, height, amountMicro, payableRef }) {
+  const p = decodeReleaseParam(paramHex);
+  const digest = releaseDigest({ network, contract, owner, root, leaf: p.leaf, lockId: p.lockId, seller: p.seller, payee: p.payee, amountMicro, payableRef });
+  const ok = verify({ seed, root, height, leaf: p.leaf, digest, sig: p.sig, path: p.path });
+  return { ok, leaf: p.leaf, lock_id: String(p.lockId), seller: p.seller, payee: p.payee, digest: digest.toString('hex') };
 }
 /** Decode release / attempt_release return bytes (AttemptOutcome). */
 export function decodeOutcome(buf) {

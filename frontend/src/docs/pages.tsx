@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AgentFlow, AttackPlayground, CodeTabs, MerklePath, VaultLive, VopFlow, WotsChains } from '../components/pq'
-import { ATTACKS, DEVMO, REPO, RELEASE, VAULT_MODULE } from './data'
+import { ATTACKS, DEVMO, REPO, RELEASE, V1_HISTORY, VAULT, VAULT_MODULE } from './data'
 import { API_URL, CHECK_PAYEE, CPQR_INTEGRATE, PQ_VERIFY } from './snippets'
 import { C, Callout, Ext, H2, Inst, Table, Tx } from './ui'
 
@@ -241,18 +241,19 @@ export const PAGES: DocPage[] = [
     slug: 'cpqr', group: 'Protocol (CPQR-1)', title: 'CPQR-1: Concordium PQ Release',
     lead: 'A release condition for Concordium: funds are released only for a hash-based post-quantum signature verified on chain, to a payee with a VoP Match.',
     sections: [{ id: 'what', title: 'What it does' }, { id: 'flow', title: 'Roles and flow' }, { id: 'pll', title: 'Protocol-Level Locks' }, { id: 'deployment', title: 'Reference vault' }, { id: 'cost', title: 'Cost' }, { id: 'standards', title: 'Standards' }],
-    keywords: 'cpqr cpqr-1 concordium pq release vault 13228 wots+ merkle xmss register lock release rotate attempt_release cost energy nrg eur',
+    keywords: 'cpqr cpqr-1 cpqr-1.1 concordium pq release vault 13231 13228 wots+ merkle xmss register lock release rotate recovery network id attempt_release cost energy nrg eur',
     body: () => (
       <>
         <H2 id="what">What it does</H2>
-        <p>A CPQR-1 vault holds CCD in a Concordium smart contract. A release checks a WOTS+ signature (w=16, SHA-256, under a Merkle tree of one-time keys) over the exact vault, lock, seller, payee, amount and payable reference, from the lock owner's registered PQ key. For any payee other than the owner, the payee also needs a recorded VoP Match on the PayOnce book. There is no admin key, no upgrade path and no classical withdrawal entrypoint.</p>
+        <p>A CPQR-1 vault holds CCD in a Concordium smart contract. A release checks a WOTS+ signature (w=16, SHA-256, under a Merkle tree of one-time keys) over the network (genesis hash), vault, lock, seller, payee, amount and payable reference, from the lock owner's registered PQ key. A valid signature always consumes its one-time key, even when a later check refuses the release, and the last key of every tree is kept for rotation. For any payee other than the owner, the payee also needs a recorded VoP Match on the PayOnce book. There is no admin key, no upgrade path and no classical withdrawal entrypoint.</p>
         <H2 id="flow">Roles and flow</H2>
         <ol className="pd-steps">
-          <li><b>keygen</b>: 2^h one-time WOTS+ keys → one Merkle root. The secret stays in the owner's key file.</li>
+          <li><b>keygen</b>: 2^h one-time WOTS+ keys → one Merkle root, plus a committed next key. The secret stays in the owner's key file.</li>
           <li><b>register_pq_key</b>: root, seed, height, alg, plus a proof of possession signed by one-time key 0.</li>
           <li><b>lock</b> (payable): CCD and a 32-byte payable_ref → lock_id.</li>
-          <li><b>release</b>: a ReleaseParam signed by the next unused one-time key → CCD to the payee.</li>
-          <li><b>rotate_pq_key</b>: signed by the current key and the new key's leaf 0; a root is never reused.</li>
+          <li><b>release</b>: a ReleaseParam signed by the next unused one-time key → CCD to the payee. The signature is checked and its key spent first; the lock and the VoP Match are checked after.</li>
+          <li><b>rotate</b>: signed by the current key (the reserved last key works too) and the committed next key; a root is never reused.</li>
+          <li><b>begin / finish_recovery</b>: if the key is lost, reveal the committed next key and wait out a time lock; the current key can cancel. Recovery bumps the key epoch.</li>
         </ol>
         <p>Anyone may call <C>attempt_release</C>: a refusal is recorded on chain (a counter and a <C>Refused</C> event) instead of reverting. <C>release</C> is the strict form.</p>
         <H2 id="pll">Migration to Protocol-Level Locks</H2>
@@ -261,14 +262,14 @@ export const PAGES: DocPage[] = [
         <H2 id="deployment">Reference vault (public break-it challenge)</H2>
         <p>Until locks ship, the reference vault shows the same check end to end on testnet. It holds a testnet bounty for anyone who can release it without the owner's key.</p>
         <VaultLive compact />
-        <p>Module <C>{VAULT_MODULE.slice(0, 16)}…</C>, verifiable build. First release: <Tx h={RELEASE.tx} /> (0.01 CCD to devmo, one-time key 1).</p>
+        <p>CPQR-1.1 module <C>{VAULT_MODULE.slice(0, 16)}…</C> (<C>cpqr_v1_1</C>), verifiable build. First release: <Tx h={RELEASE.tx} /> (1 CCD to devmo from lock {RELEASE.lockId}, one-time key {RELEASE.leaf}). The first module <C>{V1_HISTORY.vault}</C> stays on chain as v1 history.</p>
         <H2 id="cost">Cost</H2>
         <Table head={['Operation', 'Energy (NRG)']} rows={[
           ['WOTS+ h=10 verify alone', '4,348 – 4,956'],
-          ['Full release on testnet (VoP cross-calls + verify + transfer)', '6,866'],
-          ['register_pq_key with proof of possession', '5,248'],
+          ['Full release on testnet, CPQR-1.1 (VoP cross-calls + verify + transfer)', '7,660'],
+          ['register_pq_key with proof of possession and next-key commitment', '5,602'],
         ]} />
-        <p>Concordium prices energy in euros (€0.00002 per NRG), so a full release costs about <b>€0.14</b> (estimate from 6,866 NRG), the same as 13.7 simple transfers. With sponsored transactions the payee and the agent pay nothing.</p>
+        <p>Concordium prices energy in euros (€0.00002 per NRG), so a full release costs about <b>€0.15</b> (estimate from 7,660 NRG), the same as about 15 simple transfers. With sponsored transactions the payee and the agent pay nothing.</p>
         <H2 id="standards">Standards</H2>
         <ul>
           <li><Ext href="https://www.rfc-editor.org/rfc/rfc8391">RFC 8391 (XMSS)</Ext>: WOTS+ under a Merkle tree, strictly sequential leaves.</li>
@@ -337,9 +338,9 @@ export const PAGES: DocPage[] = [
   },
   {
     slug: 'break-the-vault', group: 'Protocol (CPQR-1)', title: 'Break the Vault',
-    lead: 'The CPQR-1 reference vault is a public break-it challenge: a testnet bounty in lock 1 behind a post-quantum signature. Send the attacks yourself.',
+    lead: 'The CPQR-1.1 reference vault is a public break-it challenge: a testnet bounty in lock 0 behind a post-quantum signature. Send the attacks yourself.',
     sections: [{ id: 'vault', title: 'The vault, live' }, { id: 'playground', title: 'Send an attack' }, { id: 'onchain', title: 'Attacks sent on chain' }, { id: 'rules', title: 'Challenge rules' }],
-    keywords: 'break the vault challenge bounty attack playground 100 ccd lock 1 refused attempts replay payee swap forged signature',
+    keywords: 'break the vault challenge bounty attack playground 100 ccd lock 0 refused attempts replay payee swap forged signature reserved last key',
     body: () => (
       <>
         <H2 id="vault">The vault, live</H2>
@@ -349,7 +350,7 @@ export const PAGES: DocPage[] = [
         <H2 id="onchain">Attacks sent on chain</H2>
         <Table head={['Attack', 'Refused with', 'Tx']} rows={ATTACKS.map((a) => [a.kind.replace(/_/g, ' '), <C>{`${a.expected_code} ${a.expected}`}</C>, <Tx h={a.tx} />])} />
         <H2 id="rules">Challenge rules</H2>
-        <p>Release the testnet bounty in lock 1 of <C>&lt;13228,0&gt;</C> without the owner's post-quantum key. Every attempt through <C>attempt_release</C> is counted on chain. Rules: <Ext href={`${REPO}/blob/main/docs/challenge/BREAK_THE_VAULT.md`}>BREAK_THE_VAULT.md</Ext>.</p>
+        <p>Release the testnet bounty in lock 0 of <C>{VAULT}</C> (CPQR-1.1) without the owner's post-quantum key. Every attempt through <C>attempt_release</C> is counted on chain. Rules: <Ext href={`${REPO}/blob/main/docs/challenge/BREAK_THE_VAULT.md`}>BREAK_THE_VAULT.md</Ext>.</p>
       </>
     ),
   },
@@ -512,7 +513,7 @@ export const PAGES: DocPage[] = [
         <h3>Why one-time keys?</h3>
         <p>WOTS+ is the most conservative post-quantum choice: it rests only on SHA-256. Each one-time key signs once; the tree gives 1,024 releases per key at height 10, and rotation moves to a new tree.</p>
         <h3>What does a release cost?</h3>
-        <p>6,866 NRG, about €0.14 (estimate; Concordium prices energy at €0.00002 per NRG). See <Link to="/docs/cpqr#cost">Cost</Link>.</p>
+        <p>7,660 NRG, about €0.15 (estimate; Concordium prices energy at €0.00002 per NRG). See <Link to="/docs/cpqr#cost">Cost</Link>.</p>
         <h3>Does it work on mainnet?</h3>
         <p><C>check_payee</C> with <C>network=mainnet</C> runs the read-only identity check on mainnet accounts. Payments, books and the vault run on testnet.</p>
         <h3>How do I re-run the proof?</h3>
