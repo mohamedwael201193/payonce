@@ -1,0 +1,70 @@
+name: cpqr-v1-1
+# CPQR-1 v1.1 (contracts/cpqr_1_1): reference vault + non-custodial PQ Agent Mandate:
+#   tests      : behaviour + adversarial + fuzz against the real v3 payee book and a CIS-8004 mock with the
+#                real agentOf layout (cargo concordium test)
+#   verifiable : reproducible build in Concordium's pinned image. If verifiable/ is committed, rebuild it from
+#                the committed source archive and check the archive == repo source; otherwise build and upload.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/cpqr_1_1/**'
+      - 'contracts/mock-registry-wallet/**'
+      - 'packages/payonce-pq-verify/src/cpqr-mandate.mjs'
+      - 'packages/payonce-pq-verify/test/cpqr-mandate.vector.json'
+      - '.github/workflows/cpqr-v1-1.yml'
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32-unknown-unknown, wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-concordium
+          key: cargo-concordium-5.0.0
+      - name: Install cargo-concordium 5.0.0
+        run: command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
+      - name: v1.1 tests (vault C1/C2/C4, mandate, adversarial, fuzz, JS vector)
+        working-directory: contracts/cpqr_1_1
+        shell: bash
+        run: cargo concordium test --out out/cpqr_v1_1.wasm.v1 2>&1 | tee ../../cpqr-v1-1.log
+
+  verifiable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+          targets: wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-concordium
+          key: cargo-concordium-5.0.0
+      - name: Install cargo-concordium 5.0.0
+        run: command -v cargo-concordium || cargo install cargo-concordium --version 5.0.0 --locked
+      - name: verify committed build, or build and upload
+        shell: bash
+        run: |
+          set -e
+          D=contracts/cpqr_1_1
+          M=$D/verifiable/cpqr_v1_1.wasm.v1
+          if [ -f "$M" ]; then
+            mkdir -p /tmp/src && tar -xf $M.tar -C /tmp/src
+            for f in src/lib.rs src/wots.rs Cargo.toml Cargo.lock; do cmp $D/$f /tmp/src/cpqr_v1_1-1.1.0/$f && echo "same $f"; done
+            (cd $D && cargo concordium verify-build --module verifiable/cpqr_v1_1.wasm.v1 --source verifiable/cpqr_v1_1.wasm.v1.tar)
+            echo "module sha256 (= on-chain module reference): $(sha256sum $M | cut -d' ' -f1)"
+          else
+            bash scripts/verifiable-build.sh $D
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpqr-v1-1-verifiable
+          path: contracts/cpqr_1_1/verifiable/
+          if-no-files-found: ignore

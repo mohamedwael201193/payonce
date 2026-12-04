@@ -7,6 +7,7 @@
 // BEFORE it returns a signature, so a crash can never lead to the same leaf signing two messages.
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 
 export const N = 32, W = 16, LEN1 = 64, LEN2 = 3, LEN = 67, MAX_HEIGHT = 20;
 export const TAG_RELEASE = Buffer.concat([Buffer.from('Concordium/CPQR1/release'), Buffer.alloc(0)]);
@@ -129,7 +130,18 @@ export function keygen({ height = 10, skSeed = randomBytes(32), seed = randomByt
   const secret = { ...pub, format: 'CPQR-1-sk', sk_seed: skSeed.toString('hex'), next_leaf: 0, signed: [] };
   return { secret, public: pub, levels };
 }
-export function saveKey(file, secret) { const tmp = `${file}.tmp`; fs.writeFileSync(tmp, JSON.stringify(secret, null, 2), { mode: 0o600 }); fs.renameSync(tmp, file); }
+/** Durable write-ahead save (red-team S1): write + fsync the temp file, rename, fsync the directory.
+ *  Callers return a signature only after this completes, so a power loss can never roll the key file
+ *  back behind a signature that already left. */
+export function writeDurable(file, data) {
+  const tmp = `${file}.tmp`;
+  const fd = fs.openSync(tmp, 'w', 0o600);
+  try { fs.writeSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  fs.renameSync(tmp, file);
+  const dir = path.dirname(path.resolve(file));
+  try { const d = fs.openSync(dir, 'r'); try { fs.fsyncSync(d); } finally { fs.closeSync(d); } } catch { /* directory fsync unsupported on this platform */ }
+}
+export function saveKey(file, secret) { writeDurable(file, JSON.stringify(secret, null, 2)); }
 export function loadKey(file) { const k = JSON.parse(fs.readFileSync(file, 'utf8')); if (k.format !== 'CPQR-1-sk') throw new Error('not a CPQR-1 secret key file'); return k; }
 export const publicOf = (k) => ({ format: 'CPQR-1-pk', alg: k.alg ?? 1, scheme: k.scheme, height: k.height, root: k.root, seed: k.seed });
 
@@ -148,7 +160,7 @@ export function signRelease({ file, key = file ? loadKey(file) : null, vault, ow
   if (!key) throw new Error('key required');
   const use = key.next_leaf;
   if (leaf !== undefined && leaf !== null && Number(leaf) !== use) throw new Error(`leaf ${leaf} != key next_leaf ${use}: refusing (one-time keys)`);
-  if (use >= 2 ** key.height) throw new Error('all one-time keys used: rotate');
+  if (use >= 2 ** key.height - 1) throw new Error('the last leaf is reserved for rotate_key: rotate before signing more releases');
   const digest = releaseDigest({ vault, owner, root: key.root, leaf: use, lockId, seller, payee, amountMicroCcd, payableRef });
   const levels = levelsFor(key);
   key.next_leaf = use + 1;

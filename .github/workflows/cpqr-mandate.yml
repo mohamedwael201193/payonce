@@ -11,7 +11,7 @@ on:
       - 'contracts/cpqr_mandate/**'
       - 'contracts/mock-registry-wallet/**'
       - 'packages/payonce-pq-verify/src/cpqr-mandate.mjs'
-      - 'packages/payonce-pq-verify/test/cpqr-mandate.vector.json'
+      - 'packages/payonce-pq-verify/test/cpqr-mandate-13229.vector.json'
       - '.github/workflows/cpqr-mandate.yml'
   workflow_dispatch:
 

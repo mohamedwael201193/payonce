@@ -15,6 +15,7 @@ import { AccountAddress, ContractAddress, ReceiveName, Parameter, CcdAmount } fr
 import { vClient } from './consent.mjs';
 import { withRetry } from './node-retry.mjs';
 import * as P from '../../packages/payonce-pq-verify/src/cpqr.mjs';
+import { createHash } from 'node:crypto';
 
 const RUN_FILE = new URL('../../docs/proof/cpqr1-testnet-run.json', import.meta.url);
 const CCDSCAN = 'https://api-ccdscan.testnet.concordium.com/api/graphql';
@@ -131,7 +132,16 @@ export async function digestFor({ lock_id: lockIdRaw, seller: sellerRaw, payee: 
   const local = P.releaseDigest({ vault: run.vault, owner: lock.owner, root: key.root, leaf: leafN, lockId: BigInt(lock_id), seller, payee, amountMicroCcd: BigInt(lock.amount_micro_ccd), payableRef: lock.payable_ref }).toString('hex');
   const q = Buffer.concat([u64(lock_id), Buffer.from(AccountAddress.fromBase58(seller).decodedAddress), Buffer.from(AccountAddress.fromBase58(payee).decodedAddress), (() => { const b = Buffer.alloc(4); b.writeUInt32LE(leafN); return b; })()]);
   const onchain = (await invoke('release_digest', q)).toString('hex');
-  return { lock_id: Number(lock_id), leaf: leafN, digest: local, contract_digest: onchain, match: local === onchain, signer: 'CPQR-1 WOTS+ signer: npx -p payonce-pq-verify payonce-pq-verify cpqr sign ...' };
+  // Gate dry-run (red-team C1/S3): attempt_release with a placeholder signature at this leaf. In v1 every
+  // non-signature check runs first, so -13 (BadSignature) means the gate would let a real signature through.
+  // Any other code: a real signature would sit unconsumed in a refused tx. Do not sign.
+  const dummy = (i) => createHash('sha256').update(`CPQR-1 gate dry-run ${i}`).digest();
+  const pre = P.encodeReleaseParam({ lockId: BigInt(lock_id), seller, payee, leaf: leafN, sig: Array.from({ length: 67 }, (_, i) => dummy(i)), path: Array.from({ length: key.height }, (_, i) => dummy(100 + i)) });
+  const out = await invoke('attempt_release', pre);
+  const gate_code = out[0] === 0 ? 0 : out.readInt32LE(1);
+  const last_leaf = leafN >= 2 ** key.height - 1;
+  const gate_ok = gate_code === -13 && !last_leaf;
+  return { lock_id: Number(lock_id), leaf: leafN, digest: local, contract_digest: onchain, match: local === onchain, gate_code, gate_reason: P.ERRORS[gate_code] ?? null, last_leaf_reserved: last_leaf, gate_ok, sign_rule: 'sign only when gate_ok: the dry-run rejects -13 (all gates pass) and the leaf is not the last one (reserved for rotate_key)', signer: 'CPQR-1 WOTS+ signer: npx -p payonce-pq-verify payonce-pq-verify cpqr sign ...' };
 }
 
 export async function verifyParam({ param_hex, lock_id }) {

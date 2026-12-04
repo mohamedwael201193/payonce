@@ -16,18 +16,18 @@ test('keyring: write-ahead leaf state, reserved rotation leaf, rotate + shift', 
   const file = path.join(dir, 'kr.json');
   M.saveKeyring(file, M.newKeyring({ height: 2 }));
   assert.equal((fs.statSync(file).mode & 0o777), 0o600);
-  const reg = M.signRegister({ file, contract: '<1,0>', owner: acc(2), recoveryDelayMs: 60_000 });
+  const reg = M.signRegister({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), recoveryDelayMs: 60_000 });
   assert.equal(reg.next_commit, M.keyCommit(M.loadKeyring(file).next).toString('hex'));
-  assert.throws(() => M.signRegister({ file, contract: '<1,0>', owner: acc(2) }), /leaf 0/);
+  assert.throws(() => M.signRegister({ file, network: 'testnet', contract: '<1,0>', owner: acc(2) }), /leaf 0/);
   const h = 'ab'.repeat(32);
-  M.signMandate({ file, contract: '<1,0>', owner: acc(2), terms, mldsaHash: h });
+  M.signMandate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), terms, mldsaHash: h });
   assert.equal(M.loadKeyring(file).current.next_leaf, 2); // persisted before the signature was returned
-  assert.throws(() => M.signMandate({ file, contract: '<1,0>', owner: acc(2), terms, mldsaHash: h, expectLeaf: 1 }), /refusing/);
-  M.signMandate({ file, contract: '<1,0>', owner: acc(2), terms, mldsaHash: h });
-  assert.throws(() => M.signMandate({ file, contract: '<1,0>', owner: acc(2), terms, mldsaHash: h }), /reserved for rotation/);
-  assert.throws(() => M.signMandate({ file, contract: '<1,0>', owner: acc(2), terms, mldsaHash: '00'.repeat(32) }), /co-signature/);
+  assert.throws(() => M.signMandate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), terms, mldsaHash: h, expectLeaf: 1 }), /refusing/);
+  M.signMandate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), terms, mldsaHash: h });
+  assert.throws(() => M.signMandate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), terms, mldsaHash: h }), /reserved for rotation/);
+  assert.throws(() => M.signMandate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2), terms, mldsaHash: '00'.repeat(32) }), /co-signature/);
   const nextRoot = M.loadKeyring(file).next.root;
-  M.signRotate({ file, contract: '<1,0>', owner: acc(2) }); // the reserved leaf 3
+  M.signRotate({ file, network: 'testnet', contract: '<1,0>', owner: acc(2) }); // the reserved leaf 3
   const pub = M.shiftKeyring({ file });
   assert.equal(pub.key.root, nextRoot);
   assert.equal(pub.next_leaf, 1);
@@ -37,13 +37,13 @@ test('ML-DSA-65 co-signature verifies only with the pinned key and the anchored 
   const kp = ml_dsa65.keygen(new Uint8Array(32).fill(7));
   const pkB64 = Buffer.from(kp.publicKey).toString('base64');
   const pin = createHash('sha256').update(kp.publicKey).digest('hex');
-  const core = M.mandateCore({ contract: '<1,0>', owner: acc(2), terms }).toString('hex');
+  const core = M.mandateCore({ network: 'testnet', contract: '<1,0>', owner: acc(2), terms }).toString('hex');
   const sigB64 = Buffer.from(ml_dsa65.sign(new Uint8Array(M.cosignMessage(core)), kp.secretKey)).toString('base64');
   const anchored = M.mldsaHashOf(sigB64).toString('hex');
   assert.equal(M.verifyCosign({ coreHex: core, signatureB64: sigB64, publicKeyB64: pkB64, pin, anchoredHash: anchored }).ok, true);
   assert.equal(M.verifyCosign({ coreHex: core, signatureB64: sigB64, publicKeyB64: pkB64 }).key_pinned, false); // not PayOnce's pinned key
   assert.equal(M.verifyCosign({ coreHex: core, signatureB64: sigB64, publicKeyB64: pkB64, pin, anchoredHash: 'cd'.repeat(32) }).ok, false);
-  const other = M.mandateCore({ contract: '<1,0>', owner: acc(2), terms: { ...terms, capMicro: 1_001n } }).toString('hex');
+  const other = M.mandateCore({ network: 'testnet', contract: '<1,0>', owner: acc(2), terms: { ...terms, capMicro: 1_001n } }).toString('hex');
   assert.equal(M.verifyCosign({ coreHex: other, signatureB64: sigB64, publicKeyB64: pkB64, pin }).ok, false);
 });
 

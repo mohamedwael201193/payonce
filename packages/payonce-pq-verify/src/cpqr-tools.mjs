@@ -34,7 +34,11 @@ export async function signReleaseTool(a, { fetchImpl = fetch } = {}) {
   const o = { vault: DEFAULT_VAULT, ...a };
   need(o, ['key_file', 'owner', 'lock_id', 'seller', 'payee', 'amount_micro_ccd', 'payable_ref']);
   const key = P.loadKey(o.key_file);
+  // Red-team S3: never sign without the gate dry-run. Only the PayOnce API runs it for the reference vault;
+  // for any other vault, run attempt_release with a placeholder signature yourself and pass unsafe_skip_dry_run.
   const check = o.check_api ?? o.vault === DEFAULT_VAULT;
+  if (!check && o.unsafe_skip_dry_run !== true) throw new Error('refusing to sign without the gate dry-run (attempt_release with a placeholder signature must reject -13)');
+  if (key.next_leaf >= 2 ** key.height - 1) throw new Error('the last leaf is reserved for rotate_key: refusing to sign a release');
   let onchain;
   if (check) {
     const q = new URLSearchParams({ lock_id: String(o.lock_id), seller: o.seller, payee: o.payee });
@@ -44,6 +48,7 @@ export async function signReleaseTool(a, { fetchImpl = fetch } = {}) {
     if (onchain.leaf !== key.next_leaf) throw new Error(`on-chain next leaf ${onchain.leaf} != key file next leaf ${key.next_leaf}: refusing to sign`);
     const local = P.releaseDigest({ vault: o.vault, owner: o.owner, root: key.root, leaf: key.next_leaf, lockId: BigInt(o.lock_id), seller: o.seller, payee: o.payee, amountMicroCcd: BigInt(o.amount_micro_ccd), payableRef: o.payable_ref }).toString('hex');
     if (local !== onchain.contract_digest) throw new Error('digest differs from the contract release_digest view (wrong owner, amount or payable_ref?): refusing to sign');
+    if (onchain.gate_ok !== true) throw new Error(`gate dry-run did not reach the signature check (code ${onchain.gate_code ?? 'missing'} ${onchain.gate_reason ?? ''}): a signature now would sit unconsumed in a refused tx. Refusing to sign`);
   }
   const s = P.signRelease({ file: o.key_file, key, vault: o.vault, owner: o.owner, lockId: BigInt(o.lock_id), seller: o.seller, payee: o.payee, amountMicroCcd: BigInt(o.amount_micro_ccd), payableRef: o.payable_ref, leaf: onchain?.leaf });
   return { entrypoint: 'concordium_pq_vault.release', vault: o.vault, lock_id: String(o.lock_id), leaf: s.leaf, digest: s.digest, digest_checked_on_chain: Boolean(check), param_hex: s.param_hex, param_bytes: s.param_bytes, next_leaf: s.leaf + 1 };

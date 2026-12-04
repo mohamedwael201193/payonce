@@ -1,0 +1,26 @@
+[package]
+name = "cpqr_v1_1"
+version = "1.1.0"
+edition = "2021"
+description = "CPQR-1 v1.1 on Concordium: a post-quantum signed yes/no (WOTS+ w=16, SHA-256, Merkle tree of one-time keys, verified on chain) used by a reference vault (public break-it challenge, testnet bounty) and by the non-custodial PQ Agent Mandate (CIS-8004 agent identity, caps, VoP-Matched payee). A valid signature always consumes its leaf; network-bound digests; last leaf reserved for rotation. Reference implementation by PayOnce, built by devmo."
+authors = ["devmo / PayOnce"]
+repository = "https://github.com/mohamedwael201193/payonce"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "11"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+sha2 = "0.10"
+serde_json = "1"
+hex = "0.4"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"

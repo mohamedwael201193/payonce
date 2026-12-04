@@ -13,7 +13,7 @@ fn hx(v: &serde_json::Value) -> Vec<u8> {
 #[test]
 fn v01_js_signer_parameters_accepted_by_contract() {
     let dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/../../packages/payonce-pq-verify/test/cpqr-mandate.vector.json")).unwrap()).unwrap();
+    let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/../../packages/payonce-pq-verify/test/cpqr-mandate-13229.vector.json")).unwrap()).unwrap();
     let mut e = Env::new();
     assert_eq!(e.vault, ContractAddress::new(2, 0));
     e.bind(seller(), AGENT_SELLER, payee());
