@@ -391,11 +391,51 @@ const BOOK_SELLERS = (process.env.PAYONCE_BOOK_SELLERS ?? OWNER_ADDRESS).split('
 const APP_BASE = process.env.PAYONCE_APP_URL ?? 'https://payonce-tau.vercel.app';
 const API_BASE = process.env.PAYONCE_API_URL ?? 'https://payonce-api-n98a.onrender.com';
 
-/** Sellers built by other teams that answer a real x402 402 on Concordium testnet (tiny prices). Purchases are recorded. */
+/** x402 sellers the reference buyer can pay on Concordium testnet (tiny prices). Purchases are recorded.
+    Outside hosts are taken from X402_PAID_SERVICE_13_URL (or PAYONCE_X402_FIELD_SELLERS as JSON) so
+    public source does not hard-code those endpoints. */
+function fieldSellerFromEnv() {
+  let url = (process.env.X402_PAID_SERVICE_13_URL ?? '').trim();
+  let extra = null;
+  const raw = process.env.PAYONCE_X402_FIELD_SELLERS;
+  if (raw) {
+    try { extra = JSON.parse(raw); } catch { extra = null; }
+  }
+  if (extra && typeof extra === 'object' && extra.url) {
+    return {
+      id: extra.id ?? 'paid-service-13',
+      name: extra.name ?? 'Paid service 13',
+      team: extra.team ?? 'Paid service 13',
+      url: String(extra.url),
+      method: extra.method ?? 'POST',
+      body: extra.body ?? undefined,
+      price_ccd: extra.price_ccd ?? '0.5',
+      price_display: extra.price_display ?? '0.5 CCD',
+      pay_to: extra.pay_to ?? extra.payTo,
+      needs_age: false,
+      note: extra.note ?? 'Paid x402 service.',
+    };
+  }
+  if (!url) return null;
+  return {
+    id: 'paid-service-13',
+    name: 'Paid service 13',
+    team: 'Paid service 13',
+    url,
+    method: 'POST',
+    body: { question: 'Explain why the sky appears blue during the day.', answer: 'Sunlight is scattered by air molecules, and short blue wavelengths scatter far more than red ones (Rayleigh scattering), so blue light reaches us from every direction.', marks: 10, mode: 'cloud' },
+    price_ccd: '0.5',
+    price_display: '0.5 CCD',
+    pay_to: process.env.X402_PAID_SERVICE_13_PAY_TO ?? undefined,
+    needs_age: false,
+    note: 'Paid x402 service.',
+  };
+}
+
 export const X402_SELLERS = [
   { id: 'payonce-agents', name: 'devmo', team: 'PayOnce check_payee, agents-only (two-way gate); payTo is devmo, Test IDP (Business)', url: `${API_BASE}/api/x402/agent-check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo`, method: 'GET', price_ccd: '0.01', price_display: '0.01 CCD', pay_to: DEVMO_ADDRESS, needs_age: false, note: 'The merchant verifies the BUYER before it settles: registry agent + valid badge + a signed, anchored spend mandate.' },
   { id: 'oracle-scout', name: 'Oracle Scout', team: 'Oracle Scout (agent #1253)', url: 'https://web-gilt-phi-11.vercel.app/api/packs/rehearsal-btc-150k', method: 'GET', price_ccd: '2', price_display: '2 CCD', pay_to: '3u319bYkSSU3CeoMqyzt5nd72VpL5qF4oqmZoVTQQPLdBEqyL1', needs_age: false, note: 'Evidence pack for a prediction market.' },
-  { id: 'mainsmarker', name: 'MainsMarker', team: 'MainsMarker (agent #990)', url: 'https://mainsmarker.sites.tab.bot/x402/review', method: 'POST', body: { question: 'Explain why the sky appears blue during the day.', answer: 'Sunlight is scattered by air molecules, and short blue wavelengths scatter far more than red ones (Rayleigh scattering), so blue light reaches us from every direction.', marks: 10, mode: 'cloud' }, price_ccd: '0.5', price_display: '0.5 CCD', pay_to: '4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2', needs_age: false, note: 'AI answer review.' },
+  ...[fieldSellerFromEnv()].filter(Boolean),
 ];
 
 async function buildPayload({ requirement, resource }) {
