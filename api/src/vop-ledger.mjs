@@ -164,10 +164,39 @@ export function createLedger(deps) {
     return { ok: true };
   }
 
+  /** Load entries + head as one consistent snapshot. A torn read (list lags or leads the CAS of the head) is retried or reconciled; a lasting mismatch is still a failure. */
+  async function loadVerifySnapshot() {
+    let all = [];
+    let rows = [];
+    let h = { seq: 0, hash: ZERO };
+    for (let attempt = 0; attempt < 6; attempt++) {
+      all = (await deps.kv.list(LEDGER_NS)).map((r) => ({ key: String(r.key), value: r.value }));
+      rows = all.filter((r) => r.key.startsWith('e:')).map((r) => r.value).sort((a, b) => a.seq - b.seq);
+      h = await head();
+      const last = rows.at(-1);
+      if (!rows.length) return { all, rows, h, headMatches: !h?.seq };
+      if (last.seq === h.seq && last.hash === h.hash) return { all, rows, h, headMatches: true };
+      if (h.seq > last.seq) {
+        for (let s = last.seq + 1; s <= h.seq; s++) {
+          const row = await deps.kv.get(LEDGER_NS, key(s));
+          if (row) rows.push(row);
+        }
+        rows.sort((a, b) => a.seq - b.seq);
+        const last2 = rows.at(-1);
+        if (last2 && last2.seq === h.seq && last2.hash === h.hash) return { all, rows, h, headMatches: true };
+      } else if (h.seq && last.seq > h.seq) {
+        rows = rows.filter((r) => r.seq <= h.seq);
+        const last2 = rows.at(-1);
+        if (last2 && last2.seq === h.seq && last2.hash === h.hash) return { all, rows, h, headMatches: true };
+      }
+    }
+    const last = rows.at(-1);
+    return { all, rows, h, headMatches: Boolean(last && last.seq === h.seq && last.hash === h.hash) };
+  }
+
   /** Recompute the whole chain and read every anchor back from the chain. A prev-link break is accepted only with a valid PVOR1 repair. */
   async function verify() {
-    const all = (await deps.kv.list(LEDGER_NS)).map((r) => ({ key: String(r.key), value: r.value }));
-    const rows = all.filter((r) => r.key.startsWith('e:')).map((r) => r.value).sort((a, b) => a.seq - b.seq);
+    const { all, rows, h, headMatches } = await loadVerifySnapshot();
     const problems = [];
     const breaks = [];
     let prev = ZERO;
@@ -178,8 +207,7 @@ export function createLedger(deps) {
       if (entryHash(r.seq, r.prev, r.entry) !== r.hash) problems.push(`seq ${r.seq}: hash does not recompute`);
       prev = r.hash; bySeq.set(r.seq, r.hash);
     });
-    const h = await head();
-    if (rows.length && (h.seq !== rows.at(-1).seq || h.hash !== rows.at(-1).hash)) problems.push('stored head is not the last entry');
+    if (rows.length && !headMatches) problems.push('stored head is not the last entry');
     const anchors = [];
     for (const a of all.filter((r) => /^anchor:\d{10}$/.test(r.key)).map((r) => r.value).sort((x, y) => x.seq - y.seq)) {
       let onChain = null;

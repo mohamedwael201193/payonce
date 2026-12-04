@@ -208,3 +208,42 @@ test('PVOR1 message and registerData bytes round-trip', () => {
   assert.match(repairMessage(body), /^PVOR1\|7714\|7713\|aa+.*\|7714\|bb+.*\|cc+/);
   assert.deepEqual(parseRepairBytes(repairBytesHex(body)), { break_seq: 7714, left_hash: body.left_hash, right_hash: body.right_hash });
 });
+
+test('ledger: verify reconciles a torn list/head snapshot and still fails a lasting head mismatch', async () => {
+  const base = memKv();
+  const L = createLedger({ kv: base, send: async () => ({ txHash: 'a'.repeat(64) }), status: async () => ({}) });
+  for (let i = 0; i < 5; i++) await L.append({ i });
+  let lists = 0;
+  const lag = {
+    ...base,
+    list: async (ns) => {
+      lists += 1;
+      const all = await base.list(ns);
+      if (lists === 1) return all.filter((r) => r.key !== 'e:0000000005');
+      return all;
+    },
+  };
+  const A = createLedger({ kv: lag, send: async () => ({ txHash: 'a'.repeat(64) }), status: async () => ({}) });
+  const v = await A.verify();
+  assert.equal(v.ok, true, v.problems);
+  assert.equal(v.entries, 5);
+
+  const lead = {
+    ...base,
+    list: async (ns) => {
+      const all = await base.list(ns);
+      const extra = { seq: 6, prev: 'ff'.repeat(32), hash: 'ee'.repeat(32), entry: { kind: 'ghost' } };
+      return [...all, { key: 'e:0000000006', value: extra }];
+    },
+  };
+  const B = createLedger({ kv: lead, send: async () => ({ txHash: 'a'.repeat(64) }), status: async () => ({}) });
+  const v2 = await B.verify();
+  assert.equal(v2.ok, true, v2.problems);
+  assert.equal(v2.entries, 5);
+
+  const head = await base.get('vop_ledger', 'head');
+  await base.put('vop_ledger', 'head', { ...head, hash: 'ab'.repeat(32) });
+  const v3 = await L.verify();
+  assert.equal(v3.ok, false);
+  assert.ok(v3.problems.some((p) => /stored head is not the last entry/.test(p)));
+});
