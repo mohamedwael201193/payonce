@@ -26,7 +26,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.85.0"
-          targets: wasm32-unknown-unknown
+          targets: wasm32-unknown-unknown, wasm32v1-none
           components: clippy
       - run: npm ci --prefix backend && npm ci --prefix api
       - name: Install cargo-concordium, cargo-audit, cargo-deny, semgrep

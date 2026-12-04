@@ -58,7 +58,7 @@ fi
 if [ "$OFFLINE" = 0 ]; then
   step live-attack-catalogue bash -c 'curl -sf -m 120 https://payonce-api-n98a.onrender.com/api/proof/attacks | node -e "
     let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>{const j=JSON.parse(s);
-    const t=j.total ?? j.summary?.total, r=j.refused ?? j.summary?.refused;
+    const t=j.total ?? j.summary?.total, r=j.passed ?? j.refused ?? j.summary?.refused ?? j.summary?.passed;
     console.log(JSON.stringify({total:t,refused:r})); process.exit(t && r === t ? 0 : 1);})"'
   step live-claims node tools/census/check-live.mjs
   step live-api-tests bash -c 'cd api && node --test test/live.test.mjs'
