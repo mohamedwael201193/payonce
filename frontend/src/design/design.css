@@ -7,11 +7,11 @@
 .pf--light .pf-i { stroke: var(--po-on-dark, #f1f3f8); }
 
 /* Verdict glyphs */
-.pv { flex: none; }
-.pv--match { stroke: #0b6b3a; }
-.pv--close { stroke: #a15c00; }
-.pv--no { stroke: #b42318; }
-.pv--unverified { stroke: #475066; }
+.pvg { flex: none; }
+.pvg--match { stroke: #0b6b3a; }
+.pvg--close { stroke: #a15c00; }
+.pvg--no { stroke: #b42318; }
+.pvg--unverified { stroke: #475066; }
 
 /* Verdict chips (hero and dashboard) */
 .pvc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -19,7 +19,7 @@
 .pvc li small { color: #475066; font-size: 13px; }
 .pvc--dark li { background: rgba(14, 18, 25, 0.28); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
 .pvc--dark li small { color: rgba(255, 255, 255, 0.82); }
-.pvc--dark .pv--match, .pvc--dark .pv--close, .pvc--dark .pv--no, .pvc--dark .pv--unverified { stroke: #fff; }
+.pvc--dark .pvg--match, .pvc--dark .pvg--close, .pvc--dark .pvg--no, .pvc--dark .pvg--unverified { stroke: #fff; }
 
 /* Glossary term */
 .pt-term { position: relative; display: inline; }
@@ -56,4 +56,31 @@
 @media (prefers-reduced-motion: reduce) {
   .pt-term__tip { transition: none; }
   .p-spot::after { display: none; }
+}
+/* Verdict glyphs: the ring and the mark draw themselves in, one after another. */
+.pvg circle { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pvg-draw .7s cubic-bezier(.2,.7,.2,1) forwards; }
+.pvg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pvg-draw .55s cubic-bezier(.2,.7,.2,1) .45s forwards; }
+.pvc li:nth-child(2) .pvg circle { animation-delay: .6s; } .pvc li:nth-child(2) .pvg path { animation-delay: 1.05s; }
+.pvc li:nth-child(3) .pvg circle { animation-delay: .75s; } .pvc li:nth-child(3) .pvg path { animation-delay: 1.2s; }
+.pvc li:nth-child(4) .pvg circle { animation-delay: .9s; } .pvc li:nth-child(4) .pvg path { animation-delay: 1.35s; }
+@keyframes pvg-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pvg circle, .pvg path { animation: none; stroke-dashoffset: 0; } }
+
+/* R22: rebuilt verdict pills. Icon in a tinted disc, label and subtext stacked and centred as a block, equal widths. */
+.pvc { justify-content: center; }
+.pvc li.pvc__item { display: inline-grid; grid-template-columns: 30px auto; align-items: center; gap: 10px; min-width: 176px; min-height: 46px; padding: 6px 16px 6px 8px; border-radius: 999px; text-align: left; }
+.pvc__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }
+.pvc__txt { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+.pvc__txt b { font-weight: 600; font-size: 14.5px; }
+.pvc__txt small { font-size: 12.5px; margin-top: 1px; }
+.pvc--dark .pvc__icon { background: rgba(255, 255, 255, 0.96); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
+.pvc--dark .pvg--match { stroke: #0b7a41; }
+.pvc--dark .pvg--close { stroke: #b35f00; }
+.pvc--dark .pvg--no { stroke: #c0261a; }
+.pvc--dark .pvg--unverified { stroke: #3f485c; }
+@media (max-width: 560px) {
+  .pvc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 360px; margin-left: auto; margin-right: auto; }
+  .pvc li.pvc__item { min-width: 0; padding: 6px 10px 6px 7px; gap: 8px; grid-template-columns: 28px auto; }
+  .pvc__icon { width: 28px; height: 28px; }
+  .po-hero .pvc small, .pvc small { display: block; }
 }

@@ -6,7 +6,7 @@ import './design.css'
 export const GLOSS = {
   vop: ['Verification of Payee (VoP)', 'The check banks run before a transfer: does the name on the invoice belong to the account being paid? EU banks must run it from 9 Oct 2025. PayOnce runs it for AI agents, on chain.'],
   pvopq2: ['PVOPQ2', 'The format of a PayOnce quantum-durable record: the payment and payee-binding block hashes plus the check verdict, signed with two post-quantum signatures (ML-DSA-65 and SLH-DSA).'],
-  book: ['Payee book', 'A smart contract (here <13173,0> for the demo, <13172,0> for live runs) that lists which accounts a seller has bound as payees, by the payee’s own signature. Agents only pay accounts in the book.'],
+  book: ['Payee book', 'A smart contract (here <13173,0> on testnet, <13172,0> for live runs) that lists which accounts a seller has bound as payees, by the payee’s own signature. Agents only pay accounts in the book.'],
   payable: ['Payable', 'An invoice registered on chain, with an amount and a payee. It can be paid exactly once; a second payment is refused by the contract.'],
   hold: ['New-payee hold', 'A waiting time after a payee is bound (90 s on this demo, 24 h or more in production), so a hijacked binding can be cancelled before any money moves.'],
   idp: ['Test IDP (Business)', 'Concordium’s testnet identity provider for companies. It issues a company identity whose legal name the wallet can prove without revealing anything else.'],

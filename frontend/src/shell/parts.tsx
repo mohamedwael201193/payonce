@@ -121,8 +121,10 @@ export function ThermalPrinter({ heading, sub, lines, action, stampText, stampTo
   return (
     <div className="tp" ref={root} data-testid={testid} data-printed={on ? 'yes' : 'no'}>
       <div className="tp-body" aria-hidden>
-        <div className="tp-slot" />
+        <span className="tp-brand">PayOnce</span>
+        <span className="tp-vents"><i /><i /><i /></span>
         <span className="tp-led" />
+        <div className="tp-slot" />
       </div>
       <div className="tp-clip">
         <motion.div className="tp-paper" initial={false} animate={{ y: on ? '0%' : '-101%' }} transition={{ duration: still ? 0 : 1.3, ease: [0.22, 1, 0.36, 1] }}>

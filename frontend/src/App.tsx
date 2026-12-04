@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSear
 import { AppShell } from './app/AppShell'
 import { RunPage } from './app/run/RunPage'
 import { dashEnabled } from './dash/flag'
+const TryTour = page(() => import('./try/TryTour'), 'TryTour')
 import { OverviewPage } from './shell/OverviewPage'
 import { CheckPage } from './shell/CheckPage'
 import { PaymentsPage, ReceiptsPage, BooksPage } from './shell/MorePages'
@@ -174,10 +175,13 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingRoute />} />
       <Route path="/faq" element={<Navigate to={{ pathname: '/', hash: 'faq' }} replace />} />
+      <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<AppIndex />} />
         <Route path="run" element={<RunPage />} />
+        <Route path="pay" element={<DashPage />} />
+        <Route path="get-verified" element={<DashPage />} />
         <Route path="check" element={<CheckPage />} />
         <Route path="guide" element={<DashPage />} />
         <Route path="payments" element={<PaymentsPage />} />

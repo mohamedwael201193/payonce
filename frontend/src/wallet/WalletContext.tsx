@@ -23,6 +23,13 @@ const Ctx = createContext<WalletState | null>(null)
 const LAST = 'payonce.wallet.kind'
 
 export function WalletProvider({ children }: { children: ReactNode }) {
+  // One wallet session for the whole app: when a provider is already above (the app shell), reuse it.
+  const outer = useContext(Ctx)
+  if (outer) return <>{children}</>
+  return <WalletRoot>{children}</WalletRoot>
+}
+
+function WalletRoot({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('checking')
   const [session, setSession] = useState<WalletSession | null>(null)
   const [pairingUri, setPairingUri] = useState<string | null>(null)

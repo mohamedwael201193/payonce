@@ -1,3 +1,4 @@
+import { markJourney } from '../../shell/journeyProgress'
 // Receipt: a deep link by (seller, id). It works for any paid payable, in any
 // browser, whether or not it was paid in this session: the receipt and the
 // payable are both read from the API with the seller in the query, and the
@@ -31,7 +32,7 @@ export function ReceiptPage() {
   const paid = payable.data?.status.kind === 'paid'
 
   useEffect(() => {
-    if (paid && receipt.data) markMilestone('receipt')
+    if (paid && receipt.data) { markMilestone('receipt'); markJourney('receipt') }
     if (key && paid && receipt.data && payable.data && payable.data.seller === key.seller) saveReceipt(key.seller, key.id, payable.data, receipt.data)
   }, [paid, receipt.data, payable.data, key?.seller, key?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 

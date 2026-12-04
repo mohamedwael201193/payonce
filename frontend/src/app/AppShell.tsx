@@ -1,3 +1,5 @@
+import { SideWallet } from '../shell/SideWallet'
+import { WalletProvider } from '../wallet/WalletContext'
 // R21: the S1 light app shell. A white left sidebar (orange-red active pill) with Overview, Check a payee,
 // Agent payments, Receipts, Payee books and Proof (Quantum, Judges, Agent run); at the bottom a live
 // Concordium testnet status from /api/status, Reset demo and Back to site. On phones the sidebar becomes a
@@ -6,7 +8,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
-import { ArrowLeft, BookOpen, Bot, ClipboardCheck, LayoutGrid, Menu, Receipt, RotateCcw, SearchCheck, ShieldCheck, X, Atom } from 'lucide-react'
+import { ArrowLeft, BookOpen, Bot, ClipboardCheck, LayoutGrid, Menu, Receipt, RotateCcw, SearchCheck, ShieldCheck, X, Atom, Send, BadgeCheck } from 'lucide-react'
 import { LogoMark } from '../components/Logo'
 import { Skeleton } from './ui'
 import { resetDemoStorage } from '../dash/Overview'
@@ -25,7 +27,9 @@ function PageFallback() {
 
 const NAV = [
   { to: '/app', label: 'Overview', icon: LayoutGrid, end: true },
+  { to: '/app/pay', label: 'Pay an invoice', icon: Send },
   { to: '/app/check', label: 'Check a payee', icon: SearchCheck },
+  { to: '/app/get-verified', label: 'Get verified', icon: BadgeCheck },
   { to: '/app/payments', label: 'Agent payments', icon: Bot },
   { to: '/app/receipts', label: 'Receipts', icon: Receipt },
   { to: '/app/books', label: 'Payee books', icon: BookOpen },
@@ -40,6 +44,8 @@ const PROOF = [
 export const TITLES: [RegExp, string][] = [
   [/^\/app\/?$/, 'Overview'],
   [/^\/app\/check/, 'Check a payee'],
+  [/^\/app\/pay(?!ments)/, 'Pay an invoice'],
+  [/^\/app\/get-verified/, 'Get verified'],
   [/^\/app\/guide/, 'Guided path'],
   [/^\/app\/payments/, 'Agent payments'],
   [/^\/app\/receipts/, 'Receipts'],
@@ -54,7 +60,7 @@ export const TITLES: [RegExp, string][] = [
 ]
 
 /** Routes whose page renders its own h1: the shell does not add a second one. */
-const OWN_H1 = /^\/app\/(proof|guide|receipt\/)/
+const OWN_H1 = /^\/app\/(proof|guide|pay(?!ments)|get-verified|receipt\/)/
 
 export function titleFor(pathname: string): string {
   return TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'PayOnce'
@@ -96,6 +102,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <LogoMark size={28} />
         <span>PayOnce</span>
       </Link>
+      <SideWallet onNavigate={onNavigate} />
       <nav className="sx-nav" aria-label="App">
         <ul>
           {NAV.map((n) => (
@@ -121,8 +128,8 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="sx-foot">
         <NetStatus />
-        <button type="button" className="sx-foot__btn" onClick={reset} data-testid="reset-demo" title="Forget this browser’s demo progress">
-          <RotateCcw size={16} aria-hidden /> Reset demo
+        <button type="button" className="sx-foot__btn" onClick={reset} data-testid="reset-demo" title="Clear saved progress in this browser">
+          <RotateCcw size={16} aria-hidden /> Start over
         </button>
         <Link to="/" className="sx-foot__btn" onClick={onNavigate} data-testid="back-to-site">
           <ArrowLeft size={16} aria-hidden /> Back to site
@@ -133,6 +140,10 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AppShell() {
+  return <WalletProvider><AppShellInner /></WalletProvider>
+}
+
+function AppShellInner() {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   useEffect(() => { setOpen(false) }, [pathname])
@@ -184,7 +195,7 @@ export function AppShell() {
               <span>{n.label === 'Check a payee' ? 'Check' : n.label === 'Agent payments' ? 'Payments' : n.label}</span>
             </NavLink>
           ))}
-          <button type="button" className="sx-bnav__item" onClick={() => setOpen(true)} aria-label="More: books, proof, reset demo">
+          <button type="button" className="sx-bnav__item" onClick={() => setOpen(true)} aria-label="More: books, proof, start over">
             <Menu size={20} aria-hidden />
             <span>More</span>
           </button>

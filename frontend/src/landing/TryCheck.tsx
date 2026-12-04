@@ -106,7 +106,7 @@ export function TryCheck() {
         </label>
         {realReady ? (
           <div className="po-try__chips po-try__payees" role="group" aria-label="Payee">
-            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Demo payee · stand-in</button>
+            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Test payee · stand-in</button>
             <button type="button" className={payee.real ? 'is-on' : ''} onClick={() => pick(REAL)}>A real business · devmo</button>
           </div>
         ) : null}

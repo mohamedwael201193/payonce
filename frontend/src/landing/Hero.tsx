@@ -5,7 +5,8 @@ import { Magnetic } from './bits'
 import type { LandingData } from './data'
 import { HeroDashboard } from './HeroDashboard'
 
-export const HERO_H1 = 'A prompt can be talked into anything.\nAn invoice can name anyone.\nPayOnce checks the payee before the money moves.'
+export const HERO_H1 = 'A prompt can be talked into anything.\nAn invoice can name anyone.'
+export const HERO_HOOK = 'PayOnce checks the payee before the money moves.'
 export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.'
 export const IC3_2025_URL = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'
 export const HERO_WHY = 'Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.'
@@ -59,24 +60,19 @@ export function Hero(_props: { data: LandingData }) {
         <h1 className="po-h1" id="po-h1" aria-label={HERO_H1.replace(/\n/g, ' ')}>
           {HERO_H1.split('\n').map((l) => <span key={l} className="po-h1__line">{l}</span>)}
         </h1>
-        <p className="po-lead">{HERO_LEAD}</p>
-        <VerdictChips dark />
+        <p className="po-hero__hook" data-testid="hero-hook">{HERO_HOOK}</p>
         <div className="po-cta-row">
           <Magnetic>
-            <Link to="/demo" className="po-btn po-btn--light">
-              Watch it run in 60 seconds
+            <Link to="/try" className="po-btn po-btn--light">
+              Try it now (no wallet)
               <Arrow />
             </Link>
           </Magnetic>
-          <Link to="/app" className="po-btn po-btn--ghost">
-            Run it on a real invoice
+          <Link to="/app/pay" className="po-btn po-btn--ghost">
+            Use with your wallet
           </Link>
         </div>
-        <p className="po-hero__why" data-testid="hero-why">{HERO_WHY}</p>
-        <p className="po-hero__stat" data-testid="hero-stat">
-          <b>$3.05B</b> lost to business email compromise in 2025, from 24,768 complaints.{' '}
-          <a href={IC3_2025_URL} target="_blank" rel="noreferrer">FBI IC3 2025 Internet Crime Report</a>
-        </p>
+        <VerdictChips dark />
       </div>
       <div className="po-hero__stage">
         <div className="po-hero__frame">

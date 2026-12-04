@@ -25,7 +25,7 @@ const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
 describe('landing', () => {
   it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
     mount()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('A prompt can be talked into anything. An invoice can name anyone. PayOnce checks the payee before the money moves.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('A prompt can be talked into anything. An invoice can name anyone.')
     for (const id of ['how', 'tamper', 'proof', 'judges', 'faq', 'inbox']) expect(document.getElementById(id)).not.toBeNull()
     expect(screen.getByTestId('hero-inbox')).toBeInTheDocument()
     const dash = screen.getByTestId('hero-dashboard')
@@ -54,7 +54,8 @@ describe('landing', () => {
     mount()
     const hrefs = (name: RegExp) => screen.getAllByRole('link', { name }).map((a) => a.getAttribute('href'))
     expect(new Set(hrefs(/^Run it on a real invoice/))).toEqual(new Set(['/app']))
-    expect(hrefs(/^Watch it run in 60 seconds$/)).toEqual(['/demo'])
+    expect(hrefs(/^Try it now \(no wallet\)$/)).toEqual(['/try'])
+    expect(hrefs(/^Use with your wallet$/)).toEqual(['/app/pay'])
     expect(hrefs(/^Watch the agent check$/)).toContain('/app/proof/agent')
     expect(hrefs(/^See how it works$/)).toEqual(['#how'])
     expect(hrefs(/judges/i).every((h) => h === '/app/proof/judges')).toBe(true)

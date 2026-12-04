@@ -107,14 +107,13 @@
     {
       "source": "/app/:rest*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/try",
+      "destination": "/index.html"
     }
   ],
   "redirects": [
-    {
-      "source": "/app/pay/:path*",
-      "destination": "/app",
-      "permanent": true
-    },
     {
       "source": "/app/invoices",
       "destination": "/app",
@@ -164,6 +163,11 @@
       "source": "/quantum",
       "destination": "/app/proof/quantum",
       "permanent": false
+    },
+    {
+      "source": "/app/pay/:path+",
+      "destination": "/app",
+      "permanent": true
     }
   ]
 }

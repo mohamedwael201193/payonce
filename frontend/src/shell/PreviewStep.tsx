@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from './contractPreview'
 import { Stamp } from './parts'
+import { useMarkJourney } from './journeyProgress'
 import './shell-pages.css'
 
 const VERDICT_WORD: Record<string, string> = { MATCH: 'Match', CLOSE_MATCH: 'Close match', NO_MATCH: 'No match', UNVERIFIED: 'Not possible' }
@@ -24,6 +25,7 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
   const dk = d ? decisionKey(d) : undefined
   const dec = dk ? DECISION[dk] ?? { label: dk, tone: 'neutral' as const } : null
   const runs = d?.contract?.dry_runs ?? []
+  useMarkJourney('preview', !!d && !q.isError)
   return (
     <section className="sx-card pvstep" aria-label={title} data-testid="preview-step">
       <div className="sx-card__head">
@@ -53,7 +55,7 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
               {runs.map((r, i) => { const o = outcomeText(r); return <li key={`${r.step}-${i}`} className={`is-${o.tone}`}><span>{STEP_LABEL[r.step] ?? r.step}</span><b>{o.text}</b></li> })}
             </ul>
           ) : <p className="pv__s">{d ? 'No dry run for this input.' : '…'}</p>}
-          <p className="pv__how">Node dry runs (InvokeInstance) on the demo book {d?.contract?.book ?? '<13173,0>'}: the real contract code on the current state. Nothing is signed or sent. Agents get the same answer from the MCP tool <code>preview_payment</code>.</p>
+          <p className="pv__how">Node dry runs (InvokeInstance) on the payee book {d?.contract?.book ?? '<13173,0>'}: the real contract code on the current state. Nothing is signed or sent. Agents get the same answer from the MCP tool <code>preview_payment</code>.</p>
         </div>
       </div>
     </section>

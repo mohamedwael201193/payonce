@@ -12,10 +12,9 @@ import { checksOf, headlineFor } from '../dash/DashPage'
 import { midTruncate } from '../app/Address'
 import { activityOf, useRun, stamp, type ActivityRow } from './shellData'
 import { Stamp, ThermalPrinter, VerifyLink, type Tone } from './parts'
-import { contractOutcome } from './preview'
 import { PreviewStep } from './PreviewStep'
+import { useMarkJourney } from './journeyProgress'
 import { PREVIEW_EXAMPLES, DEMO_ACCOUNT } from './previewExamples'
-import { useContractPreview, STEP_LABEL, outcomeText } from './contractPreview'
 import './shell-pages.css'
 
 const FIXTURE: Record<string, string> = {
@@ -89,6 +88,7 @@ export function CheckPage() {
 
   const tone: Tone = selected ? (selected.kind === 'paid' ? 'ok' : 'bad') : 'neutral'
   const stampText = selected ? (selected.kind === 'paid' ? 'Paid once' : 'Stopped') : ''
+  useMarkJourney('check', live.s === 'done' && !!live.v)
   const rowsForList = live.s === 'done' && live.v ? checksOf(live.v) : selected ? agentChecklist(selected) : []
 
   return (
@@ -137,7 +137,6 @@ export function CheckPage() {
                 {selected.href ? <Link className="sx-cta sx-cta--ghost" to={selected.href}>Open the receipt</Link> : null}
               </div>
               {live.s === 'error' ? <p className="chk-err" role="alert">{live.msg} <button type="button" className="sx-link" onClick={() => void checkLive()}>Retry</button></p> : null}
-              <PreviewBox row={selected} live={live.s === 'done' ? live.v : undefined} />
             </>
           ) : <p className="sx-muted">Loading…</p>}
         </section>
@@ -171,7 +170,7 @@ export function CheckPage() {
           {[
             ['Connect a wallet', 'Concordium Wallet for Web 2.10+ or CryptoX.'],
             ['Prove your name', 'A person, or a company with Test IDP (Business).'],
-            ['Become a payee', 'Sign once into the demo book. 0 CCD, PayOnce pays the fee.'],
+            ['Become a payee', 'Sign once into the payee book. 0 CCD, PayOnce pays the fee.'],
             ['Get paid', 'Send an invoice to the payer agent. It checks your name, then pays once.'],
             ['Your turn to pay', 'Check a payee, preview what the contract will do, then pay.'],
           ].map(([t, s], i) => (
@@ -190,39 +189,5 @@ export function CheckPage() {
         examples={PREVIEW_EXAMPLES}
       />
     </div>
-  )
-}
-
-function PreviewBox({ row, live }: { row: ActivityRow; live?: CheckPayee }) {
-  const o = live
-    ? contractOutcome(live.verdict, live.payable)
-    : row.kind === 'paid'
-      ? { title: 'The contract paid it, once', text: 'Every check passed. A second payment of this invoice reverts.', tone: 'ok' as Tone }
-      : { title: 'The agent stopped before signing', text: 'Nothing was sent. The checks above show what failed.', tone: 'bad' as Tone }
-  return (
-    <div className={`pv pv--${o.tone}`} data-testid="preview-before-pay">
-      <p className="pv__k">Preview before you pay · nothing is signed or sent</p>
-      <p className="pv__t">{o.title}</p>
-      <p className="pv__s">{o.text}</p>
-      {row.kind === 'paid' && row.href ? <p className="pv__s">The recorded payment is on its <Link className="sx-link" to={row.href}>receipt</Link>, checked against the chain.</p> : null}
-    </div>
-  )
-}
-
-/** Node dry runs from GET /api/vop/preview: what the v3 book would do right now. */
-export function DryRuns({ seller, payee, name }: { seller: string | null; payee: string | null; name: string | null }) {
-  const q = useContractPreview(seller, payee, name)
-  const runs = q.data?.contract?.dry_runs ?? []
-  if (q.isError) return null
-  if (!q.data) return <p className="pv__s">Asking the contract, as a dry run…</p>
-  if (!runs.length) return null
-  return (
-    <ul className="pv__runs" data-testid="dry-runs">
-      {runs.map((d, i) => {
-        const o = outcomeText(d)
-        return <li key={`${d.step}-${i}`} className={`is-${o.tone}`}><span>{STEP_LABEL[d.step] ?? d.step}</span><b>{o.text}</b></li>
-      })}
-      <li className="pv__how">Node dry runs on book {q.data.contract?.book ?? ''}: the real contract code on the current state. Nothing is signed or sent.</li>
-    </ul>
   )
 }

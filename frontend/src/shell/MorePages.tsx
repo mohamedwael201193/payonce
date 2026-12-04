@@ -74,7 +74,7 @@ export function ReceiptsPage() {
 }
 
 const BOOKS = [
-  { name: 'Demo book', id: '<13173,0>', text: 'Your sandbox. You bind yourself as a payee here and pay here in the guided path.', tone: 'neutral' as const },
+  { name: 'Payee book', id: '<13173,0>', text: 'You bind yourself as a payee here and pay here from your wallet.', tone: 'neutral' as const },
   { name: 'Live book', id: '<13172,0>', text: 'The payer agent’s real testnet payments run through this book.', tone: 'ok' as const },
 ]
 

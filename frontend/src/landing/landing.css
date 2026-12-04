@@ -2448,7 +2448,7 @@ html.lenis body {
   /* Pill text wraps instead of truncating */
   .po-hero__eyebrow { white-space: normal; text-align: center; min-height: 28px; padding: 4px 12px; line-height: 1.3; }
   .po-hero .pvc li { font-size: 13px; padding: 4px 10px 4px 4px; }
-  .po-hero .pvc small { display: none; }
+  .po-hero .pvc small { display: block; }
   .po-hero__mist { height: 10%; }
   .po-hero__frame { height: auto; min-height: 520px; }
   /* Latest checks as cards: the Agent column and the Refusals tab stay */
@@ -2487,3 +2487,14 @@ html.lenis body {
 .po-hero__stat b { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .po-hero__stat a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
+/* Hero hook line under the two-line headline. */
+.po-hero__hook { margin: 18px 0 0; font-family: var(--po-display); font-weight: 600; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.2; letter-spacing: -0.02em; color: var(--po-white); text-shadow: 0 2px 24px rgba(110, 20, 0, 0.18); }
+.po-hero__hook + .po-lead { margin-top: 12px; }
+/* Stat band just under the hero. */
+.po-statband { background: var(--po-white, #fff); border-bottom: 1px solid rgba(14, 18, 25, 0.08); }
+.po-statband__in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 40px; align-items: center; padding-top: 28px; padding-bottom: 28px; text-align: left; }
+.po-statband__why { margin: 0; font-size: clamp(17px, 1.5vw, 20px); font-weight: 600; color: #0e1219; letter-spacing: -0.01em; }
+.po-statband__stat { margin: 0; font-size: 15px; color: #475066; }
+.po-statband__stat b { font-size: 28px; color: #cc2000; letter-spacing: -0.02em; margin-right: 6px; }
+.po-statband__stat a { color: inherit; text-decoration: underline; }
+@media (max-width: 760px) { .po-statband__in { grid-template-columns: minmax(0, 1fr); } }

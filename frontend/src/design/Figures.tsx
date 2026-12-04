@@ -106,11 +106,11 @@ export function FigSeal(p: P) {
 
 /** The four verdicts as glyphs, the same shapes the stamp uses. */
 export function VerdictGlyph({ kind, size = 28 }: { kind: 'match' | 'close' | 'no' | 'unverified'; size?: number }) {
-  const d = kind === 'match' ? 'M8 14.5l4 4 8-9' : kind === 'no' ? 'M9 9l10 10M19 9L9 19' : kind === 'close' ? 'M7 12q3.5-3 7 0t7 0M7 17q3.5-3 7 0t7 0' : 'M11 11q0-3.5 3-3.5t3 3q0 2.2-3 3.3v2M14 20.5v.1'
+  const d = kind === 'match' ? 'M8 14.5l4 4 8-9' : kind === 'no' ? 'M9 9l10 10M19 9L9 19' : kind === 'close' ? 'M14 8.5v6.5M14 19v.1' : 'M11 11q0-3.5 3-3.5t3 3q0 2.2-3 3.3v2M14 20.5v.1'
   return (
-    <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden className={`pv pv--${kind}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="14" cy="14" r="12.5" strokeWidth="1.5" />
-      <path d={d} strokeWidth="2.2" />
+    <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden className={`pvg pvg--${kind}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="14" cy="14" r="12.5" strokeWidth="1.5" pathLength={1} />
+      <path d={d} strokeWidth="2.2" pathLength={1} />
     </svg>
   )
 }

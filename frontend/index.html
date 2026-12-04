@@ -24,6 +24,7 @@
       #po-boot .b-copy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(108px,9.5vw,128px) var(--gut) 0}
       #po-boot .b-eye{display:inline-flex;align-items:center;gap:10px;min-height:32px;padding:0 14px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(70,14,0,.18);font-size:13px;font-weight:500;margin:0}
       #po-boot .b-eye i{width:7px;height:7px;border-radius:50%;background:#fff}
+      #po-boot .b-hook{margin:18px 0 0;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:clamp(22px,2.3vw,32px);line-height:1.2;letter-spacing:-.02em}
       #po-boot h1{margin:22px 0 0;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:1.02;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(110,20,0,.18)}
       #po-boot .b-lead{margin:20px 0 0;max-width:62ch;font-size:clamp(16px,1.3vw,18px);line-height:1.5;text-shadow:0 1px 16px rgba(110,20,0,.3)}
       #po-boot .b-cta{margin-top:28px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
@@ -64,10 +65,9 @@
       <div class="b-nav"><a class="b-brand" href="/">PayOnce</a><a class="b-open" href="/app">Open the app</a></div>
       <div class="b-copy">
         <p class="b-eye"><i></i> Verification of Payee for AI agents<span class="b-net"> · Concordium testnet</span></p>
-        <h1>A prompt can be talked into anything.<br />An invoice can name anyone.<br />PayOnce checks the payee before the money moves.</h1>
-        <p class="b-lead">Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.</p>
-        <div class="b-cta"><a class="b-btn b-btn1" href="/demo">Watch it run in 60 seconds</a><a class="b-btn b-btn2" href="/app">Run it on a real invoice</a></div>
-        <p class="b-why">Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.</p>
+        <h1>A prompt can be talked into anything.<br />An invoice can name anyone.</h1>
+        <p class="b-hook">PayOnce checks the payee before the money moves.</p>
+        <div class="b-cta"><a class="b-btn b-btn1" href="/try">Try it now (no wallet)</a><a class="b-btn b-btn2" href="/app/pay">Use with your wallet</a></div>
       </div>
       <div class="b-frame"><i></i></div>
     </div>

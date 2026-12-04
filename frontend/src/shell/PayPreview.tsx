@@ -27,7 +27,7 @@ export function PayPreview({ verdict, payable, seller, payee, name }: { verdict:
                   {runs.map((r, i) => { const x = outcomeText(r); return <li key={`${r.step}-${i}`} className={`is-${x.tone}`}><span>{STEP_LABEL[r.step] ?? r.step}</span><b>{x.text}</b></li> })}
                 </ul>
               ) : null}
-              <p className="pv__how">Node dry runs on the demo book {d.contract?.book ?? '<13173,0>'}. Nothing is signed or sent. Agents get the same answer from the MCP tool <code>preview_payment</code>.</p>
+              <p className="pv__how">Node dry runs on the payee book {d.contract?.book ?? '<13173,0>'}. Nothing is signed or sent. Agents get the same answer from the MCP tool <code>preview_payment</code>.</p>
             </>
           )}
         </div>

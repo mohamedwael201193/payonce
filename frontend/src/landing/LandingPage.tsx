@@ -2,7 +2,7 @@ import { MotionConfig } from 'framer-motion'
 import Lenis from 'lenis'
 import { useEffect } from 'react'
 import { Closer, Faq, Footer } from './Closer'
-import { Hero } from './Hero'
+import { Hero, HERO_WHY, IC3_2025_URL } from './Hero'
 import { Judges } from './Judges'
 import { Nav } from './Nav'
 import { Proof } from './Proof'
@@ -52,6 +52,7 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
         <main id="main">
           {/* The story, in order: the problem, how it works, the four answers (try one), live proof, Q-day, judges. */}
           <Hero data={data} />
+          <StatBand />
           <Problem />
           <Story snapshot={data.snapshot} />
           <TrySection />
@@ -75,3 +76,15 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
 }
 
 export { LandingPage }
+
+// The public number behind the hook, moved below the hero so the hero stays to a headline, one line and the CTAs.
+function StatBand() {
+  return (
+    <section className="po-statband" aria-label="Why it matters" data-testid="stat-band">
+      <div className="po-wrap po-statband__in">
+        <p className="po-statband__why">{HERO_WHY}</p>
+        <p className="po-statband__stat" data-testid="hero-stat"><b>$3.05B</b> lost to business email compromise in 2025, from 24,768 complaints. <a href={IC3_2025_URL} target="_blank" rel="noreferrer">FBI IC3 2025 Internet Crime Report</a></p>
+      </div>
+    </section>
+  )
+}

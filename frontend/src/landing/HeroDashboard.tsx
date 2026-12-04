@@ -84,7 +84,7 @@ export function HeroDashboard() {
         <p className="hd-side__h">Books</p>
         <ul className="hd-nav hd-nav--books">
           <li><Ico d={I.book} /> Live <span className="hd-mono">13172</span></li>
-          <li><Ico d={I.book} /> Demo <span className="hd-mono">13173</span></li>
+          <li><Ico d={I.book} /> Payee book <span className="hd-mono">13173</span></li>
         </ul>
         <div className="hd-agent">
           <Ico d={I.shield} />
@@ -159,7 +159,7 @@ export function HeroDashboard() {
             <div className="hd-card__h"><b>Payee book</b><span>PayOnce Labs</span></div>
             <ol className="hd-steps">
               <li className="is-done"><b>Bound</b><span>name proof anchored, v1</span></li>
-              <li className="is-done"><b>Cooling-off over</b><span>90 s demo · 24 h live</span></li>
+              <li className="is-done"><b>Cooling-off over</b><span>90 s on testnet · 24 h live</span></li>
               <li className="is-done"><b>Acknowledged</b><span>by the buyer agent</span></li>
               <li className="is-now"><b>Pays once</b><span>{PAID_INVOICE_FEE_TEXT}</span></li>
             </ol>

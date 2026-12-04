@@ -31,4 +31,5 @@
 }
 
 .h2h, #hire, .hire { scroll-margin-top: 96px; }
+@media (max-width: 760px) { .h2h, #hire, .hire, .po-landing section[id] { scroll-margin-top: 128px; } }
 

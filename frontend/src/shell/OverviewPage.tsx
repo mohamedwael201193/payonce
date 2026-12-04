@@ -1,3 +1,4 @@
+import { Journey } from './Journey'
 // /app: the S1 light overview. Four KPI cards (paid once, stopped, attacks refused, vs baselines) with count-up and
 // sparklines from the real run; an Activity list of the agent's real decisions, newest first, with dates and
 // rubber-stamp verdicts; on the right a black thermal printer that prints the latest real receipt.
@@ -27,7 +28,7 @@ export function ActivityList({ rows, limit }: { rows: ActivityRow[]; limit?: num
     <ol className="act" data-testid="activity">
       {shown.map((r, i) => (
         <motion.li key={r.key} initial={still ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.4 }}>
-          <span className="act__name">
+          <span className="act__name" title={[r.name, r.subject, r.amount].filter(Boolean).join(' · ')}>
             {r.href ? <Link to={r.href}><b>{r.name}</b></Link> : <b>{r.name}</b>}
             <small>{r.subject}</small>
           </span>
@@ -52,6 +53,7 @@ export function OverviewPage() {
   const base = BASELINES
   return (
     <div className="ovw" data-testid="overview-s1">
+      <Journey />
       <div className="kpis" data-testid="kpis">
         <Kpi value={loaded ? paid.length : null} label="paid once" tone="ok" spark={{ values: cumulative(rows, 'paid'), label: 'Invoices paid, cumulative through the run' }} sub="each invoice paid exactly once" delay={0} testid="kpi-paid" />
         <Kpi value={loaded ? stopped.length : null} label="stopped" tone="bad" spark={{ values: cumulative(rows, 'stopped'), label: 'Invoices stopped before any money moved, cumulative' }} sub="refused before any money moved" delay={0.06} testid="kpi-stopped" />

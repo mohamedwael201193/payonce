@@ -1,3 +1,4 @@
+import { markJourney } from '../shell/journeyProgress'
 // /app first: an overview, then the actions. A first visit sees "Start here" with three paths, the books,
 // the checks it ran and the agent's real payments; the guided wizard is entered on purpose, never restored mid-way.
 // /claim shows the company checklist instead, with the button on the first step that is not done.
@@ -25,6 +26,7 @@ export function readChecks(): CheckLog[] {
   } catch { return [] }
 }
 export function logCheck(c: CheckLog) {
+  markJourney('check')
   try { localStorage.setItem(CHECKS_KEY, JSON.stringify([c, ...readChecks()].slice(0, 6))) } catch { /* private mode */ }
 }
 /** Everything the demo remembers in this browser, except the dashboard flag itself. */
@@ -44,7 +46,7 @@ export { VerdictChips, glyphOf } from '../design/VerdictChips'
 export const GUIDE = [
   { n: 0, t: 'Connect a wallet', s: 'Concordium Wallet for Web 2.10+ or CryptoX. Free.' },
   { n: 1, t: 'Prove your name', s: 'Your wallet shares only the name (a person) or the legal name (a company).' },
-  { n: 2, t: 'Become a payee', s: 'Sign once into the demo book. 0 CCD, PayOnce pays the fee.' },
+  { n: 2, t: 'Become a payee', s: 'Sign once into the payee book. 0 CCD, PayOnce pays the fee.' },
   { n: 3, t: 'Get paid', s: 'Send an invoice to the payer agent. It checks your name, then pays you 1 test CCD.' },
   { n: 4, t: 'Your turn to pay', s: 'Now you are the payer: check a payee, then pay. No wallet needed to check.' },
   { n: 5, t: 'Your record', s: 'Every check and payment, with its transaction.' },
@@ -91,7 +93,7 @@ export function Overview({ acct, done, next, claim, proofKind, checks, onStart }
           <header><h2 id="ov-books">Books</h2></header>
           <p className="ov-sub">A <Term k="book">payee book</Term> is the contract that lists who may be paid.</p>
           <dl className="ov-books">
-            <div><dt>Demo book <code>&lt;13173,0&gt;</code></dt><dd>Your sandbox. You bind and pay here.</dd></div>
+            <div><dt>Payee book <code>&lt;13173,0&gt;</code></dt><dd>Your sandbox. You bind and pay here.</dd></div>
             <div><dt>Live book <code>&lt;13172,0&gt;</code></dt><dd>The agent’s real testnet payments.</dd></div>
           </dl>
           {acct ? <p className="ov-acct"><span>Connected</span> <CopyAddress value={acct} /></p> : <p className="ov-acct"><span>No wallet connected.</span></p>}

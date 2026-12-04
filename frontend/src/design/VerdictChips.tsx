@@ -14,7 +14,12 @@ export function VerdictChips({ dark = false }: { dark?: boolean }) {
   ] as const
   return (
     <ul className={`pvc${dark ? ' pvc--dark' : ''}`} aria-label="The four answers" data-testid="verdict-chips">
-      {items.map((x) => <li key={x.v}><VerdictGlyph kind={glyphOf(x.v)} size={22} />{x.t} <small>{x.s}</small></li>)}
+      {items.map((x) => (
+        <li key={x.v} className={`pvc__item pvc__item--${glyphOf(x.v)}`}>
+          <span className="pvc__icon"><VerdictGlyph kind={glyphOf(x.v)} size={20} /></span>
+          <span className="pvc__txt"><b>{x.t}</b><small>{x.s}</small></span>
+        </li>
+      ))}
     </ul>
   )
 }

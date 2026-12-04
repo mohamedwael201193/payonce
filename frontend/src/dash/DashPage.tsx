@@ -1,9 +1,10 @@
+import { useMarkJourney } from '../shell/journeyProgress'
 // /app dashboard (behind the flag, see flag.ts): one linear flow, Get paid -> Pay.
 // R0 Connect · R1 Prove your name · R2 Become a payee · R3 Get paid · R4 Your turn to pay (you are the agent) · R5 Your record.
 // Real today: wallet connect, the name proof, check_payee, the relay prepare call, tx status.
 // Every PLANNED call (contracts.ts) shows "not live yet" when the API answers 404; nothing is faked.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { WalletProvider, useWallet } from '../wallet/WalletContext'
@@ -165,7 +166,7 @@ export function HoldWhy({ secs = 90, done = false }: { secs?: number; done?: boo
   return (
     <details className="ds-holdwhy" data-testid="hold-why" data-state={done ? 'done' : 'running'}>
       <summary>{done ? 'Why is there a hold?' : `A new payee waits ${wait} before any agent pays it. Why?`}</summary>
-      <p>So a hijacked or mistaken binding can be spotted and cancelled before any money moves, like a bank’s cooling-off for a new beneficiary. It happens once per binding: later payments to you are instant. This demo waits 90 seconds; production waits 24 hours or more, set when the book is created.</p>
+      <p>So a hijacked or mistaken binding can be spotted and cancelled before any money moves, like a bank’s cooling-off for a new beneficiary. It happens once per binding: later payments to you are instant. On this testnet book the hold is 90 seconds; a production book sets 24 hours or more when it is created.</p>
     </details>
   )
 }
@@ -343,7 +344,7 @@ export function VerdictBlock({ check, onDismiss }: { check: CheckPayee; onDismis
       <CheckTicks items={rows} />
       {rows.some((r) => r.wait) ? <HoldWhy /> : null}
       {rows.some((r) => r.text === 'Hold finished') ? <HoldWhy done /> : null}
-      {check.standin ? <p className="ds-foot" data-testid="standin-foot"><Term k="standin">Testnet stand-in name</Term>: declared by PayOnce for the demo, not a proven identity.</p> : null}
+      {check.standin ? <p className="ds-foot" data-testid="standin-foot"><Term k="standin">Testnet stand-in name</Term>: declared by PayOnce for this testnet account.</p> : null}
     </div>
   )
 }
@@ -401,13 +402,16 @@ function Flow() {
   const proof = proofQ.data?.proof ?? null
   const [params] = useSearchParams()
   const payParam = params.get('pay') ?? params.get('payee')
-  const [step, setStep] = useState(payParam ? 4 : 0)
+  const { pathname } = useLocation()
+  // /app/pay opens the payer path ("Your turn to pay"); /app/get-verified opens the payee path.
+  const routeStep = /^\/app\/pay(?!ments)/.test(pathname) ? 4 : null
+  const [step, setStep] = useState(payParam ? 4 : routeStep ?? 0)
   // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
   // R21: /app/guide?flow=1 opens the guided wizard straight away (the shell's Check page links here).
-  const [view, setView] = useState<'home' | 'flow'>(payParam || params.get('flow') === '1' ? 'flow' : 'home')
+  const [view, setView] = useState<'home' | 'flow'>(payParam || routeStep !== null || params.get('flow') === '1' ? 'flow' : 'home')
   const [checks, setChecks] = useState<CheckLog[]>(() => readChecks())
   // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
-  const claim = params.get('claim') === '1'
+  const claim = params.get('claim') === '1' || pathname.startsWith('/app/get-verified')
   const [kind, setKind] = useState<'person' | 'business'>(claim || params.get('kind') === 'business' ? 'business' : 'person')
   const [prove, setProve] = useState<Async<true>>({ s: 'idle' })
   const [bind, setBind] = useState<Async<string>>({ s: 'idle' })
@@ -455,6 +459,7 @@ function Flow() {
     if (proof && !invoice) setInvoice(`Invoice to: PayOnce reference payer\nFrom: ${proof.name}\nPay to: ${proof.account}\nAmount: 1 CCD`)
   }, [proof]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useMarkJourney('pay', outSt.phase === 'finalized')
   const done = [!!acct, !!proof, bound, job.s === 'done' && job.v.stage === 'paid', outSt.phase === 'finalized', record.s === 'done' && record.v.length > 0]
 
   const proveGen = useRef(0)
@@ -497,7 +502,7 @@ function Flow() {
     if (!w.session || !acct) return
     try {
       if (!w.session.sendSponsored) throw new WalletTooOld()
-      setBind({ s: 'busy', note: 'Asking the demo book to propose you…' })
+      setBind({ s: 'busy', note: 'Asking the payee book to propose you…' })
       const p = await dashApi.propose(acct)
       if (p.status === 'Bound') { setBind({ s: 'done', v: p.tx_hash ?? 'already-bound' }); return }
       setBind({ s: 'busy', note: 'Preparing a sponsored transaction…' })
@@ -802,7 +807,7 @@ function Flow() {
           <div className="ds-roles" data-testid="roles-switch">
             <p><b>Roles switch.</b> Until now an agent paid <i>you</i>. Now <b>you are the agent</b>: your wallet pays someone else, and PayOnce checks the payee first.</p>
             <ol>
-              <li><b>Account</b>: who you are paying. It is filled in with the PayOnce Labs demo account.</li>
+              <li><b>Account</b>: who you are paying. It is filled in with the PayOnce Labs test account.</li>
               <li><b>Name on the invoice</b>: the company you think owns that account.</li>
               <li>Press <b>Check payee</b> (or tap an example). Only a Match lets you pay. Try a lookalike to see the agent stop.</li>
             </ol>
@@ -914,7 +919,7 @@ function Flow() {
         <div className="ds-hero__top">
           {view === 'flow' ? <Link to="/app" className="ds-back" data-testid="to-overview">← Overview</Link> : <span className="ds-hero__kicker">{claim ? 'Company payee' : 'Guided path'}</span>}
           <Link to="/app/check" className="ds-back" data-testid="to-check">Check a payee</Link>
-          <button type="button" className="ds-reset" onClick={() => void resetDemo()} data-testid="reset-demo" title="Forget this browser’s demo progress and disconnect the wallet">Reset demo</button>
+          <button type="button" className="ds-reset" onClick={() => void resetDemo()} data-testid="reset-demo" title="Clear saved progress in this browser and disconnect the wallet">Start over</button>
         </div>
         {claim ? (
           <>

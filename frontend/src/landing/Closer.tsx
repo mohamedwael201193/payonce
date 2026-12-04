@@ -32,7 +32,7 @@ export function faqItems(s: Snapshot): { q: string; a: string }[] {
     },
     {
       q: 'Is any of this real money?',
-      a: 'No. Everything runs on the Concordium testnet with demo identities. CCD here is testnet CCD and EUDemo is a testnet demo token with no value. Receipts are not legal invoices or tax documents.',
+      a: 'No. Everything runs on the Concordium testnet with test identities. CCD here is testnet CCD and EUDemo is a testnet demo token with no value. Receipts are not legal invoices or tax documents.',
     },
     {
       q: 'What does one payment cost?',
@@ -107,7 +107,7 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
               <span>PayOnce</span>
             </a>
             <p>
-              Testnet only. Demo identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet demo token
+              Testnet only. Test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet demo token
               with no value. A receipt is not a legal invoice or a tax document. Nothing here is financial advice.
             </p>
           </div>

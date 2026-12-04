@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { HERO_EYEBROW, HERO_H1, HERO_LEAD } from './Hero'
+import { HERO_EYEBROW, HERO_H1, HERO_HOOK } from './Hero'
 
 const root = join(__dirname, '..', '..')
 const html = readFileSync(join(root, 'index.html'), 'utf8')
@@ -11,8 +11,8 @@ describe('hero is visible without scroll or script', () => {
   it('index.html carries the headline, lead and both CTAs as plain HTML', () => {
     const boot = html.slice(html.indexOf('id="po-boot"'), html.indexOf('<div id="root">'))
     for (const line of HERO_H1.split('\n')) expect(boot).toContain(line)
-    expect(boot).toContain(HERO_LEAD)
-    expect(boot).toContain('href="/demo"')
+    expect(boot).toContain(HERO_HOOK)
+    expect(boot).toContain('href="/try"')
     expect(boot).toContain('href="/app"')
     expect(boot).toContain(HERO_EYEBROW)
   })
