@@ -2481,3 +2481,9 @@ html.lenis body {
   .po-vcard small { display: none; }
   .po-vcard svg { width: 30px; height: 30px; }
 }
+
+/* R21: the FBI IC3 stat under the hero hook */
+.po-hero__stat { margin: 14px 0 0; max-width: 60ch; font-size: 14px; line-height: 1.45; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 12px rgba(110, 20, 0, 0.3); }
+.po-hero__stat b { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.po-hero__stat a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+

@@ -5,8 +5,8 @@ import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { walletApi } from '../wallet/api'
 
-type Attack = { id: string; layer: string; method: string; title: string; attacker: string; expected: string[]; got: string | null; refused: boolean | null; pass: boolean; plain: string; tx_hash?: string }
-type Card = { generated_at: string; took_ms: number; book: string; module: string | null; total: number; passed: number; distinct_chain_codes: number; attacks: Attack[] }
+type Attack = { id: string; layer: string; method: string; title: string; attacker: string; expected: string[]; got: string | null; refused: boolean | null; pass: boolean; plain: string; tx_hash?: string; carried_forward?: boolean; last_verified_at?: string; last_verified_note?: string }
+type Card = { generated_at: string; took_ms: number; book: string; module: string | null; total: number; passed: number; distinct_chain_codes: number; attacks: Attack[]; this_run?: { passed: number; total: number }; carried_forward?: string[]; last_verified_at?: string; last_good_note?: string }
 export const MODULE_REF = '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946'
 const LAYER: Record<string, string> = { chain: 'Contract (dry run on chain)', api: 'Payee check (API)', agent: 'Agent guard', pq: 'PQ Bridge' }
 
@@ -17,6 +17,12 @@ export function VerifiedModuleBadge() {
       CCDExplorer: source verified · module {MODULE_REF.slice(0, 8)}…
     </a>
   )
+}
+
+function fmtUtc(iso: string): string {
+  const t = new Date(iso)
+  if (Number.isNaN(t.getTime())) return ''
+  return `${t.getUTCDate()} ${t.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}, ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} UTC`
 }
 
 function ago(iso: string, now: number): string {
@@ -55,6 +61,12 @@ export function BreakItLive() {
           <p className="bl-score" aria-live="polite">
             {fresh === 'busy' ? <><b>{shown}/{total}</b> running…</> : d ? <><b>{d.passed}/{d.total}</b> attacks refused</> : 'Loading the live attack catalogue…'}
           </p>
+          {d && (d.carried_forward?.length ?? 0) > 0 ? (
+            <p className="bl-carried" data-testid="break-carried">Last verified{d.last_verified_at ? <> <time dateTime={d.last_verified_at}>{fmtUtc(d.last_verified_at)}</time></> : null}: {d.carried_forward!.length} attack{d.carried_forward!.length === 1 ? '' : 's'} got no answer from the node in this run and show{d.carried_forward!.length === 1 ? 's' : ''} the last verified result.</p>
+          ) : null}
+          {d && !(d.carried_forward?.length ?? 0) && d.last_verified_at ? (
+            <p className="bl-carried bl-carried--ok" data-testid="break-last-verified">Last verified <time dateTime={d.last_verified_at}>{fmtUtc(d.last_verified_at)}</time>: every attack got an answer in this run.</p>
+          ) : null}
           <p className="bl-sub">{d ? <>Last run <time dateTime={d.generated_at}>{new Date(d.generated_at).toISOString().slice(11, 16)} UTC, {ago(d.generated_at, now)}</time>, took {(d.took_ms / 1000).toFixed(1)} s · {d.distinct_chain_codes} distinct contract refusal codes · book {d.book}. No wallet, nothing sent, no fee.</> : 'Contract dry runs plus production API code.'}</p>
         </div>
         <div className="bl-actions">
@@ -89,7 +101,7 @@ export function BreakItLive() {
                 <li key={a.id} className={a.pass ? 'is-pass' : 'is-fail'} data-testid={`attack-${a.id}`}>
                   <span className="bl-mark" aria-hidden>{a.pass ? '✓' : '!'}</span>
                   <span className="bl-t"><b>{a.title}</b><small>{a.plain}</small></span>
-                  <span className="bl-got"><code>{a.got ?? '—'}</code><small>{a.pass ? 'refused' : 'NOT refused'}</small></span>
+                  <span className="bl-got"><code>{a.got ?? '—'}</code><small>{a.carried_forward ? 'last verified' : a.pass ? 'refused' : 'NOT refused'}</small>{a.last_verified_at ? <small className="bl-lv" title={a.last_verified_note}>{a.carried_forward ? '' : 'last verified '}{fmtUtc(a.last_verified_at)}</small> : null}</span>
                 </li>
               ))}
             </ul>

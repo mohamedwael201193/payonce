@@ -522,3 +522,6 @@ textarea.po-input {
 .po-app [data-testid='agent-refusal'] { border-left: 3px solid var(--po-bad-line); }
 .po-app .po-stamp-in { display: inline-flex; }
 .po-app .po-stamp-in .po-chip { border-width: 1.5px; font-weight: 600; }
+.bl-carried { margin: 6px 0 0; font-size: 13.5px; color: var(--po-warn); }
+.bl-carried--ok { color: var(--po-ok); }
+.bl-lv { color: var(--po-grey) !important; font-weight: 500 !important; }

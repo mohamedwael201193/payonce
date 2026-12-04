@@ -34,7 +34,7 @@
       #po-boot .b-frame i{display:block;height:100%;border-radius:15px;background:linear-gradient(#e9edf4,#e9edf4) 236px 34px/38% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 84px/calc(62% - 260px) 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) right 24px top 84px/30% 220px no-repeat,linear-gradient(#eef1f6,#eef1f6) 236px 330px/calc(100% - 260px) 160px no-repeat,linear-gradient(90deg,#f7f8fb 212px,#fff 212px)}@media (max-width:760px){#po-boot .b-frame i{background:linear-gradient(#e9edf4,#e9edf4) 16px 20px/50% 14px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 54px/calc(100% - 32px) 200px no-repeat,linear-gradient(#eef1f6,#eef1f6) 16px 270px/calc(100% - 32px) 160px no-repeat,#fff}}
       #po-boot .b-why{margin:18px 0 0;max-width:56ch;font-size:14px;line-height:1.45;color:rgba(255,255,255,.9)}
       /* R20b: a static shell for every /app page, so the first paint is never a blank #root. Removed once React mounts. */
-      #po-app-boot{position:absolute;inset:0 0 auto 0;z-index:40;min-height:100vh;background:#f7f2e9;color:#0e1219;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif}
+      #po-app-boot{position:absolute;inset:0 0 auto 0;z-index:40;min-height:100vh;background:#f7f7f8;color:#0e1219;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif}
       #po-app-boot[hidden]{display:none}
       #po-app-boot .ab-bar{display:flex;align-items:center;gap:24px;height:64px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid #e6dccb}
       #po-app-boot .ab-brand{font-weight:600;font-size:18px;color:#0e1219;text-decoration:none;margin-right:auto}
@@ -64,7 +64,7 @@
       <div class="b-nav"><a class="b-brand" href="/">PayOnce</a><a class="b-open" href="/app">Open the app</a></div>
       <div class="b-copy">
         <p class="b-eye"><i></i> Verification of Payee for AI agents<span class="b-net"> · Concordium testnet</span></p>
-        <h1>Your AI agent checks<br />who it’s paying.</h1>
+        <h1>A prompt can be talked into anything.<br />An invoice can name anyone.<br />PayOnce checks the payee before the money moves.</h1>
         <p class="b-lead">Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.</p>
         <div class="b-cta"><a class="b-btn b-btn1" href="/demo">Watch it run in 60 seconds</a><a class="b-btn b-btn2" href="/app">Run it on a real invoice</a></div>
         <p class="b-why">Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.</p>
@@ -72,7 +72,7 @@
       <div class="b-frame"><i></i></div>
     </div>
     <div id="po-app-boot" hidden aria-hidden="true">
-      <div class="ab-bar"><a class="ab-brand" href="/">PayOnce</a><a class="ab-tab" href="/app">Dashboard</a><span class="ab-tab">Proof</span><span class="ab-tab">For judges</span></div>
+      <div class="ab-bar"><a class="ab-brand" href="/">PayOnce</a><a class="ab-tab" href="/app">Overview</a><a class="ab-tab" href="/app/check">Check a payee</a><a class="ab-tab" href="/app/proof/judges">Judges</a></div>
       <div class="ab-main"><div class="ab-card"><i></i><i></i><i></i></div></div>
     </div>
     <script>var b=document.getElementById('po-boot'),a=document.getElementById('po-app-boot');if(location.pathname==='/'){b.hidden=false;a.remove()}else{b.remove();if(/^\/(app|p\/|claim|judges|quantum)/.test(location.pathname)){a.hidden=false}else{a.remove()}}</script>

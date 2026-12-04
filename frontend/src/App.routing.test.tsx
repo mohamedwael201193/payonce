@@ -235,35 +235,34 @@ describe('legacy redirects', () => {
 })
 
 describe('shell', () => {
-  it('one slim bar: brand, three tabs (Dashboard, Proof, For judges), the network; no sidebar', async () => {
+  it('S1 shell: a left sidebar with Overview, Check a payee, Agent payments, Receipts, Payee books and Proof', async () => {
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: 'Pay the right account, once.' })
-    expect(screen.getByTestId('overview')).toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: 'Overview' })
+    expect(screen.getByTestId('overview-s1')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'App' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Dashboard', 'Proof', 'For judgesTry to break it'])
-    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByTestId('app-sidebar')).toBeNull()
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Check a payee', 'Agent payments', 'Receipts', 'Payee books', 'Quantum', 'Judges', 'Agent run'])
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('back-to-site')).toHaveAttribute('href', '/')
   })
 
   it('switching tabs swaps only the outlet: the shell node is the same element', async () => {
     const user = userEvent.setup()
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: 'Pay the right account, once.' })
+    await screen.findByRole('heading', { level: 1, name: 'Overview' })
     const shell = screen.getByTestId('app-shell')
-    await user.click(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Proof' }))
-    await screen.findByRole('heading', { level: 1, name: 'Proof' })
+    await user.click(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agent payments' }))
+    await screen.findByRole('heading', { level: 1, name: 'Agent payments' })
     expect(screen.getByTestId('app-shell')).toBe(shell)
-    expect(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Proof' })).toHaveAttribute('aria-current', 'page')
+    expect(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agent payments' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('judges stays inside the shell and has its own top tab ("For judges · Try to break it")', async () => {
+  it('judges stays inside the shell and the sidebar marks Proof · Judges as current', async () => {
     renderAt('/app/proof/judges')
     await screen.findByRole('heading', { level: 1, name: 'For judges' })
     expect(screen.getByTestId('app-shell')).toBeInTheDocument()
     const nav = within(screen.getByRole('navigation', { name: 'App' }))
-    expect(nav.getByRole('link', { name: /^For judges/ })).toHaveAttribute('aria-current', 'page')
-    expect(nav.getByRole('link', { name: /^For judges/ })).toHaveTextContent('Try to break it')
-    expect(nav.getByRole('link', { name: 'Proof' })).not.toHaveAttribute('aria-current')
+    expect(nav.getByRole('link', { name: 'Judges' })).toHaveAttribute('aria-current', 'page')
+    expect(nav.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
   })
 })
 

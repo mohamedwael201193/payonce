@@ -26,6 +26,7 @@ import { ChainBar, CheckTicks, HoldRing, PayeeDiff, Stamp, useTxStatus } from '.
 import { Overview, VerdictChips, logCheck, readChecks, resetDemoStorage, type CheckLog } from './Overview'
 import { CopyAddress } from './CopyAddress'
 import { Term } from '../design/Term'
+import { PayPreview } from '../shell/PayPreview'
 import '../app/run/run.css'
 import './dash.css'
 
@@ -402,7 +403,8 @@ function Flow() {
   const payParam = params.get('pay') ?? params.get('payee')
   const [step, setStep] = useState(payParam ? 4 : 0)
   // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
-  const [view, setView] = useState<'home' | 'flow'>(payParam ? 'flow' : 'home')
+  // R21: /app/guide?flow=1 opens the guided wizard straight away (the shell's Check page links here).
+  const [view, setView] = useState<'home' | 'flow'>(payParam || params.get('flow') === '1' ? 'flow' : 'home')
   const [checks, setChecks] = useState<CheckLog[]>(() => readChecks())
   // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
   const claim = params.get('claim') === '1'
@@ -836,6 +838,7 @@ function Flow() {
               <State a={outCheck.s === 'busy' && lastCheck ? { s: 'idle' } : outCheck} onRetry={() => void checkOut(lastAsk?.name ?? payName, lastAsk?.to ?? payTo)}>{(c) => (
                 <>
                   <VerdictBlock check={c} onDismiss={dismissCheck} />
+                  <PayPreview verdict={c.verdict} payable={c.payable} seller={DEMO_SELLER} payee={lastAsk?.to ?? payTo} name={lastAsk?.name ?? payName} />
                   {c.payable ? <button className="ds-btn" disabled={!acct || outPay.s === 'busy'} onClick={() => void payOut()}>Pay {amountLabel(payRail)}</button> : null}
                   {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
                   {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx ? (
@@ -909,7 +912,8 @@ function Flow() {
     <div className={`ds ds--${view}`} data-testid="dash" data-view={view}>
       <header className="ds-hero">
         <div className="ds-hero__top">
-          {view === 'flow' ? <button type="button" className="ds-back" onClick={() => setView('home')} data-testid="to-overview">← Dashboard</button> : <span className="ds-hero__kicker">{claim ? 'Company payee' : 'Dashboard'}</span>}
+          {view === 'flow' ? <Link to="/app" className="ds-back" data-testid="to-overview">← Overview</Link> : <span className="ds-hero__kicker">{claim ? 'Company payee' : 'Guided path'}</span>}
+          <Link to="/app/check" className="ds-back" data-testid="to-check">Check a payee</Link>
           <button type="button" className="ds-reset" onClick={() => void resetDemo()} data-testid="reset-demo" title="Forget this browser’s demo progress and disconnect the wallet">Reset demo</button>
         </div>
         {claim ? (

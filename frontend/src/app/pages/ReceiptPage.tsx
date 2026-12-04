@@ -154,7 +154,7 @@ export function ReceiptPage() {
     <div className="flex flex-col gap-6">
       <nav aria-label="Breadcrumb">
         <Link to="/app" className="inline-flex min-h-[44px] items-center text-[15px] text-po-grey underline decoration-po-line-strong">
-          Dashboard
+          Overview
         </Link>
       </nav>
       <PageHeader title={title} lead={sellerLine ? `${sellerLine}. Read from the testnet.` : undefined} />

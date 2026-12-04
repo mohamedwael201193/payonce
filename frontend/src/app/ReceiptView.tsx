@@ -14,6 +14,7 @@ import { tidyAmount } from './format'
 import { sellerName, type PayableKey, type SellerInfo } from './keys'
 import { PUBLIC_API_BASE, receiptCommands } from './verifier'
 import { Button, Card, CopyButton, ExplorerTx, KeyValue, Notice, StatusPill, useExplorerBase } from './ui'
+import { MandateCaps } from '../shell/Mandate'
 import { Address } from './Address'
 
 export function ReceiptView({
@@ -102,6 +103,8 @@ export function ReceiptView({
           </p>
         ) : null}
       </div>
+
+      <MandateCaps compact />
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">

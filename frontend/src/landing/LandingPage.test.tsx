@@ -25,7 +25,7 @@ const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
 describe('landing', () => {
   it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
     mount()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Your AI agent checks who it’s paying.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('A prompt can be talked into anything. An invoice can name anyone. PayOnce checks the payee before the money moves.')
     for (const id of ['how', 'tamper', 'proof', 'judges', 'faq', 'inbox']) expect(document.getElementById(id)).not.toBeNull()
     expect(screen.getByTestId('hero-inbox')).toBeInTheDocument()
     const dash = screen.getByTestId('hero-dashboard')

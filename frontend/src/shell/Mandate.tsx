@@ -1,0 +1,72 @@
+// Spend-mandate caps: the buyer account's signed, anchored spend mandate (GET /api/mandate), read live.
+// Per-purchase cap, total budget, spent and remaining, with the anchor transaction.
+import { useQuery } from '@tanstack/react-query'
+import { API_BASE } from '../lib/api'
+import './shell-pages.css'
+
+export interface MandateDoc {
+  hash: string
+  account: string
+  agent_token: number | null
+  per_purchase_micro: string
+  total_micro: string
+  expires_at: string
+  expired: boolean
+  current: boolean
+  anchor?: { state?: string; tx_hash?: string; explorer_url?: string } | null
+  spent_micro?: string
+  remaining_micro?: string
+}
+
+export function useMandate() {
+  return useQuery({
+    queryKey: ['mandate-current'],
+    queryFn: async () => {
+      const r = await fetch(`${API_BASE}/api/mandate`, { headers: { accept: 'application/json' } })
+      if (!r.ok) throw new Error(String(r.status))
+      return (await r.json()) as MandateDoc
+    },
+    staleTime: 300_000,
+    retry: 1,
+  })
+}
+
+export function ccd(micro?: string | null): string {
+  if (micro == null) return '—'
+  const n = Number(micro) / 1_000_000
+  if (!Number.isFinite(n)) return '—'
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 6 })} CCD`
+}
+
+const day = (iso: string) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })} ${d.getUTCFullYear()}`
+}
+
+export function MandateCaps({ compact = false }: { compact?: boolean }) {
+  const q = useMandate()
+  const m = q.data
+  return (
+    <section className={`sx-card mnd-card${compact ? ' is-compact' : ''}`} aria-labelledby="mnd-h" data-testid="mandate-caps">
+      <div className="sx-card__head">
+        <h2 id="mnd-h">Spend mandate</h2>
+        <span className="sx-muted">signed by the buyer account, anchored on chain</span>
+      </div>
+      {q.isError ? <p className="sx-muted">The mandate could not be read right now. The caps are still enforced by the contract.</p> : !m ? <p className="sx-muted">Loading the mandate…</p> : (
+        <>
+          <dl className="mnd">
+            <div><dt>Per-purchase cap</dt><dd>{ccd(m.per_purchase_micro)}</dd></div>
+            <div><dt>Total budget</dt><dd>{ccd(m.total_micro)}</dd></div>
+            <div><dt>Spent under it</dt><dd>{ccd(m.spent_micro)}</dd></div>
+            <div><dt>Remaining</dt><dd>{ccd(m.remaining_micro)}</dd></div>
+          </dl>
+          <p className="sx-muted mnd-foot">
+            {m.expired ? 'Expired' : 'Valid'} until {day(m.expires_at)}
+            {m.anchor?.tx_hash ? <> · <a className="sx-link" href={m.anchor.explorer_url ?? `https://ccdexplorer.io/testnet/transaction/${m.anchor.tx_hash}`} target="_blank" rel="noreferrer">anchor tx {m.anchor.tx_hash.slice(0, 8)}…</a></> : null}
+            {' '}· mandate <code>{m.hash.slice(0, 10)}…</code>. The buyer agent refuses anything above the cap or the remaining budget before it signs.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}

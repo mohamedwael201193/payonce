@@ -4,6 +4,9 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSear
 import { AppShell } from './app/AppShell'
 import { RunPage } from './app/run/RunPage'
 import { dashEnabled } from './dash/flag'
+import { OverviewPage } from './shell/OverviewPage'
+import { CheckPage } from './shell/CheckPage'
+import { PaymentsPage, ReceiptsPage, BooksPage } from './shell/MorePages'
 
 // Code splitting: the shell and the Run-it flow (the /app screen) ship in the
 // main chunk; every other page is its own chunk, fetched on first visit. The
@@ -160,7 +163,10 @@ function AppIndex() {
   // R20: /app is the dashboard (overview first). Invoice and payable links, and ?dash=0, keep the classic run page.
   const q = new URLSearchParams(search)
   const runLink = q.has('invoice') || q.has('payable') || q.has('tab')
-  return !runLink && dashEnabled(search) ? <DashPage /> : <RunPage />
+  if (runLink) return <RunPage />
+  // R21: old dashboard links that asked for the wizard or the company checklist go to the guided path.
+  if (q.get('claim') === '1' || q.get('flow') === '1') return <Navigate to={{ pathname: '/app/guide', search }} replace />
+  return dashEnabled(search) ? <OverviewPage /> : <RunPage />
 }
 
 export function AppRoutes() {
@@ -172,6 +178,11 @@ export function AppRoutes() {
       <Route path="/app" element={<AppShell />}>
         <Route index element={<AppIndex />} />
         <Route path="run" element={<RunPage />} />
+        <Route path="check" element={<CheckPage />} />
+        <Route path="guide" element={<DashPage />} />
+        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="receipts" element={<ReceiptsPage />} />
+        <Route path="books" element={<BooksPage />} />
         <Route path="receipt/*" element={<ReceiptPage />} />
         <Route path="proof" element={<ProofPage />} />
         <Route path="proof/agent" element={<AgentPage />} />
@@ -198,7 +209,7 @@ export function AppRoutes() {
       <Route path="/dashboard/pay" element={<LegacyDashboardPay />} />
       <Route path="/judges" element={<Navigate to="/app/proof/judges" replace />} />
       <Route path="/quantum" element={<Navigate to="/app/proof/quantum" replace />} />
-      <Route path="/claim" element={<Navigate to="/app?dash=1&claim=1" replace />} />
+      <Route path="/claim" element={<Navigate to="/app/guide?claim=1" replace />} />
       <Route path="/receipt" element={<Navigate to="/app" replace />} />
       <Route path="/receipt/:payableId" element={<LegacyReceipt />} />
       <Route path="/verify-age" element={<LegacyAge />} />

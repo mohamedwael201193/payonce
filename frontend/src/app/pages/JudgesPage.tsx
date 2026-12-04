@@ -25,6 +25,7 @@ import { walletApi } from '../../wallet/api'
 import { FigLens } from '../../design/Figures'
 import { CountUp } from '../../design/CountUp'
 import baselines from '../../landing/baselines.json'
+import { HeadToHead } from '../../landing/HeadToHead'
 import './judges.css'
 
 const SAMPLE_TXS: Array<{ label: string; hash: string }> = [
@@ -302,6 +303,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       <JudgeSummary />
       <JudgeTabs />
 
+      <HeadToHead compact />
       <Section id="break-it" title="Try to break it: no wallet, live answers">
         <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
         <BreakItLive />
@@ -334,6 +336,13 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
             Open the x402 receipt
           </Link>
         </div>
+      </Section>
+
+      <Section id="reviews" title="Security reviews and a live paid x402 check" fold hint="Findings log, and one paid check_payee with its transaction">
+        <ul className="flex flex-col gap-2 text-[15px]" data-testid="judges-reviews">
+          <li><a className="underline" href="https://github.com/mohamedwael201193/payonce/blob/main/SECURITY_REVIEWS.md" target="_blank" rel="noreferrer">SECURITY_REVIEWS.md</a>: internal security reviews, each finding with its fix, test and commit.</li>
+          <li><a className="underline" href="https://github.com/mohamedwael201193/payonce/blob/main/docs/proof/X402_PAID_CHECK.md" target="_blank" rel="noreferrer">docs/proof/X402_PAID_CHECK.md</a>: one live paid x402 <code>check_payee</code>, settled on Concordium testnet (<a className="underline" href="https://ccdexplorer.io/testnet/transaction/d7899b4f48f9b9509dcfe2fb3cc96f442e5811dbba45a7f88a6e7a4bbc4c0b61" target="_blank" rel="noreferrer">tx d7899b4f…0b61</a>).</li>
+        </ul>
       </Section>
 
       <Section id="trust" title="Trust model: who runs what, which key is where" fold hint="One operator, one testnet seed, stated plainly">

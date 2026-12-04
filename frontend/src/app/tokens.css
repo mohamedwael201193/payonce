@@ -103,3 +103,33 @@
   --po-shine: rgba(255, 255, 255, 0.45);
   --po-shine-edge: rgba(255, 255, 255, 0.25);
 }
+
+/* R21 (S1 light shell, momo 4 Dec): a light #F7F7F8 ground with a faint hairline grid, white sidebar and cards,
+   and the orange-red #E8410F active pill. Replaces the R20b warm paper ground. */
+.po-app {
+  --po-ground: #f7f7f8;
+  --po-ground-tint: #ffffff;
+  --po-ground-tint-2: #ffffff;
+  --po-grid: #e8e8ec;
+  --po-side: #ffffff;
+  --po-side-line: #e6e6ea;
+  --po-side-hover: #f3f3f5;
+  --po-pill: #e8410f;
+  --po-pill-ink: #c4340a;
+  --po-pill-soft: #fdeee8;
+  --po-card-line: #e4e4e8;
+  --po-stamp-ok: #157a3a;
+  --po-stamp-ok-bg: #e3f4e8;
+  --po-stamp-warn: #9a5b00;
+  --po-stamp-warn-bg: #fff1d6;
+  --po-stamp-bad: #b42318;
+  --po-stamp-bad-bg: #fbe4e1;
+  --po-printer: #16171b;
+  --po-printer-2: #23252b;
+  --po-printer-3: #0b0c0e;
+  --po-topbar: linear-gradient(90deg, #e8410f 0%, #ff7a45 55%, #e8410f 100%);
+  --po-shadow-card: 0 1px 0 rgba(14, 18, 25, 0.03), 0 1px 3px rgba(14, 18, 25, 0.06), 0 16px 40px -20px rgba(14, 18, 25, 0.22);
+  --po-shadow-key: 0 0 0 1px rgba(232, 65, 15, 0.16), 0 2px 6px rgba(14, 18, 25, 0.06), 0 24px 56px -22px rgba(232, 65, 15, 0.30);
+  --po-shadow-bnav: 0 -8px 24px -18px rgba(14, 18, 25, 0.3);
+  --po-shadow-side: 1px 0 0 var(--po-side-line), 12px 0 32px -24px rgba(14, 18, 25, 0.25);
+}

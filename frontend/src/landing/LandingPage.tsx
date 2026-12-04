@@ -16,6 +16,8 @@ import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
 import './landing.css'
 import { Baselines } from './Baselines'
+import { HeadToHead } from './HeadToHead'
+import { HirePayOnce } from '../shell/Hire'
 import { Quantum } from './Quantum'
 import { Strip } from './Strip'
 
@@ -55,12 +57,14 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
           <TrySection />
           <InboxSection />
           <Strip />
+          <HeadToHead />
           <Baselines />
           <Tamper snapshot={data.snapshot} />
           <Proof snapshot={data.snapshot} />
           <Quantum />
           <JudgePathSection />
           <Judges snapshot={data.snapshot} />
+          <div className="po-app" style={{ minHeight: 0, background: 'none', maxWidth: 1120, margin: '0 auto', padding: '0 clamp(16px, 4vw, 40px) 48px' }}><HirePayOnce /></div>
           <Faq snapshot={data.snapshot} />
           <Closer />
         </main>
