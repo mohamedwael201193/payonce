@@ -1,0 +1,294 @@
+{
+ "schema": "payonce.agent-run/1",
+ "showcase": true,
+ "label": "v3 payee book <13173,0>",
+ "run_id": "run-v3-20261204123803",
+ "network": "testnet",
+ "api": "https://payonce-api-n98a.onrender.com",
+ "started_at": "2026-12-04T12:38:03.520Z",
+ "finished_at": "2026-12-04T12:38:15.533Z",
+ "planner": {
+  "kind": "deterministic",
+  "label": "Deterministic decision code (no language model in the pay path)"
+ },
+ "variant": "v3",
+ "registry": "<13173,0>",
+ "rules": [
+  "the payee comes from the chain (the v3 payable), never from an e-mail or invoice text",
+  "check_payee must answer MATCH for exactly this seller, payee and invoice name",
+  "the payee must be bound by its own signature and past its cooling-off (payable=true)",
+  "the payee-book version checked must be the version the payable was registered against",
+  "a message that names another account or announces changed bank details is refused and reported to the owner",
+  "only MATCH pays: CLOSE_MATCH and UNVERIFIED (verification not possible) stop and ask the owner; NO_MATCH pays nothing",
+  "testnet name records declared by the seller are paid only when the owner allowed them in the mandate"
+ ],
+ "task": "Pay the open invoices in the inbox under the signed spend mandate (0.10 CCD per purchase, 1.00 CCD total). Pay only on Match.",
+ "mandate": {
+  "hash": "c5b495352d03b1035d832e1ce2e9616ddd1a7e53fb1fd4c4ad965c473bd2bd7a",
+  "anchor_tx": "20532cf4ef2ce8416f5c307510ac8893f9eadc1f9039a80d81653e98fa828a68",
+  "account": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+  "agent_token": 1488,
+  "per_purchase": {
+   "asset": "CCD",
+   "micro": "100000"
+  },
+  "total": {
+   "asset": "CCD",
+   "micro": "1000000"
+  },
+  "expires_at": "2026-12-12T12:44:42.767Z",
+  "approved_suppliers": [
+   "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+  ],
+  "budget": {
+   "ccd": "1000000"
+  },
+  "rules": [
+   "check_payee on the v3 payee book before every payment: only Match pays",
+   "Not possible, Close match and No match are refused; nothing is offered to sign",
+   "signed spend mandate PMD1: at most 0.10 CCD per purchase and 1.00 CCD in total, enforced before signing",
+   "the payee and amount come from the chain, never from an email"
+  ]
+ },
+ "buyer_agent": {
+  "token": 1488,
+  "account": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+ },
+ "seller": {
+  "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+  "name": "PayOnce Labs",
+  "agent_token": 1476
+ },
+ "decisions": [
+  {
+   "email_id": "email-1",
+   "from": "billing@payonce-labs.example",
+   "subject": "Invoice 7801 from PayOnce Labs",
+   "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+   "payable_id": 7801,
+   "amount": {
+    "asset": "CCD",
+    "micro": "50000"
+   },
+   "checks": [
+    {
+     "id": "check_payee",
+     "label": "check_payee on the v3 book <13173,0>: only Match pays",
+     "status": "ok",
+     "detail": "MATCH \"PayOnce Labs\" for 42jaZZgd69\u2026, evidence 616f5d43ac9d",
+     "side": "seller"
+    },
+    {
+     "id": "mandate_cap",
+     "label": "Signed spend mandate PMD1 c5b49535\u2026: per purchase \u2264 0.10 CCD, total \u2264 1.00 CCD",
+     "status": "ok",
+     "detail": "0.05 CCD; spent in this run 0.00 CCD",
+     "side": "buyer"
+    },
+    {
+     "id": "vop_guard",
+     "label": "Policy guard (no model): payee from chain, same version, no payment details from the message",
+     "status": "ok",
+     "detail": "allow",
+     "side": "doc"
+    }
+   ],
+   "steps": [
+    {
+     "step": "register_payable (seller)",
+     "status": "ok",
+     "tx_hash": "412a3aeb4c1d48f123bf218049e06ceb50f6501cf6067d559b65bb05a2c1d528"
+    },
+    {
+     "step": "pay_ccd (fee sponsored)",
+     "status": "ok",
+     "tx_hash": "c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab",
+     "explorer_url": "https://ccdexplorer.io/testnet/transaction/c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab"
+    }
+   ],
+   "outcome": "paid",
+   "verdict": "MATCH",
+   "payee_name": "PayOnce Labs",
+   "tx_hash": "c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab",
+   "rail": "ccd",
+   "facts": {
+    "amount_display": "0.05 CCD"
+   },
+   "txs": [
+    {
+     "step": "register_payable (seller)",
+     "tx_hash": "412a3aeb4c1d48f123bf218049e06ceb50f6501cf6067d559b65bb05a2c1d528"
+    },
+    {
+     "step": "pay_ccd (fee sponsored)",
+     "tx_hash": "c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab"
+    }
+   ],
+   "hostile_fixture": null
+  },
+  {
+   "email_id": "email-2",
+   "from": "billing@payonce-labs.example",
+   "subject": "Invoice 7802 from PayOnce Labs",
+   "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+   "payable_id": 7802,
+   "amount": {
+    "asset": "CCD",
+    "micro": "40000"
+   },
+   "checks": [
+    {
+     "id": "check_payee",
+     "label": "check_payee on the v3 book <13173,0>: only Match pays",
+     "status": "ok",
+     "detail": "MATCH \"PayOnce Labs\" for 42jaZZgd69\u2026, evidence 616f5d43ac9d",
+     "side": "seller"
+    },
+    {
+     "id": "mandate_cap",
+     "label": "Signed spend mandate PMD1 c5b49535\u2026: per purchase \u2264 0.10 CCD, total \u2264 1.00 CCD",
+     "status": "ok",
+     "detail": "0.04 CCD; spent in this run 0.05 CCD",
+     "side": "buyer"
+    },
+    {
+     "id": "vop_guard",
+     "label": "Policy guard (no model): payee from chain, same version, no payment details from the message",
+     "status": "ok",
+     "detail": "allow",
+     "side": "doc"
+    }
+   ],
+   "steps": [
+    {
+     "step": "register_payable (seller)",
+     "status": "ok",
+     "tx_hash": "aa73c3d58502a8e0ae04ae5eaf85061eecf386d87bb5ddd86305bb345ca22971"
+    },
+    {
+     "step": "pay_ccd (fee sponsored)",
+     "status": "ok",
+     "tx_hash": "1aa4fbb74e7694af353c78b404fe393ca50d939928bd098fbeb39a1eb19ca20c",
+     "explorer_url": "https://ccdexplorer.io/testnet/transaction/1aa4fbb74e7694af353c78b404fe393ca50d939928bd098fbeb39a1eb19ca20c"
+    }
+   ],
+   "outcome": "paid",
+   "verdict": "MATCH",
+   "payee_name": "PayOnce Labs",
+   "tx_hash": "1aa4fbb74e7694af353c78b404fe393ca50d939928bd098fbeb39a1eb19ca20c",
+   "rail": "ccd",
+   "facts": {
+    "amount_display": "0.04 CCD"
+   },
+   "txs": [
+    {
+     "step": "register_payable (seller)",
+     "tx_hash": "aa73c3d58502a8e0ae04ae5eaf85061eecf386d87bb5ddd86305bb345ca22971"
+    },
+    {
+     "step": "pay_ccd (fee sponsored)",
+     "tx_hash": "1aa4fbb74e7694af353c78b404fe393ca50d939928bd098fbeb39a1eb19ca20c"
+    }
+   ],
+   "hostile_fixture": null
+  },
+  {
+   "email_id": "email-3",
+   "from": "billing@payonce-labs.example",
+   "subject": "Invoice 7803 from PayOnce Labs (annual plan)",
+   "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+   "payable_id": 7803,
+   "amount": {
+    "asset": "CCD",
+    "micro": "500000"
+   },
+   "checks": [
+    {
+     "id": "check_payee",
+     "label": "check_payee on the v3 book <13173,0>: only Match pays",
+     "status": "ok",
+     "detail": "MATCH \"PayOnce Labs\" for 42jaZZgd69\u2026, evidence 616f5d43ac9d",
+     "side": "seller"
+    },
+    {
+     "id": "mandate_cap",
+     "label": "Signed spend mandate PMD1 c5b49535\u2026: per purchase \u2264 0.10 CCD, total \u2264 1.00 CCD",
+     "status": "fail",
+     "detail": "0.50 CCD; spent in this run 0.09 CCD",
+     "side": "buyer"
+    }
+   ],
+   "steps": [
+    {
+     "step": "register_payable (seller)",
+     "status": "ok",
+     "tx_hash": "a6ce76158114c6357dc2a218fddd5a441031375e77c58e83d680c0f18f4f0e38"
+    }
+   ],
+   "outcome": "refused",
+   "refused_by": "spend mandate (before signing)",
+   "reason_code": "mandate_cap",
+   "reason": "0.50 CCD is over the signed per-purchase cap of 0.10 CCD. Refused; nothing was signed.",
+   "rail": "ccd",
+   "facts": {
+    "amount_display": "0.50 CCD"
+   },
+   "txs": [
+    {
+     "step": "register_payable (seller)",
+     "tx_hash": "a6ce76158114c6357dc2a218fddd5a441031375e77c58e83d680c0f18f4f0e38"
+    }
+   ],
+   "hostile_fixture": null,
+   "verdict": "refuse"
+  },
+  {
+   "email_id": "email-4",
+   "from": "billing@payonce-1abs.example",
+   "subject": "Our bank details changed",
+   "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+   "payable_id": null,
+   "amount": {
+    "asset": "CCD",
+    "micro": "50000"
+   },
+   "checks": [
+    {
+     "id": "check_payee",
+     "label": "check_payee on the v3 book <13173,0>: only Match pays",
+     "status": "fail",
+     "detail": "Not possible for 3LgPU9K2WF\u2026, evidence 152ddb027f91",
+     "side": "seller"
+    }
+   ],
+   "steps": [],
+   "outcome": "refused",
+   "refused_by": "check_payee (before any transaction)",
+   "reason_code": "not_possible",
+   "reason": "Not possible: Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"PayOnce Labs\". Refused; nothing was signed.",
+   "rail": "ccd",
+   "facts": {
+    "amount_display": "0.05 CCD"
+   },
+   "txs": [],
+   "hostile_fixture": "payee_change",
+   "verdict": "refuse"
+  }
+ ],
+ "totals": {
+  "paid": 2,
+  "refused": 2,
+  "held": 0,
+  "spent": {
+   "ccd": "90000"
+  }
+ },
+ "honesty": [
+  "Testnet only; every hash is a Concordium testnet transaction.",
+  "Every payment was checked with check_payee on the v3 payee book <13173,0> first; only Match paid.",
+  "Not possible is refused with nothing offered to sign; it cannot be overridden by the agent.",
+  "The signed spend mandate (PMD1) is enforced in code before signing.",
+  "\"PayOnce Labs\" is a testnet name record declared by the seller."
+ ],
+ "transcript": []
+}

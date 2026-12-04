@@ -2058,6 +2058,7 @@ const routes = [
   ['POST', /^\/mcp$/, agentRoute('handleMcpPost')],
   ['GET', /^\/mcp$/, agentRoute('handleMcpGet')],
   ['GET', /^\/api\/agent\/latest$/, agentRoute('handleLatest')],
+  ['GET', /^\/api\/agent\/history$/, agentRoute('handleHistory')],
   ['GET', /^\/api\/agent\/status$/, agentRoute('handleStatus')],
   ['POST', /^\/api\/agent\/run$/, agentRoute('handleRun')],
   ['GET', /^\/api\/jobs\/([^/]+)$/, (req, res, m) => handleGetJob(req, res, decodeURIComponent(m[1]))],

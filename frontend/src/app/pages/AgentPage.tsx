@@ -344,6 +344,7 @@ export function AgentPage() {
               </span>
               <span className="po-chip po-chip-neutral">{runningNow ? 'Previous run' : source === 'live' ? 'Run by this server' : `Recorded run, ${run.started_at.slice(0, 10)}`}</span>
               <span className="po-chip po-chip-neutral">Testnet</span>
+              {run.registry ? <span className="po-chip po-chip-neutral" data-testid="agent-registry">{run.archive ? `v2 archive · ${run.registry}` : `Payee book ${run.registry}`}</span> : null}
             </div>
             <div>
               <p className="text-sm font-medium text-po-grey">Task</p>
@@ -361,8 +362,8 @@ export function AgentPage() {
               <div className="po-kpi">
                 <dt>Spent</dt>
                 <dd>
-                  <span className="po-kpi__n"><CountUp value={Number(run.totals.spent.ccd) / 1e6} decimals={2} /><small>CCD</small></span>
-                  <span className="po-kpi__l">+ <CountUp value={Number(run.totals.spent.eudemo) / 1e6} decimals={2} /> EUDemo</span>
+                  <span className="po-kpi__n"><CountUp value={Number(run.totals.spent.ccd ?? 0) / 1e6} decimals={2} /><small>CCD</small></span>
+                  {Number(run.totals.spent.eudemo ?? 0) > 0 ? <span className="po-kpi__l">+ <CountUp value={Number(run.totals.spent.eudemo) / 1e6} decimals={2} /> EUDemo</span> : null}
                   <span className="po-kpi__sub">Testnet units</span>
                 </dd>
               </div>
@@ -393,7 +394,7 @@ export function AgentPage() {
               <li className="po-card p-5 sm:p-6" data-testid="agent-step-discover">
                 <h3 className="text-xl font-medium text-po-ink">Found the work</h3>
                 <p className="mt-1 text-[15px] text-po-grey">
-                  {run.decisions.length} emails in the inbox, each naming a payable. The agent listed the open payables through the PayOnce tools, then checked them one by one. Emails are sample data written for this testnet run; the payables are real registry rows.
+                  {run.decisions.length} emails in the inbox, each naming a payable. The agent checked each one before paying. Emails are sample data written for this testnet run; the payables are real registry rows.
                 </p>
               </li>
               {run.decisions.map((d, i) => (
@@ -451,7 +452,7 @@ export function AgentPage() {
           ) : null}
 
           <section aria-label="Rules and limits" className="po-card p-5 sm:p-6">
-            <h2 className="text-xl font-medium text-po-ink">What bounds the agent, and what does not</h2>
+            <h2 className="text-xl font-medium text-po-ink">What bounds the agent</h2>
             <ul className="mt-3 list-disc pl-5 text-[15px] text-po-ink">
               {run.mandate.rules.map((r) => (
                 <li key={r}>{r}</li>

@@ -60,12 +60,15 @@ export interface AgentRun {
   finished_at: string
   planner: { kind: 'scripted' | 'llm' | string; label: string; model: string | null }
   task: string
-  mandate: { approved_suppliers: string[]; budget: { ccd: string; eudemo: string }; rules: string[] }
+  mandate: { approved_suppliers: string[]; budget: { ccd?: string; eudemo?: string }; rules: string[] }
   buyer_agent?: { token: number | null; account: string | null }
   honesty: string[]
   setup?: { registered?: Array<{ key: string; payable_id: number; tx_hash: string }>; reused?: Array<{ role: string; payable_id: number }> }
   decisions: AgentDecision[]
-  totals: { paid: number; refused: number; held: number; spent: { ccd: string; eudemo: string } }
+  totals: { paid: number; refused: number; held: number; spent: { ccd?: string; eudemo?: string } }
+  registry?: string
+  archive?: boolean
+  archive_label?: string
   final: string
   transcript: AgentEvent[]
   post_run_notes?: Array<{ payable_id: number; text: string; confirm_tx?: string }>
@@ -106,7 +109,7 @@ export function outcomeTone(o: string): 'ok' | 'bad' | 'warn' | 'neutral' {
 
 /** A plain label for the planner, never blurring a script with a language model. */
 export function plannerBadge(p: AgentRun['planner']): string {
-  return p.kind === 'llm' ? `Language model: ${p.label}` : 'Scripted agent (not a language model)'
+  return p.kind === 'llm' ? `Language model: ${p.label}` : p.kind === 'deterministic' ? 'Deterministic decision code (no language model)' : 'Scripted agent (not a language model)'
 }
 
 export function hostileLabel(h: string | null): string | null {
