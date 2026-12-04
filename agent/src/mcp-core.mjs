@@ -6,7 +6,7 @@
 import { safeError } from './util.mjs';
 
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-export const SERVER_INFO = { name: 'payonce-mcp', title: 'PayOnce: pay every invoice once, only to its registered payee (Concordium testnet)', version: '0.2.1' };
+export const SERVER_INFO = { name: 'payonce-mcp', title: 'PayOnce: pay every invoice once, only to its registered payee (Concordium testnet)', version: '0.2.2' };
 
 /**
  * Argument guard for tools/call. When a tool's inputSchema sets additionalProperties: false, an argument

@@ -3,7 +3,7 @@
 // The hosted registry MCP (check_badge / agent_of / verify_agent_card) is a convenience that adds the card
 // and badge checks. When a payTo is given, the agent's payment wallet (agentWallet) is compared to it:
 // "who receives its payments?" must be the agent that was checked.
-// Read-only: nothing is signed or sent. Testnet only.
+// Read-only: nothing is signed or sent. Testnet by default; network=mainnet (or auto-detect) checks the mainnet registry <10082,0>.
 import { CIS8004_OFFICIAL, instanceUrl } from './config.mjs';
 import { agentOf, grpc } from './chain-v2.mjs';
 import { mcpAgentOf, mcpAgentsByOwner, mcpCheckBadge, mcpVerifyAgentCard, mcpCallTool, mcpToolJson } from './mcp-client.mjs';
@@ -22,8 +22,64 @@ async function tokenAddressFor(tokenId) {
  * @param o.agent   numeric CIS-8004 token id, badge token address or owner account
  * @param o.payTo   optional: the account that would receive the payment
  */
-export async function agentBadgeA2A({ agent, payTo = null } = {}) {
+const BADGE_API = 'https://agent-registry-mcp.concordium.com/v1/check-badge';
+const REGISTRY_MCP = process.env.AGENT_REGISTRY_MCP_URL ?? 'https://agent-registry-mcp.concordium.com/mcp';
+const MAINNET_REGISTRY = { index: 10082, subindex: 0 };
+const getJson = async (url, fetchImpl) => { const r = await fetchImpl(url, { signal: AbortSignal.timeout(20_000) }); return r.ok || r.status === 400 ? r.json() : null; };
+
+async function mcpMainnet(name, args, fetchImpl) {
+  const r = await fetchImpl(REGISTRY_MCP, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { network: 'mainnet', ...args } } }), signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) return null;
+  let s = (await r.text()).trim();
+  if (!s.startsWith('{')) s = s.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).pop() ?? '';
+  const res = JSON.parse(s)?.result; return res?.structuredContent ?? JSON.parse(res?.content?.[0]?.text ?? 'null');
+}
+
+/** Which registry does this id live on? A badge token address carries its network; an account is looked up on both. */
+export async function detectNetwork(id, fetchImpl = fetch) {
+  if (/^\d{1,20}$/.test(id)) return 'testnet';
+  try {
+    if (ACCOUNT_RE.test(id)) {
+      const [m, tn] = await Promise.all([getJson(`${BADGE_API}/${id}?network=mainnet`, fetchImpl), getJson(`${BADGE_API}/${id}?network=testnet`, fetchImpl)]);
+      return (m?.agent_count ?? 0) > 0 && !((tn?.agent_count ?? 0) > 0) ? 'mainnet' : 'testnet';
+    }
+    const j = await getJson(`${BADGE_API}/${id}?network=mainnet`, fetchImpl);
+    return j?.network === 'mainnet' ? 'mainnet' : 'testnet';
+  } catch { return 'testnet'; }
+}
+
+/** Mainnet: the official badge check (15 checks) plus agent_of for the payment wallet. Read-only. */
+async function mainnetBadge({ id, payTo, fetchImpl }) {
+  let badgeId = id;
+  if (/^\d{1,20}$/.test(id)) { const ta = await mcpMainnet('token_address', { contract_index: MAINNET_REGISTRY.index, contract_subindex: 0, token_id: id }, fetchImpl).catch(() => null); badgeId = typeof ta === 'string' ? ta : (ta?.token_address ?? ta?.address ?? id); }
+  let b = await getJson(`${BADGE_API}/${badgeId}?network=mainnet`, fetchImpl).catch(() => null);
+  if (b?.agents) b = b.agents.find((a) => a?.on_chain?.status === 'Active') ?? b.agents[0] ?? null;
+  const c = b?.checks ?? {};
+  const tokenId = b?.token_id ?? null;
+  const ao = tokenId != null ? await mcpMainnet('agent_of', { token_id: String(tokenId) }, fetchImpl).catch(() => null) : null;
+  const agentWallet = ao?.agent_wallet ?? null;
+  const checks = [];
+  const push = (n, check, status, detail, source) => checks.push({ n, check, status, detail, source });
+  const st = (v) => (v === true ? 'ok' : v === false ? 'fail' : 'not_run');
+  push(1, 'Agent exists on the official mainnet CIS-8004 registry', b ? st(c.on_chain_agent_found) : 'not_run', b ? `token ${tokenId}` : 'the registry did not answer', 'official badge check (network=mainnet)');
+  push(2, 'Agent status is Active (not revoked)', st(c.status_active), `status=${b?.on_chain?.status ?? '?'}`, 'official badge check');
+  push(3, 'Agent card hash equals the on-chain metadata hash', st(c.hash_matches_on_chain), b?.card_sha256 ? `card ${b.card_sha256.slice(0, 12)}…` : 'card not available', 'official badge check');
+  push(4, 'Owner in the badge equals the on-chain owner', st(c.owner_matches), `owner=${b?.on_chain?.owner_account ?? '?'}`, 'official badge check');
+  if (payTo) push(5, "Agent's payment wallet (agentWallet) is the payTo that would receive the payment", agentWallet ? (agentWallet === payTo ? 'ok' : 'fail') : 'not_run', `agentWallet=${agentWallet ?? 'none'}, payTo=${payTo}`, 'registry MCP agent_of (network=mainnet)');
+  else push(5, "Agent's payment wallet (agentWallet)", agentWallet ? 'info' : 'not_run', agentWallet ? `agentWallet=${agentWallet}` : 'no agentWallet returned', 'registry MCP agent_of (network=mainnet)');
+  push(6, 'Registry is the official mainnet CIS-8004 registry', st(c.contracts_match), `registry <${MAINNET_REGISTRY.index},0>`, 'official badge check');
+  push(7, 'Concordium Badge check (15 checks)', b ? (b.badge_valid ? 'ok' : 'fail') : 'not_run', b ? `badge_valid=${b.badge_valid}, issues=${JSON.stringify(b.issues ?? [])}` : 'badge check not available', 'official badge check');
+  const failed = checks.filter((x) => x.status === 'fail');
+  const core = checks.filter((x) => [1, 2].includes(x.n)).every((x) => x.status === 'ok');
+  const verdict = failed.length ? 'refuse' : (core ? 'pass' : 'retry');
+  const advice = verdict === 'pass' ? 'The agent is registered and Active on the mainnet registry and its badge is valid.' : verdict === 'retry' ? 'The mainnet registry read did not complete. Retry in a few seconds before deciding.' : `Do not treat this agent as verified: ${failed.map((x) => x.check).join('; ')}.`;
+  return { agent: id, token_id: tokenId, token_address: b?.token_address ?? null, network: 'mainnet', registry: `<${MAINNET_REGISTRY.index},0>`, registry_url: `https://ccdexplorer.io/mainnet/instance/${MAINNET_REGISTRY.index}/0`, authority: 'official Concordium badge check on the mainnet registry', on_chain: b?.on_chain ? { owner_account: b.on_chain.owner_account, status: b.on_chain.status } : null, agent_wallet: agentWallet, pay_to: payTo ?? null, payment_wallet_matches_pay_to: payTo && agentWallet ? agentWallet === payTo : null, badge_valid: b?.badge_valid ?? null, card_match: c.hash_matches_on_chain ?? null, agent_uri: b?.agent_uri ?? null, checks, verdict, agent_advice: advice, checked_at: new Date().toISOString() };
+}
+
+export async function agentBadgeA2A({ agent, payTo = null, network = 'auto', fetchImpl = fetch } = {}) {
   const id = String(agent ?? '').trim();
+  const net = network === 'mainnet' || network === 'testnet' ? network : await detectNetwork(id, fetchImpl);
+  if (net === 'mainnet') return { ...(await mainnetBadge({ id, payTo, fetchImpl })), network_source: network === 'mainnet' ? 'argument' : 'auto-detected' };
   const checks = [];
   const push = (n, check, status, detail, source) => checks.push({ n, check, status, detail, source });
   let tokenId = /^\d{1,20}$/.test(id) ? Number(id) : null;
@@ -133,6 +189,7 @@ export async function agentBadgeA2A({ agent, payTo = null } = {}) {
     resolved_as: resolvedAs,
     ...(ownedCount != null && ownedCount > 1 ? { agents_owned_by_account: ownedCount, note: `This account owns ${ownedCount} agents; the Active one is checked. Pass a token id to check another.` } : {}),
     network: 'testnet',
+    network_source: network === 'testnet' ? 'argument' : 'auto-detected',
     registry: `<${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex}>`,
     registry_url: instanceUrl(CIS8004_OFFICIAL.index, CIS8004_OFFICIAL.subindex ?? 0),
     authority: 'finalized chain state (CIS-8004.agentOf); the registry MCP adds the badge and card checks',

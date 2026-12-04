@@ -397,13 +397,15 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
   // Agent-to-agent identity (CIS-8004 + Concordium Badge), through the official registry MCP. Read-only.
   tools.push({
     name: 'check_agent_badge',
-    description: 'Agent-to-agent badge check: before one AI agent pays another, check the other agent\'s Concordium Badge on the official CIS-8004 Agent Registry (testnet <12802,0>). The authority is the registry contract read at the last finalized block (CIS-8004.agentOf); the official registry MCP adds the badge and card checks. Pass a numeric token id (e.g. 1253), a badge token address (JyP9...) or an owner account, plus pay_to to compare the agent\'s payment wallet (agentWallet) with the account that would be paid. Returns verdict pass/refuse/retry and the numbered checks. Pair it with check_payee on the seller\'s payTo: the badge says who the agent is, VoP says who gets paid. Read-only; nothing is signed or sent.',
-    inputSchema: { type: 'object', properties: { agent: { type: 'string', description: 'CIS-8004 token id (number), badge token address, or owner account address' }, pay_to: { type: 'string', description: "optional: the Concordium account that would receive the payment; compared with the agent's agentWallet" } }, required: ['agent'], additionalProperties: false },
+    description: 'Agent-to-agent badge check: before one AI agent pays another, check the other agent\'s Concordium Badge on the official CIS-8004 Agent Registry (testnet <12802,0> or mainnet <10082,0>, detected from the id or set with network). The authority is the registry contract read at the last finalized block (CIS-8004.agentOf); the official registry MCP adds the badge and card checks. Pass a numeric token id (e.g. 1253), a badge token address (JyP9...) or an owner account, plus pay_to to compare the agent\'s payment wallet (agentWallet) with the account that would be paid. Returns verdict pass/refuse/retry and the numbered checks. Pair it with check_payee on the seller\'s payTo: the badge says who the agent is, VoP says who gets paid. Read-only; nothing is signed or sent.',
+    inputSchema: { type: 'object', properties: { agent: { type: 'string', description: 'CIS-8004 token id (number), badge token address, or owner account address' }, pay_to: { type: 'string', description: "optional: the Concordium account that would receive the payment; compared with the agent's agentWallet" }, network: { type: 'string', enum: ['testnet', 'mainnet'], description: 'optional: testnet (<12802,0>) or mainnet (<10082,0>). Omitted: detected from the badge token address or owner account; a numeric token id defaults to testnet.' } }, required: ['agent'], additionalProperties: false },
     async handler(args = {}) {
       const id = String(args.agent ?? '').trim();
       if (!/^[A-Za-z0-9]{1,64}$/.test(id)) return { error: 'bad_argument', message: 'agent must be a token id, badge token address or account address' };
       const payTo = String(args.pay_to ?? '').trim();
-      return (await client.request('GET', `/api/a2a/agent-check?${q({ agent: id, pay_to: payTo || undefined })}`)).body;
+      const network = args.network == null ? undefined : String(args.network);
+      if (network && !['testnet', 'mainnet'].includes(network)) return { error: 'bad_argument', message: 'network must be testnet or mainnet' };
+      return (await client.request('GET', `/api/a2a/agent-check?${q({ agent: id, pay_to: payTo || undefined, network })}`)).body;
     },
   });
   tools.push({

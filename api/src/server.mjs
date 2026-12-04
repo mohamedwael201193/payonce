@@ -2092,7 +2092,9 @@ const routes = [
     const payTo = u.searchParams.get('pay_to') ?? u.searchParams.get('payTo');
     if (!agent || !/^[A-Za-z0-9]{1,64}$/.test(agent)) return badRequest(res, 'agent-check needs ?agent=<CIS-8004 token id | badge token address | owner account>.');
     if (payTo && !/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(payTo)) return badRequest(res, 'pay_to must be a Concordium account address.');
-    try { return sendJson(res, 200, await agentBadgeA2A({ agent, payTo })); } catch (e) {
+    const network = u.searchParams.get('network') ?? 'auto';
+    if (!['testnet', 'mainnet', 'auto'].includes(network)) return badRequest(res, 'network must be testnet, mainnet or auto.');
+    try { return sendJson(res, 200, await agentBadgeA2A({ agent, payTo, network })); } catch (e) {
       return apiError(res, 502, 'agent_check_failed', 'node', `The agent check did not complete (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
     }
   }],
