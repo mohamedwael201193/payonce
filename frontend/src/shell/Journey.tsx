@@ -18,10 +18,10 @@ export const JOURNEY = [
 
 const STEP_TO: Record<(typeof JOURNEY)[number]['key'], string> = {
   connect: '/app/pay',
-  check: '/app/check',
-  preview: '/app/check#preview',
+  check: '/app/pay/check',
+  preview: '/app/pay/check#preview',
   pay: '/app/pay',
-  receipt: '/app/receipts',
+  receipt: '/app/proof',
 }
 
 const STEP_ILLO = { connect: IlloWallet, check: IlloCheck, preview: IlloPreview, pay: IlloPayOnce, receipt: IlloReceipt } as const
@@ -73,7 +73,7 @@ export function Journey() {
       </div>
       <p className="jy__seller">
         <span>Selling to agents?</span>
-        <Link to="/app/get-verified" className="sx-cta sx-cta--ghost" data-testid="entry-seller">Get verified so agents can pay you <ArrowRight size={16} aria-hidden /></Link>
+        <Link to="/app/get-paid" className="sx-cta sx-cta--ghost" data-testid="entry-seller">Get verified so agents can pay you <ArrowRight size={16} aria-hidden /></Link>
       </p>
     </section>
   )

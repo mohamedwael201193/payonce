@@ -23,7 +23,7 @@ const AgentPage = page(() => import('./app/pages/AgentPage'), 'AgentPage')
 const JudgesPage = page(() => import('./app/pages/JudgesPage'), 'JudgesPage')
 const QuantumPage = page(() => import('./app/pages/QuantumPage'), 'QuantumPage')
 const X402Page = page(() => import('./app/pages/X402Page'), 'X402Page')
-const ProofPage = page(() => import('./app/pages/ProofPage'), 'ProofPage')
+
 const NotFoundPage = page(() => import('./app/pages/ProofPage'), 'NotFoundPage')
 const AgeProofPage = page(() => import('./pages/AgeProofPage'), 'AgeProofPage')
 const DemoPage = page(() => import('./demo/DemoPage'), 'DemoPage')
@@ -31,6 +31,9 @@ const DashPage = page(() => import('./dash/DashPage'), 'DashPage')
 const PayeePage = page(() => import('./dash/PayeePage'), 'PayeePage')
 const CensusPage = page(() => import('./dash/CensusPage'), 'CensusPage')
 const SellPage = page(() => import('./app/pages/SellPage'), 'SellPage')
+const VaultPage = page(() => import('./vault/VaultPage'), 'VaultPage')
+const AgentsToolsPage = page(() => import('./nav/AgentsToolsPage'), 'AgentsToolsPage')
+const LedgerPage = page(() => import('./nav/LedgerPage'), 'LedgerPage')
 
 // The landing lives in src/landing and is the only route outside the app
 // shell. It is loaded on demand, so /app visitors never download it.
@@ -138,9 +141,10 @@ function LegacyReceipt() {
 }
 
 function KeepSearch({ to }: { to: string }) {
-  const { search } = useLocation()
-  return <Navigate to={`${to}${search}`} replace />
+  const { search, hash } = useLocation()
+  return <Navigate to={`${to}${search}${hash}`} replace />
 }
+const OldTo = KeepSearch
 
 function LegacyAge() {
   const { search } = useLocation()
@@ -183,33 +187,46 @@ export function AppRoutes() {
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<AppIndex />} />
-        <Route path="run" element={<RunPage />} />
+        {/* 5 sections (momo t103u): Home · Pay · Get paid · Agents · Proof, each with URL-addressable sub-tabs. */}
         <Route path="pay" element={<DashPage />} />
-        <Route path="get-verified" element={<DashPage />} />
-        <Route path="check" element={<CheckPage />} />
+        <Route path="pay/check" element={<CheckPage />} />
+        <Route path="pay/agents" element={<PaymentsPage />} />
+        <Route path="pay/:seller/:id" element={<OldTo to="/app" />} />
+        <Route path="pay/*" element={<OldTo to="/app" />} />
+        <Route path="get-paid" element={<DashPage />} />
+        <Route path="get-paid/sell" element={<SellPage />} />
+        <Route path="get-paid/books" element={<BooksPage />} />
         <Route path="guide" element={<DashPage />} />
-        <Route path="payments" element={<PaymentsPage />} />
-        <Route path="receipts" element={<ReceiptsPage />} />
-        <Route path="books" element={<BooksPage />} />
-        <Route path="receipt/*" element={<ReceiptPage />} />
-        <Route path="proof" element={<ProofPage />} />
+        <Route path="agents" element={<RunPage />} />
+        <Route path="agents/tools" element={<AgentsToolsPage />} />
+        <Route path="agents/x402" element={<X402Page />} />
+        <Route path="proof" element={<ReceiptsPage />} />
+        <Route path="proof/vault" element={<VaultPage />} />
+        <Route path="proof/quantum" element={<QuantumPage />} />
+        <Route path="proof/ledger" element={<LedgerPage />} />
         <Route path="proof/agent" element={<AgentPage />} />
         <Route path="proof/break" element={<BreakPage />} />
         <Route path="proof/judges" element={<JudgesPage />} />
-        <Route path="proof/quantum" element={<QuantumPage />} />
         <Route path="proof/age" element={<AgeProofPage />} />
-        <Route path="proof/x402" element={<X402Page />} />
         <Route path="proof/census" element={<CensusPage />} />
-        <Route path="sell" element={<SellPage />} />
-        <Route path="wallet" element={<Navigate to="/app/pay" replace />} />
-        {/* Old addresses keep working. */}
-        <Route path="agent" element={<Navigate to="/app/proof/agent" replace />} />
-        <Route path="break" element={<Navigate to="/app/proof/break" replace />} />
-        <Route path="judges" element={<Navigate to="/app/proof/judges" replace />} />
+        <Route path="receipt/*" element={<ReceiptPage />} />
+        {/* Old addresses keep working: each goes to its new home (search and hash kept). */}
+        <Route path="check" element={<OldTo to="/app/pay/check" />} />
+        <Route path="payments" element={<OldTo to="/app/pay/agents" />} />
+        <Route path="wallet" element={<OldTo to="/app/pay" />} />
+        <Route path="get-verified" element={<OldTo to="/app/get-paid" />} />
+        <Route path="sell" element={<OldTo to="/app/get-paid/sell" />} />
+        <Route path="books" element={<OldTo to="/app/get-paid/books" />} />
+        <Route path="run" element={<OldTo to="/app/agents" />} />
+        <Route path="x402" element={<OldTo to="/app/agents/x402" />} />
+        <Route path="proof/x402" element={<OldTo to="/app/agents/x402" />} />
+        <Route path="receipts" element={<OldTo to="/app/proof" />} />
+        <Route path="vault" element={<OldTo to="/app/proof/vault" />} />
+        <Route path="agent" element={<OldTo to="/app/proof/agent" />} />
+        <Route path="break" element={<OldTo to="/app/proof/break" />} />
+        <Route path="judges" element={<OldTo to="/app/proof/judges" />} />
         <Route path="age" element={<KeepSearch to="/app/proof/age" />} />
-        <Route path="pay/*" element={<Navigate to="/app" replace />} />
-        <Route path="invoices" element={<Navigate to="/app" replace />} />
-        <Route path="x402" element={<Navigate to="/app/proof/x402" replace />} />
+        <Route path="invoices" element={<OldTo to="/app" />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="/p/:account" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f1f3f8' }} aria-busy="true" />}><PayeePage /></Suspense>} />

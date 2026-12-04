@@ -157,7 +157,7 @@
     },
     {
       "source": "/app/x402",
-      "destination": "/app/proof/x402",
+      "destination": "/app/agents/x402",
       "permanent": true
     },
     {
@@ -179,11 +179,6 @@
       "source": "/quantum",
       "destination": "/app/proof/quantum",
       "permanent": false
-    },
-    {
-      "source": "/app/pay/:path+",
-      "destination": "/app",
-      "permanent": true
     }
   ]
 }

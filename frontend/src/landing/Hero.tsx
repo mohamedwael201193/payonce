@@ -8,6 +8,7 @@ import { HeroDashboard } from './HeroDashboard'
 
 export const HERO_H1 = 'A prompt can be talked into anything.\nAn invoice can name anyone.'
 export const HERO_HOOK = 'PayOnce checks the payee before the money moves.'
+// TAGLINE SLOT (momo t103u+): the hero tagline will combine Verification of Payee plus quantum; final wording pending. When it arrives, replace HERO_HOOK here and the matching .b-hook in index.html.
 export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.'
 export const IC3_2025_URL = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'
 export const HERO_WHY = 'Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.'
@@ -73,7 +74,7 @@ export function Hero(_props: { data: LandingData }) {
             Use with your wallet
           </Link>
         </div>
-        <Link to="/app/proof/quantum" className="po-hero__pq" data-testid="hero-pq"><ShieldCheck size={16} aria-hidden /> Every verdict also signed post-quantum. Verify it yourself <ArrowRight size={14} aria-hidden /></Link>
+        <Link to="/app/proof/vault" className="po-hero__pq" data-testid="hero-pq"><ShieldCheck size={16} aria-hidden /> Every verdict also signed post-quantum. Verify it yourself <ArrowRight size={14} aria-hidden /></Link>
         <VerdictChips dark />
       </div>
       <div className="po-hero__stage">

@@ -34,6 +34,7 @@ export function HowTeaser() {
 const DEEP = [
   { to: '/proof', k: 'Proof', t: 'Every claim has a transaction', s: 'Head-to-head against baselines, the tamper check, on-chain receipts and the PQ Bridge.' },
   { to: '/for-judges', k: 'For judges', t: 'Check it yourself in 60 seconds', s: 'The judge path, every attack re-run live, and three ways to give your agent the check.' },
+  { to: '/app/proof/vault', k: 'CPQR-1 · Break the Vault', t: '100 testnet CCD behind one post-quantum lock', s: 'The contract releases it only for a hash-based signature from our published root, checked on chain. Try to break it.' },
   { to: '/how', k: 'How it works', t: 'The story, step by step', s: 'From the registered invoice to a receipt anyone can verify, and the agent’s last run as an inbox.' },
 ]
 

@@ -16,6 +16,8 @@ import { HeadToHead } from '../landing/HeadToHead'
 import baselines from '../landing/baselines.json'
 import { IlloReceipt } from '../design/Illos'
 import { PqTourVerify } from './PqTourVerify'
+import { TryBreak } from '../vault/TryBreak'
+import '../vault/vault.css'
 import './try.css'
 
 const CHAPTERS = [
@@ -25,6 +27,7 @@ const CHAPTERS = [
   { k: 'once', t: 'Pay once' },
   { k: 'receipt', t: 'Receipt' },
   { k: 'quantum', t: 'Quantum / PQ Bridge' },
+  { k: 'vault', t: 'Break the Vault' },
   { k: 'agents', t: 'MCP, SDK, x402' },
   { k: 'proof', t: 'Attacks and baselines' },
 ] as const
@@ -110,7 +113,7 @@ function Attacks() {
         <div><b>{b.score.payonce.scenarios_correct}/{b.score.payonce.scenarios}</b><span>scenarios right vs the baselines</span></div>
       </div>
       <HeadToHead compact />
-      <p className="tt-links"><Link to="/app/proof/judges#break-it">Run all attacks yourself</Link> · <Link to="/#baselines">All baselines</Link></p>
+      <p className="tt-links"><Link to="/app/proof/judges#break-it">Run all attacks yourself</Link> · <Link to="/proof#baselines">All baselines</Link></p>
     </div>
   )
 }
@@ -176,6 +179,12 @@ export function TryTour() {
                 <p className="tt-links"><Link className="sx-cta" to="/app/proof/quantum">Open the Quantum proof</Link></p>
                 <PqTourVerify />
               </div>
+            </> : null}
+            {ch.k === 'vault' ? <>
+              <h1 id="tt-h">Break the Vault.</h1>
+              <p className="tt-lead">100 testnet CCD. One post-quantum lock. The contract releases it only for a hash-based signature from our published root, checked on chain. Tamper with our published release and see the vault refuse it.</p>
+              <TryBreak compact />
+              <p className="tt-links"><Link className="sx-cta" to="/app/proof/vault">Open Break the Vault</Link></p>
             </> : null}
             {ch.k === 'agents' ? <>
               <h1 id="tt-h">Give your agent the check.</h1>

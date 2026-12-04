@@ -1,0 +1,29 @@
+.sx-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: #eceef3; margin: 0 0 18px; max-width: 100%; }
+.sx-seg__tab { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; color: #3b4354; text-decoration: none; white-space: nowrap; }
+.sx-seg__tab:hover { color: #0e1219; }
+.sx-seg__tab.is-on { background: #fff; color: #0e1219; box-shadow: 0 1px 3px rgba(14, 18, 25, 0.12); }
+.sx-seg__tab:focus-visible { outline: 2px solid #f26a1b; outline-offset: 2px; }
+@media (max-width: 560px) {
+  .sx-seg { display: flex; flex-wrap: nowrap; overflow-x: auto; border-radius: 16px; scrollbar-width: none; }
+  .sx-seg__tab { min-height: 44px; padding: 6px 13px; font-size: 13.5px; }
+}
+.sx-ledger { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.sx-ledger a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid #d7dbe6; background: #fff; font-weight: 600; font-size: 14px; color: #3b4354; text-decoration: none; }
+.sx-ledger a.is-on { border-color: #f26a1b; color: #b4470a; background: #fff3ea; }
+/* 5-item sidebar: brand on top, the 5 sections, wallet + network + back to site pinned at the bottom. Fits at 800px tall with no scrollbar. */
+.sx-side > .sx-nav { overflow-y: visible; }
+.sx-side .sx-foot { margin-top: auto; gap: 8px; }
+.sx-side .sx-foot .sw { margin: 0; }
+.sx-foot__row { display: flex; gap: 4px; justify-content: space-between; }
+.sx-foot__btn--quiet { min-height: 36px; }
+@media (min-width: 901px) and (max-height: 820px) {
+  .sx-side { gap: 12px; padding-top: 14px; padding-bottom: 12px; }
+  .sx-side .sx-item { min-height: 42px; }
+}
+.sx-seg-wrap { padding: 0 clamp(20px, 3vw, 40px); }
+.sx-tabs { padding: 0 clamp(20px, 3vw, 40px); }
+.sx-tabs:not(:has(*)) { display: none; padding: 0; }
+.sx-tabs .sx-seg { margin: 18px 0 0; }
+.sx-tabs .sx-ledger { margin: 12px 0 0; }
+.sx-content > .sx-head + .sx-tabs .sx-seg, .sx-content > .sx-head + .sx-tabs .sx-ledger { margin-top: 4px; }
+@media (max-width: 900px) { .sx-tabs { padding: 0 14px; } .sx-tabs .sx-seg { margin-top: 12px; } }

@@ -405,8 +405,8 @@ function Flow() {
   const payParam = params.get('pay') ?? params.get('payee')
   const { pathname } = useLocation()
   // /app/pay opens the payer path ("Your turn to pay"); /app/get-verified opens the payee path.
-  const routeStep = /^\/app\/pay(?!ments)/.test(pathname) ? 4 : null
-  const payerRoute = /^\/app\/pay(?!ments)/.test(pathname)
+  const routeStep = /^\/app\/pay\/?$/.test(pathname) ? 4 : null
+  const payerRoute = /^\/app\/pay\/?$/.test(pathname)
   const journeyProgress = useJourneyProgress()
   const [step, setStep] = useState(payParam ? 4 : routeStep ?? 0)
   // R20: /app opens on the overview, never mid-wizard. The wizard is entered on purpose (or by a ?pay= link).
@@ -414,7 +414,7 @@ function Flow() {
   const [view, setView] = useState<'home' | 'flow'>(payParam || routeStep !== null || params.get('flow') === '1' ? 'flow' : 'home')
   const [checks, setChecks] = useState<CheckLog[]>(() => readChecks())
   // /claim (= /app?dash=1&claim=1): the business-identity path, preset to Company.
-  const claim = params.get('claim') === '1' || pathname.startsWith('/app/get-verified')
+  const claim = params.get('claim') === '1' || /^\/app\/(get-verified|get-paid)\/?$/.test(pathname)
   const [kind, setKind] = useState<'person' | 'business'>(claim || params.get('kind') === 'business' ? 'business' : 'person')
   const [prove, setProve] = useState<Async<true>>({ s: 'idle' })
   const [bind, setBind] = useState<Async<string>>({ s: 'idle' })
@@ -936,7 +936,7 @@ function Flow() {
       <header className="ds-hero">
         <div className="ds-hero__top">
           {view === 'flow' ? <Link to="/app" className="ds-back" data-testid="to-overview">← Overview</Link> : <span className="ds-hero__kicker">{claim ? 'Company payee' : 'Guided path'}</span>}
-          <Link to="/app/check" className="ds-back" data-testid="to-check">Check a payee</Link>
+          <Link to="/app/pay/check" className="ds-back" data-testid="to-check">Check a payee</Link>
           <button type="button" className="ds-reset" onClick={() => void resetDemo()} data-testid="reset-demo" title="Clear saved progress in this browser and disconnect the wallet">Start over</button>
         </div>
         {claim ? (

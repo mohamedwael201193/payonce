@@ -71,7 +71,7 @@ export function OverviewPage() {
             </span>
           </div>
           <ActivityList rows={rows} />
-          <p className="sx-muted" style={{ marginTop: 12 }}><Link className="sx-link" to="/app/payments">All agent payments</Link></p>
+          <p className="sx-muted" style={{ marginTop: 12 }}><Link className="sx-link" to="/app/pay/agents">All agent payments</Link></p>
         </section>
         <section className="sx-card sx-card--key" aria-labelledby="prn-h" data-testid="overview-printer">
           <div className="sx-card__head">

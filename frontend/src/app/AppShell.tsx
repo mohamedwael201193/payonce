@@ -6,14 +6,17 @@ import { WalletProvider } from '../wallet/WalletContext'
 // slide-in drawer opened from a slim top bar, plus a bottom nav for the four main pages.
 // A thin orange gradient bar runs along the top. Route changes swap only the <Outlet/>.
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
-import { ArrowLeft, BookOpen, Bot, ClipboardCheck, LayoutGrid, Menu, Receipt, RotateCcw, SearchCheck, ShieldCheck, X, Atom, Send, BadgeCheck, Play, Store, ListChecks, Shield } from 'lucide-react'
+import { ArrowLeft, Menu, RotateCcw, X } from 'lucide-react'
 import { LogoMark } from '../components/Logo'
 import { Skeleton } from './ui'
 import { resetDemoStorage } from '../dash/Overview'
 import { useStatus } from '../shell/shellData'
 import './app.css'
+import { SECTIONS, sectionFor } from '../nav/sections'
+import { SubTabs } from '../nav/SubTabs'
+import { LedgerNav } from '../nav/LedgerNav'
 import './shell.css'
 
 function PageFallback() {
@@ -25,48 +28,32 @@ function PageFallback() {
   )
 }
 
-const NAV = [
-  { to: '/app', label: 'Overview', icon: LayoutGrid, end: true },
-  { to: '/app/pay', label: 'Pay an invoice', icon: Send },
-  { to: '/app/check', label: 'Check a payee', icon: SearchCheck },
-  { to: '/app/get-verified', label: 'Get verified', icon: BadgeCheck },
-  { to: '/app/payments', label: 'Agent payments', icon: Bot },
-  { to: '/app/receipts', label: 'Receipts', icon: Receipt },
-  { to: '/app/books', label: 'Payee books', icon: BookOpen },
-  { to: '/app/run', label: 'Run an agent', icon: Play },
-  { to: '/app/sell', label: 'Sell checks (x402)', icon: Store },
-  { to: '/app/guide?flow=1', label: 'Guided wallet path', icon: ListChecks },
-] as const
-
-const PROOF = [
-  { to: '/app/proof', label: 'All proof', icon: Shield },
-  { to: '/app/proof/quantum', label: 'Quantum', icon: Atom },
-  { to: '/app/proof/judges', label: 'Judges', icon: ClipboardCheck },
-  { to: '/app/proof/agent', label: 'Agent run', icon: ShieldCheck },
-  { to: '/app/proof/x402', label: 'x402 receipt', icon: Receipt },
-  { to: '/app/proof/age', label: 'Age proof (18+)', icon: BadgeCheck },
-] as const
-
 export const TITLES: [RegExp, string][] = [
-  [/^\/app\/?$/, 'Overview'],
-  [/^\/app\/check/, 'Check a payee'],
-  [/^\/app\/pay(?!ments)/, 'Pay an invoice'],
-  [/^\/app\/get-verified/, 'Get verified'],
+  [/^\/app\/?$/, 'Home'],
+  [/^\/app\/pay\/check/, 'Check a payee'],
+  [/^\/app\/pay\/agents/, 'Agent payments'],
+  [/^\/app\/pay/, 'Pay an invoice'],
+  [/^\/app\/get-paid\/sell/, 'Sell checks'],
+  [/^\/app\/get-paid\/books/, 'Payee books'],
+  [/^\/app\/get-paid/, 'Get verified'],
   [/^\/app\/guide/, 'Guided path'],
-  [/^\/app\/payments/, 'Agent payments'],
-  [/^\/app\/receipts/, 'Receipts'],
-  [/^\/app\/receipt\//, 'Receipt'],
-  [/^\/app\/books/, 'Payee books'],
+  [/^\/app\/agents\/tools/, 'MCP and SDK'],
+  [/^\/app\/agents\/x402/, 'x402'],
+  [/^\/app\/agents/, 'Run an agent'],
+  [/^\/app\/proof\/vault/, 'Break the Vault'],
   [/^\/app\/proof\/quantum/, 'Proof · Quantum'],
+  [/^\/app\/proof\/ledger/, 'Ledger and attacks'],
   [/^\/app\/proof\/judges/, 'Proof · Judges'],
   [/^\/app\/proof\/break/, 'Proof · Try to break it'],
   [/^\/app\/proof\/agent/, 'Proof · Agent run'],
-  [/^\/app\/proof/, 'Proof'],
-  [/^\/app\/run/, 'Run it'],
+  [/^\/app\/proof\/age/, 'Age proof (18+)'],
+  [/^\/app\/proof\/census/, 'Census'],
+  [/^\/app\/receipt\//, 'Receipt'],
+  [/^\/app\/proof/, 'Receipts'],
 ]
 
 /** Routes whose page renders its own h1: the shell does not add a second one. */
-const OWN_H1 = /^\/app\/(proof|guide|pay(?!ments)|get-verified|receipt\/)/
+const OWN_H1 = /^\/app\/(proof\/(vault|quantum|ledger|agent|break|judges|age|census)|guide|pay$|get-paid$|get-paid\/sell|agents$|receipt\/)/
 
 export function titleFor(pathname: string): string {
   return TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'PayOnce'
@@ -105,9 +92,9 @@ function NetStatus() {
   )
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; mobile?: boolean }) {
   const { pathname } = useLocation()
-  const proofOpen = pathname.startsWith('/app/proof')
+  const here = sectionFor(pathname)
   const reset = () => {
     resetDemoStorage()
     onNavigate?.()
@@ -119,38 +106,38 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <LogoMark size={28} />
         <span>PayOnce</span>
       </Link>
-      <SideWallet onNavigate={onNavigate} />
       <nav className="sx-nav" aria-label="App">
         <ul>
-          {NAV.map((n) => (
-            <li key={n.to}>
-              <NavLink to={n.to} end={'end' in n ? n.end : false} className="sx-item" onClick={onNavigate}>
-                <n.icon size={18} strokeWidth={1.9} aria-hidden />
-                <span>{n.label}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-        <p className={`sx-group${proofOpen ? ' is-here' : ''}`}>Proof</p>
-        <ul className="sx-sub">
-          {PROOF.map((n) => (
-            <li key={n.to}>
-              <NavLink to={n.to} className="sx-item sx-item--sub" onClick={onNavigate}>
-                <n.icon size={17} strokeWidth={1.9} aria-hidden />
-                <span>{n.label}</span>
-              </NavLink>
-            </li>
-          ))}
+          {SECTIONS.map((n) => {
+            const on = here?.id === n.id
+            return (
+              <li key={n.id}>
+                <Link to={n.to} className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={onNavigate} data-section={n.id}>
+                  <n.icon size={18} strokeWidth={1.9} aria-hidden />
+                  <span>{n.label}</span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       </nav>
       <div className="sx-foot">
+        <SideWallet onNavigate={onNavigate} />
         <NetStatus />
-        <button type="button" className="sx-foot__btn" onClick={reset} data-testid="reset-demo" title="Clear saved progress in this browser">
-          <RotateCcw size={16} aria-hidden /> Start over
-        </button>
-        <Link to="/" className="sx-foot__btn" onClick={onNavigate} data-testid="back-to-site">
-          <ArrowLeft size={16} aria-hidden /> Back to site
-        </Link>
+        {mobile ? (
+          <div className="sx-foot__row">
+            <button type="button" className="sx-foot__btn" onClick={reset} data-testid="reset-demo" title="Clear saved progress in this browser">
+              <RotateCcw size={16} aria-hidden /> Start over
+            </button>
+            <Link to="/" className="sx-foot__btn" onClick={onNavigate} data-testid="back-to-site">
+              <ArrowLeft size={16} aria-hidden /> Back to site
+            </Link>
+          </div>
+        ) : (
+          <Link to="/" className="sx-foot__btn sx-foot__btn--quiet" onClick={onNavigate} data-testid="back-to-site">
+            <ArrowLeft size={16} aria-hidden /> Back to site
+          </Link>
+        )}
       </div>
     </>
   )
@@ -191,7 +178,7 @@ function AppShellInner() {
             <button type="button" className="sx-scrim" aria-label="Close the menu" onClick={() => setOpen(false)} />
             <aside className="sx-side sx-side--drawer" id="sx-drawer">
               <button type="button" className="sx-drawer__x" aria-label="Close the menu" onClick={() => setOpen(false)}><X size={20} aria-hidden /></button>
-              <SidebarBody onNavigate={() => setOpen(false)} />
+              <SidebarBody onNavigate={() => setOpen(false)} mobile />
             </aside>
           </div>
         ) : null}
@@ -199,6 +186,7 @@ function AppShellInner() {
           {OWN_H1.test(pathname) ? null : <header className="sx-head">
               <h1 className="sx-head__title">{title}</h1>
             </header>}
+          <div className="sx-tabs"><SubTabs />{/^\/app\/proof\/(judges|break|agent|census|age)/.test(pathname) ? <LedgerNav /> : null}</div>
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
               <Outlet />
@@ -206,16 +194,15 @@ function AppShellInner() {
           </main>
         </div>
         <nav className="sx-bnav" aria-label="Main pages">
-          {NAV.slice(0, 4).map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className="sx-bnav__item">
-              <n.icon size={20} strokeWidth={1.9} aria-hidden />
-              <span>{n.label === 'Check a payee' ? 'Check' : n.label === 'Agent payments' ? 'Payments' : n.label}</span>
-            </NavLink>
-          ))}
-          <button type="button" className="sx-bnav__item" onClick={() => setOpen(true)} aria-label="More: books, proof, start over">
-            <Menu size={20} aria-hidden />
-            <span>More</span>
-          </button>
+          {SECTIONS.map((n) => {
+            const on = sectionFor(pathname)?.id === n.id
+            return (
+              <Link key={n.id} to={n.to} className={`sx-bnav__item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined}>
+                <n.icon size={20} strokeWidth={1.9} aria-hidden />
+                <span>{n.label}</span>
+              </Link>
+            )
+          })}
         </nav>
       </div>
     </MotionConfig>

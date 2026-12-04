@@ -199,7 +199,16 @@ describe('legacy redirects', () => {
     ['/app/age?x=1', '/app/proof/age?x=1'],
     [`/app/pay/${S1}/2`, '/app'],
     ['/app/invoices', '/app'],
-    ['/app/x402', '/app/proof/x402'],
+    ['/app/x402', '/app/agents/x402'],
+    ['/app/check', '/app/pay/check'],
+    ['/app/payments', '/app/pay/agents'],
+    ['/app/get-verified', '/app/get-paid'],
+    ['/app/sell', '/app/get-paid/sell'],
+    ['/app/books', '/app/get-paid/books'],
+    ['/app/run', '/app/agents'],
+    ['/app/receipts', '/app/proof'],
+    ['/app/vault', '/app/proof/vault'],
+    ['/app/wallet', '/app/pay'],
   ]
   for (const [from, to] of cases) {
     it(`${from} -> ${to}`, async () => {
@@ -235,34 +244,36 @@ describe('legacy redirects', () => {
 })
 
 describe('shell', () => {
-  it('S1 shell: a left sidebar with Overview, Check a payee, Agent payments, Receipts, Payee books and Proof', async () => {
+  it('S1 shell: a left sidebar with exactly 5 sections: Home, Pay, Get paid, Agents, Proof', async () => {
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: 'Overview' })
+    await screen.findByRole('heading', { level: 1, name: /Overview|Home/ })
     expect(screen.getByTestId('overview-s1')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'App' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Pay an invoice', 'Check a payee', 'Get verified', 'Agent payments', 'Receipts', 'Payee books', 'Run an agent', 'Sell checks (x402)', 'Guided wallet path', 'All proof', 'Quantum', 'Judges', 'Agent run', 'x402 receipt', 'Age proof (18+)'])
-    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Pay', 'Get paid', 'Agents', 'Proof'])
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('back-to-site')).toHaveAttribute('href', '/')
   })
 
   it('switching tabs swaps only the outlet: the shell node is the same element', async () => {
     const user = userEvent.setup()
     renderAt('/app')
-    await screen.findByRole('heading', { level: 1, name: 'Overview' })
+    await screen.findByRole('heading', { level: 1, name: 'Home' })
     const shell = screen.getByTestId('app-shell')
-    await user.click(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agent payments' }))
-    await screen.findByRole('heading', { level: 1, name: 'Agent payments' })
+    await user.click(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agents' }))
+    await screen.findByRole('heading', { level: 1, name: /agent checks who/ })
     expect(screen.getByTestId('app-shell')).toBe(shell)
-    expect(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agent payments' })).toHaveAttribute('aria-current', 'page')
+    expect(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('judges stays inside the shell and the sidebar marks Proof · Judges as current', async () => {
+  it('judges stays inside the shell and the sidebar marks Proof as current and Ledger and attacks marks Judges', async () => {
     renderAt('/app/proof/judges')
     await screen.findByRole('heading', { level: 1, name: 'For judges' })
     expect(screen.getByTestId('app-shell')).toBeInTheDocument()
     const nav = within(screen.getByRole('navigation', { name: 'App' }))
-    expect(nav.getByRole('link', { name: 'Judges' })).toHaveAttribute('aria-current', 'page')
-    expect(nav.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current')
+    expect(nav.getByRole('link', { name: 'Proof' })).toHaveAttribute('aria-current', 'page')
+    expect(nav.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+    const ledger = within(screen.getByTestId('ledger-nav'))
+    expect(ledger.getByRole('link', { name: 'Judges and attacks' })).toHaveAttribute('aria-current', 'page')
   })
 })
 
