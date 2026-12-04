@@ -16,6 +16,7 @@ function runDay(iso: string | null | undefined): string {
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''
 }
 import recordedJson from '../data/agentRun.json'
+import { plainWords } from '../../lib/plainWords'
 import {
   correctionText,
   groundProse,
@@ -460,7 +461,7 @@ export function AgentPage() {
               <summary className="cursor-pointer text-sm font-medium text-po-ink">Honest limits of this run</summary>
               <ul className="mt-2 list-disc pl-5 text-sm text-po-grey">
                 {run.honesty.map((h) => (
-                  <li key={h}>{h}</li>
+                  <li key={h}>{plainWords(h)}</li>
                 ))}
               </ul>
             </details>

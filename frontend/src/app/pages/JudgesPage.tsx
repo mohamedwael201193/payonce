@@ -305,7 +305,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
 
       <HeadToHead compact />
       <Section id="break-it" title="Try to break it: no wallet, live answers">
-        <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code, not a mock.</p>
+        <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code from the chain.</p>
         <BreakItLive />
       </Section>
 

@@ -14,6 +14,7 @@ import { lookalike, sharedEnds } from '../dash/lookalike'
 import { OfficialBadges } from '../app/OfficialBadges'
 import '../dash/dash.css'
 import './demo.css'
+import { plainWords } from '../lib/plainWords'
 
 const SCREENS = ['Which one?', 'Check', 'Pay once', 'Impostor', 'Twice?', 'Next'] as const
 const short = (a: string) => midTruncate(a, 6, 6)
@@ -167,7 +168,7 @@ export function DemoPage() {
         <>
           <div className="dm-verdict dm-verdict--ok"><VerdictMark kind="match" size={84} /><h2 className="dm-h">Match</h2></div>
           <p className="dm-sub">The agent checked before paying.</p>
-          <Ticks items={run.good.ticks} />
+          <Ticks items={run.good.ticks.map((t) => plainWords(t))} />
           <button className="dm-btn" onClick={next}>Pay</button>
         </>
       )
@@ -262,7 +263,7 @@ export function DemoPage() {
         {ready ? (
           <details className="dm-details">
             <summary>Details</summary>
-            <p>{run.source === 'recent' ? run.label.replace(/^Fresh run/, 'Run') : run.label} The names here are testnet identities.</p>
+            <p>{plainWords(run.source === 'recent' ? run.label.replace(/^Fresh run/, 'Run') : run.label)} The names here are testnet identities.</p>
           </details>
         ) : null}
       </footer>

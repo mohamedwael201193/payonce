@@ -107,7 +107,7 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
               <span>PayOnce</span>
             </a>
             <p>
-              Testnet only. Test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet demo token
+              Testnet only. Test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet token
               with no value. A receipt is not a legal invoice or a tax document. Nothing here is financial advice.
             </p>
           </div>
