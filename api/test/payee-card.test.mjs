@@ -22,7 +22,8 @@ test('a verified, bound payee past its hold gets a full label', async () => {
   assert.equal(c.verified, true);
   assert.equal(c.label, 'Verified payee: Acme ApS · bound by the payee’s own signature · hold over · v2');
   assert.equal(c.links.page, `https://app.test/p/${ACC}`);
-  assert.match(c.testnet_note, /self-asserted mock identities/);
+  assert.match(c.testnet_note, /signed declaration or by a business identity/);
+  assert.doesNotMatch(c.testnet_note, /mock/i);
 });
 
 test('still in the hold is not "hold over"; an account with no proof is Unverified', async () => {
@@ -110,8 +111,9 @@ test('a bound payee whose anchor is the labelled stand-in shows that name, marke
   assert.equal(c.verified, false);
   assert.equal(c.standin, true);
   assert.equal(c.name_source, 'standin');
-  assert.match(c.standin_note, /not proven by a business identity/);
-  assert.ok(c.label.startsWith('Testnet stand-in payee: PayOnce Labs'));
+  assert.match(c.standin_note, /^Testnet name record, declared by the seller/);
+  assert.doesNotMatch(c.standin_note, /stand-in/i);
+  assert.ok(c.label.startsWith('Testnet name record, declared by the seller: PayOnce Labs'));
   assert.equal(c.bound.book_label, '<13172,0>');
   assert.equal(asked[0].seller, BOOK); assert.equal(asked[0].rec.status, 'Bound');
 });

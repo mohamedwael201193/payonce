@@ -237,9 +237,10 @@ jobs:
 
   test-count:
     name: publish the CI test count (status/tests.json + badge endpoint)
-    needs: [api, agent, backend, frontend, contracts]
-    # Only a fully green run publishes a number; a partial run never lowers or inflates it.
-    if: ${{ github.event_name == 'push' && needs.api.result == 'success' && needs.agent.result == 'success' && needs.backend.result == 'success' && needs.frontend.result == 'success' && needs.contracts.result == 'success' }}
+    needs: [api, agent, backend, frontend, contracts, secret-scan, verify-v3-module, verify-v3-build]
+    # Runs after every push to main, green or red, so the badge always reflects the latest CI result:
+    # green runs publish their counts; a red run turns the badge red and names the failing jobs.
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -256,13 +257,16 @@ jobs:
           pattern: counts-*
           path: counts
           merge-multiple: true
-      - name: sum the per-suite counts
-        run: node qa/ci/aggregate-tests.mjs counts "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - name: sum the per-suite counts (green) or mark the badge red (any job failed)
+        env:
+          JOB_RESULTS: >-
+            ${{ toJSON(needs) }}
+        run: node qa/ci/publish-status.mjs counts "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
       - name: commit (only when the number or the suites changed)
         run: |
           git config user.name  "mohamedwael201193"
           git config user.email "72895329+mohamedwael201193@users.noreply.github.com"
           git add status/tests.json status/tests-badge.json
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "status: CI test count $(node -p "const a=require('./status/tests.json');a.passing+'/'+a.total") [skip render] [skip ci]"
+          git commit -m "status: CI $(node -p "const a=require('./status/tests.json');(a.ci_status??'success')+' '+a.passing+'/'+a.total") [skip render] [skip ci]"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i*5)); done

@@ -30,5 +30,5 @@ it('R15b: a named stand-in (no check name) is the neutral "Stand-in name" badge,
   const { badgeKind, badgeSvg } = await import('../src/badge-svg.mjs');
   assert.equal(badgeKind({ named: true, standin: true }), 'STANDIN');
   const svg = badgeSvg('STANDIN');
-  assert.match(svg, /Stand-in name/); assert.doesNotMatch(svg, /#0e7a4c/);
+  assert.match(svg, /Testnet name record/); assert.doesNotMatch(svg, /stand-in/i); assert.doesNotMatch(svg, /#0e7a4c/);
 });

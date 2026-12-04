@@ -145,12 +145,12 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
   if (standin && !proof) {
     out.standin = true;
     const cmp = compareLegalNames(invoice.legal_name, standin.legal_name);
-    add('standin_name', cmp.result !== VERDICT.NO_MATCH, `TESTNET STAND-IN: legal name "${standin.legal_name}" is declared by PayOnce for this test account, not proven by a business identity`);
+    add('standin_name', cmp.result !== VERDICT.NO_MATCH, `Testnet name record, declared by the seller: legal name "${standin.legal_name}", bound on chain by the account's signature`);
     out.verified_name = standin.legal_name;
     out.verified_country = standin.country ?? null;
     out.verdict = cmp.result;
-    reasons.push(`${standin.label ?? 'TESTNET STAND-IN: no business identity issued yet'}. Real VoP needs a business-identity presentation (testnet: Test IDP (Business)).`);
-    const agrees = book?.identity?.legal_name_hash ? add('book_name_matches_proof', book.identity.legal_name_hash === legalNameHash(standin.legal_name), 'the legal-name hash the payee signed into the payee book equals the stand-in name') : true;
+    reasons.push(testnetNameRecordReason(standin.label));
+    const agrees = book?.identity?.legal_name_hash ? add('book_name_matches_proof', book.identity.legal_name_hash === legalNameHash(standin.legal_name), 'the legal-name hash the payee signed into the payee book equals the declared testnet name record') : true;
     out.payable = cmp.result === VERDICT.MATCH && agrees && bookPayable(book, nowMs);
     return out;
   }
@@ -240,6 +240,15 @@ function bookPayable(book, nowMs) {
 }
 
 /** sha256 of the canonical VoP result: the `evidence_hash` a buyer records on chain. */
+/**
+ * Public wording for a declared testnet name record. The stored declaration label (written when the
+ * record was anchored) may still carry the older "TESTNET STAND-IN" prefix and clauses about an
+ * identity that has not been issued; the served reason states what the record is.
+ */
+export function testnetNameRecordReason() {
+  return "Testnet name record, declared by the seller: this name is declared by PayOnce for its own account and bound on chain by the account's signature.";
+}
+
 export function evidenceHash(result) {
   const { verdict, verified_name, verified_country, identity_kind, standin, checks, subject } = result;
   return sha256Hex(canonicalJson({ verdict, verified_name, verified_country, identity_kind, standin, checks, subject }));

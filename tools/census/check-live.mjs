@@ -162,7 +162,7 @@ claim('L29', 'The standalone GitHub Action is public with a v1 release', async (
 });
 claim('L30', 'CI publishes one test-count number derived from the runners (status/tests.json), none failing', async () => {
   const { status, body } = await retry(() => j('https://raw.githubusercontent.com/mohamedwael201193/payonce/main/status/tests.json'));
-  return { ok: status === 200 && body?.failing === 0 && body?.total > 0 && typeof body?.skipped === "number" && body?.passing + body?.skipped === body?.total && /^[0-9a-f]{40}$/.test(body?.commit ?? ''), detail: `${body?.passing} passing, ${body?.skipped} skipped of ${body?.total} at ${String(body?.commit).slice(0, 8)}` };
+  return { ok: status === 200 && body?.failing === 0 && body?.total > 0 && typeof body?.skipped === "number" && body?.passing + body?.skipped === body?.total && body?.ci_status !== 'failure' && /^[0-9a-f]{40}$/.test(body?.commit ?? ''), detail: `${body?.passing} passing, ${body?.skipped} skipped of ${body?.total} at ${String(body?.commit).slice(0, 8)}` };
 });
 claim('L31', 'Executed baseline, live: a registered agent with a VALID badge bills "PayOnce Labs" to its own wallet. Wallet binding (valid badge + payTo = agent account) would pay; check_payee refuses', async () => {
   const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9Y9nGU4KaM7DBDXRgm?network=testnet`));

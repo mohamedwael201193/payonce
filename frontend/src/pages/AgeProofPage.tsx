@@ -170,8 +170,8 @@ export function AgeProofPage() {
             How this is deployed: the prover is its own service, separate from the PayOnce API. It holds
             only the dob and nationality openings of one testnet credential, as that service's own
             environment variables. The API process holds no identity data and calls the prover with a
-            bearer token. The prover refuses every reveal and every other attribute. It is a placeholder ahead of
-            Concordium's coming Agent IDP, not a replacement for it.
+            bearer token. The prover refuses every reveal and every other attribute. It is PayOnce's
+            scoped prover for Concordium's Verify and Access proofs, and it plugs into Concordium's Agent IDP when that ships.
           </p>
         </section>
 

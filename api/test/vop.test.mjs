@@ -102,7 +102,8 @@ test('decide: stand-in is labelled and needs the book to agree', () => {
   const st = { legal_name: 'Acme GmbH', country: 'DK', label: 'TESTNET STAND-IN' };
   const r = decideVop({ invoice: { legal_name: 'Acme GmbH' }, account: acct(0), book: book(), nowMs: NOW, standin: st });
   assert.equal(r.verdict, VERDICT.MATCH); assert.equal(r.standin, true); assert.equal(r.payable, true);
-  assert.match(r.reasons.join(' '), /STAND-IN/);
+  assert.match(r.reasons.join(' '), /^Testnet name record, declared by the seller/);
+  assert.doesNotMatch(r.reasons.join(' ') + JSON.stringify(r.checks), /stand-in/i);
   const r2 = decideVop({ invoice: { legal_name: 'Acme GmbH' }, account: acct(0), book: book({ identity: { legal_name_hash: legalNameHash('X') } }), nowMs: NOW, standin: st });
   assert.equal(r2.payable, false);
 });

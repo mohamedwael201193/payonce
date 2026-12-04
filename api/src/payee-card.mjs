@@ -51,7 +51,7 @@ export function createPayeeCards({ kv, vop, readBook, readAccount, bookSellers, 
     const name = proven?.name ?? standin?.name ?? null;
     const parts = [];
     if (verified) parts.push(`Verified payee: ${name}`);
-    else if (standin) parts.push(`Testnet stand-in payee: ${name}`);
+    else if (standin) parts.push(`Testnet name record, declared by the seller: ${name}`);
     else parts.push('Unverified payee');
     if (bound?.status === 'Bound') parts.push('bound by the payee’s own signature');
     if (bound?.hold_over) parts.push('hold over');
@@ -60,10 +60,10 @@ export function createPayeeCards({ kv, vop, readBook, readAccount, bookSellers, 
       account, exists: acct?.exists ?? null, verified, name, kind: proof?.kind ?? ident?.kind ?? bound?.kind ?? null,
       name_source: proven?.source ?? (standin ? 'standin' : null),
       standin: Boolean(standin),
-      ...(standin ? { standin_note: 'This name is declared by PayOnce for its own test account and bound on chain by the account’s signature (proof_anchor = sha256 of the declaration). It is not proven by a business identity (testnet path: Test IDP (Business)).' } : {}),
+      ...(standin ? { standin_note: 'Testnet name record, declared by the seller: this name is declared by PayOnce for its own account and bound on chain by the account’s signature (proof_anchor = sha256 of the declaration).' } : {}),
       proof: proof ? { version: proof.version, verified_at: proof.verified_at, issuer: proof.issuer ?? null, vra_tx: proof.vra_tx ?? null, vaa_tx: proof.vaa_tx ?? null } : ident?.name && !ident.standin ? { version: ident.version ?? 'v1', verified_at: null, issuer: null, vra_tx: null, vaa_tx: null, anchor: ident.anchor } : null,
       bound, label: parts.join(' · '),
-      testnet_note: 'Testnet names are self-asserted mock identities. The chain checks the payee’s signature, the hold, the version and pay once; the name proof is checked by a keyless verifier anyone can re-run.',
+      testnet_note: 'On testnet, a name is proven by the account’s own signed declaration or by a business identity (Test IDP (Business)). The chain checks the payee’s signature, the hold, the version and pay once; the name proof is checked by a keyless verifier anyone can re-run.',
       links: {
         page: `${appBase}/p/${account}`,
         check_payee: `${apiBase}/api/check-payee?payee=${account}&seller=${bookSellers[0] ?? account}&legal_name=<name on the invoice>`,

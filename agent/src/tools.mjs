@@ -15,6 +15,7 @@
 //  - the seller is "any identity-backed account with an Active CIS-8004 token on the official registry", not a verified company.
 import { sha256Hex, addressesIn, microToDisplay } from './util.mjs';
 import { ApiError } from './client.mjs';
+import { resolvePqReceiptTx } from '../../packages/payonce-pq-verify/src/tool-args.mjs';
 
 export const VERDICTS = ['pay', 'refuse', 'needs_owner_consent', 'needs_age_proof'];
 
@@ -379,8 +380,13 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
   tools.push({
     name: 'verify_pq_receipt',
     description: 'PayOnce PQ Bridge: verify the post-quantum payee-proof receipt (PVOPQ2) of a PayOnce payment: ML-DSA-65 + SLH-DSA signatures, the hash-chained ledger entry, and the payment and payee-binding blocks re-read from Concordium testnet. Each check says what it rests on and whether it survives Q-day. Concordium transfers stay Ed25519: this proves the record, it does not make the payment quantum-safe. For zero trust, run `npx payonce-pq-verify receipt --tx <tx>` locally.',
-    inputSchema: { type: 'object', properties: { payment_tx: { type: 'string', description: '64-hex Concordium payment tx hash' } }, required: ['payment_tx'], additionalProperties: false },
-    async handler(args = {}) { return (await client.request('GET', `/api/pq/verify/${encodeURIComponent(String(args.payment_tx ?? ''))}`)).body; },
+    inputSchema: { type: 'object', properties: { payment_tx: { type: 'string', description: '64-hex Concordium payment tx hash' }, tx: { type: 'string', description: 'alias of payment_tx' }, tx_hash: { type: 'string', description: 'alias of payment_tx' } }, additionalProperties: false },
+    async handler(args = {}) {
+      const r = resolvePqReceiptTx(args);
+      if (r.error) throw new Error(r.error);
+      if (!r.tx) throw new Error('payment_tx is required (aliases: tx, tx_hash): a 64-hex Concordium payment tx hash');
+      return (await client.request('GET', `/api/pq/verify/${r.tx}`)).body;
+    },
   });
   tools.push({
     name: 'verify_pq_binding',

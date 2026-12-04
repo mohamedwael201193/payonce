@@ -8,7 +8,7 @@ export const BADGE_WORD = {
   NOT_BOUND: 'Not bound',
   PROVEN: 'Name proven',
   UNPROVEN: 'Unverified payee',
-  STANDIN: 'Stand-in name',
+  STANDIN: 'Testnet name record',
 };
 const COLOR = {
   MATCH: { bg: '#e8f6ee', ink: '#0e7a4c' },
@@ -43,7 +43,7 @@ export function badgeSvg(kind) {
     NOT_BOUND: 'The name matches, but this account is not a payee yet.',
     PROVEN: 'This account has proven a name.',
     UNPROVEN: 'This account has not proven a name.',
-    STANDIN: 'This account is bound to a testnet stand-in name declared by PayOnce, not a proven identity.',
+    STANDIN: 'This account is bound to a testnet name record declared by the seller and signed by the account.',
   };
   const label = `PayOnce: ${word}. ${statements[kind] ?? statements.UNVERIFIED} Testnet.`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

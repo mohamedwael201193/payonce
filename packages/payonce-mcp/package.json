@@ -1,7 +1,7 @@
 {
   "name": "payonce-mcp",
   "mcpName": "io.github.mohamedwael201193/payonce-check-payee",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Stdio MCP server for PayOnce's Verification of Payee (Concordium testnet): check_payee, check_x402_seller, get_payee_card, the invoice tools, and CPQR-1.1 mandate tools (concordium_pq_get_mandate, concordium_pq_check_payment, concordium_pq_verify_release). A zero-dependency bridge to the hosted /mcp endpoint. Read-only, never pays.",
   "type": "module",
   "bin": {

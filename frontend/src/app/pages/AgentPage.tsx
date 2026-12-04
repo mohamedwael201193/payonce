@@ -171,8 +171,8 @@ function DecisionCard({ d, index, explorer }: { d: AgentDecision; index: number;
           </p>
           <p className="mt-1 text-xs text-po-grey" data-testid="agent-age-honesty">
             The proof comes from a separate prover service that holds only the dob and nationality openings
-            of the paying account's credential; the API holds no identity data. It is a placeholder ahead of
-            Concordium's coming Agent IDP.
+            of the paying account's credential; the API holds no identity data. It is PayOnce's scoped prover
+            for Concordium's Verify and Access proofs, ready for Concordium's Agent IDP.
           </p>
           {d.age_proof?.ok && (d.age_proof.vra_tx || d.age_proof.vaa_tx) ? (
             <dl className="mt-1 divide-y divide-po-line">

@@ -438,7 +438,10 @@ function resolveSkippedRows(rows, skippedEntries) {
   const skippedKeys = new Set(skippedEntries.map((s) => `${s.seller}:${s.id}`));
   const droppedServed = served?.rows.some((r) => !rows.some((x) => x.seller === r.seller && x.id === r.id) && !skippedKeys.has(`${r.seller}:${r.id}`));
   if (droppedServed) return { rows, skipped: skippedEntries.map((s) => s.id), complete: false };
-  return { rows, skipped: [], complete: true };
+  // Every skipped id was filled from the last complete view, so the rows are whole, but they were
+  // not all read from the node in this pass: `reused` lets refreshScan keep the previous scan's
+  // timestamp instead of promoting a partly cached pass as a fresh scan.
+  return { rows, skipped: [], complete: true, reused: filled.length };
 }
 
 async function scanOnce(c) {
@@ -495,7 +498,7 @@ async function scanOnce(c) {
     if (ok) { if (view) rows.push(view); } else skipped.push({ seller, id });
   }
   const resolved = resolveSkippedRows(rows, skipped);
-  return { rows: resolved.rows, skipped: resolved.skipped, complete: resolved.complete && scanIsComplete(resolved.skipped) };
+  return { rows: resolved.rows, skipped: resolved.skipped, complete: resolved.complete && scanIsComplete(resolved.skipped), reused: resolved.reused ?? 0 };
 }
 
 /** Run ONE scan (single-flight). A complete scan replaces `served` and is
@@ -507,6 +510,12 @@ export async function refreshScan() {
     try {
       const c = chainReaderOverride ? null : await grpc();
       const scan = await scanOnce(c);
+      if (scan.complete && scan.reused > 0 && served) {
+        // A pass that reused last-known rows is not a fresh complete scan: keep serving the last
+        // complete scan with its own scan_id and scanned_at (stats honesty), and report it as incomplete.
+        refreshState.lastOutcome = `incomplete (${scan.reused} ids reused from the last complete scan)`;
+        return { ...scan, complete: false };
+      }
       if (scan.complete) {
         served = { at: Date.now(), rows: scan.rows };
         refreshState.lastOutcome = 'complete';

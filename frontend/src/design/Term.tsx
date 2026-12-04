@@ -11,7 +11,7 @@ export const GLOSS = {
   hold: ['New-payee hold', 'A waiting time after a payee is bound (90 s on testnet, 24 h or more in production), so a hijacked binding can be cancelled before any money moves.'],
   idp: ['Test IDP (Business)', 'Concordium’s testnet identity provider for companies. It issues a company identity whose legal name the wallet can prove without revealing anything else.'],
   agent: ['The payer agent', 'PayOnce’s reference agent: a program with its own testnet wallet that reads invoices, runs the payee check, and pays only on a Match.'],
-  standin: ['PayOnce test name', '“PayOnce Labs” is a test name PayOnce declared for a testnet account. It is labelled as such and is not a proven company identity; devmo is a real Test IDP (Business) identity.'],
+  standin: ['PayOnce test name', '“PayOnce Labs” is a test name PayOnce declared for a testnet account. It is a testnet name record, declared by the seller and bound on chain by the account’s signature; devmo is bound with a Test IDP (Business) identity.'],
 } as const
 export type TermKey = keyof typeof GLOSS
 

@@ -28,5 +28,5 @@ Env: `PAYONCE_MCP_URL` to point at another deployment. Source: github.com/mohame
 
 ## Official MCP Registry
 
-Listed as [`io.github.mohamedwael201193/payonce-check-payee`](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (v0.2.0). Hosted MCP at `https://payonce-api-n98a.onrender.com/mcp`, or local stdio via `npx -y payonce-mcp`.
+Listed as [`io.github.mohamedwael201193/payonce-check-payee`](https://registry.modelcontextprotocol.io/?q=io.github.mohamedwael201193%2Fpayonce-check-payee) (v0.2.1). Hosted MCP at `https://payonce-api-n98a.onrender.com/mcp`, or local stdio via `npx -y payonce-mcp`.
 

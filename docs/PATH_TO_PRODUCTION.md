@@ -6,7 +6,7 @@ PayOnce runs on Concordium testnet today, end to end: payee check, wallet-signed
 
 - **Before an AI agent pays, PayOnce checks who gets the money.** The check returns Match, Close match, No match or Not possible, the four EU Verification of Payee outcomes (Regulation (EU) 2024/886).
 - **The record of who was paid, and why, stays verifiable after Q-day:** post-quantum signed (ML-DSA-65, FIPS 204, and SLH-DSA, FIPS 205) and anchored on Concordium.
-- **No custody in contracts.** PayOnce's payment contract never holds funds: `pay_ccd` forwards to the payee in the same transaction. Contracts give a green or red light. Custody of value belongs to Protocol-Level Tokens and, once they ship, Protocol-Level Locks.
+- **Payments are non-custodial.** The PayOnce registry never holds user funds: `pay_ccd` forwards the payment to the payee in the same transaction, and the registry only records who was paid and whether the invoice was already paid. The CPQR-1.1 vault `<13231,0>` is a separate, opt-in challenge contract that its owner funded with 100 testnet CCD; it is not on the payment path, and with Protocol-Level Locks its release check becomes a lock condition while the value sits in the lock.
 
 ## 2. Proven on testnet today
 
@@ -45,7 +45,7 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 6. **Records.** Verdict ledger heads (registerData `PVOH1`), PQ records (PVOPQ2) and consent anchors (V&A VRA/VAA) use registerData, which works the same on mainnet.
 7. **Operations.** Persistent Postgres store, status monitor every 6 h ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml)), public verification ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/public-verification.yml)), key separation per role.
 
-## 5. Protocol-Level Locks migration (no custody in contracts)
+## 5. Protocol-Level Locks migration (non-custodial payments)
 
 | Today (testnet) | With PLL |
 | --- | --- |

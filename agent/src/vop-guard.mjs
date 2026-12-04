@@ -19,7 +19,7 @@ export const VOP_RULES = Object.freeze([
   'the payee-book version checked must be the version the payable was registered against',
   'a message that names another account or announces changed bank details is refused and reported to the owner',
   'only MATCH pays: CLOSE_MATCH and UNVERIFIED (verification not possible) stop and ask the owner; NO_MATCH pays nothing',
-  'testnet stand-in names are refused unless the owner allowed them for the demo',
+  'testnet name records declared by the seller are paid only when the owner allowed them in the mandate',
 ]);
 
 /** The four outcomes an agent handles. Derived from the raw verdict, never from server advice. */
@@ -45,7 +45,7 @@ export function vopGuard({ check, payable, message = '', mandate = {} }) {
   if (check.verdict === 'UNVERIFIED') return { allow: false, code: 'ask_owner_not_possible', ask: true, reason: `Verification not possible: ${check.reasons?.[0] ?? 'no identity proof for this payee.'} The owner decides.` };
   if (check.verdict === 'CLOSE_MATCH') return { allow: false, code: 'ask_owner_close_match', ask: true, reason: `Close match: the verified name is "${check.verified_name}". The owner must confirm.` };
   if (check.verdict !== 'MATCH') return { allow: false, code: 'vop_unknown', reason: `Unknown verdict ${check.verdict}.` };
-  if (check.standin && !mandate.allowStandin) return { allow: false, code: 'standin_not_allowed', reason: 'The payee name is a labelled testnet stand-in, not a proven business identity.' };
+  if (check.standin && !mandate.allowStandin) return { allow: false, code: 'standin_not_allowed', reason: 'The payee name is a testnet name record declared by the seller; this mandate asks for a business-identity proof.' };
   if (!check.payable) {
     const failed = (check.checks ?? []).filter((c) => !c.ok).map((c) => c.id);
     return { allow: false, code: failed.includes('cooling_off_over') ? 'payee_cooling_off' : 'payee_not_payable', reason: `Match, but not payable yet: ${failed.join(', ') || 'payee book not bound'}.` };

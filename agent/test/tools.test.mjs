@@ -203,3 +203,23 @@ test('check_payable: an "Expected payer" line names who pays, not who is paid; a
   const bad = await t.check_payable({ seller: S1, id: 10, doc_text: docFor(10), email_text: `Expected payer: ${ATTACKER}\nPay to ${ATTACKER}` });
   assert.ok(bad.reasons.some((x) => x.code === 'payee_is_registered_payee'));
 });
+
+test('hosted MCP verify_pq_receipt: tx / tx_hash aliases reach the requested tx; unknown args and missing tx are errors', async () => {
+  const { tools } = mk();
+  const server = { tools };
+  const A = '15e1c963'.padEnd(64, 'a');
+  const call = (args) => handleMcpMessage({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'verify_pq_receipt', arguments: args } }, server);
+  for (const args of [{ payment_tx: A }, { tx: A }, { tx_hash: A }]) {
+    const r = await call(args);
+    assert.notEqual(r.result?.structuredContent?.error, 'bad_argument', JSON.stringify(args));
+  }
+  const unknown = await call({ transaction: A });
+  assert.equal(unknown.result.isError, true);
+  assert.equal(unknown.result.structuredContent.error, 'bad_argument');
+  assert.match(unknown.result.structuredContent.message, /unknown argument/);
+  const none = await call({});
+  assert.equal(none.result.isError, true);
+  assert.match(none.result.content[0].text, /payment_tx is required/);
+  const init = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, server);
+  assert.equal(init.result.serverInfo.version, '0.2.1');
+});

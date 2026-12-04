@@ -160,7 +160,7 @@ v1.1 signatures are serialized as `leaf u32 ‖ Vec sig ‖ Vec path`, so the v1
 
 Error codes `-1..-46` are listed in `cpqr-mandate.mjs` (`ERRORS_V11`) and `contracts/cpqr_1_1/src/lib.rs`.
 
-**v1 difference (history module `<13228,0>`):** v1 ran every refusable check before the signature and did not reserve the last leaf. A valid signature refused by a later state check (for example a payee not yet matured) stayed unspent in a public transaction, and a key at its last leaf could not rotate. v1.1 fixes both; v1 is kept unchanged as history.
+**v1 difference (history module `<13228,0>`):** v1 ran every refusable check before the signature and did not reserve the last leaf. A valid signature refused by a later state check (for example a payee not yet matured) stayed unspent in a public transaction, and a key at its last leaf could not rotate. v1.1 fixes both; v1 is kept unchanged as history. Its lock 0 release bytes are archived at [docs/history/cpqr-v1-release-lock0.hex](history/cpqr-v1-release-lock0.hex).
 
 ## 6. Threat model
 

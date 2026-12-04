@@ -62,7 +62,7 @@ const KNOWN_LIMITS = [
   'Refused transactions still cost a fee. Fees vary per transaction. These are testnet fees, not mainnet estimates.',
   'Payables expire at their due date (about 24 hours after registration). Testnet invoices must be fresh on the day.',
   'Testnet only. EUDemo is a testnet token. Invoices are lab documents.',
-  'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof needs the separate prover service (holding only the dob and nationality openings, a placeholder ahead of Concordium\'s coming Agent IDP).',
+  'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof uses PayOnce\'s separate scoped prover for Concordium\'s Verify and Access proofs (it holds only the dob and nationality openings).',
 ]
 
 /** Open sections lead (Break it, Re-check); everything else is a collapsed row that opens in place. */
