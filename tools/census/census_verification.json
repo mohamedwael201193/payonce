@@ -1,8 +1,8 @@
 {
  "schema": "payonce-census-verification/v1",
- "verified_at_utc": "2026-12-04T13:16:12.334Z",
+ "verified_at_utc": "2026-12-04T19:11:26.783Z",
  "run_by": "github-actions",
- "census_generated_at_utc": "2026-12-04T13:15:52Z",
+ "census_generated_at_utc": "2026-12-04T19:11:03Z",
  "seed": 20261204,
  "sample_per_network": 25,
  "node": {
@@ -312,7 +312,7 @@
    ]
   },
   "testnet": {
-   "accounts_in_census": 420,
+   "accounts_in_census": 431,
    "business_accounts_in_census": 13,
    "business_accounts_checked": 13,
    "sample_size": 38,
@@ -346,7 +346,7 @@
      "result": "agree"
     },
     {
-     "account": "324szVRjD7zunrDtAsFdtpUcGqKm1YBHRFdb7HtT9XrZEV3qii",
+     "account": "32xHrys6KAnqEAUjqrfPUpfnpq8mL28DnvJYzrH24TctvTzUD6",
      "census": [
       "Concordium testnet IP"
      ],
@@ -357,7 +357,7 @@
      "result": "mismatch"
     },
     {
-     "account": "32xHrys6KAnqEAUjqrfPUpfnpq8mL28DnvJYzrH24TctvTzUD6",
+     "account": "33M2BQdAdexDFHPJuaPcLP1ZnBVjUnHverfTZwoigJ9GxYRETr",
      "census": [
       "Concordium testnet IP"
      ],
@@ -423,7 +423,7 @@
      "result": "agree"
     },
     {
-     "account": "3o2gp4jwrDA7ctB2pwp4dqXVuxqboEYVPAuyn2RnQUuVi9y2Zf",
+     "account": "3o4S2qdd8zM2Tp2TkPiTeSepkCYHjxSRgkvmRd4h5GcP5rZZfF",
      "census": [
       "Concordium testnet IP"
      ],
@@ -434,7 +434,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3QLQkD8ZK4NDKEgQmxrwXkESkw3wwztrtF1sjjbYkGpHEsFcLo",
+     "account": "3QZJ9TAV53p5ZG9jVYnxwoXCBQC6ArEff2zvTSQDXUbRtxadK9",
      "census": [
       "Concordium testnet IP"
      ],
@@ -445,7 +445,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3QVGHPbQbTmR2hxk7vGFLujTPfwPce9SKCqjuXCgXtemmCT1aY",
+     "account": "3R3akR5nFGgCqn39snRrufZVdRDo32f4P9eWPCmgptgfNBuaUi",
      "census": [
       "Concordium testnet IP"
      ],
@@ -467,7 +467,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3sFiUMxKZR9b3LugDR6K6Nt75jvYodURMkXaFvzja6barHcCJ1",
+     "account": "3sMsTJhCcrp9krYU3amPkw7jyUgbAeJaHwFYWkD89Wj7hHE3uq",
      "census": [
       "Concordium testnet IP"
      ],
@@ -478,7 +478,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3spmVDgXK75uWBycTY7kPF7XKqdJR9puqvSYyRtU5DAYDuhjSG",
+     "account": "3t5ZygKT7hodMz2hSTVC3tS6xbGRsp7w2x9j8DZtdmpKgyjL4w",
      "census": [
       "Concordium testnet IP"
      ],
@@ -500,7 +500,7 @@
      "result": "agree"
     },
     {
-     "account": "3tEck8V959ze57v4J3j3af8F5gtsdyHh336t62tJx7bdZK4nR7",
+     "account": "3tRyo1ksZ9cxqJX4g5iGTen3DHRQW4eu5eiMpb88cJ7Z2MEr8y",
      "census": [
       "Concordium testnet IP"
      ],
@@ -555,7 +555,7 @@
      "result": "agree"
     },
     {
-     "account": "486fknhrFMxo6W6T65asdAmgVUqGBds49JpqZwPxZFt79z32V9",
+     "account": "488oswa5zbEeYAbR74sKu8RepKum31SiV3gT8M8CMFVCkhUkVP",
      "census": [
       "Concordium testnet IP"
      ],
@@ -566,7 +566,7 @@
      "result": "mismatch"
     },
     {
-     "account": "49LjsU3MawMemsQu5BS5oByZzb8GEK7zyQCMefbEsP3XXixQPD",
+     "account": "4AT18jNHmozqpapX5xrbxWnhxrhnmEwfJPckwHtuu2wg9VuwAR",
      "census": [
       "Concordium testnet IP"
      ],
@@ -588,7 +588,7 @@
      "result": "agree"
     },
     {
-     "account": "4fePS5auHSSZePTfbGHjGTxNP11UPfApfsCtwcFCZGMh91s8AY",
+     "account": "4ffXavNyH4mFYdiGabJqupwtXX14HZbTVzHiSuU9boRMMMCpAD",
      "census": [
       "Concordium testnet IP"
      ],
@@ -610,7 +610,7 @@
      "result": "agree"
     },
     {
-     "account": "4iUDQ7hu7bGR3W18XmuLZim5rDZd9xZH8U6vcytHx8Czx8Mos9",
+     "account": "4iuMKkWLJSJo2LqKneemPoeNoSeUhTm8RckaXzfZ94De1Bi6Sc",
      "census": [
       "Concordium testnet IP"
      ],
@@ -621,7 +621,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4JnNAPh8mrS2BF2wcaB9Cdp83JscgvXuboxoUnnxesv39kcrCR",
+     "account": "4jZQFtD6FuRM5a38UYTTKiGL8tKVE8S7PJzaQrgQGHiwXhK4wC",
      "census": [
       "Concordium testnet IP"
      ],
@@ -632,7 +632,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4jRB6URef2t53YchmjCyBk2PHe3WMc5StNwkXd1RPEeddVbd8L",
+     "account": "4KPmyYmYsar6yrxEzoYDgMRKQoi4ub2viedbrJ2AYet8AcoDC3",
      "census": [
       "Concordium testnet IP"
      ],
@@ -643,7 +643,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4kL7NH18ytDXaKsoHZi8mfRC9LfNC9meiATmoqs2n2NnBZskhm",
+     "account": "4kTd6LFdScjXWQmtfi7z3rezw9BcdGNipuk7nJegzBBwKE4tk9",
      "census": [
       "Concordium testnet IP"
      ],
@@ -654,7 +654,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4L6swfbApoVxnvxz1oyEpg3vyjLZjr8AZg2ofEn2ze6mRgbRdb",
+     "account": "4LkGNzs5BJpFGT9prLsvN4F2bWFLdhExwfiwJNj74gFvNFEq31",
      "census": [
       "Concordium testnet IP"
      ],
@@ -665,7 +665,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4mexiNG6sGKtWagxj6dE4KuEHHLh1aHJUHDacPuaqeFnRBTWxb",
+     "account": "4n5qMVndKYtrUSkSwVEPBe1rb2ae7PEsbsp4FFJkhHUwoLwvkW",
      "census": [
       "Concordium testnet IP"
      ],
@@ -676,7 +676,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4Mv2yhiDpfZYvUvmUU8VPtXtXFuc1hPA8ErcLew8t34LFWTPgj",
+     "account": "4NAnnhZUSYiyJLM9k6H7dVPn1uuPGStu2LZEety7zmp1LBYw41",
      "census": [
       "Concordium testnet IP"
      ],
@@ -687,7 +687,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4STiUSkziZRPMAon9qNE9rnVe26tzdTb9GuUZoFB1M4mLisqZa",
+     "account": "4TndW37wUcV4Ti1HcuXB1Amxj6gN7xbYqhyaFx4HcWhSPYfHy8",
      "census": [
       "Concordium testnet IP"
      ],
@@ -709,7 +709,7 @@
      "result": "agree"
     },
     {
-     "account": "4WKTmS9fv9saJph4QCAJdJDuaA2Uz172vfJDpASeHaRvL6Z89F",
+     "account": "4Wx1vpgAfpE6k9ksmtYaH6z4iQN61LFFRUgbbG6gDro1ziKNL7",
      "census": [
       "Concordium testnet IP"
      ],
@@ -720,7 +720,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4WmdhhLRPTk92STxiaXQFFNyJFLaM6k5kRq1ryFN8xjho1aq3s",
+     "account": "4XAYA2mknKkJ2XSR1zGLHA7Sz79cYNkArsRhpfUMVF67jnjncm",
      "census": [
       "Concordium testnet IP"
      ],
@@ -731,7 +731,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4Wqu8yGCeQEhHGEav2bAJnSkpxSLHbCSS52caXwf8ARB4jWDtQ",
+     "account": "4XB5Fr1jgcp9SuqTQQwyfiY7L6CncUQuvG1dY83ASpN9S4ZDhh",
      "census": [
       "Concordium testnet IP"
      ],
