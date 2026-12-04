@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-04T06:36:27.890Z",
+ "checked_at": "2026-12-04T12:32:11.895Z",
  "pass": 41,
  "total": 41,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 1720/5697 vs indexer 1727/5697"
+   "detail": "census 1727/5697 vs indexer 1737/5730"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.6 h"
+   "detail": "HTTP 200 source github age 5.3 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "9141 entries, 39 anchors"
+   "detail": "10288 entries, 39 anchors"
   },
   {
    "id": "L18",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1345 passing, 8 skipped of 1353 at 0e464349"
+   "detail": "1370 passing, 8 skipped of 1378 at d2ec8e64"
   },
   {
    "id": "L31",
@@ -247,9 +247,9 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized bbb7df2d, wallet=payTo true"
+   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized ccb668e1, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47282561943",
- "commit": "3a007282059e9d5af65bd03d190ddf396ace5fed"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/47335104354",
+ "commit": "6ac2f9848fa644ec9f00ac7aa8338af7307c225f"
 }
