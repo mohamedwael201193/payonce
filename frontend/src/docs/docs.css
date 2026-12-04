@@ -183,3 +183,5 @@
 .pp-path b { font-weight: 600; }
 .pp-path span { color: var(--pd-muted); font-size: 14.5px; line-height: 1.5; }
 @media (max-width: 860px) { .pp-path { grid-template-columns: minmax(0, 1fr); } }
+.pd-table td a code, .pd-table td code { white-space: nowrap; }
+.pp-path li { align-content: start; }

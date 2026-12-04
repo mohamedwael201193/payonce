@@ -31,7 +31,7 @@ export function VopFlow() {
   async function run(p = payee, n = name) {
     setBusy(true); setErr(null)
     try {
-      const r = await getJson<Preview>(`/api/vop/preview?payee=${encodeURIComponent(p)}&name=${encodeURIComponent(n)}`)
+      const r = await getJson<Preview>(`/api/vop/preview?payee=${encodeURIComponent(p)}&name=${encodeURIComponent(n)}`, undefined, 45000)
       setRes(r); setFocus(r.verdict)
     } catch (e) { setErr(e instanceof Error ? (e.name === 'AbortError' ? 'No answer in 25 s; the API may be waking up. Run it again.' : e.message) : String(e)) }
     finally { setBusy(false) }

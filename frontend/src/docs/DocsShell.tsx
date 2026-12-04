@@ -89,7 +89,7 @@ export function DocsShell({ children, toc }: { children: ReactNode; toc: Array<{
               <ul>
                 {PAGES.filter((p) => p.group === g).map((p) => {
                   const to = `/docs${p.slug ? `/${p.slug}` : ''}`
-                  return <li key={p.slug}><Link to={to} aria-current={cur === to ? 'page' : undefined}>{p.title}</Link></li>
+                  return <li key={p.slug}><Link to={to} aria-current={cur === to ? 'page' : undefined}>{p.nav ?? p.title}</Link></li>
                 })}
                 {g === 'Protocol (CPQR-1)' && <li><Link to="/protocol">Protocol page ↗</Link></li>}
               </ul>

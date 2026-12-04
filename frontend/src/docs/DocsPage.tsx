@@ -37,8 +37,8 @@ export function DocsPage() {
         <p className="pd-lead">{page.lead}</p>
         {page.body()}
         <nav className="pd-pager" aria-label="Previous and next">
-          {prev && <Link to={href(prev)}><small>Previous</small><b>{prev.title}</b></Link>}
-          {next && <Link className="next" to={href(next)}><small>Next</small><b>{next.title}</b></Link>}
+          {prev && <Link to={href(prev)}><small>Previous</small><b>{prev.nav ?? prev.title}</b></Link>}
+          {next && <Link className="next" to={href(next)}><small>Next</small><b>{next.nav ?? next.title}</b></Link>}
         </nav>
         <footer className="pd-foot">
           <span>PayOnce · Concordium testnet</span>

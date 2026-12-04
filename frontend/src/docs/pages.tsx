@@ -7,7 +7,7 @@ import { API_URL, CHECK_PAYEE, CPQR_INTEGRATE, PQ_VERIFY } from './snippets'
 import { C, Callout, Ext, H2, Inst, Table, Tx } from './ui'
 
 export type Group = 'Start' | 'PayOnce app' | 'Protocol (CPQR-1)' | 'Reference'
-export type DocPage = { slug: string; group: Group; title: string; lead: string; sections: Array<{ id: string; title: string }>; keywords: string; body: () => ReactNode }
+export type DocPage = { slug: string; group: Group; title: string; nav?: string; lead: string; sections: Array<{ id: string; title: string }>; keywords: string; body: () => ReactNode }
 
 const SCOPE = (
   <Callout tone="ok">
@@ -18,7 +18,7 @@ const API = (p: string) => <Ext href={`${API_URL}${p}`}><code>{p}</code></Ext>
 
 export const PAGES: DocPage[] = [
   {
-    slug: '', group: 'Start', title: 'Before an AI agent pays, PayOnce checks who gets the money',
+    slug: '', group: 'Start', title: 'Before an AI agent pays, PayOnce checks who gets the money', nav: 'Overview',
     lead: 'It proves the account belongs to the name on the invoice. The record of who was paid, and why, stays verifiable after Q-day: post-quantum signed, anchored on Concordium.',
     sections: [{ id: 'built-on', title: 'Built on Concordium' }, { id: 'problem', title: 'The problem' }, { id: 'flow', title: 'The flow' }, { id: 'two-parts', title: 'Two parts' }, { id: 'scope', title: 'Scope' }, { id: 'next', title: 'Where to go next' }],
     keywords: 'story problem accountable agent three controls identity signing key payments payonce overview',
