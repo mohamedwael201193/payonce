@@ -22,6 +22,9 @@ PayOnce runs on Concordium testnet today, end to end: payee check, wallet-signed
 | PLT rail (EUDemo) with sponsored fees | `docs/EUDEMO.md` | [transfer `7ddeb828…`](https://ccdexplorer.io/testnet/transaction/7ddeb8280c8e85dd42c2c691d1b308117d09cf0534cee7c02b18abb65a60eb8b) |
 | Post-quantum signed payment record (PVOPQ2) | `api/src/pq-attest.mjs` | [PQ key anchor `498da77f…`](https://ccdexplorer.io/testnet/transaction/498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984) |
 | CPQR-1.1 post-quantum release condition + PQ agent mandate | `contracts/` cpqr_v1_1, `docs/CPQR-1.md` | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) |
+| Mainnet read path, live | `api/src/vop-mainnet.mjs`, `api/src/mainnet-overview.mjs` | [`/mainnet`](https://payonce-tau.vercel.app/mainnet) · [`GET /api/mainnet`](https://payonce-api-n98a.onrender.com/api/mainnet) · mainnet registry [`<10082,0>`](https://ccdexplorer.io/mainnet/instance/10082/0) · `GET /api/vop/check?network=mainnet&payee=…&name=…` |
+| Outside agent-to-agent payment: an independent agent checks the PayOnce seller badge and payee, then pays a PayOnce invoice | `api/scripts/outside-agent.mjs` (public SDK + npm `payonce-check-payee` only) | [run record](proof/a2a-outside-agent-payment-20261204.json): acknowledge [`f5387404…`](https://ccdexplorer.io/testnet/transaction/f53874045d281e467c104a8140b138005874334fd389c757550145bbbd841e9f), payment [`34c23831…`](https://ccdexplorer.io/testnet/transaction/34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860) |
+| Agents-only x402 route: the buyer gate is required | `api/src/buyer-gate.mjs`, `api/src/vop-routes.mjs` | [`/api/x402/agent-check-payee`](https://payonce-api-n98a.onrender.com/api/x402/agent-check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo) answers 402 with `buyerGate.mode: "required"`; a buyer that is not a verified registry agent with a signed, anchored spend mandate is refused before settlement |
 
 ## 3. Timeline
 
@@ -44,6 +47,12 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 5. **Fees.** Sponsored transactions: PayOnce's sponsor co-signs the buyer's payment, so the buyer pays only the invoice amount.
 6. **Records.** Verdict ledger heads (registerData `PVOH1`), PQ records (PVOPQ2) and consent anchors (V&A VRA/VAA) use registerData, which works the same on mainnet.
 7. **Operations.** Persistent Postgres store, status monitor every 6 h ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml)), public verification ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/public-verification.yml)), key separation per role.
+
+## 4a. Mainnet today (read path live) and the mainnet agent
+
+- **Read path, live:** [`/mainnet`](https://payonce-tau.vercel.app/mainnet) and [`GET /api/mainnet`](https://payonce-api-n98a.onrender.com/api/mainnet) read the official mainnet CIS-8004 registry `<10082,0>` (and CIS-8 `<10081,0>`), the latest mainnet block, the 6-hourly mainnet registry census, and two live mainnet `check_payee` reads: one account backed by a business identity (Global FinReg, mainnet provider 3) and one by a personal identity (Notabene, mainnet provider 1). Anyone can run the same read on any mainnet account with `GET /api/vop/check?network=mainnet&payee=<account>&name=<invoice name>`.
+- **PayOnce mainnet agent:** goes on the mainnet registry `<10082,0>` through Concordium's sponsored registration, where the registry sponsors the fee. `/mainnet` shows the agent id, badge and mainnet transaction links from the registry as soon as the registration is on chain.
+- **Pilot type: a B2B accounts-payable agent paying verified suppliers.** The company's accounts-payable agent receives supplier invoices, runs `check_payee` on the supplier account and the invoice name before every payment, pays only on Match, routes Close match to a person for a wallet-signed approval anchored on chain, and refuses No match. Each decision is a post-quantum signed record anchored on Concordium, ready for an EU AI Act Art. 12 export.
 
 ## 5. Protocol-Level Locks migration (non-custodial payments)
 

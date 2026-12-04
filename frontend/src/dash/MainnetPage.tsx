@@ -1,0 +1,173 @@
+// /mainnet and /app/mainnet: PayOnce on Concordium mainnet, read-only. Light, high contrast.
+// Data: GET /api/mainnet (registry <10082,0>, PayOnce mainnet agent, census, two live identity reads) and a live
+// mainnet check_payee the visitor runs on any mainnet account.
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { useDocumentTitle } from '../app/hooks'
+import './dash.css'
+import './mainnet.css'
+
+const API = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
+const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/
+
+type Read = {
+  id: string; label: string; payee: string; invoice_name: string; verdict?: string; mode?: string; identity_kind?: string
+  identity_providers?: { index: number; name: string }[]; source?: string | null; registry_agents_owned?: number | null
+  evidence_hash?: string; checked_at?: string; checks?: { id: string; ok: boolean; detail: string }[]; endpoint?: string; unavailable?: string
+}
+type Overview = {
+  generated_at: string
+  registry: { cis8004: string; cis8: string; explorer: string; module_ref?: string | null }
+  mainnet_block: { latest_height: number | null; latest_hash: string | null } | null
+  payonce_agent: {
+    registry: string; token_id: number | null; badge: string | null; owner: string | null; status: string
+    registration_tx?: string | null; card_pin_tx?: string | null; token_address?: string | null; agent_uri?: string | null
+    history?: { event: string; tx: string; explorer: string; at: string | null }[]
+    badge_check?: { url?: string; badge_valid?: boolean | null; issues?: unknown[] }
+  }
+  census: { generated_at_utc: string | null; agents_total: number; active: number; badge_valid_official: number; distinct_owners: number; distinct_owners_with_business_id: number } | null
+  live_reads: Read[]
+  pilot: { name: string; story: string }
+}
+
+const short = (a: string | null | undefined, n = 6) => (a ? `${a.slice(0, n)}…${a.slice(-4)}` : '')
+const n = (v: number | null | undefined) => (v == null ? '–' : v.toLocaleString('en-US'))
+const VERDICT: Record<string, string> = { MATCH: 'Match', CLOSE_MATCH: 'Close match', NO_MATCH: 'No match', UNVERIFIED: 'Not possible' }
+
+async function getJson<T>(path: string): Promise<T> {
+  const r = await fetch(`${API}${path}`, { headers: { accept: 'application/json' } })
+  const j = await r.json()
+  if (!r.ok && !j?.verdict) throw new Error(j?.error?.message ?? `HTTP ${r.status}`)
+  return j as T
+}
+
+function TxLink({ tx }: { tx: string }) {
+  return <a href={`https://ccdexplorer.io/mainnet/transaction/${tx}`} target="_blank" rel="noreferrer"><code>{short(tx, 8)}</code></a>
+}
+
+function LiveCheck() {
+  const [payee, setPayee] = useState('')
+  const [name, setName] = useState('')
+  const [res, setRes] = useState<Read | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErr(null); setRes(null)
+    if (!ADDR.test(payee.trim())) { setErr('Enter a Concordium account address (50 characters).'); return }
+    if (!name.trim()) { setErr('Enter the payee name on the invoice.'); return }
+    setBusy(true)
+    try {
+      const j = await getJson<Record<string, unknown>>(`/api/vop/check?network=mainnet&payee=${payee.trim()}&name=${encodeURIComponent(name.trim())}`)
+      const subject = (j.subject ?? {}) as Record<string, unknown>
+      setRes({
+        id: 'live', label: 'Live mainnet check', payee: payee.trim(), invoice_name: name.trim(), verdict: j.verdict as string, mode: j.mode as string,
+        identity_kind: j.identity_kind as string, identity_providers: subject.identity_providers as Read['identity_providers'], source: subject.source as string,
+        registry_agents_owned: (subject.registry_agents_owned as { total?: number } | null)?.total ?? null, evidence_hash: j.evidence_hash as string,
+        checks: j.checks as Read['checks'],
+      })
+    } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <section className="ds-card mn-card" aria-labelledby="mn-live">
+      <h2 className="ds-h2" id="mn-live">Run a live mainnet check</h2>
+      <p className="ds-note">Read-only. PayOnce reads the account’s identity provider and the mainnet registry agents it owns, straight from Concordium mainnet.</p>
+      <form className="mn-form" onSubmit={run}>
+        <label>Mainnet account<input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="Mainnet account address" spellCheck={false} autoComplete="off" /></label>
+        <label>Payee name on the invoice<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. the supplier’s legal name" /></label>
+        <button className="mn-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Check on mainnet'}</button>
+      </form>
+      {err ? <p className="mn-err" role="alert">{err}</p> : null}
+      {res ? <ReadCard r={res} /> : null}
+    </section>
+  )
+}
+
+function ReadCard({ r }: { r: Read }) {
+  if (r.unavailable) return <p className="ds-note">{r.label}: reading mainnet again in a moment.</p>
+  const kind = r.identity_kind === 'business' ? 'Business identity' : r.identity_kind === 'person' ? 'Personal identity' : 'Identity'
+  return (
+    <div className="mn-read" data-testid={`mn-read-${r.id}`}>
+      <div className="mn-read__head">
+        <b>{r.label}</b>
+        <span className={`mn-pill mn-pill--${r.identity_kind === 'business' ? 'biz' : 'person'}`}>{kind}</span>
+      </div>
+      <dl className="mn-kv">
+        <dt>Account</dt><dd><a href={`https://ccdexplorer.io/mainnet/account/${r.payee}`} target="_blank" rel="noreferrer"><code>{short(r.payee, 8)}</code></a></dd>
+        <dt>Invoice name</dt><dd>{r.invoice_name}</dd>
+        <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · mainnet identity read</dd>
+        <dt>Identity provider</dt><dd>{(r.identity_providers ?? []).map((p) => `${p.name} (mainnet provider ${p.index})`).join(', ') || '–'}</dd>
+        <dt>Registry agents owned</dt><dd>{n(r.registry_agents_owned)}</dd>
+        <dt>Evidence hash</dt><dd><code>{short(r.evidence_hash, 12)}</code></dd>
+      </dl>
+      {r.checks?.length ? (
+        <ul className="mn-checks">
+          {r.checks.filter((c) => c.id !== 'payee_book' && !/not readable/.test(c.detail)).map((c) => <li key={c.id}><span className={c.ok ? 'mn-ok' : 'mn-no'} aria-hidden>{c.ok ? '✓' : '•'}</span>{c.detail}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+export function MainnetPage() {
+  useDocumentTitle('Mainnet · PayOnce')
+  const q = useQuery({ queryKey: ['mainnet'], queryFn: () => getJson<Overview>('/api/mainnet'), staleTime: 60_000, refetchInterval: 120_000 })
+  const d = q.data
+  const a = d?.payonce_agent
+  return (
+    <div className="ds ds--page mn" data-testid="mainnet">
+      <header className="ds-hero ds-hero--slim">
+        <p className="ds-crumb"><Link to="/app">PayOnce</Link> · Mainnet</p>
+        <h1 className="ds-h1">PayOnce on Concordium mainnet</h1>
+        <p className="ds-lead">The official mainnet Agent Registry, the PayOnce mainnet agent and live mainnet payee checks, read straight from the chain.</p>
+      </header>
+      <div className="ds-body ds-body--stack">
+        {q.isLoading ? <section className="ds-card"><p role="status">Reading Concordium mainnet…</p></section> : null}
+        {q.isError ? <section className="ds-card"><p role="alert">Mainnet data is refreshing. <button className="ds-link-btn" onClick={() => void q.refetch()}>Try again</button></p></section> : null}
+        {d ? (
+          <>
+            <section className="ds-card mn-card" aria-labelledby="mn-reg">
+              <h2 className="ds-h2" id="mn-reg">Official mainnet Agent Registry</h2>
+              <dl className="mn-kv">
+                <dt>CIS-8004 registry</dt><dd><a href={d.registry.explorer} target="_blank" rel="noreferrer"><code>{d.registry.cis8004}</code></a></dd>
+                <dt>CIS-8 external keys</dt><dd><code>{d.registry.cis8}</code></dd>
+                {d.mainnet_block?.latest_height ? (<><dt>Mainnet block</dt><dd className="tabular">{n(d.mainnet_block.latest_height)}</dd></>) : null}
+                {d.census ? (<><dt>Registered agents</dt><dd className="tabular">{n(d.census.agents_total)} ({n(d.census.active)} active), {n(d.census.badge_valid_official)} with a valid badge</dd></>) : null}
+              </dl>
+            </section>
+
+            <section className="ds-card mn-card" aria-labelledby="mn-agent">
+              <h2 className="ds-h2" id="mn-agent">PayOnce mainnet agent</h2>
+              {a?.token_id ? (
+                <dl className="mn-kv">
+                  <dt>Agent</dt><dd>#{a.token_id} · {a.status}</dd>
+                  <dt>Badge</dt><dd><code>{a.token_address ?? a.badge}</code>{a.badge_check?.badge_valid != null ? <> · Concordium badge check: <b>{a.badge_check.badge_valid ? 'valid' : 'see issues'}</b></> : null}</dd>
+                  <dt>Owner</dt><dd><a href={`https://ccdexplorer.io/mainnet/account/${a.owner}`} target="_blank" rel="noreferrer"><code>{short(a.owner, 8)}</code></a></dd>
+                  {a.history?.length ? (<><dt>Transactions</dt><dd><ul className="mn-txs">{a.history.map((h, i) => <li key={`${h.tx}-${i}`}>{h.event}: <TxLink tx={h.tx} /></li>)}</ul></dd></>) : null}
+                  {a.agent_uri ? (<><dt>Agent card</dt><dd><a href={a.agent_uri} target="_blank" rel="noreferrer">{a.agent_uri}</a></dd></>) : null}
+                </dl>
+              ) : (
+                <p className="ds-note">PayOnce registers its mainnet agent on <code>{a?.registry ?? '<10082,0>'}</code> through Concordium’s sponsored registration: the registry sponsors the fee, so registering costs the agent nothing.</p>
+              )}
+            </section>
+
+            <section className="ds-card mn-card" aria-labelledby="mn-reads">
+              <h2 className="ds-h2" id="mn-reads">Live mainnet payee checks</h2>
+              <div className="mn-grid">{d.live_reads.map((r) => <ReadCard key={r.id} r={r} />)}</div>
+              <p className="ds-note">The mainnet read shows the identity behind the account: a business identity (Global FinReg, mainnet provider 3) or a personal identity. The full Match check adds the payee’s own signed name binding on the PayOnce payee book; the <a href="https://github.com/mohamedwael201193/payonce/blob/main/docs/PATH_TO_PRODUCTION.md" target="_blank" rel="noreferrer">path to production</a> lists the mainnet book deployment.</p>
+            </section>
+
+            <LiveCheck />
+
+            <section className="ds-card mn-card" aria-labelledby="mn-pilot">
+              <h2 className="ds-h2" id="mn-pilot">Pilot: {d.pilot.name}</h2>
+              <p className="ds-note">{d.pilot.story}</p>
+            </section>
+            <p className="ds-note ds-foot">Data: <a href="/api/mainnet">/api/mainnet</a> · Updated {new Date(d.generated_at).toUTCString().replace(' GMT', ' UTC')} · Read-only, no keys.</p>
+          </>
+        ) : null}
+      </div>
+    </div>
+  )
+}

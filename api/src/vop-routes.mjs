@@ -33,6 +33,7 @@ import { createHash, randomBytes } from 'node:crypto';
 //   GET  /api/check-payee?seller=&payee=&legal_name=               alias of /api/vop/check (+ epc_verdict lower case)
 // The MCP / npm / GitHub Action packaging wraps GET /api/vop/check (see the handoff).
 import { isAccountAddress, ADDR, NOT_AN_ADDRESS } from './addr.mjs';
+import { mainnetOverview } from './mainnet-overview.mjs';
 import { progressFor } from './demo-progress.mjs';
 import { VerifiablePresentationV1, AccountAddress as AccountAddressV, getEmbeddedModuleSchema, getUpdateContractParameterSchema, ContractName, EntrypointName } from '@concordium/web-sdk';
 import { readFileSync } from 'node:fs';
@@ -681,6 +682,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       return { contract: v3Label(), payable: await getPayableV3(vClient(), q.seller, q.id) };
     })],
     ['GET', /^\/api\/census$/, wrap(async (req) => { await limited('census', 60)(req); return loadCensus(); })],
+    ['GET', /^\/api\/mainnet$/, wrap(async (req) => { await limited('mainnet', 30)(req); return mainnetOverview(); })],
     ['GET', /^\/api\/census\/verify$/, wrap(async (req) => { await limited('census:verify', 6)(req); return loadAndVerify({ readLocal: (f) => readFileSync(new URL(`../../tools/census/${f}`, import.meta.url), 'utf8') }); })],
     ['GET', /^\/api\/status$/, wrap(async (req) => { await limited('status', 60)(req); return statusFn(); })],
     // ---- verdict receipts: the evidence_hash anchored on chain (testnet registerData) ----

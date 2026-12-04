@@ -125,6 +125,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/mainnet",
+      "destination": "/index.html"
+    },
+    {
       "source": "/try",
       "destination": "/index.html"
     },

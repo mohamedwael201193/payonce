@@ -30,6 +30,7 @@ const DemoPage = page(() => import('./demo/DemoPage'), 'DemoPage')
 const DashPage = page(() => import('./dash/DashPage'), 'DashPage')
 const PayeePage = page(() => import('./dash/PayeePage'), 'PayeePage')
 const CensusPage = page(() => import('./dash/CensusPage'), 'CensusPage')
+const MainnetPage = page(() => import('./dash/MainnetPage'), 'MainnetPage')
 const SellPage = page(() => import('./app/pages/SellPage'), 'SellPage')
 const VaultPage = page(() => import('./vault/VaultPage'), 'VaultPage')
 const AgentsToolsPage = page(() => import('./nav/AgentsToolsPage'), 'AgentsToolsPage')
@@ -190,6 +191,7 @@ export function AppRoutes() {
       <Route path="/docs" element={<Suspense fallback={docsFallback}><DocsPage /></Suspense>} />
       <Route path="/docs/:slug" element={<Suspense fallback={docsFallback}><DocsPage /></Suspense>} />
       <Route path="/protocol" element={<Suspense fallback={docsFallback}><ProtocolPage /></Suspense>} />
+      <Route path="/mainnet" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><MainnetPage /></Suspense>} />
       <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
@@ -216,6 +218,7 @@ export function AppRoutes() {
         <Route path="proof/judges" element={<JudgesPage />} />
         <Route path="proof/age" element={<AgeProofPage />} />
         <Route path="proof/census" element={<CensusPage />} />
+        <Route path="mainnet" element={<MainnetPage />} />
         <Route path="receipt/*" element={<ReceiptPage />} />
         {/* Old addresses keep working: each goes to its new home (search and hash kept). */}
         <Route path="check" element={<OldTo to="/app/pay/check" />} />

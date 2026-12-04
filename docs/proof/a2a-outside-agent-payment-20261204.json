@@ -1,0 +1,102 @@
+{
+  "title": "Outside agent-to-agent payment: an agent PayOnce does not operate checks the PayOnce seller badge and payee, then pays a PayOnce invoice (Concordium testnet)",
+  "recorded_at": "2026-12-04T05:52:55.605Z",
+  "outside_agent": {
+    "account": "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin",
+    "runs_in": "a separate clean directory with only @concordium/web-sdk and the public npm package payonce-check-payee; no PayOnce API code imported",
+    "wallet": "its own account (owner seed, HD 0/1/4); no PayOnce service signs with this account",
+    "network_fee": "sponsored by PayOnce through POST /api/relay/prepare (sender-signed sponsored transaction)",
+    "balance_micro_ccd_after": "178983844",
+    "independence": "The script api/scripts/outside-agent.mjs runs from a clean directory outside the PayOnce repo and imports only @concordium/web-sdk and the public npm package payonce-check-payee. It talks to PayOnce only over public HTTP (invoice, sponsored relay prepare) and reads Concordium's own badge check. Its wallet 4gedLU\u2026 is an account of the owner's testnet seed that no PayOnce service signs with."
+  },
+  "steps": {
+    "1_invoice": {
+      "payable_id": "622975979822",
+      "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "payee": "3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+      "amount_micro_ccd": "100000",
+      "book": "<13173,0>",
+      "status_before": {
+        "kind": "unpaid"
+      },
+      "register_tx": "00612ecc96ea2c56cc478c196faf610b2afbc56dfe92f4d9bfcfbc8ba23967fe"
+    },
+    "2_seller_badge": {
+      "badge": "JyP9XawpXHMjTN5ocrA5a",
+      "endpoint": "https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9XawpXHMjTN5ocrA5a?network=testnet",
+      "token_id": 1476,
+      "badge_valid": true,
+      "issues": []
+    },
+    "3_payee_check": {
+      "cli": "npx payonce-check-payee <payee> --name <invoice name>",
+      "cli_output": [
+        "Payee    3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue",
+        "Name     devmo",
+        "Verdict  MATCH (Match: the payee account belongs to the verified business \"devmo\" (EG).)",
+        "Outcome  match: Match: pay once, to this account only."
+      ],
+      "api_verdict": "MATCH",
+      "api_payable": true,
+      "identity_kind": "business",
+      "evidence_hash": "d39b2d459630248c96a5c5423bc7323ba1269f388c73ffb26bf8633888ba634d"
+    },
+    "decision": {
+      "pay": true,
+      "rule": "pay only when the seller badge is valid AND the payee check is MATCH and payable"
+    },
+    "4_acknowledge_payee": {
+      "tx": "f53874045d281e467c104a8140b138005874334fd389c757550145bbbd841e9f",
+      "explorer": "https://ccdexplorer.io/testnet/transaction/f53874045d281e467c104a8140b138005874334fd389c757550145bbbd841e9f",
+      "block": "59da9b007ad724092c2704f5f89528ec62bf35f0bc2588a5f2a70263dc7b7aca",
+      "outcome": "success",
+      "sender": "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin",
+      "sponsor": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "sender_cost_micro_ccd": "0",
+      "sponsor_cost_micro_ccd": "14020974",
+      "contract": "<13173,0>",
+      "receive_name": "payable_registry_v3.acknowledge_payee",
+      "amount_micro_ccd": "0",
+      "source": "wallet-proxy"
+    },
+    "5_pay_ccd": {
+      "tx": "34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860",
+      "explorer": "https://ccdexplorer.io/testnet/transaction/34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860",
+      "block": "f67ecd2709638d601b2eacbc7c2f8fd6e1e618c9ebf1a318e5af6d1bedef243d",
+      "outcome": "success",
+      "sender": "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin",
+      "sponsor": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+      "source": "wallet-proxy submissionStatus",
+      "sender_cost_micro_ccd": "0",
+      "sponsor_cost_micro_ccd": "22091137",
+      "contract": "<13173,0>",
+      "receive_name": "payable_registry_v3.pay_ccd",
+      "amount_micro_ccd": "100000",
+      "chain_trace": "payable_registry_v3.pay_ccd -> CIS-8004.agentOf cross-call on <12802,0> -> 0.1 CCD transferred to the payee 3vfVqd\u2026 in the same transaction"
+    },
+    "6_read_back": {
+      "payable_status": {
+        "kind": "paid",
+        "payer": "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin",
+        "paid_at": "2026-12-04T05:53:06.605Z",
+        "payment_tx": "34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860",
+        "payment_tx_source": "server_store",
+        "payment_tx_note": "the payable row stores no v3 payment hash; the receipt resolves it from the transaction (payment_tx_source server_store on this read, tx given in the receipt URL)"
+      },
+      "receipt_http": 200,
+      "receipt_url": "https://payonce-tau.vercel.app/app/receipt/42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB/622975979822?tx=34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860&book=demo",
+      "receipt_verifier": {
+        "passed": 9,
+        "total": 10,
+        "checked_at": "2026-12-04T05:53:10.003Z"
+      },
+      "receipt_txs": [
+        {
+          "label": "Payment",
+          "tx_hash": "34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860",
+          "explorer_url": "https://ccdexplorer.io/testnet/transaction/34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860"
+        }
+      ]
+    }
+  }
+}
