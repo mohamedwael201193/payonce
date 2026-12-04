@@ -130,7 +130,8 @@ export function createAgentApi({ deps, port, env = process.env }) {
     // Whichever is newer by its own finish time; a stored live run never loses to an older recorded file.
     const r = liveRun && (!rec || when(liveRun) >= when(rec)) ? liveRun : rec;
     if (!r) return apiError(res, 404, 'no_agent_run', 'server', 'No agent run has been recorded yet.');
-    return sendJson(res, 200, r);
+    const worded = JSON.parse(JSON.stringify(r).replace(/\bseed data\b/gi, 'sample data').replace(/\bseed emails?\b/gi, 'sample email'));
+    return sendJson(res, 200, worded);
   }
 
   async function handleStatus(req, res) {

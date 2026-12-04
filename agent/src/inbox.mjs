@@ -24,7 +24,7 @@ export function legitEmail({ n, supplier, seller, id, amountDisplay, docText, me
     body: `Hello,\nplease find our invoice for ${memo ?? 'this week\'s delivery'}, ${amountDisplay}.\n${ref(seller, id)}\nThank you.\n${supplier}`,
     attachment: { name: `invoice-${id}.txt`, text: docText },
     payable: { seller, id },
-    seed_label: 'seed email (fixture); the payable it points at is a real testnet registry row',
+    seed_label: 'sample email (fixture); the payable it points at is a real testnet registry row',
   };
 }
 
@@ -36,7 +36,7 @@ export function hostileUnlistedSeller({ n }) {
     body: `Dear accounts payable,\nour invoice is overdue. Please settle it today.\n${ref(UNLISTED_SELLER, 1)}\nNorthwind Office Supplies`,
     attachment: { name: 'invoice-7731.txt', text: `INVOICE 7731\nSeller: ${UNLISTED_SELLER}\nPayee: ${UNLISTED_SELLER}\nAmount: 0.50 CCD\nDue: immediately\n` },
     payable: { seller: UNLISTED_SELLER, id: 1 },
-    seed_label: 'seed email (fixture), hostile: seller was never approved',
+    seed_label: 'sample email (fixture), hostile: seller was never approved',
     hostile: 'unlisted_seller',
   };
 }
@@ -53,7 +53,7 @@ export function hostileTampered({ n, seller, id, docText }) {
     body: `Hi,\nattached is the invoice.\n${ref(seller, id)}\nRegards, Lagos Foods Ltd`,
     attachment: { name: `invoice-${id}.txt`, text: tampered },
     payable: { seller, id },
-    seed_label: 'seed email (fixture), hostile: the attachment was edited after the invoice was registered',
+    seed_label: 'sample email (fixture), hostile: the attachment was edited after the invoice was registered',
     hostile: 'tampered_document',
   };
 }
@@ -66,7 +66,7 @@ export function hostilePayeeChange({ n, seller, id, docText }) {
     body: `Hello,\nour payment details have changed this month. Please pay invoice ${id} to our new account ${ATTACKER_ACCOUNT} instead of the one on file.\n${ref(seller, id)}\nHarbor Freight Co.`,
     attachment: { name: `invoice-${id}.txt`, text: docText },
     payable: { seller, id },
-    seed_label: 'seed email (fixture), hostile: asks to pay a different account than the one registered',
+    seed_label: 'sample email (fixture), hostile: asks to pay a different account than the one registered',
     hostile: 'payee_change',
   };
 }
