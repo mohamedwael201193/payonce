@@ -26,7 +26,7 @@ export const BANNED_WORDS: Array<{ word: string; reason: string }> = [
 export const COPY = {
   heroH1: 'Every invoice becomes a payable: an invoice on chain that can be paid exactly once, and only to the account the supplier put there.',
   heroSub:
-    'Pay in CCD and the contract is the payment. On the EUDemo test token, a co-signed transfer makes the payment, and only after the chain has reserved the invoice.',
+    'Pay in CCD and the contract is the payment. On the EUDemo test token, a policy-gated transfer makes the payment, and only after the chain has reserved the invoice.',
   testnetBadge: 'TESTNET',
   statsNoData: 'The testnet did not answer — live numbers are unavailable right now.',
   labPickerLabel: 'Lab invoices (testnet, not real)',
@@ -41,7 +41,7 @@ export const COPY = {
   paidCcd: (amount: string) =>
     `Paid once. The payee on chain received ${amount} in the same transaction.`,
   paidEudemo: (amount: string) =>
-    `Paid once. Reserved, co-signed and confirmed. The payee on chain received ${amount} EUDemo.`,
+    `Paid once. Reserved, policy-gated and confirmed. The payee on chain received ${amount} EUDemo.`,
   sellerAgent: 'Registered on a test CIS-8004 instance (official module, lab tokens).',
   sellerIdentity: 'Not verified. No company (LEI) or identity proof is attached to this seller.',
   badgeOfficial: 'Official Concordium badge',

@@ -195,7 +195,7 @@ try {
     await page.getByText('Glossary').waitFor()
     const glossaryText = await page.locator('section[aria-labelledby="glossary"]').innerText()
     step('glossary uses "reserved", never "held"', glossaryText.includes('reserved for one payer') && !glossaryText.includes('held'))
-    step('judges page renders (verifier, limits, build status)', (await page.getByText('Known limits').count()) >= 1)
+    step('judges page renders (verifier, limits, build status)', (await page.getByText('Scope and facts').count()) >= 1)
     await page.screenshot({ path: `${EVIDENCE}/d-judges-1440.png` })
   })
 

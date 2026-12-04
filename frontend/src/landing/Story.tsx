@@ -122,7 +122,7 @@ export function StoryPreview({ step, snapshot }: { step: number; snapshot: Snaps
           </div>
           <div>
             <h4>EUDemo rail</h4>
-            <p>A co-signed transfer of the EUDemo test token, after the chain reserved the invoice.</p>
+            <p>A policy-gated transfer of the EUDemo test token, after the chain reserved the invoice.</p>
             {(eud?.txs ?? []).slice(0, 3).map((t) => (
               <TxLink key={t.tx_hash} hash={t.tx_hash} label={t.label} />
             ))}

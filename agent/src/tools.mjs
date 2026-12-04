@@ -9,7 +9,7 @@
 // same functions. `pay_payable` exists only when the caller is allowed to pay
 // (stdio: PAYONCE_MCP_ALLOW_PAY=1; hosted: bearer token of the demo agent).
 //
-// Honest limits, repeated in every verdict:
+// Notes, repeated in every verdict:
 //  - on the CCD rail the contract cannot verify a ZK proof; the age gate there is the server plus the verifier;
 //  - on the EUDemo rail the policy gate inside the API enforces policy (off-chain, deterministic), not a chain revert;
 //  - the seller is "any identity-backed account with an Active CIS-8004 token on the official registry", not a verified company.
