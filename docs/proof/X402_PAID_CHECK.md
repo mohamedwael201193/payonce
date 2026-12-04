@@ -30,6 +30,8 @@ Run 2, 4 Dec 2026 03:10 Cairo: `POST /api/x402/buy` `{ "seller_id": "payonce-age
 
 The payment is on chain and finalized. The seller's answer did not carry it because the facilitator reported its rate-limited wait. The seller now reads a submitted payment back from the chain and delivers when that transaction is a finalized transfer of the price from the buyer to payTo, and `GET /api/x402/delivery?tx=<hash>&payee=3vfVqd…&name=devmo` returns the delivered check for a confirmed payment. The payment is submitted once; nothing is resent.
 
+Delivered check for run 2, from the hosted API (one delivery per payment; a repeat read returns the same recorded delivery): `GET /api/x402/delivery?tx=e0af30e1…&payee=3vfVqd…&name=devmo` → HTTP 200, `delivered: true`, verdict **MATCH**, payable true, verified name "devmo", identity kind business, evidence hash `4469f1c0…` (the same evidence hash the buyer's pre-payment check recorded). Response: [`x402-paid-check-run2-delivery-20261204.json`](x402-paid-check-run2-delivery-20261204.json).
+
 Raw responses: [`x402-paid-check-run2-20261204.json`](x402-paid-check-run2-20261204.json) (run 2 buy response), [`x402-paid-check-20261204.json`](x402-paid-check-20261204.json) (run 1 buy response) and [`x402-paid-check-20261204-tx-status.json`](x402-paid-check-20261204-tx-status.json) (wallet-proxy status). No secrets are in these files.
 
 Earlier paid sales of the same product: `4ab2fc1f…` (28 Nov) and `98ae8f70…` (28 Nov).
