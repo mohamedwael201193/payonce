@@ -9,6 +9,11 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.3.2
+
+- `parsePayment` and `payonce-pq-verify receipt --tx` accept CIS-2 / EUDemo transfers whose memo names a PayOnce payable, not only `pay_ccd`.
+- The recorded VoP verdict row accepts an honest UNVERIFIED (or Close match / No match) outcome; MATCH still requires a verified name.
+
 ## 0.3.1
 
 - `verify_pq_receipt` accepts `tx` and `tx_hash` as aliases of `payment_tx`.

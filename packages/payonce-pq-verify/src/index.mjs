@@ -18,7 +18,7 @@ export const PINS = Object.freeze({
   slh_dsa_sha2_128f: '3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759',
   key_anchor_tx: '498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984',
 });
-export const BOOKS = ['<13172,0>', '<13173,0>'];
+export const BOOKS = ['<13172,0>', '<13173,0>', '<13150,0>'];
 export const ML_ALG = 'ML-DSA-65';
 export const SLH_ALG = 'SLH-DSA-SHA2-128f';
 
@@ -58,16 +58,55 @@ export const survivesQDay = (row) => row.rests_on.every((r) => PQ_SAFE.has(r));
 const finish = (rows) => ({ ok: rows.every((x) => x.ok), passed: rows.filter((x) => x.ok).length, total: rows.length, rows: rows.map((x) => ({ ...x, survives_q_day: survivesQDay(x) })) });
 const rower = (rows) => (ok, label, rests_on, detail = '') => rows.push({ ok: !!ok, label, rests_on, detail });
 
-/** Parse a wallet-proxy submissionStatus of a PayOnce pay_ccd. */
+/** Decode a wallet-proxy memo (hex of UTF-8, or already plain) that names a PayOnce payable. */
+export function memoText(memo) {
+  if (typeof memo !== 'string' || !memo) return '';
+  if (/payable:/.test(memo)) return memo;
+  if (/^[0-9a-fA-F]+$/.test(memo) && memo.length % 2 === 0) {
+    try {
+      const s = Buffer.from(memo, 'hex').toString('utf8');
+      if (/payable:/.test(s)) return s;
+    } catch { /* not UTF-8 hex */ }
+  }
+  return memo;
+}
+
+/** Parse a wallet-proxy submissionStatus of a PayOnce payment: pay_ccd on a book, or a CIS-2 / EUDemo transfer whose memo names a payable. */
 export function parsePayment(ws, books = BOOKS) {
   if (!ws || ws.status !== 'finalized' || ws.outcome !== 'success') return null;
   const trace = Array.isArray(ws.trace) ? ws.trace : [];
   const pay = trace.find((t) => t.type === 'updated' && String(t.receiveName ?? '').endsWith('.pay_ccd') && books.includes(bookStr(t.address)));
-  if (!pay) return null;
-  const book = bookStr(pay.address);
-  const tr = trace.find((t) => t.type === 'transferred' && bookStr(t.from) === book && typeof t.to === 'string');
-  if (!tr) return null;
-  return { tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book, payer: ws.sender ?? null, payee: tr.to, amount_micro: String(tr.amount) };
+  if (pay) {
+    const book = bookStr(pay.address);
+    const tr = trace.find((t) => t.type === 'transferred' && bookStr(t.from) === book && typeof t.to === 'string');
+    if (!tr) return null;
+    return { tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book, payer: ws.sender ?? null, payee: tr.to, amount_micro: String(tr.amount) };
+  }
+  const token = String(ws.tokenId ?? '').trim();
+  if (!token || typeof ws.to !== 'string') return null;
+  const named = String(memoText(ws.memo)).match(/payable:([1-9A-HJ-NP-Za-km-z]{50,60}):(\d+)/);
+  if (!named) return null;
+  const amt = ws.tokenAmount;
+  const amount_micro = amt && typeof amt === 'object' && amt.value != null ? String(amt.value) : (amt == null ? '' : String(amt));
+  if (!amount_micro) return null;
+  return {
+    tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book: null,
+    payer: ws.sender ?? null, payee: ws.to, amount_micro, token_id: token, payable_id: named[2], seller: named[1],
+  };
+}
+
+const VOP_VERDICTS = new Set(['MATCH', 'CLOSE_MATCH', 'NO_MATCH', 'UNVERIFIED']);
+/** The recorded VoP verdict is well-formed. MATCH still requires a verified name; UNVERIFIED is an honest recorded outcome (e.g. a lab invoice with no legal name and no name proof). */
+export function recordedVerdictHolds(v) {
+  if (!v || !VOP_VERDICTS.has(v.verdict)) return false;
+  if (v.verdict === 'MATCH') return !!v.verified_name;
+  return true;
+}
+
+export function paymentAmountDetail(pay) {
+  if (!pay) return 'not found';
+  const unit = pay.token_id ? pay.token_id : 'µCCD';
+  return `${pay.amount_micro} ${unit} -> ${String(pay.payee).slice(0, 8)}…`;
 }
 /** Parse the payee's own accept_payee carrying proofAnchor. */
 export function parseBinding(ws, { payee, book, proofAnchor }) {
@@ -106,7 +145,7 @@ export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry =
   if (chain && r) {
     const ps = await chain(r.payment.tx).catch(() => null); const pay = parsePayment(ps, books);
     row(ps?.blockHashes?.[0] === pinOf('payment'), 'Chain today: the payment is still in the pinned block', ['sha256', 'concordium-history'], pinOf('payment')?.slice(0, 16));
-    row(pay && pay.payee === r.payment.payee && pay.amount_micro === r.payment.amount_micro && pay.book === r.payment.book, 'Chain today: same pay_ccd, payee and amount', ['ed25519', 'concordium-history'], pay ? `${pay.amount_micro} µCCD -> ${pay.payee.slice(0, 8)}…` : 'not found');
+    row(pay && pay.payee === r.payment.payee && pay.amount_micro === r.payment.amount_micro && pay.book === r.payment.book, 'Chain today: same payment, payee and amount', ['ed25519', 'concordium-history'], paymentAmountDetail(pay));
     if (r.payee_binding) {
       const bs = await chain(r.payee_binding.tx).catch(() => null);
       const b = parseBinding(bs, { payee: r.payment.payee, book: r.payment.book, proofAnchor: r.verdict.proof_anchor });
@@ -114,7 +153,7 @@ export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry =
       row(b?.proof_anchor && b.proof_anchor === r.verdict.proof_anchor, 'The payee signed accept_payee carrying this proof_anchor', ['ed25519'], r.verdict.proof_anchor?.slice(0, 16));
     }
   }
-  row(r?.verdict?.verdict === 'MATCH', `Verdict the agent acted on: ${r?.verdict?.verdict} (${r?.verdict?.source})`, ['zk-discrete-log', 'sha256'], r?.verdict?.verified_name ?? '');
+  row(recordedVerdictHolds(r?.verdict), `Verdict the agent acted on: ${r?.verdict?.verdict} (${r?.verdict?.source})`, ['zk-discrete-log', 'sha256'], r?.verdict?.verified_name ?? r?.verdict?.invoice_name ?? '');
   return finish(rows);
 }
 

@@ -169,11 +169,11 @@ export async function listStoredPaymentTxs() {
 /** Optional hook: issue the post-quantum signed record of a payment (wired from the server). */
 let pqReceiptHook = null;
 export function setPqReceiptHook(fn) { pqReceiptHook = fn; }
-async function issuePqRecord(view, txs) {
+async function issuePqRecord(view, txs, payableId = null) {
   if (!pqReceiptHook) return;
   const payHash = (txs.find(([label]) => PAY_TX_LABELS.has(label)) ?? txs[0])?.[1] ?? null;
   if (!payHash || !HEX64_TX.test(payHash)) return;
-  await pqReceiptHook({ payment_tx: String(payHash).toLowerCase(), payee: view?.payee ?? null }).catch(() => null);
+  await pqReceiptHook({ payment_tx: String(payHash).toLowerCase(), payee: view?.payee ?? null, seller: view?.seller ?? null, payable_id: view?.id ?? payableId ?? null }).catch(() => null);
 }
 
 
@@ -490,7 +490,7 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
     payment_tx_source: source,
   };
 
-  await issuePqRecord(view, txs);
+  await issuePqRecord(view, txs, payableId);
 
   // ---- Art. 12 record (W-42) ----
   // The stable core + nonce + recordHash + anchor live in the stored

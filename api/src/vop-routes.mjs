@@ -87,7 +87,8 @@ import { BACKEND_DIR } from './backend.mjs';
 import { retryingReads } from './node-retry.mjs';
 import { createPreview, PreviewError } from './preview.mjs';
 import { createDeliveryRefs, DeliveryRefError } from './delivery-ref.mjs';
-import { parsePayment as parseDeliveryPayment } from './pq-attest.mjs';
+import { parsePayment as parseDeliveryPayment, isFallbackRecord } from './pq-attest.mjs';
+import { resolvePqInvoiceName } from './pq-invoice-name.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
@@ -298,11 +299,17 @@ async function wpStatus(hash) {
   return r.json();
 }
 const PQ_BOOKS = [v3Label(V3), v3Label(DEMO_V3), `<${REGISTRY.index},${REGISTRY.subindex}>`];
-export async function pqNameFor(payee) {
-  if (!payee) return { name: 'invoice payee', source: 'invoice_fallback' };
-  const c = await cards.card(payee).catch(() => null);
-  if (c?.name) return { name: c.name, source: c.name_source === 'standin' ? 'payee_standin_name' : 'payee_proven_name' };
-  return { name: 'invoice payee', source: 'invoice_fallback' };
+export async function pqNameFor(payee, extra = {}) {
+  const c = payee ? await cards.card(payee).catch(() => null) : null;
+  return resolvePqInvoiceName({
+    payee,
+    seller: extra.seller,
+    payable_id: extra.payable_id,
+    name: extra.name,
+    documentText: extra.documentText,
+    cardName: c?.name ?? null,
+    cardSource: c?.name ? (c.name_source === 'standin' ? 'payee_standin_name' : 'payee_proven_name') : null,
+  });
 }
 export const pqAttest = createPqAttest({
   pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
@@ -809,8 +816,34 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
     ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('pq:receipt', 60)(req); try { let r; try { r = await pqAttest.get(m[1]); } catch (e) { if (!(e instanceof PqAttestError) || e.status !== 404) throw e; const pay = parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS); if (!pay) throw e; const who = await pqNameFor(pay.payee); r = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source }); } const d = await deliveryRefs.get(m[1]).catch(() => null); return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r) }; } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
-    // ---- delivery/receipt reference (R22): only the account that signed the payment can attach it (wallet signature) ----
+    ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => {
+      await limited('pq:receipt', 60)(req);
+      const q = qs(req);
+      try {
+        const withExtras = async (r) => {
+          const d = await deliveryRefs.get(m[1]).catch(() => null);
+          const listed = r && !r.superseded_by ? await pqAttest.priors(m[1]).catch(() => null) : null;
+          return { ...r, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
+        };
+        if (q.record || q.seq) return withExtras(await pqAttest.get(m[1], { record: q.record, seq: q.seq }));
+        let r;
+        try { r = await pqAttest.get(m[1]); }
+        catch (e) {
+          if (!(e instanceof PqAttestError) || e.status !== 404) throw e;
+          const pay = parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS);
+          if (!pay) throw e;
+          const who = await pqNameFor(pay.payee, { seller: pay.seller, payable_id: pay.payable_id });
+          r = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source });
+        }
+        if (r && isFallbackRecord(r)) {
+          const pay = r.record?.payment ?? parseDeliveryPayment(await wpStatus(m[1]).catch(() => null), PQ_BOOKS);
+          const who = await pqNameFor(pay?.payee, { seller: pay?.seller, payable_id: pay?.payable_id });
+          const fresh = await pqAttest.attest({ payment_tx: m[1], name: who.name, name_source: who.source, supersede: 'fallback' });
+          if (fresh && !fresh.existing) r = fresh;
+        }
+        return withExtras(r);
+      } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; }
+    })],
     ['POST', /^\/api\/delivery-ref\/message$/, wrap(async (req) => { await limited('delivery:msg', 20)(req); try { return await deliveryRefs.message(await readBody(req, 4096)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
     ['POST', /^\/api\/delivery-ref$/, wrap(async (req) => { await limited('delivery:submit', 10)(req); try { return await deliveryRefs.submit(await readBody(req, 16 * 1024)); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/delivery-ref\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => { await limited('delivery:get', 60)(req); try { return await deliveryRefs.get(m[1]); } catch (e) { if (e instanceof DeliveryRefError) throw new VopError(e.status, e.code, e.message); throw e; } })],

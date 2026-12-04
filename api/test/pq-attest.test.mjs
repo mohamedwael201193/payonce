@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as m from '../src/pq-receipt.mjs';
-import { createPqAttest, parsePayment, parseBinding, PqAttestError } from '../src/pq-attest.mjs';
+import { createPqAttest, parsePayment, parseBinding, PqAttestError, isFallbackRecord } from '../src/pq-attest.mjs';
 import { verifyReceipt, survivesQDay } from '../src/pq-verify.mjs';
 import { createLedger } from '../src/vop-ledger.mjs';
 
@@ -148,4 +148,30 @@ test('the ledger head message also verifies under SLH-DSA', () => {
   const msg = m.headMessage({ seq: 7, hash: 'ab'.repeat(32), anchor_tx: null });
   const s = m.dualSign(keys, slh, msg)[1];
   assert.equal(m.verifyOne(s, msg, m.slhPublicKeyInfo(slh).public_key_b64), true);
+});
+
+
+test('attest supersede keeps the fallback record and issues a new one', async () => {
+  const { svc, kv } = setup();
+  const first = await svc.attest({ payment_tx: PAY, name: 'invoice payee', name_source: 'invoice_fallback' });
+  assert.equal(isFallbackRecord(first), true);
+  const again = await svc.attest({ payment_tx: PAY, name: 'devmo' });
+  assert.equal(again.existing, true);
+  assert.equal(again.record_sha256, first.record_sha256);
+  const fresh = await svc.attest({ payment_tx: PAY, name: 'devmo', name_source: 'invoice_name', supersede: 'fallback' });
+  assert.equal(fresh.existing, undefined);
+  assert.notEqual(fresh.record_sha256, first.record_sha256);
+  assert.equal(fresh.supersedes, first.record_sha256);
+  assert.equal(fresh.record.verdict.invoice_name, 'devmo');
+  const prior = await svc.get(PAY, { record: first.record_sha256 });
+  assert.equal(prior.record_sha256, first.record_sha256);
+  assert.equal(prior.superseded_by, fresh.record_sha256);
+  assert.deepEqual(prior.record, first.record);
+  const current = await svc.get(PAY);
+  assert.equal(current.record_sha256, fresh.record_sha256);
+  const listed = await svc.priors(PAY);
+  assert.equal(listed.items[0].record_sha256, first.record_sha256);
+  const no = await svc.attest({ payment_tx: PAY, name: 'other', supersede: 'fallback' });
+  assert.equal(no.existing, true);
+  assert.equal(no.record_sha256, fresh.record_sha256);
 });

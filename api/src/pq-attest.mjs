@@ -81,6 +81,24 @@ export function parseBinding(ws, { payee, book, proofAnchor }) {
   return { tx: ws.transactionHash ?? null, block_hash: ws.blockHashes?.[0] ?? null, book, entrypoint: t.receiveName, signer: ws.sender, proof_anchor: carries ? anchor : null, sponsored: !!ws.sponsor };
 }
 
+
+const VOP_VERDICTS = new Set(['MATCH', 'CLOSE_MATCH', 'NO_MATCH', 'UNVERIFIED']);
+/** The recorded VoP verdict is well-formed. MATCH still requires a verified name; UNVERIFIED is an honest recorded outcome. */
+export function recordedVerdictHolds(v) {
+  if (!v || !VOP_VERDICTS.has(v.verdict)) return false;
+  if (v.verdict === 'MATCH') return !!v.verified_name;
+  return true;
+}
+export function paymentAmountDetail(pay) {
+  if (!pay) return 'not found';
+  const unit = pay.token_id ? pay.token_id : 'µCCD';
+  return `${pay.amount_micro} ${unit} -> ${String(pay.payee).slice(0, 8)}…`;
+}
+export function isFallbackRecord(r) {
+  const v = r?.record?.verdict;
+  return v?.name_source === 'invoice_fallback' || String(v?.invoice_name ?? '').trim().toLowerCase() === 'invoice payee';
+}
+
 export const messageFor = ({ record_sha256, seq, payBlock, bindBlock }) => `${PVOPQ2}|${record_sha256}|${seq}|${payBlock}|${bindBlock ?? '-'}`;
 
 /** Which evidence rests on what, and what a large quantum computer changes. Shipped inside every record. */
@@ -100,15 +118,43 @@ export function createPqAttest(deps) {
   const now = deps.now ?? Date.now;
   const inflight = new Map();
 
-  async function get(tx) {
+  async function get(tx, { record, seq } = {}) {
     const h = String(tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
-    const r = await deps.kv.get('pq_attest', h);
-    if (!r) throw new PqAttestError(404, 'no_receipt', 'No post-quantum signed record for this payment yet.');
-    return r;
+    const current = await deps.kv.get('pq_attest', h);
+    const wantSha = record ? String(record).toLowerCase() : null;
+    const wantSeq = seq != null && seq !== '' ? Number(seq) : null;
+    if (wantSha && !HEX64.test(wantSha)) throw new PqAttestError(400, 'bad_record', 'record must be a 64-hex record sha256.');
+    if (wantSeq != null && !Number.isFinite(wantSeq)) throw new PqAttestError(400, 'bad_seq', 'seq must be a ledger sequence number.');
+    if (current && !wantSha && wantSeq == null) return current;
+    if (current && ((wantSha && current.record_sha256 === wantSha) || (wantSeq != null && current.ledger?.seq === wantSeq))) return current;
+    if (wantSha) {
+      const prior = await deps.kv.get('pq_attest_prior', `${h}:${wantSha}`).catch(() => null);
+      if (prior) return prior;
+    }
+    const listed = (await deps.kv.get('pq_attest_priors', h).catch(() => null))?.items ?? [];
+    const hit = listed.find((x) => (wantSha && x.record_sha256 === wantSha) || (wantSeq != null && x.seq === wantSeq));
+    if (hit?.record_sha256) {
+      const prior = await deps.kv.get('pq_attest_prior', `${h}:${hit.record_sha256}`).catch(() => null);
+      if (prior) return prior;
+    }
+    if (!current && !wantSha && wantSeq == null) throw new PqAttestError(404, 'no_receipt', 'No post-quantum signed record for this payment yet.');
+    throw new PqAttestError(404, 'no_receipt', 'No post-quantum signed record for this payment matches that record or sequence.');
   }
 
-  async function build({ payment_tx, name, check: atPayment, extra, name_source }) {
+  async function priors(tx) {
+    const h = String(tx ?? '').toLowerCase();
+    if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
+    const current = await deps.kv.get('pq_attest', h).catch(() => null);
+    const items = (await deps.kv.get('pq_attest_priors', h).catch(() => null))?.items ?? [];
+    return {
+      tx: h,
+      current: current ? { record_sha256: current.record_sha256, seq: current.ledger?.seq ?? null, supersedes: current.supersedes ?? null } : null,
+      items,
+    };
+  }
+
+  async function build({ payment_tx, name, check: atPayment, extra, name_source, store = true }) {
     const p = await deps.pq();
     if (!p?.keys) throw new PqAttestError(503, 'no_pq_key', 'The post-quantum key is not configured on this server.');
     const ws = await deps.txStatus(payment_tx);
@@ -116,7 +162,10 @@ export function createPqAttest(deps) {
     if (!pay) throw new PqAttestError(422, 'not_a_payment', 'That transaction is not a finalized, successful PayOnce payment.');
     pay.tx ??= payment_tx;
     const nm = String(name ?? '').trim().slice(0, 140);
-    const verdictRaw = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : null);
+    const verdictRaw = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : (name_source === 'invoice_has_no_legal_name' ? {
+      verdict: 'UNVERIFIED', payable: false, verified_name: null, verified_country: null, identity_kind: null, standin: false,
+      subject: { invoice_name: null }, evidence_hash: null, checked_at: new Date(now()).toISOString(),
+    } : null));
     if (!verdictRaw) throw new PqAttestError(400, 'name_required', 'Give the invoice name the agent paid (name).');
     const proofAnchor = verdictRaw.subject?.book?.proof_anchor ?? verdictRaw.subject?.proof_anchor ?? null;
     const booksToTry = pay.book ? [pay.book] : (deps.books ?? []);
@@ -163,26 +212,53 @@ export function createPqAttest(deps) {
       key_url: '/api/pq/key', verify: `node api/scripts/verify-pq-receipt.mjs --tx ${pay.tx}`,
       limits: 'Scope: post-quantum signatures cover this record; the payment and binding use Concordium\'s standard signatures (Ed25519), with Concordium\'s PQC layer on its roadmap, and the identity proof is discrete-log ZK pinned by its proof_anchor. One signer (PayOnce), not validator consensus.',
     };
-    await deps.kv.put('pq_attest', pay.tx, out);
-    const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
-    await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq }, ...idx.filter((x) => x.tx !== pay.tx)].slice(0, 200) }).catch(() => {});
+    if (store) {
+      await deps.kv.put('pq_attest', pay.tx, out);
+      const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
+      await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq }, ...idx.filter((x) => x.tx !== pay.tx)].slice(0, 200) }).catch(() => {});
+    }
     deps.ledger.anchorHead({ urgent: true }).catch(() => {});
     return out;
   }
 
-  /** Create (once) the receipt for a payment; a second call returns the stored one. */
-  async function attest({ payment_tx, name, check, extra, name_source } = {}) {
+  /** Create (once) the receipt for a payment; a second call returns the stored one.
+   *  supersede: 'fallback' issues a NEW record only when the stored one used the invoice_fallback name.
+   *  The old record is kept at GET /api/pq/receipt/:tx?record=<sha256> and marked superseded_by; it is never rewritten. */
+  async function attest({ payment_tx, name, check, extra, name_source, supersede } = {}) {
     const h = String(payment_tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
     const have = await deps.kv.get('pq_attest', h).catch(() => null);
-    if (have) return { ...have, existing: true };
-    if (!inflight.has(h)) inflight.set(h, build({ payment_tx: h, name, check, extra, name_source }).finally(() => inflight.delete(h)));
-    return inflight.get(h);
+    const canSupersede = supersede === 'fallback' && have && isFallbackRecord(have);
+    if (have && !canSupersede) return { ...have, existing: true };
+    const key = canSupersede ? `${h}:supersede` : h;
+    if (!inflight.has(key)) {
+      inflight.set(key, (async () => {
+        const built = await build({ payment_tx: h, name, check, extra, name_source, store: !canSupersede });
+        if (!canSupersede) return built;
+        const prior = { ...have, superseded_by: built.record_sha256, superseded_by_seq: built.ledger?.seq ?? null, superseded_at: new Date(now()).toISOString() };
+        await deps.kv.put('pq_attest_prior', `${h}:${have.record_sha256}`, prior);
+        const listed = (await deps.kv.get('pq_attest_priors', h).catch(() => null))?.items ?? [];
+        await deps.kv.put('pq_attest_priors', h, {
+          items: [{ record_sha256: have.record_sha256, seq: have.ledger?.seq ?? null, at: have.record?.attested_at ?? null, superseded_by: built.record_sha256, url: `/api/pq/receipt/${h}?record=${have.record_sha256}` }, ...listed.filter((x) => x.record_sha256 !== have.record_sha256)],
+        });
+        const out = {
+          ...built,
+          supersedes: have.record_sha256,
+          supersedes_seq: have.ledger?.seq ?? null,
+          prior_url: `/api/pq/receipt/${h}?record=${have.record_sha256}`,
+        };
+        const idx = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
+        await deps.kv.put('pq_attest_index', 'latest', { items: [{ tx: h, payee: built.record?.payment?.payee, verdict: built.record?.verdict?.verdict, name: built.record?.verdict?.verified_name, at: built.record?.attested_at, seq: built.ledger?.seq }, ...idx.filter((x) => x.tx !== h)].slice(0, 200) }).catch(() => {});
+        await deps.kv.put('pq_attest', h, out);
+        return out;
+      })().finally(() => inflight.delete(key)));
+    }
+    return inflight.get(key);
   }
 
   async function latest() { return (await deps.kv.get('pq_attest_index', 'latest').catch(() => null)) ?? { items: [] }; }
 
-  return { attest, get, latest };
+  return { attest, get, priors, latest };
 }
 
 // ---- PQ key anchor: the two public-key fingerprints, once, on chain (registerData "PVOK1" + sha256(ML) + sha256(SLH)) ----
@@ -238,8 +314,7 @@ export function createPqSweep(deps) {
           const pay = parsePayment(await deps.txStatus(tx), deps.books);
           if (!pay) { await deps.kv.put('pq_attest_skip', tx, { reason: 'not a successful PayOnce payment', at: new Date().toISOString() }); out.skipped.push(tx); continue; }
           const who = await deps.nameFor(pay.payee).catch(() => null);
-          const name = who?.name || 'invoice payee';
-          const r = await deps.attest({ payment_tx: tx, name, name_source: who?.source ?? (who?.name ? 'payee_name' : 'invoice_fallback') });
+          const r = await deps.attest({ payment_tx: tx, name: who?.name ?? null, name_source: who?.source ?? (who?.name ? 'payee_name' : 'invoice_has_no_legal_name'), supersede: 'fallback' });
           out.attested.push({ tx, seq: r.ledger?.seq });
         } catch (e) { out.errors.push(`${tx.slice(0, 10)}: ${String(e?.message ?? e).slice(0, 100)}`); }
       }

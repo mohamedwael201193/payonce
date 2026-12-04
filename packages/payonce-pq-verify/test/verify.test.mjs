@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS, verifyXBinding, xbindAnchorHex, verifyLedger, repairMessage, repairBytesHex } from '../src/index.mjs';
+import { verifyReceipt, verifyBinding, verifyChallenge, bindAnchorHex, keyAnchorHex, PINS, verifyXBinding, xbindAnchorHex, verifyLedger, repairMessage, repairBytesHex, parsePayment, recordedVerdictHolds, paymentAmountDetail } from '../src/index.mjs';
 import { handle, TOOLS } from '../bin/payonce-pq-mcp.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -89,4 +89,33 @@ test('PVOR1 ledger: a signed, anchored chain_repair is accepted; an unexplained 
   assert.equal((await verifyLedger(bad, keys, { chain, entries })).ok, false);
   const ev = structuredClone(entries); ev[4].entry.signatures[0].signature_b64 = ev[4].entry.signatures[1].signature_b64;
   assert.equal((await verifyLedger(report, keys, { chain, entries: ev })).ok, false);
+});
+
+
+test('parsePayment reads a finalized EUDemo (CIS-2) transfer whose memo names a PayOnce payable', () => {
+  const ws = {
+    status: 'finalized', outcome: 'success',
+    sender: '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs',
+    to: '4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg',
+    tokenId: 'EUDemo', tokenAmount: { decimals: 6, value: '10000' },
+    memo: '783d70617961626c653a34326a615a5a676436396f58634757504e6a436a5966636265345a326679657759417779664642485a4c71567a6d526a4e423a3131',
+    transactionHash: '690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214',
+    blockHashes: ['875d18717c9d14901a428420886abd9580e7eade5f0ed848405efdad8b78e624'],
+  };
+  const pay = parsePayment(ws);
+  assert.equal(pay.token_id, 'EUDemo');
+  assert.equal(pay.payee, ws.to);
+  assert.equal(pay.amount_micro, '10000');
+  assert.equal(pay.payable_id, '11');
+  assert.equal(pay.book, null);
+  assert.match(paymentAmountDetail(pay), /10000 EUDemo/);
+  assert.equal(parsePayment({ ...ws, outcome: 'reject' }), null);
+  assert.equal(parsePayment({ ...ws, memo: '00' }), null);
+});
+
+test('recordedVerdictHolds accepts an honest UNVERIFIED record and requires a name on MATCH', () => {
+  assert.equal(recordedVerdictHolds({ verdict: 'UNVERIFIED', invoice_name: null }), true);
+  assert.equal(recordedVerdictHolds({ verdict: 'MATCH', verified_name: 'PayOnce Labs' }), true);
+  assert.equal(recordedVerdictHolds({ verdict: 'MATCH', verified_name: null }), false);
+  assert.equal(recordedVerdictHolds({ verdict: 'NOPE' }), false);
 });

@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson, sha256Hex } from './vop.mjs';
 import { verifyOne, PQ_ALG, SLH_ALG } from './pq-receipt.mjs';
-import { messageFor, parsePayment, parseBinding } from './pq-attest.mjs';
+import { messageFor, parsePayment, parseBinding, recordedVerdictHolds, paymentAmountDetail } from './pq-attest.mjs';
 import { entryHash } from './vop-ledger.mjs';
 
 const PQ_SAFE = new Set(['sha256', 'ml-dsa', 'slh-dsa']);
@@ -14,7 +14,7 @@ export const survivesQDay = (row) => row.rests_on.every((r) => PQ_SAFE.has(r));
  * receipt: the GET /api/pq/receipt/:tx body. keys: { ml_b64, slh_b64, pin_ml?, pin_slh? }.
  * chain(hash) -> wallet-proxy submissionStatus (optional: re-reads history now). ledgerEntry: the stored ledger row (optional).
  */
-export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry = null, books = ['<13172,0>', '<13173,0>'] } = {}) {
+export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry = null, books = ['<13172,0>', '<13173,0>', '<13150,0>'] } = {}) {
   const rows = [];
   const row = (ok, label, rests_on, detail = '') => rows.push({ ok: !!ok, label, rests_on, detail });
   const r = receipt?.record;
@@ -40,7 +40,7 @@ export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry =
     const ps = await chain(r.payment.tx).catch(() => null);
     const pay = parsePayment(ps, books);
     row(ps?.blockHashes?.[0] === pinOf('payment'), 'Chain today: the payment is still in the pinned block', ['sha256', 'concordium-history'], pinOf('payment')?.slice(0, 16));
-    row(pay && pay.payee === r.payment.payee && pay.amount_micro === r.payment.amount_micro && pay.book === r.payment.book, 'Chain today: same pay_ccd, payee and amount', ['ed25519', 'concordium-history'], pay ? `${pay.amount_micro} µCCD -> ${pay.payee.slice(0, 8)}…` : 'not found');
+    row(pay && pay.payee === r.payment.payee && pay.amount_micro === r.payment.amount_micro && pay.book === r.payment.book, 'Chain today: same payment, payee and amount', ['ed25519', 'concordium-history'], paymentAmountDetail(pay));
     if (r.payee_binding) {
       const bs = await chain(r.payee_binding.tx).catch(() => null);
       const b = parseBinding(bs, { payee: r.payment.payee, book: r.payment.book, proofAnchor: r.verdict.proof_anchor });
@@ -48,6 +48,6 @@ export async function verifyReceipt(receipt, keys, { chain = null, ledgerEntry =
       row(b?.proof_anchor && b.proof_anchor === r.verdict.proof_anchor, 'The payee signed accept_payee carrying this proof_anchor', ['ed25519'], r.verdict.proof_anchor?.slice(0, 16));
     }
   }
-  row(r?.verdict?.verdict === 'MATCH', `Verdict the agent acted on: ${r?.verdict?.verdict} (${r?.verdict?.source})`, ['zk-discrete-log', 'sha256'], r?.verdict?.verified_name ?? '');
+  row(recordedVerdictHolds(r?.verdict), `Verdict the agent acted on: ${r?.verdict?.verdict} (${r?.verdict?.source})`, ['zk-discrete-log', 'sha256'], r?.verdict?.verified_name ?? r?.verdict?.invoice_name ?? '');
   return { ok: rows.every((x) => x.ok), rows, q_day: rows.map((x) => ({ ...x, survives: survivesQDay(x) })) };
 }

@@ -59,9 +59,9 @@ import { registerWithFreshId, foldDiscoveredIds } from './fresh-id.mjs';
 import { ledgerForDecide } from './ledger.mjs';
 import { vopRoutes, ledger, pq, pqAttest, pqNameFor } from './vop-routes.mjs';
 
-setPqReceiptHook(async ({ payment_tx, payee }) => {
-  const who = await pqNameFor(payee);
-  return pqAttest.attest({ payment_tx, name: who.name, name_source: who.source });
+setPqReceiptHook(async ({ payment_tx, payee, seller, payable_id }) => {
+  const who = await pqNameFor(payee, { seller, payable_id });
+  return pqAttest.attest({ payment_tx, name: who.name, name_source: who.source, supersede: 'fallback' });
 });
 
 import { maybeApplyKnownLedgerRepair } from './ledger-repair.mjs';
@@ -1257,7 +1257,7 @@ async function handleVerify(req, res, id) {
     checked_at: new Date().toISOString(), read_ms: Date.now() - started,
   });
   if (result.allPass && payHash) {
-    void pqNameFor(view.payee).then((who) => pqAttest.attest({ payment_tx: payHash, name: who.name, name_source: who.source })).catch(() => {});
+    void pqNameFor(view.payee, { seller: view.seller, payable_id: id }).then((who) => pqAttest.attest({ payment_tx: payHash, name: who.name, name_source: who.source, supersede: 'fallback' })).catch(() => {});
   }
   } catch (e) {
     if (!isNodeError(e)) throw e;
