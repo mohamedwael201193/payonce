@@ -1,5 +1,7 @@
 // CPQR-1 (Concordium PQ Release): live read API types and the tamper helpers for "Break the Vault".
 // Only the release authorization of a CPQR-1 vault is post-quantum (hash-based WOTS+/SHA-256 signature checked on chain).
+import { PUBLIC_API_BASE } from '../app/verifier'
+
 export interface CpqrVault {
   live: boolean
   read_at: string
@@ -28,7 +30,7 @@ export interface CpqrVerify {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const r = await fetch(path, { headers: { accept: 'application/json' } })
+  const r = await fetch(`${PUBLIC_API_BASE}${path}`, { headers: { accept: 'application/json' } })
   if (!r.ok) throw new Error(`${path} ${r.status}`)
   return (await r.json()) as T
 }
@@ -40,7 +42,7 @@ export async function fetchReferenceRelease(): Promise<string> {
   return (await r.text()).trim()
 }
 export async function postCpqrVerify(param_hex: string, lock_id?: number): Promise<CpqrVerify> {
-  const r = await fetch('/api/cpqr/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lock_id == null ? { param_hex } : { param_hex, lock_id }) })
+  const r = await fetch(`${PUBLIC_API_BASE}/api/cpqr/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lock_id == null ? { param_hex } : { param_hex, lock_id }) })
   const body = (await r.json().catch(() => ({}))) as CpqrVerify & { error?: { message?: string } }
   if (!r.ok) throw new Error(body.error?.message ?? `verify ${r.status}`)
   return body
