@@ -129,15 +129,20 @@ const chainUnreachable = (res, e) =>
 // is a retryable 503, never a 500 that reads as a bug in the API.
 export function isNodeError(e) {
   const msg = String(e?.message ?? e ?? '');
-  if ([4, 8, 14].includes(Number(e?.code))) return true; // gRPC DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED, UNAVAILABLE
-  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|\b429\b|\b502\b|\b503\b|\b504\b|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|socket disconnected|No connection established|fetch failed|network|node busy|node_busy|Too Many Requests|TLS|unexpected eof|Connection dropped|EHOSTUNREACH|ENETUNREACH/i.test(msg);
+  const code = e?.code;
+  // Numeric gRPC codes: UNKNOWN 2, DEADLINE_EXCEEDED 4, INTERNAL 13, UNAVAILABLE 14, RESOURCE_EXHAUSTED 8.
+  if ([2, 4, 8, 13, 14].includes(Number(code))) return true;
+  if (/^(UNAVAILABLE|INTERNAL|UNKNOWN|DEADLINE_EXCEEDED|RESOURCE_EXHAUSTED|CANCELLED)$/i.test(String(code ?? ''))) return true;
+  // protobuf-ts RpcError sometimes has an empty message; the method/service name is the signal.
+  if (e?.methodName || e?.serviceName) return true;
+  return /UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|Received HTTP status code (429|502|503|504)|\b429\b|\b502\b|\b503\b|\b504\b|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|socket hang up|socket disconnected|No connection established|fetch failed|network|node busy|node_busy|Too Many Requests|TLS|unexpected eof|Connection dropped|EHOSTUNREACH|ENETUNREACH|serialization failure/i.test(msg);
 }
 export function isStoreError(e) {
   return /out of range for type integer|invalid input syntax for type|deadlock detected|could not connect to server|the database system is|too many clients|connection terminated unexpectedly|ECONNRESET/i.test(String(e?.message ?? e ?? ''));
 }
 
 const internal = (res, e) => {
-  console.error('[api] internal error:', e?.message ?? e);
+  console.error('[api] internal error:', e?.message || e, e?.code, e?.methodName ?? '', e?.stack ?? '');
   apiError(res, 500, 'internal', 'server', 'Something went wrong on our side. Nothing was sent unless a transaction link appears above.');
 };
 

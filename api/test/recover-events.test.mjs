@@ -44,3 +44,14 @@ test('listBlockTransactionEvents retries a transient node drop, then returns the
   assert.equal(out[0].hash, 'ok');
   assert.equal(n, 2);
 });
+
+test('isNodeError treats an empty-message gRPC INTERNAL as a node error, not a raw 500', () => {
+  const e = new Error('');
+  e.code = 'INTERNAL';
+  e.methodName = 'GetBlockItemStatus';
+  e.serviceName = 'concordium.v2.Queries';
+  assert.equal(isNodeError(e), true);
+  const numeric = new Error('');
+  numeric.code = 13;
+  assert.equal(isNodeError(numeric), true);
+});
