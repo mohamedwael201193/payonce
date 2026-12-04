@@ -8,6 +8,28 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - PQ-signed records, anchored on chain, for payee bindings, payments and the verdict-ledger head.
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
+## CPQR-1: Concordium PQ Release
+
+Reference implementation by PayOnce, built by devmo ([github.com/mohamedwael201193/payonce](https://github.com/mohamedwael201193/payonce)). Spec: [CPQR-1](https://github.com/mohamedwael201193/payonce/blob/main/docs/CPQR-1.md).
+
+Sign and verify post-quantum release authorizations for the `concordium_pq_vault` contract: WOTS+ (w=16, SHA-256) one-time signatures under a Merkle tree, verified on chain by the contract before it releases CCD to a payee with a VoP Match. Live vault on testnet: `<13228,0>`.
+
+```bash
+npx payonce-pq-verify cpqr keygen ./owner.cpqr.json --height 10        # secret key file (mode 600) + public root
+npx payonce-pq-verify cpqr register ./owner.cpqr.json --owner <acct>   # register_pq_key param, PoP with leaf 0
+npx payonce-pq-verify cpqr sign ./owner.cpqr.json --owner <acct> --lock 0 --seller <acct> --payee <acct> --amount 10000 --ref <hex>
+npx payonce-pq-verify cpqr verify <param_hex> --lock 0
+npx payonce-pq-verify cpqr status
+```
+
+```js
+import { concordiumPqRelease as cpqr } from 'payonce-pq-verify';   // also 'payonce-pq-verify/cpqr'
+const rel = cpqr.signRelease({ file, vault: '<13228,0>', owner, lockId: 0n, seller, payee, amountMicroCcd: 10000n, payableRef });
+cpqr.verifyRelease({ paramHex: rel.param_hex, vault, owner, root, seed, height, amountMicroCcd: 10000n, payableRef });
+```
+
+MCP tools (`payonce-pq-mcp`): `concordium_pq_keygen`, `concordium_pq_sign_register`, `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status`. Signing is local and write-ahead: the key file moves to the next one-time key before a signature is returned. No tool sends a transaction.
+
 ## Use it
 
 ```bash

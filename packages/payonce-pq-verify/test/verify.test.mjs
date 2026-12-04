@@ -48,7 +48,7 @@ test('PVOPC1 challenge: fresh answer with the bound key', () => {
 test('MCP: lists verify_pq_receipt and answers initialize', async () => {
   assert.ok(TOOLS.find((t) => t.name === 'verify_pq_receipt'));
   const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head', 'verify_pq_ledger', 'verify_xchain']);
+  assert.deepEqual(r.result.tools.map((t) => t.name), ['verify_pq_receipt', 'verify_pq_binding', 'verify_pq_ledger_head', 'verify_pq_ledger', 'verify_xchain', 'concordium_pq_keygen', 'concordium_pq_sign_register', 'concordium_pq_sign_release', 'concordium_pq_verify_release', 'concordium_pq_vault_status']);
   assert.equal((await handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })).result.serverInfo.name, 'payonce-pq-verify');
 });
 

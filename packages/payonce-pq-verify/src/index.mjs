@@ -340,3 +340,8 @@ export async function checkXBinding({ account, chain = 'evm', api = DEFAULT_API,
   if (!r.ok) throw new Error(`xchain record -> HTTP ${r.status}`);
   return verifyXBinding(await r.json(), { account, chain, chainStatus: walletProxy(fetchImpl) });
 }
+
+// CPQR-1 (Concordium PQ Release): hash-based post-quantum release authorization for Concordium vaults.
+// Reference implementation by PayOnce, built by devmo. Spec: docs/CPQR-1.md.
+export * as concordiumPqRelease from './cpqr.mjs';
+export * as concordiumPqReleaseTools from './cpqr-tools.mjs';

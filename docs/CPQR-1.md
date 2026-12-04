@@ -1,0 +1,203 @@
+# CPQR-1: Concordium PQ Release, authored by PayOnce (devmo)
+
+**Status:** v1, live on Concordium testnet. **Reference implementation** by PayOnce, built by devmo: [github.com/mohamedwael201193/payonce](https://github.com/mohamedwael201193/payonce).
+
+| Part | Where |
+| --- | --- |
+| Contract | [`contracts/concordium_pq_vault`](../contracts/concordium_pq_vault) (`concordium_pq_vault`), verifiable build in `verifiable/` |
+| Signer + verifier (JS) | [`packages/payonce-pq-verify/src/cpqr.mjs`](../packages/payonce-pq-verify/src/cpqr.mjs), exported as `concordiumPqRelease` |
+| Agent tools (MCP) | `concordium_pq_keygen`, `concordium_pq_sign_register`, `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
+| Live vault | testnet `<13228,0>`, module `040750ad1c6db7045143a3f34f2f76c54025c723c15b51d6535858737590daa5` |
+| Test vectors | [`packages/payonce-pq-verify/test/cpqr.vector.json`](../packages/payonce-pq-verify/test/cpqr.vector.json), checked by both the Rust and JS suites |
+| Live run | [`docs/proof/PQ_GATED_RELEASE.md`](proof/PQ_GATED_RELEASE.md) |
+
+## 1. What CPQR-1 does
+
+A CPQR-1 vault holds CCD in a Concordium smart contract. Funds leave a lock only when the contract itself verifies a **hash-based post-quantum signature** over the exact release (vault, lock, seller, payee, amount, payable reference) from the lock owner's registered PQ key, and, for any payee other than the owner, the payee has a **Verification-of-Payee Match** recorded on the PayOnce book. The signature check runs inside the contract on every release; there is no admin key, no upgrade path and no classical withdrawal entrypoint.
+
+Release authorization rests on SHA-256 preimage and second-preimage resistance only (WOTS+ one-time signatures under a Merkle tree, XMSS-style). Concordium account keys, transaction signatures and consensus are Concordium's own (Ed25519); CPQR-1 adds the post-quantum release condition on top of them.
+
+## 2. Roles and flow
+
+```
+owner (Concordium account + CPQR-1 key file)
+  1. keygen            2^h one-time WOTS+ keys -> Merkle root (secret stays in the owner's key file)
+  2. register_pq_key   root, seed, height, alg + proof of possession signed by one-time key 0
+  3. lock              payable: CCD + a 32-byte payable_ref                         -> lock_id
+  4. release           ReleaseParam signed by the next unused one-time key          -> CCD to payee
+     (the contract: lock open, leaf == next_leaf, VoP Match for payee, then WOTS+ + Merkle verify)
+  5. rotate_pq_key     signed by the current key AND the new key's leaf 0; a root is never reused
+```
+
+Anyone may call `attempt_release` with any parameter: a refusal is recorded on chain (counter + `Refused` event with the error code) instead of reverting. `release` is the strict form and reverts on any failure.
+
+## 3. Algorithm 1: WOTS+ (w=16, n=32, SHA-256) under a Merkle tree
+
+| Parameter | Value |
+| --- | --- |
+| alg id | `1` |
+| hash | SHA-256, n = 32 bytes |
+| Winternitz w | 16 (4-bit digits) |
+| chains | len1 = 64, len2 = 3, len = 67 |
+| signature | 67 × 32 = 2,144 bytes |
+| tree height h | 1..20 (live vault key: 10, i.e. 1,024 releases per key) |
+| auth path | h × 32 bytes |
+
+**Address (ADRS), 16 bytes:** `kind u8 ‖ 0x000000 ‖ a u32 BE ‖ b u32 BE ‖ c u32 BE`
+
+| kind | use | a | b | c |
+| --- | --- | --- | --- | --- |
+| 0 | chain step | leaf | chain i | step j |
+| 1 | leaf compression | leaf | 0 | 0 |
+| 2 | tree node | level (1..h) | index | 0 |
+| 3 | secret derivation (signer only) | leaf | chain i | 0 |
+
+**Functions** (‖ is concatenation; `seed` is the public seed):
+
+```
+F(seed, adrs, x)       = SHA256(seed ‖ adrs ‖ x)
+chain(x, leaf, i, s, k) = apply F with adrs(0, leaf, i, j) for j = s .. s+k-1
+sk_i(leaf)             = SHA256(sk_seed ‖ adrs(3, leaf, i, 0))           (signer side)
+pk_i(leaf)             = chain(sk_i, leaf, i, 0, 15)
+leaf_hash(leaf)        = SHA256(seed ‖ adrs(1, leaf, 0, 0) ‖ pk_0 ‖ … ‖ pk_66)
+node(level, idx, L, R) = SHA256(seed ‖ adrs(2, level, idx, 0) ‖ L ‖ R)
+digits(d)              = 64 nibbles of d (high nibble first) ‖ 3 nibbles of csum = Σ(15 − d_i), big-endian
+sign(d, leaf)          = [ chain(sk_i, leaf, i, 0, m_i) ]_i            with m = digits(d)
+verify                 : pk_i = chain(sig_i, leaf, i, m_i, 15 − m_i); fold leaf_hash up the auth path
+                         (even index: node(L = current, R = sibling), odd index: node(L = sibling, R = current))
+                         and compare with the registered root
+```
+
+This is the SPHINCS+/XMSS tweakable-hash construction: every hash call is keyed by the public seed and a unique address, which blocks multi-target attacks across chains, leaves and keys.
+
+## 4. Domain separation and message formats
+
+Three 24-byte domain tags; a signature for one purpose can never verify for another.
+
+| Tag (ASCII, zero-padded to 24) | Hex |
+| --- | --- |
+| `Concordium/CPQR1/release` | `436f6e636f726469756d2f43505152312f72656c65617365` |
+| `Concordium/CPQR1/rotate\0` | `436f6e636f726469756d2f43505152312f726f7461746500` |
+| `Concordium/CPQR1/keypop\0` | `436f6e636f726469756d2f43505152312f6b6579706f7000` |
+
+Integers: `LE8` = u64 little-endian, `BE4` = u32 big-endian. Accounts are the 32 raw address bytes (base58check payload).
+
+```
+release digest = SHA256( TAG_RELEASE ‖ vault.index LE8 ‖ vault.subindex LE8 ‖ owner(32) ‖ root(32)
+                         ‖ leaf BE4 ‖ lock_id LE8 ‖ seller(32) ‖ payee(32) ‖ amount_microCCD LE8 ‖ payable_ref(32) )
+rotate digest  = SHA256( TAG_ROTATE ‖ vault LE8 LE8 ‖ owner ‖ root ‖ leaf BE4 ‖ new_alg u8 ‖ new_root ‖ new_seed ‖ new_height u8 )
+pop digest     = SHA256( TAG_POP ‖ vault LE8 LE8 ‖ owner ‖ alg u8 ‖ root ‖ seed ‖ height u8 )   signed by leaf 0
+```
+
+The digest binds the contract instance (no cross-vault replay), the owner and root (no cross-key replay), the leaf (each one-time key signs exactly one digest), the lock, both parties, the amount and the payable reference.
+
+**Contract parameters** (Concordium serialization: `Vec` = u32 LE length + items):
+
+```
+RegisterParam { alg u8, root [32], seed [32], height u8, pop_sig Vec<[32]>, pop_path Vec<[32]> }
+ReleaseParam  { lock_id u64, seller Account, payee Account, leaf u32, sig Vec<[32]>, path Vec<[32]> }
+RotateParam   { new_alg u8, new_root, new_seed, new_height u8, leaf u32, sig, path, new_pop_sig, new_pop_path }
+```
+
+A height-10 `ReleaseParam` is 2,548 bytes.
+
+## 5. Contract rules (normative)
+
+1. `register_pq_key`: alg must be supported (`-25`), 1 ≤ height ≤ 20 (`-4`), the root never registered before by anyone (`-24`), the PoP must verify at leaf 0 (`-26`). `next_leaf` starts at 1.
+2. `lock` (payable, amount > 0) requires a registered key; it records owner, amount, payable_ref, time.
+3. `release` / `attempt_release` check, **in this order**, and refuse at the first failure:
+   lock exists and is open (`-7`, `-8`) → owner has a key (`-5`) → keys left (`-11`) → leaf not spent (`-9`) → leaf equals `next_leaf` (`-10`) → signature shape (`-12`) → VoP gate when payee ≠ owner: book readable (`-14`), payee in book (`-15`), Bound (`-16`), matured (`-17`), owner's acknowledgement exists (`-18`) for the current version (`-20`) with verdict Match (`-19`) → **WOTS+ + Merkle verify** (`-13`).
+   Every refusable condition is checked before the signature, so a valid one-time signature is never consumed by a release that would fail for another reason.
+4. On success: `next_leaf += 1`, the lock becomes `Released{seller, payee, leaf, at}`, CCD is transferred to the payee, and a `Released` event logs the digest, a proof anchor and the VoP evidence hash.
+5. A payee equal to the lock owner (refund) skips the VoP gate and still requires the PQ signature.
+6. `rotate_pq_key` needs the current key's next leaf over the rotate digest **and** the new key's PoP; the new root must be unused.
+7. Views: `view`, `get_key`, `get_lock`, `release_digest`, `impl_info` (`impl: "PayOnce CPQR-1"`, spec link, scheme).
+
+Error codes `-1..-26` are listed in `cpqr.mjs` (`ERRORS`) and `src/lib.rs`.
+
+## 6. Threat model
+
+| Attacker can | CPQR-1 answer |
+| --- | --- |
+| Forge signatures with a quantum computer (Shor) | No ECC/RSA in the release path; WOTS+/Merkle rest on SHA-256 (Grover leaves ~128-bit security at n = 32) |
+| Replay a published release | Lock is no longer open (`-8`) and the leaf is spent (`-9`) |
+| Re-aim a published signature at another lock, payee or amount | All are inside the digest: verify fails (`-13`) |
+| Pick another leaf | Leaves are strictly sequential (`-9`, `-10`) |
+| Replay across vaults or keys | Vault address, owner and root are in the digest |
+| Register someone else's root | PoP at leaf 0 bound to vault + owner; roots are single-use |
+| Send funds to an unverified payee with a valid signature | VoP gate: Bound, matured, Match acknowledged by the owner |
+| Steal the owner's Ed25519 key | Cannot release: every release needs the PQ key |
+| Make the signer reuse a one-time key (crash, retry) | The signer advances and saves `next_leaf` before it returns any signature (write-ahead) |
+
+## 7. Integration guide
+
+```js
+import { concordiumPqRelease as cpqr } from 'payonce-pq-verify';   // or 'payonce-pq-verify/cpqr'
+
+// 1. key (secret file: mode 600, keep it out of any repo)
+const { secret, public: pub } = cpqr.keygen({ height: 10 });
+cpqr.saveKey('/secure/owner.cpqr.json', secret);
+
+// 2. registration parameter (PoP with leaf 0) -> send concordium_pq_vault.register_pq_key from the owner account
+const reg = cpqr.signRegister({ file: '/secure/owner.cpqr.json', vault: '<13228,0>', owner: OWNER });
+
+// 3. release parameter -> send concordium_pq_vault.release from any account
+const rel = cpqr.signRelease({ file: '/secure/owner.cpqr.json', vault: '<13228,0>', owner: OWNER,
+  lockId: 0n, seller, payee, amountMicroCcd: 10000n, payableRef, leaf: onChainNextLeaf });
+
+// 4. anyone can check it
+cpqr.verifyRelease({ paramHex: rel.param_hex, vault, owner: OWNER, root: pub.root, seed: pub.seed,
+  height: pub.height, amountMicroCcd: 10000n, payableRef });
+```
+
+CLI: `npx payonce-pq-verify cpqr keygen|register|sign|verify|status`. MCP: run `payonce-pq-mcp` and call `concordium_pq_sign_release` / `concordium_pq_verify_release`. Before signing for the PayOnce vault, the tool cross-checks its digest against the contract's `release_digest` view and the on-chain next leaf.
+
+Signer rules: one key file per owner and vault; never restore an older copy of a key file (it would point at a spent leaf); back up the file after each signature; rotate before `next_leaf` reaches `2^h`.
+
+## 8. Test vectors
+
+TEST KEY, public on purpose: `sk_seed = 11…11`, `seed = 22…22`, h = 3, vault `<13300,0>`, owner `42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB`, seller = payee `3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue`, lock 7, leaf 5, 10000 µCCD, payable_ref `ab…ab`.
+
+| Value | Hex |
+| --- | --- |
+| `adrs(0,5,2,3)` | `00000000000000050000000200000003` |
+| `sk_0(leaf 5)` | `4cde6e10a71f774d03924f57062b8e086536886e24628873b0eea5b7327bb896` |
+| `F(seed, adrs(0,5,0,0), sk_0)` | `728bb579191cdffb7d66edd42c50715d4c1ce81b31f84d86afa90539b48bcaa9` |
+| `pk_0(leaf 5)` | `6613f0f71154b02b2fb5ddb8e1f03e4b81cd9351c5505aec26e4f48247c805d2` |
+| `leaf_hash(5)` | `cd227072669777e1b5bb229008c85179f969f63585035434a754c6b51b6362bb` |
+| root | `7c49c7433243d57ac559ee8cb66349814554b5f6f606a650ad8acccf5fd2b3d2` |
+| PoP digest (alg 1) | `64e624de5ed6344e2469de79dfd556ff346ac5cf54c0576d9579a49ca0385aa1` |
+| release digest | `08ba119e56b3ab901064cd25c197cdbdbd628fa97fe68e8c48dcfc545fb27d2a` |
+| digits(release digest) | `0,8,11,10,1,1,9,14,5,6,11,3,10,11,9,0,1,0,6,4,12,13,2,5,12,1,9,7,12,13,11,13,11,13,6,2,8,15,10,9,7,15,14,6,8,14,8,12,4,8,13,12,15,12,5,4,5,15,11,2,7,13,2,10,1,11,2` |
+| auth path (leaf 5) | `beda7102…89f3a4`, `72924c82…d675d8`, `5b35869c…3c473f` |
+| rotate digest (leaf 6 → root `cd…cd`, seed `ef…ef`, h 10) | `f0dc95a34ebba622ce8fb7193cba48c38608efade6779030349ef3a4b505d487` |
+
+The full signature, auth path, `ReleaseParam` (2,324 bytes) and `RegisterParam` (2,314 bytes) are in the vector file.
+
+## 9. Cost
+
+Measured with `concordium-smart-contract-testing` (same energy accounting as the chain) and on testnet.
+
+| Operation | Energy (NRG) |
+| --- | --- |
+| WOTS+ h=10 verify alone | 4,348 – 4,956 |
+| Lamport-SHA256 h=10 verify (rejected alternative, 16.8 KB parameter) | 19,671 |
+| Full `release` on testnet (VoP cross-calls + verify + transfer), tx total | **6,866** ([`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28)) |
+| `register_pq_key` with PoP | 5,248 |
+
+A release costs about 14 simple CCD transfers (501 NRG each). For comparison, Ethereum WOTS+ verifiers report 47.8k gas (QVault, Keccak) to 222k gas (poqeth).
+
+## 10. Prior art and what CPQR-1 takes from it
+
+| Work | Link | Adopted |
+| --- | --- | --- |
+| XMSS (RFC 8391), QRL | [rfc-editor.org/rfc/rfc8391](https://www.rfc-editor.org/rfc/rfc8391), [theqrl.org](https://www.theqrl.org/) | Merkle tree of WOTS+ keys, stateful one-time leaves |
+| SPHINCS+ / SLH-DSA (FIPS 205) | [csrc.nist.gov/pubs/fips/205/final](https://csrc.nist.gov/pubs/fips/205/final) | Seeded tweakable hash with typed addresses |
+| QoreChain hybrid signing and key binding | [docs.qorechain.io/qoresign/spec/hybrid-signing-v1](https://docs.qorechain.io/qoresign/spec/hybrid-signing-v1/), [key binding](https://docs.qorechain.io/build-before-qday/key-binding/), [ALGORITHM_AGILITY.md](https://github.com/qorechain/qorechain-core/blob/main/docs/ALGORITHM_AGILITY.md) | Proof of possession at registration, dual-signed rotation, refusing a previously used key, algorithm ids. Ideas only; no code copied |
+| QVault (WOTS+-128/XMSS vault on Ethereum, 47,795 gas verify) | [github.com/regitxx/qvault](https://github.com/regitxx/qvault); also [qvltmy/quantum-vault](https://github.com/qvltmy/quantum-vault) | Contract-held funds released by an on-chain hash-based verifier |
+| poqeth (ASIA CCS '25) | [eprint.iacr.org/2025/091](https://eprint.iacr.org/2025/091) | Gas/energy benchmarking of on-chain WOTS+ / XMSS |
+| Lifeboat: PQ Vault (ETHGlobal Mumbai) | [ethglobal.com/showcase/lifeboat-pq-vault-pus9k](https://ethglobal.com/showcase/lifeboat-pq-vault-pus9k) | WOTS+/XMSS key that controls vault funds; vault, action and leaf bound into the signed digest |
+| Quantum canaries (QCAP, Bitcoin puzzle canary) | [Bitcoin puzzle transaction](https://privatekeys.pw/puzzles/bitcoin-puzzle-tx) | Public funded challenge with a visible attempt counter |
+| EIP-8141, EIP-8425, Vitalik's quantum emergency post, EF leanXMSS | [ethereum-magicians.org](https://ethereum-magicians.org/), [ethresear.ch: quantum emergency hard fork](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901), [github.com/leanEthereum](https://github.com/leanEthereum) | Hash-based signatures as the conservative PQ choice; release authorization as the place to enforce it |
+
+**What CPQR-1 adds:** the release is gated on a Verification-of-Payee Match in the same transaction, only hash-based keys are used, and it runs today on Concordium with a verifiable build.

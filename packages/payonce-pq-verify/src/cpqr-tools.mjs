@@ -1,0 +1,69 @@
+// Concordium PQ Release (CPQR-1) agent tools: keygen, sign, verify, vault status.
+// Reference implementation by PayOnce, built by devmo: https://github.com/mohamedwael201193/payonce
+// Signing is local and stateful (the key file advances before a signature is returned). Nothing here sends a
+// transaction: the signed ReleaseParam is submitted by the lock owner's own Concordium wallet.
+import fs from 'node:fs';
+import * as P from './cpqr.mjs';
+
+export const DEFAULT_VAULT = '<13228,0>';
+const api0 = (o) => (o.api ?? process.env.PAYONCE_API_URL ?? 'https://payonce-api-n98a.onrender.com').replace(/\/$/, '');
+const need = (o, ks) => { for (const k of ks) if (o[k] === undefined || o[k] === null || o[k] === '') throw new Error(`${k} required`); };
+
+/** New CPQR-1 key. Writes the SECRET key file (mode 600, refuses to overwrite) and returns only the public key. */
+export function keygenTool({ key_file, height = 10 }) {
+  need({ key_file }, ['key_file']);
+  if (fs.existsSync(key_file)) throw new Error('key_file exists: refusing to overwrite a stateful one-time key');
+  const k = P.keygen({ height: Number(height) });
+  P.saveKey(key_file, k.secret);
+  return { public_key: k.public, one_time_keys: 2 ** k.public.height, next_leaf: 0, note: 'leaf 0 is used for the registration proof of possession (signRegister)' };
+}
+
+/** Registration parameter (proof of possession with leaf 0) for register_pq_key. */
+export function signRegisterTool({ key_file, vault = DEFAULT_VAULT, owner }) {
+  need({ key_file, owner }, ['key_file', 'owner']);
+  const r = P.signRegister({ file: key_file, vault, owner });
+  return { entrypoint: 'concordium_pq_vault.register_pq_key', vault, ...r, param_bytes: r.param_hex.length / 2 };
+}
+
+/**
+ * Sign a release with the next unused one-time key. If `check_api` (default true for the default vault), the
+ * digest is cross-checked against the contract's release_digest view via the PayOnce API before signing,
+ * and the leaf must equal the on-chain next leaf.
+ */
+export async function signReleaseTool(a, { fetchImpl = fetch } = {}) {
+  const o = { vault: DEFAULT_VAULT, ...a };
+  need(o, ['key_file', 'owner', 'lock_id', 'seller', 'payee', 'amount_micro_ccd', 'payable_ref']);
+  const key = P.loadKey(o.key_file);
+  const check = o.check_api ?? o.vault === DEFAULT_VAULT;
+  let onchain;
+  if (check) {
+    const q = new URLSearchParams({ lock_id: String(o.lock_id), seller: o.seller, payee: o.payee });
+    const r = await fetchImpl(`${api0(o)}/api/cpqr/digest?${q}`, { signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new Error(`digest check: HTTP ${r.status}`);
+    onchain = await r.json();
+    if (onchain.leaf !== key.next_leaf) throw new Error(`on-chain next leaf ${onchain.leaf} != key file next leaf ${key.next_leaf}: refusing to sign`);
+    const local = P.releaseDigest({ vault: o.vault, owner: o.owner, root: key.root, leaf: key.next_leaf, lockId: BigInt(o.lock_id), seller: o.seller, payee: o.payee, amountMicroCcd: BigInt(o.amount_micro_ccd), payableRef: o.payable_ref }).toString('hex');
+    if (local !== onchain.contract_digest) throw new Error('digest differs from the contract release_digest view (wrong owner, amount or payable_ref?): refusing to sign');
+  }
+  const s = P.signRelease({ file: o.key_file, key, vault: o.vault, owner: o.owner, lockId: BigInt(o.lock_id), seller: o.seller, payee: o.payee, amountMicroCcd: BigInt(o.amount_micro_ccd), payableRef: o.payable_ref, leaf: onchain?.leaf });
+  return { entrypoint: 'concordium_pq_vault.release', vault: o.vault, lock_id: String(o.lock_id), leaf: s.leaf, digest: s.digest, digest_checked_on_chain: Boolean(check), param_hex: s.param_hex, param_bytes: s.param_bytes, next_leaf: s.leaf + 1 };
+}
+
+/** Verify a ReleaseParam. With root/seed/height/amount/payable_ref given: fully local. Otherwise via /api/cpqr/verify. */
+export async function verifyReleaseTool(a, { fetchImpl = fetch } = {}) {
+  need(a, ['param_hex']);
+  if (a.root && a.seed && a.height && a.amount_micro_ccd != null && a.payable_ref && a.owner) {
+    const v = P.verifyRelease({ paramHex: a.param_hex, vault: a.vault ?? DEFAULT_VAULT, owner: a.owner, root: a.root, seed: a.seed, height: Number(a.height), amountMicroCcd: BigInt(a.amount_micro_ccd), payableRef: a.payable_ref });
+    return { mode: 'local', ...v };
+  }
+  const r = await fetchImpl(`${api0(a)}/api/cpqr/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ param_hex: a.param_hex, lock_id: a.lock_id }), signal: AbortSignal.timeout(30_000) });
+  const js = await r.json();
+  if (!r.ok) throw new Error(js?.error?.message ?? `HTTP ${r.status}`);
+  return { mode: 'api (on-chain key + lock read by PayOnce; pass root/seed/height/amount/payable_ref/owner to verify fully locally)', ...js };
+}
+
+export async function vaultStatusTool(a = {}, { fetchImpl = fetch } = {}) {
+  const r = await fetchImpl(`${api0(a)}/api/cpqr/vault`, { signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`vault status: HTTP ${r.status}`);
+  return r.json();
+}

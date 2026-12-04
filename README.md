@@ -55,6 +55,7 @@ Others check that a payout address is the agent’s registered wallet (for examp
 | Proof the payee holds the key now | PVOPC1 challenge-response with the bound key | `POST /api/pq/challenge` |
 | Agent-side enforcement | `require_pq=1` on any check: no PQ binding means not payable. MCP: `check_payee {require_pq: true}`, `verify_pq_binding`, `verify_pq_receipt` | [`/api/check-payee?…&require_pq=1`](https://payonce-api-n98a.onrender.com/api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo&require_pq=1) |
 | Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
+| Post-quantum release of contract-held CCD | **CPQR-1** (Concordium PQ Release): vault `<13228,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ root, verified on chain, to a payee with a VoP Match. 6,866 NRG per release | [spec](docs/CPQR-1.md) · [live run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
 
 Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.1.1`](https://www.npmjs.com/package/payonce-pq-verify).
 
@@ -66,6 +67,19 @@ npx payonce-pq-verify binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue
 npx payonce-pq-verify head                                # 5/5: both head signatures + the key anchor
 # from the repo: node packages/payonce-pq-verify/bin/payonce-pq-verify.mjs …  ·  node api/scripts/verify-pq.mjs
 ```
+
+### CPQR-1: Concordium PQ Release
+
+Release of CCD held in a CPQR-1 vault requires a hash-based post-quantum signature (WOTS+ w=16, SHA-256, Merkle tree of one-time keys) verified on chain by the Concordium contract, to a payee with a recorded VoP Match. Registration carries a proof of possession, rotation is signed by the old and the new key, roots are never reused, and every refused attempt is recorded on chain. Spec: [CPQR-1: Concordium PQ Release, authored by PayOnce (devmo)](docs/CPQR-1.md).
+
+| | |
+| --- | --- |
+| Vault (testnet) | `<13228,0>`, verifiable module `040750ad…590daa5` |
+| PQ release | [`a8a08d8b…`](https://ccdexplorer.io/testnet/transaction/a8a08d8b6a02e91c6ce3704aafb3b8e3905728e73722fc91763de648f82c7a28): 0.01 CCD to devmo, one-time key 1, 6,866 NRG |
+| Attacks refused on chain | payee swap, exact replay, used key, forged signature (twice), skipped leaf, payee without VoP Match: [all 7 tx](docs/proof/PQ_GATED_RELEASE.md#attack-suite-all-refused-on-chain) |
+| Challenge | 100 testnet CCD in lock 1: [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) |
+| Sign / verify | `npx payonce-pq-verify cpqr keygen\|register\|sign\|verify\|status`; MCP `concordium_pq_sign_release`, `concordium_pq_verify_release`, `concordium_pq_vault_status` |
+| API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify` |
 
 Migration: once Concordium's validators attest blocks with PQ signatures, the verifier adds that attestation as a second, independent witness for every pinned block. Records and formats stay the same. See [PQ_SPEC.md](PQ_SPEC.md).
 

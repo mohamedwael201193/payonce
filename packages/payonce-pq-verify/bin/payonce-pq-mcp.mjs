@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // payonce-pq-mcp: stdio MCP server (newline-delimited JSON-RPC 2.0) so agents verify PayOnce PQ Bridge evidence
-// locally, without trusting PayOnce's server. Tools: verify_pq_receipt, verify_pq_binding, verify_pq_ledger_head, verify_pq_ledger, verify_xchain.
+// locally, without trusting PayOnce's server. Tools: verify_pq_receipt, verify_pq_binding, verify_pq_ledger_head, verify_pq_ledger, verify_xchain,
+// and CPQR-1 (Concordium PQ Release): concordium_pq_keygen, concordium_pq_sign_register, concordium_pq_sign_release,
+// concordium_pq_verify_release, concordium_pq_vault_status. Signing is local; no tool sends a transaction.
 import { createInterface } from 'node:readline';
 import { checkReceipt, checkBinding, checkHead, checkXBinding, checkLedger, DEFAULT_API } from '../src/index.mjs';
+import { keygenTool, signRegisterTool, signReleaseTool, verifyReleaseTool, vaultStatusTool } from '../src/cpqr-tools.mjs';
 
 const api = process.env.PAYONCE_API_URL || DEFAULT_API;
 export const TOOLS = [
@@ -11,6 +14,11 @@ export const TOOLS = [
   { name: 'verify_pq_ledger_head', description: 'Verify the ML-DSA-65 and SLH-DSA co-signatures on PayOnce\'s verdict-ledger head and the on-chain PVOK1 key anchor.', inputSchema: { type: 'object', properties: {} } },
   { name: 'verify_pq_ledger', description: 'Verify the hash-chained verdict ledger. A prev-link break is accepted only when a later PVOR1 chain_repair carries both pinned PQ signatures and a finalized registerData PVOR1 anchor; any unexplained break fails.', inputSchema: { type: 'object', properties: {} } },
   { name: 'verify_xchain', description: 'Verify an optional PVOXB1 cross-chain payee address binding: an EVM (EIP-191) or Solana (ed25519) address bound to a Concordium payee by BOTH keys (foreign key + Concordium wallet), its statement hash anchored on Concordium. The foreign signature is checked locally. Binds two identities; moves no funds; the foreign signature is not post-quantum.', inputSchema: { type: 'object', properties: { account: { type: 'string', description: 'Concordium account of the payee' }, chain: { type: 'string', enum: ['evm', 'solana'], description: 'default evm' } }, required: ['account'] } },
+  { name: 'concordium_pq_keygen', description: 'CPQR-1 (Concordium PQ Release): create a hash-based post-quantum release key (WOTS+ w=16 / SHA-256 under a Merkle tree of 2^height one-time keys). Writes the secret key file locally (mode 600, never overwrites) and returns the public key (alg, root, seed, height).', inputSchema: { type: 'object', properties: { key_file: { type: 'string', description: 'path for the secret key file (keep it out of any repo)' }, height: { type: 'integer', minimum: 1, maximum: 20, description: 'default 10 (1024 one-time keys)' } }, required: ['key_file'] } },
+  { name: 'concordium_pq_sign_register', description: 'CPQR-1: build the register_pq_key parameter for a CPQR-1 vault: the public key plus a proof of possession signed with one-time key 0, bound to the vault and the owner account. Local; sends nothing.', inputSchema: { type: 'object', properties: { key_file: { type: 'string' }, vault: { type: 'string', description: '<index,subindex>; default the PayOnce testnet vault' }, owner: { type: 'string', description: 'Concordium account that will send register_pq_key' } }, required: ['key_file', 'owner'] } },
+  { name: 'concordium_pq_sign_release', description: 'CPQR-1: sign a release of a vault lock with the next unused one-time key and return the ReleaseParam hex for concordium_pq_vault.release. The key file advances before the signature is returned, so a one-time key never signs two messages. For the PayOnce vault the digest is first cross-checked against the contract release_digest view. Local signing; sends nothing.', inputSchema: { type: 'object', properties: { key_file: { type: 'string' }, vault: { type: 'string' }, owner: { type: 'string', description: 'lock owner account' }, lock_id: { type: 'integer' }, seller: { type: 'string' }, payee: { type: 'string' }, amount_micro_ccd: { type: 'string' }, payable_ref: { type: 'string', description: '64 hex' }, check_api: { type: 'boolean' } }, required: ['key_file', 'owner', 'lock_id', 'seller', 'payee', 'amount_micro_ccd', 'payable_ref'] } },
+  { name: 'concordium_pq_verify_release', description: 'CPQR-1: verify a ReleaseParam (WOTS+ one-time signature + Merkle path to the registered root) for a lock. Fully local when root, seed, height, owner, amount_micro_ccd and payable_ref are given; otherwise the PayOnce API reads the on-chain key and lock and verifies.', inputSchema: { type: 'object', properties: { param_hex: { type: 'string' }, lock_id: { type: 'integer' }, vault: { type: 'string' }, owner: { type: 'string' }, root: { type: 'string' }, seed: { type: 'string' }, height: { type: 'integer' }, amount_micro_ccd: { type: 'string' }, payable_ref: { type: 'string' } }, required: ['param_hex'] } },
+  { name: 'concordium_pq_vault_status', description: 'CPQR-1: live state of the PayOnce reference vault on Concordium testnet: balance, locks, releases, refused attempts recorded on chain, the registered post-quantum root and the next unused one-time key.', inputSchema: { type: 'object', properties: {} } },
 ];
 export async function callTool(name, args = {}, opts = {}) {
   const o = { api, ...opts };
@@ -19,13 +27,18 @@ export async function callTool(name, args = {}, opts = {}) {
   if (name === 'verify_pq_ledger_head') return checkHead(o);
   if (name === 'verify_pq_ledger') return checkLedger(o);
   if (name === 'verify_xchain') return checkXBinding({ account: String(args.account ?? ''), chain: args.chain ?? 'evm', ...o });
+  if (name === 'concordium_pq_keygen') return keygenTool(args);
+  if (name === 'concordium_pq_sign_register') return signRegisterTool(args);
+  if (name === 'concordium_pq_sign_release') return signReleaseTool({ api: o.api, ...args }, opts);
+  if (name === 'concordium_pq_verify_release') return verifyReleaseTool({ api: o.api, ...args }, opts);
+  if (name === 'concordium_pq_vault_status') return vaultStatusTool({ api: o.api }, opts);
   throw new Error(`unknown tool ${name}`);
 }
 export async function handle(msg, opts) {
   const { id, method, params } = msg ?? {};
   if (id === undefined || id === null) return null;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
-  if (method === 'initialize') return ok({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'payonce-pq-verify', version: '0.1.1' } });
+  if (method === 'initialize') return ok({ protocolVersion: params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'payonce-pq-verify', version: '0.2.0' } });
   if (method === 'ping') return ok({});
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {
