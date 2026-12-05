@@ -1,50 +1,50 @@
 {
  "mainnet": {
-  "agents_total": 5730,
-  "active": 5721,
-  "card_fetch_200": 5054,
-  "card_hash_matches": 4994,
-  "badge_present": 4381,
-  "badge_valid_official": 1404,
-  "agent_wallet_set": 4598,
+  "agents_total": 5763,
+  "active": 5754,
+  "card_fetch_200": 5091,
+  "card_hash_matches": 5031,
+  "badge_present": 4414,
+  "badge_valid_official": 1437,
+  "agent_wallet_set": 4629,
   "card_mentions_x402": 325,
-  "card_mentions_payment": 893,
-  "valid_badge_and_wallet": 1140,
+  "card_mentions_payment": 899,
+  "valid_badge_and_wallet": 1171,
   "owner_business_id": 6,
   "payee_business_id": 6,
   "vop_pass_today": 3,
   "distinct_owners": 116,
   "distinct_owners_business_id": 1,
   "owner_idp_breakdown_by_owner": {
+   "Global FinReg": 1,
    "Notabene": 29,
-   "Digital Trust Solutions": 86,
-   "Global FinReg": 1
+   "Digital Trust Solutions": 86
   },
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 1762,
-  "active": 1437,
-  "card_fetch_200": 1145,
-  "card_hash_matches": 1108,
-  "badge_present": 1049,
-  "badge_valid_official": 337,
-  "agent_wallet_set": 1574,
-  "card_mentions_x402": 258,
-  "card_mentions_payment": 231,
-  "valid_badge_and_wallet": 311,
+  "agents_total": 1772,
+  "active": 1446,
+  "card_fetch_200": 1155,
+  "card_hash_matches": 1118,
+  "badge_present": 1059,
+  "badge_valid_official": 346,
+  "agent_wallet_set": 1583,
+  "card_mentions_x402": 261,
+  "card_mentions_payment": 236,
+  "valid_badge_and_wallet": 319,
   "owner_business_id": 51,
   "payee_business_id": 33,
   "vop_pass_today": 3,
-  "distinct_owners": 371,
+  "distinct_owners": 376,
   "distinct_owners_business_id": 14,
   "owner_idp_breakdown_by_owner": {
-   "Concordium testnet IP": 347,
-   "Digital Trust Solutions TestNet": 10,
+   "Concordium testnet IP": 350,
    "Global FinReg Testnet": 11,
-   "Test IDP (Business)": 3
+   "Test IDP (Business)": 3,
+   "Digital Trust Solutions TestNet": 12
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-05T06:47:20Z"
+ "generated_at_utc": "2026-12-05T12:43:59Z"
 }
