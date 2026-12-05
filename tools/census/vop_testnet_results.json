@@ -2,13 +2,13 @@
  {
   "network": "testnet",
   "payee": "2wp16xFFyewikpMNy33EdoJfsStRnChKzUCYjnbRKJXRARcyD8",
-  "agents": 3,
-  "invoice_name_used": "",
+  "agents": 4,
+  "invoice_name_used": "ROOTLINE Procurement Agent",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "85af7848089d7ef194270c438a540955ee0e6f69dad4fe94337ac7f0efca0332"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"ROOTLINE Procurement Agent\".",
+  "evidence_hash": "46ae990acd62296abc11ceea25c716166cb54dc322fb847b86b43e9a05378269"
  },
  {
   "network": "testnet",
@@ -1288,6 +1288,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3eAzyCorFN1Sib4SG9kghjBpcHHz6L3ugMcvS6rCL7G2Y93eVN",
+  "agents": 1,
+  "invoice_name_used": "QHands reference worker-agent (TEAM)",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"QHands reference worker-agent (TEAM)\".",
+  "evidence_hash": "2f8036daaf719559d232f0a789077c04abf35bd640d6cc61c61c9d5d3afef6d8"
+ },
+ {
+  "network": "testnet",
   "payee": "3eM7mwKunBpXiTQDJri8nnpGBTTyc68eCZGLkVPXHR9LidndS3",
   "agents": 1,
   "invoice_name_used": "Lumos",
@@ -1532,12 +1543,12 @@
   "network": "testnet",
   "payee": "3k3YJ4GCcNJDdp7qN4Hd9KjkE11djnJXAW25SjRGeFvn7etdBW",
   "agents": 1,
-  "invoice_name_used": "Tughra demo agent",
+  "invoice_name_used": "Cosignet demo agent",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Tughra demo agent\".",
-  "evidence_hash": "3e0e2a83bc386202e90645aa2770164a7090459f5a73f1c9aebab1c3e68d364e"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Cosignet demo agent\".",
+  "evidence_hash": "35d4af6b1a8a4dfc76fd87b2eeb347989e5c5567b7ff9c511cb96fdef1c65751"
  },
  {
   "network": "testnet",
@@ -1609,12 +1620,12 @@
   "network": "testnet",
   "payee": "3o4S2qdd8zM2Tp2TkPiTeSepkCYHjxSRgkvmRd4h5GcP5rZZfF",
   "agents": 1,
-  "invoice_name_used": "Tughra demo seller",
+  "invoice_name_used": "Cosignet demo seller",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Tughra demo seller\".",
-  "evidence_hash": "54c1c56b0c279a9bbf3ff7b8670467fc3ca4073c364753f103bab2e666956db0"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Cosignet demo seller\".",
+  "evidence_hash": "d03df5f7c1480e750d9188f770a2339b562fabb9f24e55c16420bf1055ef9f71"
  },
  {
   "network": "testnet",
@@ -2245,6 +2256,17 @@
  },
  {
   "network": "testnet",
+  "payee": "42q3JgovhWPA5QNbgxEAzwwQz3uajQaXP5WqgqXKmuyWvhnLBg",
+  "agents": 1,
+  "invoice_name_used": "P2P Credit Agency",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "business",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee is a business identity, but no legal-name proof is anchored for it yet.",
+  "evidence_hash": "171392e81fa084db50e5a07393b147fe013eaa9662cefe03323d0aa9ccf11604"
+ },
+ {
+  "network": "testnet",
   "payee": "43GQBGRBSet41XhHLwppEacq8eF3BzRrZYhKUG3zYC44jrMwrc",
   "agents": 1,
   "invoice_name_used": "BadgeGate Demo Research Agent",
@@ -2440,6 +2462,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Spike Test Agent 1411\".",
   "evidence_hash": "3f84740c2cfee0777a6038c202944a1f3b3e89376bf5d8402a20426e1578337e"
+ },
+ {
+  "network": "testnet",
+  "payee": "4762fPMtqNVCikFzgXsWNERkSQYXWqi9FvbwGnoLg2hJH6qorG",
+  "agents": 1,
+  "invoice_name_used": "P2P Finance Pool Verifier",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "business",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee is a business identity, but no legal-name proof is anchored for it yet.",
+  "evidence_hash": "a57a0ba520b7bf1965e36c1293042ed6be2c0d43d3bb333d1b7f8d8b641f5372"
  },
  {
   "network": "testnet",
@@ -3177,17 +3210,6 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Helper Agent\".",
   "evidence_hash": "aec81559d2029514dda4f1b8a10f0c27e0f449d64ca29438aededfb074a32948"
- },
- {
-  "network": "testnet",
-  "payee": "4Q1DZWoNMXnpDoM49iNzWJ9HFYoTk9dREZe47NdC6E3uuyNHV1",
-  "agents": 1,
-  "invoice_name_used": "QHands reference worker-agent (TEAM)",
-  "verdict": "UNVERIFIED",
-  "identity_kind": "person",
-  "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"QHands reference worker-agent (TEAM)\".",
-  "evidence_hash": "0ad0d0e0434220e424f1c22fc14df5861bec5883976d9a3ec87811a9db00f1c4"
  },
  {
   "network": "testnet",

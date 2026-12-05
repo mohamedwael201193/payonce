@@ -1,16 +1,16 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-04T19:11:26Z",
+ "generated_at_utc": "2026-12-05T01:32:29Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
    "agents_total": 5730,
    "active": 5721,
-   "badge_valid_official": 1158,
-   "agents_that_pass_vop_today": 0,
-   "pct_pass_vop_today": 0.0,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1158,
+   "badge_valid_official": 1404,
+   "agents_that_pass_vop_today": 3,
+   "pct_pass_vop_today": 0.05,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1401,
    "payee_equals_owner_default": 4597,
    "payee_not_set": 1132,
    "owner_ne_payee": 1,
@@ -25,31 +25,31 @@
    }
   },
   "testnet": {
-   "agents_total": 1754,
-   "active": 1430,
-   "badge_valid_official": 295,
+   "agents_total": 1757,
+   "active": 1433,
+   "badge_valid_official": 332,
    "agents_that_pass_vop_today": 3,
    "pct_pass_vop_today": 0.17,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 292,
-   "payee_equals_owner_default": 1489,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 329,
+   "payee_equals_owner_default": 1491,
    "payee_not_set": 188,
-   "owner_ne_payee": 77,
+   "owner_ne_payee": 78,
    "owner_business_but_payee_personal": 3,
-   "distinct_owners": 364,
-   "distinct_owners_with_business_id": 12,
-   "cards_mentioning_x402_text": 256,
+   "distinct_owners": 366,
+   "distinct_owners_with_business_id": 14,
+   "cards_mentioning_x402_text": 257,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 342,
     "Global FinReg Testnet": 11,
     "Digital Trust Solutions TestNet": 10,
-    "Test IDP (Business)": 1
+    "Test IDP (Business)": 3
    }
   }
  },
  "check_payee_live_on_testnet_payees": {
-  "accounts_checked": 384,
+  "accounts_checked": 386,
   "verdicts": {
-   "UNVERIFIED": 383,
+   "UNVERIFIED": 385,
    "NO_MATCH": 1
   },
   "note": "invoice name used = the agent card name; UNVERIFIED means no published name proof for the account; a MATCH needs a name proof plus a payee-signed binding, which no account outside PayOnce has published yet"
@@ -73,7 +73,7 @@
   "note": "mainnet mode is identity-only: never MATCH, never payable. The payee book is testnet-only, so no mainnet account is bound to a legal name by its own signature"
  },
  "x402_sellers": {
-  "concordium_endpoints_checked": 6,
+  "concordium_endpoints_checked": 8,
   "rows": [
    {
     "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
@@ -112,6 +112,30 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
+    "endpoint": "https://qhands-api.onrender.com/x402/agent/verify-document-hash",
+    "network": "testnet",
+    "payTo": "4oxgZoYZcjBmqJ5HBcUeZXE8A53zrNqRropQvbux5485RQWRRo",
+    "amount": "50000",
+    "asset": "EUDemo",
+    "registry_agents_for_payTo": "1716",
+    "owner_ne_payTo": true,
+    "payTo_idp": "Concordium testnet IP",
+    "payTo_business_id": false,
+    "check_payee_verdict": "UNVERIFIED"
+   },
+   {
+    "endpoint": "https://qhands-api.onrender.com/x402/worker/verify-document-hash",
+    "network": "testnet",
+    "payTo": "3eAzyCorFN1Sib4SG9kghjBpcHHz6L3ugMcvS6rCL7G2Y93eVN",
+    "amount": "100000",
+    "asset": "EUDemo",
+    "registry_agents_for_payTo": "1722",
+    "owner_ne_payTo": true,
+    "payTo_idp": "Concordium testnet IP",
+    "payTo_business_id": false,
+    "check_payee_verdict": "UNVERIFIED"
+   },
+   {
     "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
     "network": "testnet",
     "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
@@ -139,7 +163,7 @@
     "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
     "network": "mainnet",
     "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-    "amount": "20000000",
+    "amount": "22000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "5120,5695,5696",
     "owner_ne_payTo": false,
@@ -151,8 +175,8 @@
   "unverified_means": "no published name proof for this payTo account. It is not a statement about the seller's honesty, and every Concordium seller we found is in the same position.",
   "payTo_not_in_registry": 1,
   "payTo_with_business_identity": 0,
-  "endpoints_probed": 19,
-  "answering_402": 8,
+  "endpoints_probed": 24,
+  "answering_402": 10,
   "non_concordium_402_networks": {
    "eip155": 26,
    "solana": 7,
@@ -163,7 +187,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-04T13:16:12Z",
+  "previous_generated_at_utc": "2026-12-04T19:11:26Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -172,14 +196,14 @@
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 17,
+    "new_agents": 3,
     "removed_agents": 0,
     "payee_changed": 1,
     "payee_changed_examples": [
      {
-      "token_id": 1735,
-      "from": "3MLMk6xCExUNV3NpXVNxiBQXKftTMEzPUnGbctbU3FtoCHEAG4",
-      "to": "4hijZx9hwAQncmL8LRda2VR7y8ZkhUn6twwEJkZiRNWXB7xoQH",
+      "token_id": 1722,
+      "from": "4Q1DZWoNMXnpDoM49iNzWJ9HFYoTk9dREZe47NdC6E3uuyNHV1",
+      "to": "3eAzyCorFN1Sib4SG9kghjBpcHHz6L3ugMcvS6rCL7G2Y93eVN",
       "owner_unchanged": true
      }
     ]
@@ -189,9 +213,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-04T19:11:26.783Z",
+  "verified_at_utc": "2026-12-05T01:32:29.435Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-04T19:11:03Z",
+  "census_generated_at_utc": "2026-12-05T01:32:13Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -207,21 +231,21 @@
     "agreement_rate": 1
    },
    "testnet": {
-    "accounts_in_census": 431,
-    "business_accounts_in_census": 13,
-    "business_accounts_checked": 13,
-    "sample_size": 38,
-    "agree": 13,
-    "mismatch": 25,
+    "accounts_in_census": 434,
+    "business_accounts_in_census": 15,
+    "business_accounts_checked": 15,
+    "sample_size": 40,
+    "agree": 16,
+    "mismatch": 24,
     "node_errors": 0,
     "census_unattributed": 0,
-    "agreement_rate": 0.342
+    "agreement_rate": 0.4
    }
   },
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "At most 0 of 5,730 agents in the Concordium mainnet registry (0.0%) meet the preconditions of a Verification-of-Payee check today; on testnet, 3 of 1,754.",
+  "headline": "At most 3 of 5,730 agents in the Concordium mainnet registry (0.05%) meet the preconditions of a Verification-of-Payee check today; on testnet, 3 of 1,757.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
@@ -233,7 +257,7 @@
    "payee_not_set": "No agentWallet on the token (payee falls back to the owner)."
   },
   "sources": "Registry lists and badge checks: Concordium's hosted agent-registry MCP/REST. Account identity providers: the public CCDExplorer account page (the census host cannot reach a node's gRPC port); the live check_payee reads the node directly. Cards: the agent_uri of each token, fetched once per run.",
-  "sample_verification": "Sample verification found disagreement or node errors: mainnet 0 mismatches, 0 node errors; testnet 25 mismatches, 0 node errors. Do not say 'verified on chain'; see tools/census/census_verification.json.",
+  "sample_verification": "Sample verification found disagreement or node errors: mainnet 0 mismatches, 0 node errors; testnet 24 mismatches, 0 node errors. Do not say 'verified on chain'; see tools/census/census_verification.json.",
   "x402_sellers_wording": "For x402 sellers say: no published name proof for its payTo account. Do not say the seller is unsafe, dishonest or fraudulent: UNVERIFIED is the answer for every Concordium seller found, including well-run ones.",
   "does_not_claim": [
    "that any agent is fraudulent",
