@@ -562,6 +562,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3F7tyARhs37kghJf8zUYBLbuz5TcZXKdp68CbAm9qbt9ntgY8f",
+  "agents": 3,
+  "invoice_name_used": "TICKR Verified",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"TICKR Verified\".",
+  "evidence_hash": "2892450b5d94ab24343a96ca8e6545324782feae344ff4382a114a65d28e272d"
+ },
+ {
+  "network": "testnet",
   "payee": "3FCRLpYrYdBNkbaBkrK2kmcnrdNqa4wSDYWGAWGZvG6Xi9eWtp",
   "agents": 247,
   "invoice_name_used": "DOTDOTDOT arena",
@@ -757,6 +768,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"SettleSafe Sentinel\".",
   "evidence_hash": "38a28e3ec3f967d770b5e972b2b176c554d9d61af1dbc8c20bb36c91f5b4e8ca"
+ },
+ {
+  "network": "testnet",
+  "payee": "3MCjrPVqmje2J3fapbExQcndShxD9Wept7JuHsggc4YhdLUBS3",
+  "agents": 1,
+  "invoice_name_used": "Allova agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Allova agent\".",
+  "evidence_hash": "40bda1145490b8f1e463e26fefe333561049a13e91cde107fa470f2e1fe6a3e6"
  },
  {
   "network": "testnet",
@@ -1673,6 +1695,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3kJVozUNXtXwRTbKQiUam6NT9YF36firNVAS4dMy1vbgyhbXD9",
+  "agents": 1,
+  "invoice_name_used": "Treasury Procurement Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Treasury Procurement Agent\".",
+  "evidence_hash": "25a7d9342fbfd5629525c014e5a525b1f6e85969f27507cd4899e72daf4d664b"
+ },
+ {
+  "network": "testnet",
   "payee": "3m2r8mcDcrju1sfpZNZsr75zCxasBJMwgXSGwGE8xU88TQ87em",
   "agents": 1,
   "invoice_name_used": "IoMarkets Demo Buyer Agent",
@@ -1728,6 +1761,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3mgeQLLsqDrzHqSTxn4uEFBzsSHPG3Dkg94FPmyb9gUEU3LpvF",
+  "agents": 3,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "be8a9b2026df0fd88da54277ccabf4da7178a3c9d60efe18c80bfd91b98f037b"
+ },
+ {
+  "network": "testnet",
   "payee": "3mkc5oTo5knbG3dKfvvumkUL4DbV4KZo8XsdszcNs9qV5SzjYZ",
   "agents": 1,
   "invoice_name_used": "Vouch",
@@ -1758,6 +1802,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Cosignet demo seller\".",
   "evidence_hash": "d03df5f7c1480e750d9188f770a2339b562fabb9f24e55c16420bf1055ef9f71"
+ },
+ {
+  "network": "testnet",
+  "payee": "3o8pUpz5i9dtAKDfFStqzoe1XhGhqQN7ZJgnXEh35CHn66CahP",
+  "agents": 1,
+  "invoice_name_used": "TrustGate Diligence Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"TrustGate Diligence Agent\".",
+  "evidence_hash": "9fa92ac776ae4b414cd2a23d16176d209bd0f7d338fe126f8ad71ae26193fe06"
  },
  {
   "network": "testnet",
@@ -2517,6 +2572,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
   "evidence_hash": "b372e7829e3115fd2aed711444063002949f8b22864e32bc99b4ef03afd70b4f"
+ },
+ {
+  "network": "testnet",
+  "payee": "44YWY8aSF3vhxvZ8168G9RePgc1DRGfLQbSFoXf6koBKoRAYXb",
+  "agents": 3,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "60cddb16e958d376fcb802e54831ebcb8494c98102791423daad2e1374398661"
  },
  {
   "network": "testnet",
@@ -3401,13 +3467,13 @@
  {
   "network": "testnet",
   "payee": "4PaYSPERpTeYjQ1yQ6fZCakVoxv8YTKhp7cSVo2mtEGgcG3fR2",
-  "agents": 2,
-  "invoice_name_used": "",
+  "agents": 5,
+  "invoice_name_used": "Research Assistant",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "4914c8fcf532f5b16bfca521dae47d43089cd170393dd2dbf2d8b0d2ba3f1b50"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Research Assistant\".",
+  "evidence_hash": "05527e0101cf7f5c0e06f9ca036c19f81477ee7af4419c7f1687a0b449e5876e"
  },
  {
   "network": "testnet",
@@ -3600,12 +3666,12 @@
   "network": "testnet",
   "payee": "4UYEuowPxPRBVzuHsECy4UwMxprgyTQd74B7HRuFsCYPohJEM3",
   "agents": 1,
-  "invoice_name_used": "Kit (Signet shopping agent)",
+  "invoice_name_used": "Moss (Signet shopping agent)",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Kit (Signet shopping agent)\".",
-  "evidence_hash": "25873ee804da8b30279866b916cbd5bc1de8e35073b8624c256f24896f66409d"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Moss (Signet shopping agent)\".",
+  "evidence_hash": "3dfaf5f490722caf69b503dff0b1d68b197a5d351c26e58a4f4e22accc9b4850"
  },
  {
   "network": "testnet",
