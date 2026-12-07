@@ -45,6 +45,17 @@
  },
  {
   "network": "testnet",
+  "payee": "2xtnwmmy8GZiqv3wCh7QrdVQhdyeXDavXWfkfzgDyzwph1oVwH",
+  "agents": 1,
+  "invoice_name_used": "Countersign-CCD Treasury Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Countersign-CCD Treasury Agent\".",
+  "evidence_hash": "10d5fcfdd0cd935d7c30f07423e606c3ff0d36573b63d4bef1fa0fb2d946e543"
+ },
+ {
+  "network": "testnet",
   "payee": "2y9qUzLpYNSMkvpf4BXjoc3dSi3L1ZAabykM7qwMSfQvcZ3yJk",
   "agents": 1,
   "invoice_name_used": "",
@@ -86,6 +97,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"APIX Verifier\".",
   "evidence_hash": "6ecddca003dfe607b9a9d8ef0bc829a0967c7e8b0b03f7af865c3f1d193eabb3"
+ },
+ {
+  "network": "testnet",
+  "payee": "2z8naD6nBRhyKWaXTvk1xS68EbjEUyhgFWbkDFbWWjCmUKQH2U",
+  "agents": 1,
+  "invoice_name_used": "VerifiedAnswers",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VerifiedAnswers\".",
+  "evidence_hash": "67ab3927f23551c69ea778c2f064af0cb7855159e1b1f905e0cffcf967757d48"
  },
  {
   "network": "testnet",
@@ -837,6 +859,28 @@
  },
  {
   "network": "testnet",
+  "payee": "3NJFyoWT4zZ2ktcowQevmdV913MmdfVmSRCqPS6exoL215j9z4",
+  "agents": 1,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "8eb0d965965ccb228d52795ee7a09f11badad98e559ff967d2f730688ca7a188"
+ },
+ {
+  "network": "testnet",
+  "payee": "3NQq1rF11BQWoAzfkyF6bpxwsmy9JQQaSVMZ94mRW4No5eckyM",
+  "agents": 1,
+  "invoice_name_used": "",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "a8c9d9255aaed67ac5ba2a1cf577302be4ebb9b040747543b37f5934fdce18e7"
+ },
+ {
+  "network": "testnet",
   "payee": "3NhMtEpNigfuZDrPR9KD2rmdfPVy6RQTePpnNw1zdNdic4muXt",
   "agents": 1,
   "invoice_name_used": "",
@@ -867,6 +911,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"ResearchBot\".",
   "evidence_hash": "1f1c756b1475e65f8144d8a164166b940a8d1d9400be9d9d7dab990964cc7bc6"
+ },
+ {
+  "network": "testnet",
+  "payee": "3PtmDAG3QwdkefD9D4N2kAnVo3yw2kS8HcwP3T6Tw1HRwkLiGB",
+  "agents": 1,
+  "invoice_name_used": "Fuse Verified x402 Intel Seller",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Fuse Verified x402 Intel Seller\".",
+  "evidence_hash": "2bd0cd07a7564924abede234798f4d4827dead05cbba0a2c20a1fe9b320122e1"
  },
  {
   "network": "testnet",
@@ -1376,6 +1431,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3cRAn3vy8Hko2ZBwDQ2gi9d59C7BJqBY1YWrE5HAu9pnJj31R7",
+  "agents": 2,
+  "invoice_name_used": "Ledgerline research tools",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Ledgerline research tools\".",
+  "evidence_hash": "163a4388d9eb4d5d87bf5ef485876871c882a95e8907112b2c582d9fd7457c72"
+ },
+ {
+  "network": "testnet",
   "payee": "3cSto8r2rmJgxujaZvaxXiksezDk3ekk9uT4nK27y97t2oDtfb",
   "agents": 1,
   "invoice_name_used": "Recourse Gatekeeper",
@@ -1498,13 +1564,13 @@
  {
   "network": "testnet",
   "payee": "3fnYqbEn3uBknLFzwpgNn88g5oSU46AVA3Vxfesttaz318eR1B",
-  "agents": 1,
-  "invoice_name_used": "",
+  "agents": 2,
+  "invoice_name_used": "Ordra Demo Agent A",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "81b4087b2c63ae2c3d4b079b6d0c26059f7ee9b76f29beba06dbfdbbcce1207d"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"Ordra Demo Agent A\".",
+  "evidence_hash": "7656db8b05185475e6cbf1419ee6ba374229f17abb924d6b763e2d0986f0fe60"
  },
  {
   "network": "testnet",
@@ -2077,6 +2143,17 @@
   "book_status": "NotBound",
   "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Number One\".",
   "evidence_hash": "b6238be601d73a2ac663b023aee48ec997d88a275a006884976cbd5ec16c8866"
+ },
+ {
+  "network": "testnet",
+  "payee": "3sMinES7P6Vh87WbaaM3UgWVuMgQpiLTPyb1ntcF8nUfvPeBzy",
+  "agents": 1,
+  "invoice_name_used": "CG Research Evidence Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"CG Research Evidence Agent\".",
+  "evidence_hash": "ad9c8d4ca5a4d6b1eb6b7490b4b592897490130225b36eca2f7c55011f92d2d6"
  },
  {
   "network": "testnet",
@@ -2708,7 +2785,7 @@
  {
   "network": "testnet",
   "payee": "45GYzCjNUQurQEN8TRmWDjdYhfKJgrusZ6jUGs373NamwjmRh6",
-  "agents": 177,
+  "agents": 184,
   "invoice_name_used": "Modern Miracle registered agent 1724",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -4017,7 +4094,7 @@
  {
   "network": "testnet",
   "payee": "4dWn8miA4PB7qE7mQpAPtG71JNWz5BBsNJPuq98znRF5evZg4d",
-  "agents": 1,
+  "agents": 2,
   "invoice_name_used": "AgentTrust Gateway",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",

@@ -32,6 +32,22 @@
   "evidence_hash": "5ae492d832bf2e24db3c2f9ca775678c39b8dbad3c04db44a1b13cad401268af"
  },
  {
+  "endpoint": "https://citeflowai.xyz/api/agent/research",
+  "network": "testnet",
+  "payTo": "318D53C2iF9ycmzK3QuTBZUjPw8hBLMYdRwAhBQXjiqipPGJV7",
+  "amount": "1000000",
+  "asset": "CCD",
+  "registry_agents_for_payTo": "1783",
+  "payTo_is_registry_owner_or_wallet": true,
+  "owner_ne_payTo": false,
+  "payTo_idp": "Concordium testnet IP",
+  "payTo_business_id": false,
+  "invoice_name_used": "CiteFlow",
+  "check_payee_verdict": "UNVERIFIED",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"CiteFlow\".",
+  "evidence_hash": "4d245c1e3ca5365d5a11425dd68afa2e8d13e1b818a2fd9bb596fcf8c1851d6e"
+ },
+ {
   "endpoint": "https://paid-service-13.example.invalid/x402/review",
   "network": "testnet",
   "payTo": "4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2",
@@ -80,6 +96,22 @@
   "evidence_hash": "2f8036daaf719559d232f0a789077c04abf35bd640d6cc61c61c9d5d3afef6d8"
  },
  {
+  "endpoint": "https://verifiedanswers-gateway.onrender.com/ask",
+  "network": "testnet",
+  "payTo": "2z8naD6nBRhyKWaXTvk1xS68EbjEUyhgFWbkDFbWWjCmUKQH2U",
+  "amount": "50000",
+  "asset": "CCD",
+  "registry_agents_for_payTo": "1843",
+  "payTo_is_registry_owner_or_wallet": true,
+  "owner_ne_payTo": false,
+  "payTo_idp": "Concordium testnet IP",
+  "payTo_business_id": false,
+  "invoice_name_used": "VerifiedAnswers",
+  "check_payee_verdict": "UNVERIFIED",
+  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VerifiedAnswers\".",
+  "evidence_hash": "67ab3927f23551c69ea778c2f064af0cb7855159e1b1f905e0cffcf967757d48"
+ },
+ {
   "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
   "network": "testnet",
   "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
@@ -115,7 +147,7 @@
   "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
   "network": "mainnet",
   "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-  "amount": "24000000",
+  "amount": "25000000",
   "asset": "CCD",
   "registry_agents_for_payTo": "5120,5695,5696",
   "payTo_is_registry_owner_or_wallet": true,
