@@ -19,3 +19,4 @@
 {"at":"2026-12-04T18:40:12.630Z","state":"down","failing":["badges"],"badges":[{"id":1476,"valid":false},{"id":1506,"valid":false},{"id":1488,"valid":true},{"id":1554,"valid":true}],"sig":"down|badges|1476:false,1506:false,1488:true,1554:true"}
 {"at":"2026-12-04T18:50:05.977Z","state":"ok","failing":[],"badges":[{"id":1476,"valid":true},{"id":1506,"valid":true},{"id":1488,"valid":true},{"id":1554,"valid":true}],"sig":"ok||1476:true,1506:true,1488:true,1554:true"}
 {"at":"2026-12-08T08:54:09.416Z","state":"down","failing":["badges"],"badges":[{"id":1476,"valid":false},{"id":1506,"valid":false},{"id":1488,"valid":false},{"id":1554,"valid":false}],"sig":"down|badges|1476:false,1506:false,1488:false,1554:false"}
+{"at":"2026-12-08T09:12:44.184Z","state":"ok","failing":[],"badges":[{"id":1476,"valid":true},{"id":1506,"valid":true},{"id":1488,"valid":true},{"id":1554,"valid":true}],"sig":"ok||1476:true,1506:true,1488:true,1554:true"}
