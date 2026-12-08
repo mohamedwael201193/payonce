@@ -434,7 +434,7 @@
  {
   "network": "mainnet",
   "payee": "3jcmDVwowgmtykJdEfGqRzjhybGecEQQXmr4URYm32Zeqd38Fr",
-  "agents": 1634,
+  "agents": 1656,
   "invoice_name_used": "Ochlos Fetch.ai 001",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
