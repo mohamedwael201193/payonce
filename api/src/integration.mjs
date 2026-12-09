@@ -26,6 +26,7 @@ export const OUR_AGENTS = Object.freeze([
   { network: 'testnet', token: 1506, role: 'Second seller agent' },
   { network: 'testnet', token: 1488, role: 'Buyer (payer) agent' },
   { network: 'testnet', token: 1714, role: 'Business-owned agent (Test IDP Business)' },
+  { network: 'testnet', token: 1554, role: 'check_payee service agent' },
   { network: 'testnet', token: 1553, role: 'Open seller agent' },
   { network: 'mainnet', token: 5729, role: 'Mainnet seller agent (payee book <10115,0>)' },
 ]);
@@ -267,6 +268,7 @@ async function computeAuditAll() {
   const wellKnown = await auditWellKnown(facts);
   const n = (r) => agents.filter((x) => x.result === r).length;
   return { at, sources: { registry_mcp: REGISTRY_MCP, badge_check: BADGE_API }, facts: { mcp_tools: facts.mcp_tools, npm: facts.npm, books: facts.books },
+    agents_count: { total: OUR_AGENTS.length, testnet: OUR_AGENTS.filter((a) => a.network === 'testnet').length, mainnet: OUR_AGENTS.filter((a) => a.network === 'mainnet').length, source: 'OUR_AGENTS in api/src/integration.mjs: every agent PayOnce runs, on both networks' },
     summary: { agents: agents.length, ok: n('ok'), stale: n('stale'), mismatch: n('mismatch'), unreachable: n('unreachable'), badges_valid: agents.filter((x) => x.badge?.valid).length },
     agents, well_known: wellKnown };
 }

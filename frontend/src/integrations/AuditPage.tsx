@@ -5,7 +5,7 @@ import { Fragment } from 'react'
 import { useDocumentTitle } from '../app/hooks'
 import { FiveChecks, Loading, Pill, Shell, Src, short, useApi, type J } from './shared'
 
-const RESULT: Record<string, string> = { ok: 'every check passes', stale: 'registry checks pass · v5 card staged', mismatch: 'differs from chain', unreachable: 'host not answering yet, re-checking' }
+const RESULT: Record<string, string> = { ok: 'every check passes', stale: 'every identity and card-hash check passes · the card text names an earlier package version', mismatch: 'differs from chain', unreachable: 'host not answering yet, re-checking' }
 
 function Agents() {
   const q = useApi('/api/agents/audit')
@@ -14,10 +14,10 @@ function Agents() {
     <section className="ig-card">
       <h2>PayOnce agent cards vs. the chain</h2>
       <p>Source: <Src path="/api/agents/audit" /> · registry tools at <code>agent-registry-mcp.concordium.com</code>, always called with <code>network</code>.</p>
-      <Loading q={q} what="six agents on two networks" />
+      <Loading q={q} what="the PayOnce agents on two networks" />
       {d ? (
         <>
-          <p>{d.summary?.agents} agents · {d.summary?.badges_valid} official badges valid · MCP server lists {d.facts?.mcp_tools} tools · settlement books {(d.facts?.books ?? []).filter((b: J) => b.kind === 'v3').map((b: J) => b.book).join(' and ')}</p>
+          <p>{d.agents_count?.total ?? d.summary?.agents} agents ({d.agents_count?.testnet ?? '?'} testnet + {d.agents_count?.mainnet ?? '?'} mainnet) · {d.summary?.badges_valid} official badges valid · MCP server lists {d.facts?.mcp_tools} tools · settlement books {(d.facts?.books ?? []).filter((b: J) => b.kind === 'v3').map((b: J) => b.book).join(' and ')}</p>
           <div className="ig-scroll">
             <table className="ig-table">
               <thead><tr><th>Agent</th><th>Network</th><th>Badge</th><th>Five checks</th><th>Card fields</th><th>Endpoints</th><th>Result</th></tr></thead>
@@ -32,7 +32,7 @@ function Agents() {
                       <td>{a.network === 'mainnet' ? 'mainnet' : 'testnet'}</td>
                       <td><Pill ok={a.badge?.valid}>{a.badge?.valid ? 'valid' : 'check'}</Pill></td>
                       <td>{five}/{(a.five_checks ?? []).length}</td>
-                      <td>{card.filter((c: J) => c.status === 'ok').length}/{card.length}</td>
+                      <td>{card.filter((c: J) => c.status === 'ok').length}/{card.length - card.filter((c: J) => c.status === 'stale').length}{card.some((c: J) => c.status === 'stale') ? <small className="ig-muted" data-testid="version-note"> · {card.filter((c: J) => c.status === 'stale').map((c: J) => `${String(c.field).replace(/^claim /, 'text names ')} (${c.detail})`).join('; ')}</small> : null}</td>
                       <td>{ends.length === 0 ? <span data-testid="no-endpoints">No endpoints to check</span> : `${ends.filter((c: J) => c.status === 'ok').length}/${ends.length}`}</td>
                       <td>{a.result === 'ok' && ends.length === 0 ? 'registry and card checks pass · no endpoints to check' : (RESULT[a.result] ?? a.result)}</td>
                     </tr>

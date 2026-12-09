@@ -29,7 +29,7 @@ describe('OfficialBadges', () => {
     await waitFor(() => expect(screen.getAllByTestId('official-badge-score')).toHaveLength(5))
     for (const el of screen.getAllByTestId('official-badge-score')) expect(el).toHaveTextContent('15/15')
     expect(screen.getAllByText(/Verified by Concordium/).length).toBe(5)
-    expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(AGENTS.length)
+    expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter((c) => !String(c[0]).includes('/api/agents/audit')).length).toBe(AGENTS.length)
   })
 
   it('does not print Verified by Concordium when the registry disagrees', async () => {

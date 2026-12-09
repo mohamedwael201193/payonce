@@ -1,6 +1,6 @@
 // Four PayOnce agents on the official CIS-8004 registry. "Verified by Concordium"
 // and "15/15" are printed only from a live badge-check that returned badge_valid true.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AGENTS, OFFICIAL_REGISTRY, badgeCheckUrl, badgeResultText, useBadgeCheck, type AgentIdentity } from './identity'
 import './officialBadges.css'
 
@@ -30,11 +30,19 @@ function Card({ agent }: { agent: AgentIdentity }) {
 }
 
 export function OfficialBadges({ title = 'Official badges, checked live' }: { title?: string }) {
+  // The single agent list: GET /api/agents/audit agents_count (OUR_AGENTS in the API). Plain fetch so pages without a query client can render it.
+  const [audit, setAudit] = useState<{ total: number; testnet: number; mainnet: number } | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    const base = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
+    fetch(`${base}/api/agents/audit`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j?.agents_count) setAudit(j.agents_count) }).catch(() => {})
+    return () => { live = false }
+  }, [])
   return (
     <section className="ob" aria-label="Official Concordium agent badges" data-testid="official-badges">
       <h2 className="ob-h">{title}</h2>
       <p className="ob-lead">
-        {AGENTS.length === 5 ? 'Five' : AGENTS.length} agents on Concordium’s official CIS-8004 registry {`<${OFFICIAL_REGISTRY.index},${OFFICIAL_REGISTRY.subindex}>`}, testnet.
+        PayOnce runs {audit?.total ?? 7} agents on Concordium’s official CIS-8004 registries: {audit?.testnet ?? 6} on {`<${OFFICIAL_REGISTRY.index},${OFFICIAL_REGISTRY.subindex}>`}, testnet, and {audit?.mainnet ?? 1} on the mainnet registry. The {AGENTS.length} testnet agents below are checked live from this browser.
         Each line is a live check from this browser. The official label is printed only when the registry returns badge_valid true.
       </p>
       <ul className="ob-grid">

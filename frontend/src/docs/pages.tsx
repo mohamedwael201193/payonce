@@ -28,7 +28,7 @@ export const PAGES: DocPage[] = [
         <H2 id="built-on">Built on Concordium</H2>
         <Table head={['Concordium component', 'How PayOnce uses it', 'Proof']} rows={[
           ['Concordium ID, Verify and Access', 'The payee proves legalName and legalCountry from its own wallet (business identity providers only); visitors prove 18+', <Tx h="1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3" />],
-          ['Agent Registry and badge', 'Five agents with a valid badge on <12802,0>; the payment contract reads agentOf in the same transaction', <Tx h="15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc" />],
+          ['Agent Registry and badge', 'Seven PayOnce agents with a valid badge (six on testnet <12802,0>, one on mainnet <10082,0>); the payment contract reads agentOf in the same transaction', <Tx h="15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc" />],
           ['Agent Registry MCP server', 'Badge checks and agent lookups through Concordium\'s own MCP server', <Ext href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a?network=testnet">badge check</Ext>],
           ['x402 payments', 'PayOnce sells check_payee over x402 and its buyer agent pays x402 sellers on a Match', <Tx h="e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f" />],
           ['Sponsored transactions', 'Payers and agents send only the amount; PayOnce sponsors the fees', <Tx h="9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e" />],
@@ -92,7 +92,7 @@ export const PAGES: DocPage[] = [
         <p>Company proofs ask business identity providers only (on testnet: <b>Test IDP (Business)</b>, provider 2) and reveal <C>legalName</C> and <C>legalCountry</C>. The proof is checked by a keyless verifier that anyone can re-run. The payee then signs its own binding into the payee book.</p>
         <p>Live example: devmo (Test IDP (Business), EG) is bound as its own payee on the live book <Inst i={13172} /> by its own signature (<Tx h="1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3" />), and {API(`/api/check-payee?payee=${DEVMO}&legal_name=devmo`)} answers MATCH, payable, <C>standin: false</C>. A company starts at <Ext href="https://payonce-tau.vercel.app/claim">/claim</Ext>.</p>
         <H2 id="registry">On the official Agent Registry</H2>
-        <p>Four PayOnce agents hold a valid Concordium badge on the CIS-8004 registry <Inst i={12802} />; each agentWallet is bound by that wallet's own signature.</p>
+        <p>Seven PayOnce agents hold a valid Concordium badge on the CIS-8004 registries (six on testnet <Inst i={12802} />, one on mainnet <Inst i={10082} />); each agentWallet is bound by that wallet's own signature.</p>
         <Table head={['Agent', 'Role', 'Badge check']} rows={[
           ['#1476', 'Seller', <Ext href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a?network=testnet">badge_valid</Ext>],
           ['#1488', 'Buyer agent', <Ext href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9Xp5bhbLsQrw7yTyph?network=testnet">badge_valid</Ext>],

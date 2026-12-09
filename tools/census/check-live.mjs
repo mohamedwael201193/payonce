@@ -54,12 +54,15 @@ claim('L8', 'The 18+ check anchors (request 0cd44ea0…, result bf5a7bf4…) are
   const bs = await Promise.all(['0cd44ea04e380c1bfd23b2fc8c79a7474ac6088d34dedf7159499320be7b8ca2', 'bf5a7bf445b53d4b2e62407f55639f2f0b897bc983f223f2cb0491c605c1bb19'].map(finalized));
   return { ok: bs.every((b) => b.status === 'finalized' && b.outcome === 'success' && b.registeredData), detail: bs.map((b) => b.status).join(',') };
 });
-claim('L9', 'Four PayOnce agents hold a valid official Concordium badge (1476, 1506, 1488, 1554)', async () => {
-  const toks = ['JyP9XawpXHMjTN5ocrA5a', 'JyP9Y9nGU4KaM7DBDXRgm', 'JyP9Xp5bhbLsQrw7yTyph', 'JyP9UE8M6sTcxSaorAr8W'];
-  const rs = await Promise.all(toks.map((t) => retry(() => j(`${REG}/v1/check-badge/${t}?network=testnet`))));
+claim('L9', 'Every PayOnce agent in the single agent list (GET /api/agents/audit agents_count) holds a valid official Concordium badge, on testnet and mainnet', async () => {
+  const a = await retry(() => j(`${API}/api/agents/audit`));
+  const list = a.body?.agents ?? [], c = a.body?.agents_count;
+  const rs = await Promise.all(list.map((x) => retry(() => j(`${REG}/v1/check-badge/${x.token_address}?network=${x.network}`))));
   const ok = rs.map((r) => r.body?.agents?.[0]?.badge_valid === true || r.body?.badge_valid === true);
-  return { ok: ok.every(Boolean), detail: ok.join(',') };
+  const same = c && c.total === list.length && c.testnet === list.filter((x) => x.network === 'testnet').length && c.mainnet === list.filter((x) => x.network === 'mainnet').length;
+  return { ok: a.status === 200 && list.length > 0 && same && ok.every(Boolean), detail: `${c?.total} agents (${c?.testnet} testnet + ${c?.mainnet} mainnet): ${list.map((x, i) => `${x.token_id}:${ok[i]}`).join(' ')}` };
 });
+
 claim('L10', 'Live stats are consistent (paid ≤ total, none stale)', async () => {
   const { body: s } = await retry(() => j(`${API}/api/stats`));
   return { ok: s.paid_total <= s.payables_total && s.stale === false, detail: `${s.paid_total}/${s.payables_total} stale=${s.stale}` };
@@ -102,7 +105,7 @@ claim('L15', 'Official MCP Registry lists io.github.mohamedwael201193/payonce-ch
   return { ok: status === 200 && Boolean(s), detail: s ? `version ${s.server.version}` : `HTTP ${status}, not found` };
 });
 const TOKENS = [['1476', 'JyP9XawpXHMjTN5ocrA5a'], ['1506', 'JyP9Y9nGU4KaM7DBDXRgm'], ['1488', 'JyP9Xp5bhbLsQrw7yTyph'], ['1554', 'JyP9UE8M6sTcxSaorAr8W']];
-claim('L16', 'All 4 PayOnce badges pass the official check: badge_valid, no issues, 15/15 checks', async () => {
+claim('L16', 'Four testnet PayOnce badges (1476, 1506, 1488, 1554) pass the official check: badge_valid, no issues, 15/15 checks', async () => {
   const rs = await Promise.all(TOKENS.map(([, a]) => retry(() => j(`${REG}/v1/check-badge/${a}?network=testnet`))));
   const ok = rs.every((r) => r.status === 200 && r.body?.badge_valid === true && (r.body?.issues ?? []).length === 0 && Object.keys(r.body.checks ?? {}).length === 15 && Object.values(r.body.checks).every((v) => v !== false && v !== null));
   return { ok, detail: rs.map((r, i) => `${TOKENS[i][0]}:${r.body?.badge_valid}/${Object.keys(r.body?.checks ?? {}).length}`).join(' ') };
