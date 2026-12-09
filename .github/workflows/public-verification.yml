@@ -13,6 +13,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# This workflow writes nothing back to the repo (only an artifact), so a newer push may safely cancel an older
+# push run. Scheduled and manual runs get their own group and are never cancelled.
+concurrency:
+  group: public-verification-${{ github.event_name == 'push' && 'push' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   verify:
     name: public verification

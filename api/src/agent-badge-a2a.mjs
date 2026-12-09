@@ -6,7 +6,10 @@
 // Read-only: nothing is signed or sent. Testnet by default; network=mainnet (or auto-detect) checks the mainnet registry <10082,0>.
 import { CIS8004_OFFICIAL, instanceUrl } from './config.mjs';
 import { agentOf, grpc } from './chain-v2.mjs';
-import { mcpAgentOf, mcpAgentsByOwner, mcpCheckBadge, mcpVerifyAgentCard, mcpCallTool, mcpToolJson } from './mcp-client.mjs';
+import { mcpAgentOf, mcpAgentsByOwner, mcpCheckBadge, mcpVerifyAgentCard, mcpCallTool, mcpToolJson, badgeUpstreamError } from './mcp-client.mjs';
+
+const UPSTREAM_RE = /\b(429|50[0-4])\b|too many requests|rate.?limit|timed? ?out|timeout|unavailable|ECONNRESET|ETIMEDOUT|failed to reach|aborted/i;
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const ACCOUNT_RE = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
 
@@ -137,9 +140,30 @@ export async function agentBadgeA2A({ agent, payTo = null, network = 'auto', fet
     chain ? `status=${chain.statusName}` : 'no finalized record', 'chain: finalized block');
 
   // Badge + card via the registry MCP.
-  let badge = null; let card = null;
-  if (tokenAddress && tokenId != null) { try { badge = (await mcpCheckBadge({ id: tokenAddress })).payload; } catch { /* */ } }
-  if (tokenId != null) { try { card = (await mcpVerifyAgentCard({ tokenId })).payload; } catch { /* */ } }
+  // A 429/5xx or timeout from the registry MCP is retried with backoff; if it persists the answer is
+  // verdict "retry" with badge_valid null and upstream_error, never an invalid badge and never "refuse".
+  let badge = null; let card = null; let upstreamError = null;
+  if (tokenAddress && tokenId != null) {
+    for (let i = 0; i < 3; i += 1) {
+      try {
+        const r = await mcpCheckBadge({ id: tokenAddress, fresh: i > 0 });
+        const up = r.upstream_error ?? badgeUpstreamError(r.payload);
+        if (!up) { badge = r.payload; upstreamError = null; break; }
+        upstreamError = `registry MCP check_badge: ${up}`;
+      } catch (e) {
+        const msg = String(e?.message ?? e);
+        upstreamError = `registry MCP check_badge: ${UPSTREAM_RE.test(msg) ? msg.slice(0, 120) : 'did not answer'}`;
+      }
+      if (i < 2) await sleepMs(1500 * (i + 1));
+    }
+  }
+  if (tokenId != null) {
+    try {
+      card = (await mcpVerifyAgentCard({ tokenId })).payload;
+      const hs = Number(card?.fetched?.http_status ?? card?.http_status);
+      if (card && card.match !== true && (hs === 429 || (hs >= 500 && hs <= 599))) { upstreamError ??= `agent card host: HTTP ${hs}`; card = null; }
+    } catch { /* */ }
+  }
 
   const cardHash = card?.fetched?.sha256_hex ?? badge?.card_sha256 ?? null;
   const onChainHash = card?.on_chain_hash_hex ?? badge?.on_chain?.metadata_hash_hex ?? null;
@@ -170,15 +194,16 @@ export async function agentBadgeA2A({ agent, payTo = null, network = 'auto', fet
 
   const badgeValid = badge?.badge_valid === true;
   push(7, 'Concordium Badge check (15 checks)', badge ? (badgeValid ? 'ok' : 'fail') : 'not_run',
-    badge ? `badge_valid=${badge.badge_valid}, issues=${JSON.stringify(badge.issues ?? [])}` : 'badge check not available', 'registry MCP check_badge');
+    badge ? `badge_valid=${badge.badge_valid}, issues=${JSON.stringify(badge.issues ?? [])}` : (upstreamError ? `${upstreamError}; retry in a few seconds` : 'badge check not available'), 'registry MCP check_badge');
 
   const failed = checks.filter((c) => c.status === 'fail');
   const core = checks.filter((c) => [1, 2].includes(c.n)).every((c) => c.status === 'ok');
-  const verdict = failed.length ? 'refuse' : (core ? 'pass' : 'retry');
+  const verdict = failed.length ? 'refuse' : (core && !upstreamError ? 'pass' : 'retry');
   let advice;
   if (verdict === 'pass' && payTo) advice = 'The agent is registered and Active in finalized chain state, and its payment wallet is the payTo. Run check_payee on the payTo for the name on the invoice before paying.';
   else if (verdict === 'pass') advice = 'The agent is registered and Active in finalized chain state. Pass pay_to to compare its payment wallet with the account that would be paid.';
   else if (verdict === 'retry' && tokenId == null) advice = 'No agent on the official CIS-8004 registry was found for this id. Check the token id, badge token address or owner account before dealing with this agent.';
+  else if (verdict === 'retry' && upstreamError && core) advice = `The agent is registered and Active in finalized chain state, but the registry MCP badge check did not complete (${upstreamError}). Retry in a few seconds before deciding.`;
   else if (verdict === 'retry') advice = 'The finalized registry read did not complete (node busy). Retry in a few seconds before deciding.';
   else advice = `Do not treat this agent as verified: ${failed.map((c) => c.check).join('; ') || 'no finalized registry record'}.`;
 
@@ -199,6 +224,8 @@ export async function agentBadgeA2A({ agent, payTo = null, network = 'auto', fet
     pay_to: payTo ?? null,
     payment_wallet_matches_pay_to: payTo && agentWallet ? agentWallet === payTo : null,
     badge_valid: badge?.badge_valid ?? null,
+    upstream_error: upstreamError,
+    answered_by: { on_chain: chain ? 'finalized chain read (CIS-8004.agentOf)' : null, badge: badge ? 'registry MCP check_badge' : null, card: card ? 'registry MCP verify_agent_card' : null },
     card_match: typeof card?.match === 'boolean' ? card.match : hashOk,
     agent_uri: mcpAgent?.agent_uri ?? card?.on_chain_uri ?? null,
     checks,

@@ -25,6 +25,19 @@ export const MCP_URL = 'https://agent-registry-mcp.concordium.com/mcp';
 export const MCP_NETWORK = 'testnet';
 export const MCP_TIMEOUT_MS = 60_000;
 export const MCP_CACHE_TTL_MS = 60_000;
+// An upstream error (429/5xx, timeout) inside a badge payload is cached for at most 15 s, so a busy moment
+// at the registry never sticks to a badge for a full minute.
+export const MCP_ERROR_TTL_MS = 15_000;
+
+/** True when a check_badge payload failed because an upstream answered 429/5xx or timed out, not because the badge is wrong. */
+export function badgeUpstreamError(payload) {
+  if (!payload || typeof payload !== 'object' || payload.badge_valid === true) return null;
+  const st = Number(payload.http_status);
+  if (st === 429 || (st >= 500 && st <= 599)) return `upstream HTTP ${st}`;
+  const txt = JSON.stringify(payload.issues ?? []);
+  const m = txt.match(/\b(429|50[0-4])\b|too many requests|rate.?limit|timed? ?out|timeout|unavailable|ECONNRESET|ETIMEDOUT/i);
+  return m ? `upstream ${m[0]}` : null;
+}
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 
 const cache = new Map(); // key -> { at, value }
@@ -34,14 +47,14 @@ export function clearMcpCache() {
 function cacheGet(key, nowMs = Date.now()) {
   const hit = cache.get(key);
   if (!hit) return null;
-  if (nowMs - hit.at > MCP_CACHE_TTL_MS) {
+  if (nowMs - hit.at > (hit.ttl ?? MCP_CACHE_TTL_MS)) {
     cache.delete(key);
     return null;
   }
   return hit.value;
 }
-function cacheSet(key, value, nowMs = Date.now()) {
-  cache.set(key, { at: nowMs, value });
+function cacheSet(key, value, nowMs = Date.now(), ttl = MCP_CACHE_TTL_MS) {
+  cache.set(key, { at: nowMs, value, ttl });
 }
 
 /** Parse a Streamable-HTTP MCP response body (plain JSON or SSE data: lines). */
@@ -162,18 +175,19 @@ export async function mcpToolsList({ sessionId = null, fetchImpl = fetch, timeou
 /**
  * Badge check through the MCP tool protocol (not the HTTP endpoint).
  * `id` is the token address (badge id, e.g. JyP9XawpXHMjTN5ocrA5a).
- * Returns the parsed check_badge payload. Cached 60 s per badge.
+ * Returns the parsed check_badge payload. Cached 60 s per badge; an upstream-error payload at most 15 s.
  */
-export async function mcpCheckBadge({ id, network = MCP_NETWORK, sessionId = null, fetchImpl = fetch, timeoutMs = MCP_TIMEOUT_MS } = {}) {
+export async function mcpCheckBadge({ id, network = MCP_NETWORK, sessionId = null, fetchImpl = fetch, timeoutMs = MCP_TIMEOUT_MS, fresh = false } = {}) {
   assertTestnet(network);
   if (typeof id !== 'string' || !id) throw new Error('mcpCheckBadge: id (token address) is required');
   const key = `check_badge:${id}`;
-  const cached = cacheGet(key);
+  const cached = fresh ? null : cacheGet(key);
   if (cached) return { ...cached, cached: true };
   const { message, sessionId: sid } = await mcpCallTool({ name: 'check_badge', arguments: { id }, network, sessionId, fetchImpl, timeoutMs });
   const payload = mcpToolJson(message);
-  const out = { badge: id, network, via: 'mcp:check_badge', payload, sessionId: sid ?? sessionId };
-  cacheSet(key, out);
+  const upstream = badgeUpstreamError(payload);
+  const out = { badge: id, network, via: 'mcp:check_badge', payload, sessionId: sid ?? sessionId, ...(upstream ? { upstream_error: upstream } : {}) };
+  cacheSet(key, out, Date.now(), upstream ? MCP_ERROR_TTL_MS : MCP_CACHE_TTL_MS);
   return { ...out, cached: false };
 }
 

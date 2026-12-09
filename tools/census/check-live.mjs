@@ -9,7 +9,9 @@ const WP = 'https://wallet-proxy.testnet.concordium.com';
 const REG = 'https://agent-registry-mcp.concordium.com';
 const JSON_OUT = process.argv.includes('--json');
 const j = async (u, o) => { const r = await fetch(u, { signal: AbortSignal.timeout(45000), ...o }); const t = await r.text(); let b; try { b = JSON.parse(t); } catch { b = t; } return { status: r.status, body: b }; };
-const retry = async (f, n = 4) => { let e; for (let i = 0; i < n; i++) { try { return await f(); } catch (x) { e = x; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } } throw e; };
+// Upstream 429/5xx answers are retried with backoff like network errors; the last answer is returned as is.
+const busy = (v) => { const st = v?.status; return st === 429 || (st >= 500 && st <= 599); };
+const retry = async (f, n = 4) => { let e; let last; for (let i = 0; i < n; i++) { try { last = await f(); if (!busy(last) || i === n - 1) return last; } catch (x) { e = x; if (i === n - 1) throw e; } await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } if (last !== undefined) return last; throw e; };
 const claims = [];
 const claim = (id, text, fn) => claims.push({ id, text, fn });
 
@@ -274,7 +276,13 @@ claim('L41', 'Hosted /mcp offers check_agent_badge and verify_agent_card; agent-
   const t = await r.text();
   const line = t.includes('data:') ? t.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('') : t;
   const names = (JSON.parse(line)?.result?.tools ?? []).map((x) => x.name);
-  const { body: a } = await retry(() => j(`${API}/api/a2a/agent-check?agent=1488&pay_to=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs`));
+  // verdict "retry" means an upstream (registry MCP or node) was busy; ask again after the 15 s error cache expires.
+  let a;
+  for (let i = 0; i < 4; i++) {
+    a = (await retry(() => j(`${API}/api/a2a/agent-check?agent=1488&pay_to=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs`))).body;
+    if (a?.verdict !== 'retry') break;
+    await new Promise((r) => setTimeout(r, 16000));
+  }
   const ok = names.includes('check_agent_badge') && names.includes('verify_agent_card') && a?.verdict === 'pass' && !!a?.finalized_block && a?.payment_wallet_matches_pay_to === true;
   return { ok, detail: `tools ${names.length}; badge tool=${names.includes('check_agent_badge')} card tool=${names.includes('verify_agent_card')}; 1488 verdict ${a?.verdict}, finalized ${(a?.finalized_block ?? '').slice(0, 8)}, wallet=payTo ${a?.payment_wallet_matches_pay_to}` };
 });

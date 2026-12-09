@@ -50,6 +50,7 @@ import {
 } from './consent.mjs';
 import { mcpToolsList, mcpCheckBadge, mcpAgentOf, mcpAgentsByOwner, mcpVerifyAgentCard, mcpCallTool, mcpToolJson, MCP_URL } from './mcp-client.mjs';
 import { agentBadgeA2A } from './agent-badge-a2a.mjs';
+import { isoZ } from './iso-z.mjs';
 import { checkBalances, topUpPayer, BALANCE_OK_MICROCCD } from './balance-watch.mjs';
 import { ensureFunded, startGuardLoop, guardHealth, FEE_HEADROOM_MICROCCD } from './balance-guard.mjs';
 import { registerBuyerAgent, merchantCheckBuyer, buyerAgent, BUYER_ACCOUNT } from './buyer-agent.mjs';
@@ -213,7 +214,7 @@ async function withFreshNode(fn) {
 
 function sendJson(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(obj));
+  res.end(JSON.stringify(isoZ(obj)));
 }
 
 // clientIp: see client-ip.mjs (CF-Connecting-IP; a caller-chosen X-Forwarded-For never picks the rate-limit key).
