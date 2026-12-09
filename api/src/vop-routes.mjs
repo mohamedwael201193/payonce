@@ -146,7 +146,7 @@ async function sponsorInfo() {
   const separate = Object.values(known).every((a) => a !== SPONSOR_ADDRESS);
   let balance = { status: 'unknown' };
   try {
-    const info = await getAccount(vClient(), SPONSOR_ADDRESS);
+    const info = await getAccount(await chainGrpc(), SPONSOR_ADDRESS);
     const micro = BigInt(microCcdOf(info.accountAvailableBalance ?? info.accountAmount));
     balance = { ccd: Number(micro / 1_000_000n), status: micro >= SPONSOR_FLOOR_MICROCCD ? 'ok' : micro > 0n ? 'under_floor' : 'empty' };
   } catch { /* the status stays unknown for this read */ }
