@@ -19,7 +19,7 @@ const API = (p: string) => <Ext href={`${API_URL}${p}`}><code>{p}</code></Ext>
 
 export const PAGES: DocPage[] = [
   {
-    slug: '', group: 'Start', title: 'Invoices can name anyone. PayOnce checks who’s behind the account', nav: 'Overview',
+    slug: '', group: 'Start', title: 'Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt.', nav: 'Overview',
     lead: 'It proves the account belongs to the name on the invoice. The record of who was paid, and why, stays verifiable after Q-day: post-quantum signed, anchored on Concordium.',
     sections: [{ id: 'built-on', title: 'Built on Concordium' }, { id: 'problem', title: 'The problem' }, { id: 'flow', title: 'The flow' }, { id: 'two-parts', title: 'Two parts' }, { id: 'scope', title: 'Scope' }, { id: 'next', title: 'Where to go next' }],
     keywords: 'story problem accountable agent three controls identity signing key payments payonce overview',

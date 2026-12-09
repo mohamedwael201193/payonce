@@ -16,7 +16,7 @@ const at = (path: string) => render(
 describe('docs', () => {
   it('renders the overview and a page by slug', () => {
     at('/docs')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Invoices can name anyone. PayOnce checks who’s behind the account')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt.')
   })
   it('renders a slug page with its TOC', () => {
     at('/docs/preview')

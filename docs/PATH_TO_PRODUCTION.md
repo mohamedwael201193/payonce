@@ -6,7 +6,7 @@ Companion pages: [production readiness table](PRODUCTION_READINESS.md) (owner, c
 
 ## 1. What production means for PayOnce
 
-- **Invoices can name anyone. PayOnce checks who’s behind the account.** The check returns Match, Close match, No match or Not possible, the four EU Verification of Payee outcomes (Regulation (EU) 2024/886).
+- **Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt.** Paid exactly once, only to a verified match. PayOnce is Verification of Payee for AI agents on Concordium: every payment leaves a receipt signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify. The check returns Match, Close match, No match or Not possible, the four EU Verification of Payee outcomes (Regulation (EU) 2024/886).
 - **The record of who was paid, and why, stays verifiable after Q-day:** post-quantum signed (ML-DSA-65, FIPS 204, and SLH-DSA, FIPS 205) and anchored on Concordium.
 - **Payments are non-custodial.** The PayOnce registry never holds user funds: `pay_ccd` forwards the payment to the payee in the same transaction, and the registry only records who was paid and whether the invoice was already paid. The CPQR-1.1 vault `<13231,0>` is a separate, opt-in challenge contract that its owner funded with 100 testnet CCD; it is not on the payment path, and with Protocol-Level Locks its release check becomes a lock condition while the value sits in the lock.
 

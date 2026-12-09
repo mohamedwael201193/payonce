@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="470" viewBox="0 0 1280 470" role="img" aria-labelledby="t d">
   <title id="t">PayOnce: Verification of Payee for AI agents on Concordium</title>
-  <desc id="d">Invoices can name anyone. PayOnce checks who’s behind the account. Only a verified match is paid, exactly once, and every payment leaves a post-quantum signed record anyone can verify.</desc>
+  <desc id="d">Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt. Paid exactly once, only to a verified match. PayOnce is Verification of Payee for AI agents on Concordium: every payment leaves a receipt signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#E3E7EF" stroke-width="1"/></pattern>
     <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#F7F8FB" stop-opacity="1"/><stop offset="0.55" stop-color="#F7F8FB" stop-opacity="0.6"/><stop offset="1" stop-color="#F7F8FB" stop-opacity="0"/></linearGradient>
@@ -11,27 +11,37 @@
   <rect width="1280" height="470" fill="url(#fade)"/>
   <rect x="0" y="0" width="1280" height="6" fill="#C2410C"/>
   <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
-    <g transform="translate(64 52)">
+    <g transform="translate(64 26)">
       <rect width="40" height="40" rx="10" fill="#0E1219"/>
       <path d="M11 21 l6 6 l12 -13" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="54" y="29" font-size="26" font-weight="800" fill="#0E1219">PayOnce</text>
     </g>
-    <g transform="translate(64 112)">
+    <g transform="translate(64 76)">
       <rect width="372" height="30" rx="15" fill="#FFFFFF" stroke="#D9DEE8"/>
       <circle cx="18" cy="15" r="5" fill="#C2410C"/>
       <text x="32" y="20" font-size="14" font-weight="600" fill="#2F3747">Verification of Payee for AI agents · Concordium</text>
     </g>
-    <text x="64" y="206" font-size="54" font-weight="800" fill="#0E1219" letter-spacing="-1.5">Invoices can name anyone.</text>
-    <text x="64" y="266" font-size="54" font-weight="800" fill="#C2410C" letter-spacing="-1.5">PayOnce checks who’s</text>
-    <text x="64" y="326" font-size="54" font-weight="800" fill="#C2410C" letter-spacing="-1.5">behind the account.</text>
-    <text x="64" y="372" font-size="23" fill="#2F3747">Only a verified match is paid, exactly once, and every payment</text>
-    <text x="64" y="402" font-size="23" fill="#2F3747">leaves a post-quantum signed record anyone can verify.</text>
+    <text x="64" y="158" font-size="50" font-weight="800" fill="#0E1219" letter-spacing="-1.5">Invoices can name anyone.</text>
+    <text x="64" y="212" font-size="50" font-weight="800" fill="#C2410C" letter-spacing="-1.5">PayOnce checks who’s</text>
+    <text x="64" y="266" font-size="50" font-weight="800" fill="#C2410C" letter-spacing="-1.5">behind the account.</text>
+    <g transform="translate(64 282)">
+      <rect width="664" height="56" rx="14" fill="#0E1219"/>
+      <rect x="0" y="0" width="8" height="56" rx="4" fill="#F59E0B"/>
+      <g transform="translate(26 14)">
+        <path d="M14 0 l12 4.6 v8.6 c0 7.2 -5 12.4 -12 14.8 c-7 -2.4 -12 -7.6 -12 -14.8 v-8.6 z" fill="#F59E0B"/>
+        <path d="M8.5 14 l4 4 l7.5 -8" fill="none" stroke="#0E1219" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <text x="68" y="39" font-size="40" font-weight="800" fill="#FFFFFF" letter-spacing="-1">Post-quantum signed receipt.</text>
+    </g>
+    <text x="64" y="364" font-size="20" fill="#2F3747">Paid exactly once, only to a verified match. PayOnce is Verification of Payee</text>
+    <text x="64" y="389" font-size="20" fill="#2F3747">for AI agents on Concordium: every payment leaves a receipt signed with</text>
+    <text x="64" y="414" font-size="20" fill="#2F3747">ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify.</text>
     <g font-size="14" font-weight="600" fill="#0E1219">
-      <g transform="translate(64 424)"><rect width="140" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="70" y="21" text-anchor="middle">CIS-8004 registry</text></g>
-      <g transform="translate(214 424)"><rect width="74" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="37" y="21" text-anchor="middle">x402</text></g>
-      <g transform="translate(298 424)"><rect width="128" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="64" y="21" text-anchor="middle">MCP · 15 tools</text></g>
-      <g transform="translate(436 424)"><rect width="196" height="32" rx="8" fill="#0E1219"/><text x="98" y="21" text-anchor="middle" fill="#FFFFFF">ML-DSA-65 + SLH-DSA</text></g>
-      <g transform="translate(642 424)"><rect width="196" height="32" rx="8" fill="#FFF7ED" stroke="#C2410C"/><text x="98" y="21" text-anchor="middle" fill="#9A3412">PQ History Witness</text></g>
+      <g transform="translate(64 428)"><rect width="140" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="70" y="21" text-anchor="middle">CIS-8004 registry</text></g>
+      <g transform="translate(214 428)"><rect width="74" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="37" y="21" text-anchor="middle">x402</text></g>
+      <g transform="translate(298 428)"><rect width="128" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="64" y="21" text-anchor="middle">MCP · 15 tools</text></g>
+      <g transform="translate(436 428)"><rect width="196" height="32" rx="8" fill="#0E1219"/><text x="98" y="21" text-anchor="middle" fill="#FFFFFF">ML-DSA-65 + SLH-DSA</text></g>
+      <g transform="translate(642 428)"><rect width="196" height="32" rx="8" fill="#FFF7ED" stroke="#C2410C"/><text x="98" y="21" text-anchor="middle" fill="#9A3412">PQ History Witness</text></g>
     </g>
   </g>
   <g transform="translate(896 96)" filter="url(#sh)">
