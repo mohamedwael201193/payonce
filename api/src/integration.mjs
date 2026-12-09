@@ -51,6 +51,22 @@ async function cached(key, ttlMs, fn) {
 }
 export function clearIntegrationCache() { cache.clear(); }
 
+/** Runs a status probe up to 4 times (1 s, 2 s, 4 s apart) while the answer is a 5xx or a network error.
+    A shared host that is restarting answers 502/503 for a few seconds: that is "unreachable", not a wrong answer. */
+const RETRY_WAITS_MS = [1000, 2000, 4000];
+async function probe(fn, waits = RETRY_WAITS_MS) {
+  let last = 'unreachable';
+  for (let i = 0; i <= waits.length; i++) {
+    try {
+      const v = await fn();
+      const st = typeof v === 'number' ? v : v?.status;
+      if (typeof st === 'number' && st >= 500) last = st; else return v;
+    } catch { last = 'unreachable'; }
+    if (i < waits.length) await new Promise((r) => setTimeout(r, waits[i]));
+  }
+  return { status: last, failed: true };
+}
+
 let rpcId = 0;
 /** Registry MCP tools/call with the network passed explicitly. Returns the parsed payload or throws. */
 export async function registry(name, args, network, fetchImpl = fetch) {
@@ -152,17 +168,20 @@ async function endpointFindings(card) {
   const seen = new Set();
   const out = [];
   await Promise.all(eps.filter((e) => !seen.has(e.url) && seen.add(e.url)).map(async (e) => {
-    let status = null;
-    try {
+    const once = async () => {
       if (/\/mcp$/.test(e.url)) {
         const r = await fetch(e.url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), signal: AbortSignal.timeout(20_000) });
-        status = r.status;
-      } else if (/npmjs\.com\/package\//.test(e.url)) {
+        return r.status;
+      }
+      if (/npmjs\.com\/package\//.test(e.url)) {
         const pkg = e.url.split('/package/')[1];
-        status = (await fetch(`${NPM}/${pkg}`, { signal: AbortSignal.timeout(15_000) })).status; // npmjs.com pages refuse bots; the registry is the source
-      } else status = (await getText(e.url, { timeoutMs: 20_000 })).status;
-    } catch { status = 'unreachable'; }
-    out.push({ ...e, http: status, status: typeof status === 'number' && status < 500 && status !== 404 && status !== 410 ? 'ok' : 'fail', ...(status === 400 || status === 402 || status === 405 ? { note: 'endpoint answers; it needs parameters or a payment' } : {}) });
+        return (await fetch(`${NPM}/${pkg}`, { signal: AbortSignal.timeout(15_000) })).status; // npmjs.com pages refuse bots; the registry is the source
+      }
+      return (await getText(e.url, { timeoutMs: 20_000 })).status;
+    };
+    const got = await probe(once);
+    const status = got?.failed ? 'unreachable' : got;
+    out.push({ ...e, http: status, status: status === 'unreachable' ? 'unreachable' : typeof status === 'number' && status < 500 && status !== 404 && status !== 410 ? 'ok' : 'fail', ...(status === 400 || status === 402 || status === 405 ? { note: 'endpoint answers; it needs parameters or a payment' } : {}) });
   }));
   return out;
 }
@@ -178,9 +197,9 @@ export async function auditAgent({ network, token, role = null }) {
   let card = null; let text = '';
   if (out.agent_uri) {
     try {
-      const g = await getText(out.agent_uri, { timeoutMs: 20_000 });
-      text = g.text; out.card_http = g.status; out.card_sha256 = sha256(g.buf);
-      try { card = JSON.parse(g.text); } catch { card = null; }
+      const g = await probe(() => getText(out.agent_uri, { timeoutMs: 20_000 }));
+      if (g.failed) out.card_http = 'unreachable';
+      else { text = g.text; out.card_http = g.status; out.card_sha256 = sha256(g.buf); try { card = JSON.parse(g.text); } catch { card = null; } }
     } catch { out.card_http = 'unreachable'; }
   }
   const b = out.token_address ? await badge(out.token_address, network).catch(() => null) : null;
@@ -189,10 +208,10 @@ export async function auditAgent({ network, token, role = null }) {
   const five = out.five_checks;
   five.push({ n: 1, check: 'The official registry is used', status: bc.contracts_match === false ? 'fail' : 'ok', detail: `${REGISTRIES[network].cis8004} (${network})` });
   five.push({ n: 2, check: 'The agent is Active', status: out.status === 'Active' ? 'ok' : 'fail', detail: `status=${out.status}` });
-  five.push({ n: 3, check: 'The card URL is the one registered on chain', status: out.card_http === 200 ? 'ok' : 'fail', detail: `${out.agent_uri ?? 'none'} → HTTP ${out.card_http ?? 'n/a'}` });
-  five.push({ n: 4, check: 'The on-chain hash matches the card bytes', status: out.card_sha256 && out.card_sha256 === out.metadata_hash ? 'ok' : 'fail', detail: `sha256 ${String(out.card_sha256 ?? '').slice(0, 16)}… vs chain ${String(out.metadata_hash ?? '').slice(0, 16)}…` });
+  five.push({ n: 3, check: 'The card URL is the one registered on chain', status: out.card_http === 200 ? 'ok' : out.card_http === 'unreachable' ? 'unreachable' : 'fail', detail: `${out.agent_uri ?? 'none'} → ${out.card_http === 'unreachable' ? 'no answer yet (re-checked)' : `HTTP ${out.card_http ?? 'n/a'}`}` });
+  five.push({ n: 4, check: 'The on-chain hash matches the card bytes', status: out.card_http === 'unreachable' ? 'unreachable' : out.card_sha256 && out.card_sha256 === out.metadata_hash ? 'ok' : 'fail', detail: `sha256 ${String(out.card_sha256 ?? '').slice(0, 16)}… vs chain ${String(out.metadata_hash ?? '').slice(0, 16)}…` });
   const cardOwner = suffix(card?.capabilities?.extensions?.find((e) => String(e?.uri ?? '').includes('concordium-badge'))?.params?.owner?.account);
-  five.push({ n: 5, check: 'The owner in the card is the owner on chain', status: cardOwner && cardOwner === out.owner ? 'ok' : 'fail', detail: `card ${short(cardOwner)}, chain ${short(out.owner)}` });
+  five.push({ n: 5, check: 'The owner in the card is the owner on chain', status: out.card_http === 'unreachable' ? 'unreachable' : cardOwner && cardOwner === out.owner ? 'ok' : 'fail', detail: `card ${short(cardOwner)}, chain ${short(out.owner)}` });
   if (card) { out.card = cardFindings(card, text, agent, network, facts); out.endpoints = await endpointFindings(card); out.card_name = card.name ?? null; out.card_version = card.version ?? null; }
   // CIS-8: the external key in the registry entry and who the CIS-8 registry says holds it.
   const ref = agent?.external_reference;
@@ -205,7 +224,7 @@ export async function auditAgent({ network, token, role = null }) {
   }
   out.controls = controlsOf(out);
   const all = [...five, ...out.card, ...out.endpoints];
-  out.result = all.some((x) => x.status === 'fail') ? 'mismatch' : all.some((x) => x.status === 'stale') ? 'stale' : 'ok';
+  out.result = all.some((x) => x.status === 'fail') ? 'mismatch' : all.some((x) => x.status === 'unreachable') ? 'unreachable' : all.some((x) => x.status === 'stale') ? 'stale' : 'ok';
   return out;
 }
 
@@ -218,18 +237,36 @@ export function controlsOf(a) {
   ];
 }
 
-export const auditAll = () => cached('audit:all', 180_000, async () => {
+async function computeAuditAll() {
   const at = new Date().toISOString();
-  const agents = [];
-  for (const a of OUR_AGENTS) {
-    try { agents.push(await auditAgent(a)); } catch (e) { agents.push({ network: a.network, token_id: a.token, role: a.role, result: 'not_read', error: String(e?.message ?? e).slice(0, 200) }); }
+  const read = async (a) => { try { return await auditAgent(a); } catch (e) { return { network: a.network, token_id: a.token, role: a.role, result: 'unreachable', error: String(e?.message ?? e).slice(0, 200) }; } };
+  let agents = [];
+  for (const a of OUR_AGENTS) agents.push(await read(a));
+  // An agent whose host did not answer is read again (up to 3 more passes): "unreachable" is a state to re-check, never a verdict.
+  for (let pass = 0; pass < 3 && agents.some((x) => x.result === 'unreachable'); pass++) {
+    await new Promise((r) => setTimeout(r, 3000 * (pass + 1)));
+    agents = await Promise.all(agents.map((x, i) => (x.result === 'unreachable' ? read(OUR_AGENTS[i]) : x)));
   }
   const facts = await liveFacts();
   const wellKnown = await auditWellKnown(facts);
+  const n = (r) => agents.filter((x) => x.result === r).length;
   return { at, sources: { registry_mcp: REGISTRY_MCP, badge_check: BADGE_API }, facts: { mcp_tools: facts.mcp_tools, npm: facts.npm, books: facts.books },
-    summary: { agents: agents.length, ok: agents.filter((x) => x.result === 'ok').length, stale: agents.filter((x) => x.result === 'stale').length, mismatch: agents.filter((x) => x.result === 'mismatch').length, badges_valid: agents.filter((x) => x.badge?.valid).length },
+    summary: { agents: agents.length, ok: n('ok'), stale: n('stale'), mismatch: n('mismatch'), unreachable: n('unreachable'), badges_valid: agents.filter((x) => x.badge?.valid).length },
     agents, well_known: wellKnown };
-});
+}
+// Served from the last complete audit (stale-while-revalidate): a visitor never waits for the registry, and an audit that ended with
+// an unreachable host never replaces a complete one.
+let auditLast = null;
+let auditPending = null;
+function refreshAudit() {
+  auditPending ??= computeAuditAll().then((v) => { if (!auditLast || v.summary.unreachable === 0 || auditLast.summary.unreachable > 0) auditLast = { at: Date.now(), value: v }; return auditLast.value; }).finally(() => { auditPending = null; });
+  return auditPending;
+}
+export const auditAll = async () => {
+  if (auditLast) { if (Date.now() - auditLast.at > 180_000) void refreshAudit().catch(() => {}); return auditLast.value; }
+  return refreshAudit();
+};
+export function warmAudit() { void refreshAudit().catch(() => {}); setInterval(() => { void refreshAudit().catch(() => {}); }, 170_000).unref?.(); }
 
 const SITE = 'https://payonce-tau.vercel.app';
 /** The unregistered discovery files (site and API host) checked for the same truths. */

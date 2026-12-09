@@ -5,7 +5,7 @@ import { Fragment } from 'react'
 import { useDocumentTitle } from '../app/hooks'
 import { FiveChecks, Loading, Pill, Shell, Src, short, useApi, type J } from './shared'
 
-const RESULT: Record<string, string> = { ok: 'every check passes', stale: 'registry checks pass · v5 card staged', mismatch: 'differs from chain' }
+const RESULT: Record<string, string> = { ok: 'every check passes', stale: 'registry checks pass · v5 card staged', mismatch: 'differs from chain', unreachable: 'host not answering yet, re-checking' }
 
 function Agents() {
   const q = useApi('/api/agents/audit')

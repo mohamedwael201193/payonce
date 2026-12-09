@@ -63,7 +63,7 @@ import { reconcile } from './reconcile.mjs';
 import { registerWithFreshId, foldDiscoveredIds } from './fresh-id.mjs';
 import { ledgerForDecide } from './ledger.mjs';
 import { vopRoutes, ledger, pq, pqAttest, pqNameFor } from './vop-routes.mjs';
-import { integrationRoutes } from './integration.mjs';
+import { integrationRoutes, warmAudit } from './integration.mjs';
 
 setPqReceiptHook(async ({ payment_tx, payee, seller, payable_id }) => {
   const who = await pqNameFor(payee, { seller, payable_id });
@@ -798,8 +798,10 @@ async function handleConfig(req, res) {
 }
 
 let healthLast = null; // last balances read while the node answered
-async function handleHealth(req, res) {
-  const ip = clientIp(req);
+let healthSnap = null; // last complete health read: { at, chainOk, payer, sponsor, walletEudemo, guard }
+let healthInFlight = null;
+/** One chain + balance read for /api/health. Runs in the background; the handler never waits for it once a snapshot exists. */
+async function computeHealthCore() {
   const c = await grpc();
   // The public node answers 429/UNAVAILABLE in bursts: a short retry with backoff separates a busy node from a down one.
   let chainOk = false;
@@ -835,21 +837,49 @@ async function handleHealth(req, res) {
     if (payer.status !== 'empty' || sponsor.status !== 'empty') healthLast = { at: Date.now(), payer: { ...payer }, sponsor: { ...sponsor }, walletEudemo: { ...walletEudemo } };
   }
   const guard = await guardHealth();
-  // A low payer while the guard works is a short, named state, not a failure.
   if (payer.status !== 'ok') payer = { ...payer, refilling: guard.enabled, reason: guard.refilling ? 'refilling_fees' : guard.skipped ?? null };
   if (chainOk && payer.status !== 'ok') void ensureFunded({ reason: 'health' });
+  return { at: Date.now(), chainOk, payer, sponsor, walletEudemo, guard };
+}
+function refreshHealth() {
+  healthInFlight ??= Promise.race([
+    computeHealthCore(),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('health read timed out')), 25_000).unref?.()),
+  ]).then((snap) => { healthSnap = snap; return snap; }).catch(() => healthSnap).finally(() => { healthInFlight = null; });
+  return healthInFlight;
+}
+/** Keeps the snapshot warm so the platform health check and every visitor get an instant answer. */
+export function startHealthLoop() {
+  void refreshHealth();
+  setInterval(() => { void refreshHealth(); }, 30_000).unref?.();
+}
+const withDeadline = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms).unref?.())]);
+
+async function handleHealth(req, res) {
+  const ip = clientIp(req);
+  // Answer from the snapshot at once. A snapshot older than 45 s also triggers a background refresh; only the very first call waits (at most 2.5 s).
+  if (!healthSnap || Date.now() - healthSnap.at > 45_000) {
+    const p = refreshHealth();
+    if (!healthSnap) await withDeadline(p, 2_500, null);
+  }
+  const snap = healthSnap ?? { at: Date.now(), chainOk: false, payer: { status: 'empty' }, sponsor: { status: 'empty' }, walletEudemo: { status: 'low' }, guard: { enabled: false, refilling: false }, warming: true };
+  const [invLeft, atkLeft] = await Promise.all([
+    withDeadline(leftInWindow(`inv:${ip}`, 3_600_000, LIMITS.newInvoicesPerHour).catch(() => LIMITS.newInvoicesPerHour), 800, LIMITS.newInvoicesPerHour),
+    withDeadline(leftInWindow(`atk:${ip}`, 3_600_000, LIMITS.attackSendsPerHour).catch(() => LIMITS.attackSendsPerHour), 800, LIMITS.attackSendsPerHour),
+  ]);
   sendJson(res, 200, {
-    chain: { reachable: chainOk, checked_at: new Date().toISOString() },
-    node_busy: !chainOk,
-    fee_guard: guard,
+    chain: { reachable: snap.chainOk, checked_at: new Date(snap.at).toISOString() },
+    node_busy: !snap.chainOk,
+    fee_guard: snap.guard,
     scan: served ? { ready: true, age_s: Math.round((Date.now() - served.at) / 1000), rows: served.rows.length, last_outcome: refreshState.lastOutcome } : { ready: false, last_outcome: refreshState.lastOutcome },
-    payer,
-    sponsor,
-    wallet_eudemo: walletEudemo,
+    payer: snap.payer,
+    sponsor: snap.sponsor,
+    wallet_eudemo: snap.walletEudemo,
     co_signer: { status: 'ok' },
+    cached_age_s: Math.round((Date.now() - snap.at) / 1000),
     budget: {
-      new_invoices_left_this_hour: await leftInWindow(`inv:${ip}`, 3_600_000, LIMITS.newInvoicesPerHour),
-      attack_sends_left_this_hour: await leftInWindow(`atk:${ip}`, 3_600_000, LIMITS.attackSendsPerHour),
+      new_invoices_left_this_hour: invLeft,
+      attack_sends_left_this_hour: atkLeft,
     },
   });
 }
@@ -2109,6 +2139,7 @@ const routes = [
     endpoints: routeList(),
   })],
   ['GET', /^\/api\/config$/, handleConfig],
+  ['GET', /^\/api\/live$/, (req, res) => sendJson(res, 200, { ok: true, at: new Date().toISOString() })],
   ['GET', /^\/api\/health$/, handleHealth],
   ['GET', /^\/api\/stats$/, handleStats],
   ['GET', /^\/api\/stats\/refusals$/, handleStatsRefusals],
@@ -2216,6 +2247,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     server.listen(PORT, HOST, () => {
       void startScanLoop();
       startGuardLoop();
+      startHealthLoop();
+      setTimeout(() => warmAudit(), 20_000).unref?.();
       startHistoryLoop();
       void maybeApplyKnownLedgerRepair({ ledger, pq, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }).catch((e) => {
         console.error(`[ledger] PVOR1 repair not applied: ${String(e?.message ?? e).slice(0, 200)}`);
