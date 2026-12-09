@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "PayOnce Seller",
-  "description": "Same-name test fixture for the PayOnce attack scoreboard (Concordium testnet). This agent copies the display name of the PayOnce seller agent #1476 but is owned by a different account (3cjnRy\u2026). Its badge is real and valid: a badge check alone would accept it. PayOnce refuses to pay it because the account is not the payee bound on the payable book. No real-world value.",
+  "description": "Same-name test fixture for the PayOnce attack scoreboard (Concordium testnet). This agent copies the display name of the PayOnce seller agent #1476 but is owned by a different account (4Vtd6W\u2026). Its badge is real and valid: a badge check alone would accept it. PayOnce refuses to pay it because the account is not the payee bound on the payable book. No real-world value.",
   "version": "1.0.0",
   "active": true,
   "documentationUrl": "https://github.com/mohamedwael201193/payonce/blob/main/VERIFY.md",
