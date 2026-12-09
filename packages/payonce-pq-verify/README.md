@@ -9,13 +9,13 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.6.3
+
+- `payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx]`: verifies a PVOCS1 co-signer approval. It checks the Ed25519 co-signature against the pinned co-signer key, the CIS-8004 registry reads recorded inside the signed approval (payer agent Active at a finalized block, badge valid, card hash equal to the on-chain hash, agentWallet is the paying account; seller agent Active with a valid badge; payee verdict Match), the approval's PQ ledger entry (`cosign_approval`) and its RFC 6962 inclusion in a signed, anchored history root. `all` adds it for the newest approval. The root checked is the first signed root whose tree covers the approval's ledger seq. Live example: `npx payonce-pq-verify cosign a1900d7197936860bfb79736393193925256f665d2ced22578e550f4e6a3525e` (27/27). Library: `import { checkCosign } from 'payonce-pq-verify/cosign'`.
+
 ## 0.6.2
 
 - `payonce-pq-verify history --network mainnet [--tx <anchor tx>]`: verifies the PayOnce history root anchored on Concordium mainnet. It reads the anchor transaction from the public mainnet wallet-proxy (finalized, `CIS-8004.setMetadata` on the official registry `<10082,0>`, agent #5729, key `payonce.pq_history_root`, value bytes equal to the root), reads the registry value now through the Concordium Agent Registry MCP, checks the merkle root, tree size and the sha256 of the signed PVOHR1 statement against the signed root of the same number, and verifies that root's ML-DSA-65 + SLH-DSA signatures locally. Library: `import { checkMainnetAnchor } from 'payonce-pq-verify/mainnet'`.
-
-## 0.6.0
-
-- `payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx]`: verifies a PVOCS1 co-signer approval. It checks the Ed25519 co-signature against the pinned co-signer key, the CIS-8004 registry reads recorded inside the signed approval (payer agent Active at a finalized block, badge valid, card hash equal to the on-chain hash, agentWallet is the paying account; seller agent Active with a valid badge; payee verdict Match), the approval's PQ ledger entry (`cosign_approval`) and its RFC 6962 inclusion in a signed, anchored history root. `all` adds it for the newest approval. Library: `import { checkCosign } from 'payonce-pq-verify/cosign'`.
 
 ## 0.5.4
 

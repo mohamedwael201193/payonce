@@ -1,0 +1,127 @@
+{
+  "schema": "payonce.cosign-registry-run/1",
+  "network": "testnet",
+  "book": "<13173,0>",
+  "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+  "payable_id": 10765,
+  "amount_micro_ccd": "30000",
+  "check": {
+    "verdict": "MATCH",
+    "payable": true,
+    "evidence_hash": "616f5d43ac9d366f3e77fdb242ae8160366649a9d0e098910e4722a8b3fe7cfe"
+  },
+  "register_tx": "c2a76f21317ce19c627802f06b958a6309af6be34397b9a979b16dfab615edec",
+  "refused_attempt": {
+    "payer": "4pNotsG1UCNQzNMPX19wdL9neufpBG3DwAdQSuuvY2mk9AcVi4",
+    "payer_agent": 44,
+    "http": 403,
+    "code": "cosigner_refused_agent_revoked",
+    "refusal_id": "5f34d83b31b99981b8e2c0cf9d58f305",
+    "checks": [
+      {
+        "id": "payer_registered",
+        "ok": true,
+        "label": "Payer agent 44 exists on the CIS-8004 registry <12802,0> at finalized block 93c3e4093e66…"
+      },
+      {
+        "id": "payer_active",
+        "ok": false,
+        "label": "Payer agent status is Active (not revoked)",
+        "detail": "status=Revoked"
+      },
+      {
+        "id": "payer_badge",
+        "ok": false,
+        "label": "Payer agent Concordium badge is valid",
+        "detail": "badge_valid=false"
+      },
+      {
+        "id": "payer_card",
+        "ok": false,
+        "label": "Payer agent card hash equals the on-chain metadata hash",
+        "detail": "card -… / on-chain -…"
+      },
+      {
+        "id": "payer_wallet",
+        "ok": true,
+        "label": "The paying account is the payer agent's agentWallet",
+        "detail": "agentWallet=4pNotsG1UCNQzNMPX19wdL9neufpBG3DwAdQSuuvY2mk9AcVi4, payer=4pNotsG1UCNQzNMPX19wdL9neufpBG3DwAdQSuuvY2mk9AcVi4"
+      },
+      {
+        "id": "seller_active",
+        "ok": true,
+        "label": "Seller agent 1476 on the payable is registered and Active",
+        "detail": "status=Active"
+      },
+      {
+        "id": "seller_badge",
+        "ok": true,
+        "label": "Seller agent Concordium badge is valid",
+        "detail": "badge_valid=true"
+      },
+      {
+        "id": "payee_match",
+        "ok": true,
+        "label": "Payee verdict for the payable is Match and payable",
+        "detail": "verdict=MATCH"
+      }
+    ],
+    "transaction_returned": false,
+    "co_signature_returned": false
+  },
+  "approved": {
+    "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+    "payer_agent": 1488,
+    "approval_id": "981eaef38787e3b3ce38fff73fa9b56c",
+    "key_id": "954e214112bd0eab",
+    "registry_reads": {
+      "payer_agent": {
+        "role": "payer agent",
+        "registry": "<12802,0>",
+        "token_id": 1488,
+        "block_hash": "93c3e4093e663d910f0afc9e47c8c72c340162cd77c718d6fd68921d70dc2393",
+        "status": "Active",
+        "owner": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "agent_wallet": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "badge_valid": true,
+        "card_sha256": "f825926cf60d4524d2f1b9e04885da09792dcc829ad70f8b637457877e5e59ab",
+        "on_chain_metadata_hash": "f825926cf60d4524d2f1b9e04885da09792dcc829ad70f8b637457877e5e59ab",
+        "card_match": true,
+        "upstream_error": null,
+        "source": "CIS-8004.agentOf at the last finalized block + registry MCP check_badge / verify_agent_card"
+      },
+      "seller_agent": {
+        "role": "seller agent",
+        "registry": "<12802,0>",
+        "token_id": 1476,
+        "block_hash": "93c3e4093e663d910f0afc9e47c8c72c340162cd77c718d6fd68921d70dc2393",
+        "status": "Active",
+        "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "agent_wallet": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "badge_valid": true,
+        "card_sha256": "ed158dbdd315a1a6a8b53d1a877a47b2693839d3b2e1285206dd9711f764dad6",
+        "on_chain_metadata_hash": "ed158dbdd315a1a6a8b53d1a877a47b2693839d3b2e1285206dd9711f764dad6",
+        "card_match": true,
+        "upstream_error": null,
+        "source": "CIS-8004.agentOf at the last finalized block + registry MCP check_badge / verify_agent_card"
+      },
+      "payee_verdict": {
+        "verdict": "MATCH",
+        "payable": true,
+        "evidence_hash": "616f5d43ac9d366f3e77fdb242ae8160366649a9d0e098910e4722a8b3fe7cfe",
+        "name_checked": "PayOnce Labs",
+        "name_source": "invoice"
+      },
+      "reads_sha256": "0fa5685a8047fb1bf8b327bb92d6beccab51fbf8dca896d096f15ea68aebac66"
+    },
+    "pay_tx": "a1900d7197936860bfb79736393193925256f665d2ced22578e550f4e6a3525e",
+    "pay_block": "0de26281c17763d2544a803f08d4eb22dd39116ac5aea933d08b0292ba80fd07",
+    "ledger_seq": 29339,
+    "history_root": 15,
+    "payable_after": {
+      "status": "Paid",
+      "payer": null
+    }
+  },
+  "verify": "npx payonce-pq-verify cosign a1900d7197936860bfb79736393193925256f665d2ced22578e550f4e6a3525e"
+}

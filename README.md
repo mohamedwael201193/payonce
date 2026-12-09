@@ -284,6 +284,8 @@ A dedicated Ed25519 co-sign key, separate from the payer key and the fee-sponsor
 
 Before it signs, the co-signer reads the payer agent on the CIS-8004 registry `<12802,0>` at the last finalized block (Active, badge valid, card hash equal to the on-chain hash, agentWallet is the paying account), the seller agent on the payable and the payee verdict (Match); any failed read and the co-signer refuses, nothing is signed. The reads (registry, token id, block hash, card hash, each check) are inside the signed approval, and the approval hash is a PQ ledger entry covered by the RFC 6962 history roots: `npx payonce-pq-verify cosign <payable_id|tx>`.
 
+Live on testnet: buyer agent 1488 paid invoice 10765 (0.03 CCD) with registry-checked approval `981eaef3…` ([pay_ccd `a1900d71…`](https://ccdexplorer.io/testnet/transaction/a1900d7197936860bfb79736393193925256f665d2ced22578e550f4e6a3525e), ledger seq 29339, history root 15; `cosign` 27/27); on the same invoice the revoked agent 44 was refused (`agent_revoked`), nothing signed or paid. Record: [docs/proof/cosign-registry-testnet-run.json](docs/proof/cosign-registry-testnet-run.json).
+
 | Endpoint | What it returns |
 |---|---|
 | [`/api/cosign/key`](https://payonce-api-n98a.onrender.com/api/cosign/key) | The co-signer public key and its id |
