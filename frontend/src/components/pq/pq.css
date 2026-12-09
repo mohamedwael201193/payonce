@@ -156,3 +156,9 @@
 .pq-af .s { display: block; font-size: 12px; line-height: 1.35; color: var(--pq-muted); }
 @keyframes pq-rise { from { opacity: 0; transform: translateY(8px) } }
 @media (max-width: 560px) { .pq-af { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pll-box { margin: 18px 0; padding: 16px 18px; border: 2px solid #0b1020; border-radius: 12px; background: #fff; color: #0b1020; }
+.pll-box h3 { margin: 0 0 10px; font-size: 17px; }
+.pll-box h4 { margin: 0 0 6px; font-size: 14px; letter-spacing: .02em; }
+.pll-box__cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.pll-box ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #1d2438; }
+.pll-box__fine { margin: 10px 0 0; font-size: 13px; color: #1d2438; }

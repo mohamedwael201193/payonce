@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../app/hooks'
 import { PageHeader } from '../app/ui'
 import { fetchCpqrAttempts, fetchCpqrVault } from './cpqr'
 import { TryBreak } from './TryBreak'
+import { PllMigration, CPQR_ONE_LINE } from '../components/pq/PllMigration'
 import './vault.css'
 
 export const CPQR_SPEC = 'https://github.com/mohamedwael201193/payonce/blob/main/docs/CPQR-1.md'
@@ -34,13 +35,15 @@ export function VaultPage() {
   const num = (n: number | undefined) => (n == null ? '…' : n.toLocaleString('en-US'))
   return (
     <div className="vt" data-testid="vault-page">
-      <PageHeader title="Break the Vault" lead="100 testnet CCD in a reference lock. The contract releases it only for a hash-based signature from the owner's registered key, checked on chain. A valid signature always consumes its one-time key." />
+      <PageHeader title="Break the Vault" lead="A testnet release-condition contract holding a small test balance (100 testnet CCD in a reference lock). It releases it only for a hash-based signature from the owner's registered key, checked on chain. A valid signature always consumes its one-time key." />
+      <p className="vt-scope" data-testid="cpqr-one-line">{CPQR_ONE_LINE}</p>
       <div className="vt-kpis" data-testid="vault-kpis">
         <div className="vt-kpi"><small>In the vault</small><b>{v ? `${num(v.balance_ccd)} CCD` : '…'}</b></div>
         <div className="vt-kpi"><small>Refused attempts</small><b>{num(v?.stats.refused_attempts)}</b></div>
         <div className="vt-kpi"><small>Releases</small><b>{num(v?.stats.releases)}</b></div>
         <div className="vt-kpi"><small>One-time keys left</small><b>{num(v?.pq_key.one_time_keys_left)}</b></div>
       </div>
+      <PllMigration />
       {vault.isError ? <p className="vt-scope" role="status">The vault could not be read right now. <button type="button" className="vt-btn vt-btn--ghost" onClick={() => vault.refetch()}>Retry</button></p> : null}
       <section className="sx-card" aria-labelledby="vt-root-h">
         <h2 id="vt-root-h" className="text-[17px] font-bold">The published post-quantum root</h2>

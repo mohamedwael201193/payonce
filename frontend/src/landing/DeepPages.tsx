@@ -11,6 +11,7 @@ import { Problem, StatBand } from './Problem'
 import { HeroDashboard } from './HeroDashboard'
 import { LiveStrip } from './LiveStrip'
 import { JudgePath } from './TryCheck'
+import { FailureCase } from './FailureCase'
 import { Judges } from './Judges'
 import { Nav } from './Nav'
 import { Proof } from './Proof'
@@ -88,14 +89,15 @@ export function JudgesLandingPage() {
           <div>
             <p className="po-kicker">For judges · no wallet needed</p>
             <h1 className="fd-jhead__h" id="fd-j-h">Check PayOnce in three steps.</h1>
-            <p className="fd-jhead__sub">Every number below is read live from the API, with the time it was read.</p>
+            <p className="fd-jhead__sub">Every number below is read live from the API, with the time it was read (UTC).</p>
           </div>
           <div className="fd-jhead__cta">
-            <Link to="/app/proof/judges#run-live" className="po-btn po-btn--solid" data-testid="run-everything">Run everything <ArrowRight size={16} aria-hidden /></Link>
-            <small>Read-only checks and the verifier. Nothing is signed or paid.</small>
+            <a href="#sixty" className="po-btn po-btn--solid" data-testid="run-everything">Run the 60-second check <ArrowRight size={16} aria-hidden /></a>
+            <small>No wallet. One tiny testnet payment, rate limited.</small>
           </div>
         </div>
       </section>
+      <FailureCase />
       <LiveStrip judges />
       <section className="po-section fd-jpath" aria-label="Three steps">
         <div className="po-wrap">

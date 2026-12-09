@@ -1,4 +1,5 @@
 // Docs pages. Facts come from README.md, docs/CPQR-1.md, docs/proof/* and the live API (4 Dec 2026).
+import { PllMigration } from '../components/pq/PllMigration'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AgentFlow, AttackPlayground, CodeTabs, MerklePath, VaultLive, VopFlow, WotsChains } from '../components/pq'
@@ -239,13 +240,13 @@ export const PAGES: DocPage[] = [
   // ---------------- Protocol (CPQR-1) ----------------
   {
     slug: 'cpqr', group: 'Protocol (CPQR-1)', title: 'CPQR-1: Concordium PQ Release',
-    lead: 'A release condition for Concordium: funds are released only for a hash-based post-quantum signature verified on chain, to a payee with a VoP Match.',
+    lead: 'A release condition for Concordium: a testnet contract that holds a small test balance and releases it only for a hash-based post-quantum signature verified on chain, to a payee with a VoP Match. Never on the payment path.',
     sections: [{ id: 'what', title: 'What it does' }, { id: 'flow', title: 'Roles and flow' }, { id: 'pll', title: 'Protocol-Level Locks' }, { id: 'deployment', title: 'Reference vault' }, { id: 'cost', title: 'Cost' }, { id: 'standards', title: 'Standards' }],
     keywords: 'cpqr cpqr-1 cpqr-1.1 concordium pq release vault 13231 13228 wots+ merkle xmss register lock release rotate recovery network id attempt_release cost energy nrg eur',
     body: () => (
       <>
         <H2 id="what">What it does</H2>
-        <p>A CPQR-1 vault holds CCD in a Concordium smart contract. A release checks a WOTS+ signature (w=16, SHA-256, under a Merkle tree of one-time keys) over the network (genesis hash), vault, lock, seller, payee, amount and payable reference, from the lock owner's registered PQ key. A valid signature always consumes its one-time key, even when a later check refuses the release, and the last key of every tree is kept for rotation. For any payee other than the owner, the payee also needs a recorded VoP Match on the PayOnce book. There is no admin key, no upgrade path and no classical withdrawal entrypoint.</p>
+        <p>The CPQR-1 reference vault is a release-condition contract that holds a small test balance on testnet. A release checks a WOTS+ signature (w=16, SHA-256, under a Merkle tree of one-time keys) over the network (genesis hash), vault, lock, seller, payee, amount and payable reference, from the lock owner's registered PQ key. A valid signature always consumes its one-time key, even when a later check refuses the release, and the last key of every tree is kept for rotation. For any payee other than the owner, the payee also needs a recorded VoP Match on the PayOnce book. There is no admin key, no upgrade path and no classical withdrawal entrypoint.</p>
         <H2 id="flow">Roles and flow</H2>
         <ol className="pd-steps">
           <li><b>keygen</b>: 2^h one-time WOTS+ keys → one Merkle root, plus a committed next key. The secret stays in the owner's key file.</li>
@@ -259,6 +260,7 @@ export const PAGES: DocPage[] = [
         <H2 id="pll">Migration to Protocol-Level Locks</H2>
         <p>On Concordium's roadmap, Protocol-Level Locks keep a Protocol-Level Token in the owner's account while it is earmarked for a recipient: Simple locks in January 2027, Enhanced locks in March 2027, where every lock function is authorized by a smart contract that returns true or false. Locks hold PLTs, not CCD.</p>
         <p>CPQR-1's check is that true-or-false contract: the post-quantum signature over the exact release plus the VoP Match. In production the funds sit in a lock on a PLT (for example EUDemo) in the owner's account, and the CPQR verdict decides the release. The contract never needs to hold them.</p>
+        <PllMigration />
         <H2 id="deployment">Reference vault (public break-it challenge)</H2>
         <p>Until locks ship, the reference vault shows the same check end to end on testnet. It holds a testnet bounty for anyone who can release it without the owner's key.</p>
         <VaultLive compact />

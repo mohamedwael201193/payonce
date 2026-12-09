@@ -1,0 +1,16 @@
+.fc { padding: 28px 0 8px; background: #fff; border-bottom: 1px solid #c9cfdd; scroll-margin-top: 80px; }
+.fc__h { margin: 4px 0 16px; font-size: clamp(22px, 3.2vw, 30px); line-height: 1.2; color: #0b1020; }
+.fc__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.fc__step { border: 1px solid #b7bfd2; border-radius: 12px; padding: 14px 16px; background: #fff; color: #0b1020; }
+.fc__step h3 { margin: 0 0 6px; font-size: 16px; display: flex; gap: 10px; align-items: center; }
+.fc__step h3 span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #0b1020; color: #fff; font-size: 13px; }
+.fc__step p { margin: 6px 0; font-size: 14.5px; line-height: 1.5; color: #1d2438; }
+.fc__verdict { display: inline-block; margin: 6px 0 0; padding: 6px 12px; border-radius: 8px; font-weight: 800; letter-spacing: .04em; border: 2px solid; }
+.fc__verdict small { font-weight: 600; letter-spacing: 0; margin-left: 8px; }
+.fc__verdict--bad { color: #8a1020; border-color: #8a1020; background: #fff1f2; }
+.fc__verdict--ok { color: #0b5a2a; border-color: #0b5a2a; background: #effaf2; }
+.fc__btn { margin-top: 6px; padding: 9px 16px; border-radius: 8px; border: 2px solid #0b1020; background: #0b1020; color: #fff; font-weight: 700; cursor: pointer; }
+.fc__btn--ghost { background: #fff; color: #0b1020; }
+.fc__btn:disabled { opacity: .55; cursor: not-allowed; }
+.fc__wait { color: #1d2438; }
+.fc__more { margin: 14px 0 0; font-size: 14px; }

@@ -1,5 +1,6 @@
 import { render, screen, within, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BANNED_WORDS } from '../lib/copy'
 import LandingPage from './LandingPage'
@@ -22,7 +23,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
-const mountDeep = () => render(<MemoryRouter><HowPage /><ProofLandingPage /><JudgesLandingPage /></MemoryRouter>)
+const mountDeep = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><HowPage /><ProofLandingPage /><JudgesLandingPage /></MemoryRouter></QueryClientProvider>)
 
 describe('landing', () => {
   it('renders the light hero with the live check, the two doors and the short landing', () => {
@@ -46,7 +47,7 @@ describe('landing', () => {
   it('the judges page has the live strip, three steps and Run everything', () => {
     mountDeep()
     expect(screen.getAllByTestId('live-strip').length).toBeGreaterThan(0)
-    expect(screen.getByTestId('run-everything')).toHaveAttribute('href', '/app/proof/judges#run-live')
+    expect(screen.getByTestId('run-everything')).toHaveAttribute('href', '#sixty')
     expect(screen.getByRole('list', { name: 'A 60-second path through PayOnce' }).querySelectorAll('li')).toHaveLength(3)
   })
 
