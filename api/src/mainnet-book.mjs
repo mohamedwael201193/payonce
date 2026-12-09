@@ -1,11 +1,13 @@
 // PayOnce v3 payee book on Concordium MAINNET <10115,0>: the same verifiable module as the testnet books
 // (8641046e…), initialised against the official mainnet CIS-8004 registry <10082,0>. Non-custodial: pay_ccd forwards
 // the amount to the bound payee in the same transaction; the contract balance stays 0.
-//   GET /api/mainnet/book                 live reads: config, payee binding, payable #1, registry agent #5729, contract balance
+//   GET /api/mainnet/book                 live reads: config, payee binding, the open payable, registry agent #5729, contract balance
 //   GET /api/mainnet/tx/:hash             mainnet transaction status (wallet-proxy), for the site's wallet flow
 //   POST /api/mainnet/pay/check {payer}   the co-signer gate, read-only: mainnet registry + book reads and a pay_ccd dry run
 import { AccountAddress, BlockHash, CcdAmount, ContractAddress, Energy, Parameter, ReceiveName, VerifiablePresentationV1 } from '@concordium/web-sdk';
 import { createVopService, VopError } from './vop-service.mjs';
+import { getEmbeddedModuleSchema, getUpdateContractParameterSchema, deserializeTypeValue, serializeTypeValue, ContractName, EntrypointName } from '@concordium/web-sdk';
+import { readFileSync } from 'node:fs';
 import { kvGet, kvPut } from './store.mjs';
 import { mainnetGrpc } from './vop-mainnet.mjs';
 import { getConfigV3, getPayableV3, getPayeeRecord, serPayableKey, bookAt } from './vop-chain.mjs';
@@ -19,8 +21,8 @@ export const MAINNET_BOOK = Object.freeze({
   module_ref: '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946',
   registry: '<10082,0>', agent_token: 5729, seller: SELLER, payee: SELLER,
   init: { cis8004: '<10082,0>', reservation_secs: 3600, cooling_off_secs: 60 },
-  payable: { payable_id: 1, amount_micro_ccd: '10000', asset: 'CCD', doc: '/proofs/mainnet/invoice_1.txt', doc_sha256: 'f65d8dedb3b9b37b0347446bb095075caf6e1505b0457a09ea9c904dca15c048', due: '2026-12-16T17:50:00Z' },
-  payee_record: { url: '/proofs/mainnet/payee_record_3zs9.json', sha256: 'b617e0a8418e60ea332522d88e0146802ec320d8c3789acee9351d1976050d0a', legal_name: 'PayOnce', identity_kind: 2, idp_index: 2 },
+  payable: { payable_id: 2, amount_micro_ccd: '10000', asset: 'CCD', doc: '/proofs/mainnet/invoice_2.txt', doc_sha256: 'c5e2531682b1f0a4f49c61f913d04121a2a2aa85ac520958a113210c60c90596', due: '2026-12-23T17:50:00Z', earlier: { payable_id: 1, doc: '/proofs/mainnet/invoice_1.txt', note: 'registered against payee version 1' } },
+  payee_record: { url: '/api/vop/check?network=mainnet&payee=3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo&name=', kind: 'identity name proof (Concordium V&A V1, verified by the mainnet node)', proof_anchor: 'ca4ba7b657c4b6cd7fff4d7717349b7e619c53bce9325257c2696290f073a82c', identity_kind: 2, idp_index: 2, version: 2, first_record: { url: '/proofs/mainnet/payee_record_3zs9.json', sha256: 'b617e0a8418e60ea332522d88e0146802ec320d8c3789acee9351d1976050d0a' } },
   txs: Object.freeze([
     { step: 'deploy_module', tx: 'a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751', block: 'ccce2e1b5065082f9183fb6f281c07d6d4a05355f17faf5cd3915806786f04b3', cost_micro_ccd: '1128161378' },
     { step: 'init_contract', tx: '843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade', block: '923cf6066ad480d2d4955fde3d7ad61e1ee7eeaeb5fc05b46406b6a069589adb', cost_micro_ccd: '11365084' },
@@ -29,6 +31,9 @@ export const MAINNET_BOOK = Object.freeze({
     { step: 'anchor: PQ history root #20 (registry metadata payonce.pq_history_root, fee sponsored)', tx: '0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f', block: 'b210a9f7bdb009ffa452f2c7d3f9121aeec2d71bd34c2845e7655fc139c949a8', cost_micro_ccd: '0' },
     { step: 'anchor: PQ public keys (registry metadata payonce.pq_keys, fee sponsored)', tx: '249ef95de6ab8f15400a360e7c243aec8fab3082ad01c7e6b76d5b9125ea7973', block: '5d02503f249d2f564d0eb1c363f1fb6e09d43a53b8e27e92019d68a915b7a950', cost_micro_ccd: '0' },
     { step: 'anchor: payee book record and invoice hashes (registry metadata payonce.payee_book, fee sponsored)', tx: 'fea0002b4cf3bf9142964e9ddfe430d7f961c684c2341a3694e1e204b8250ef5', block: 'b7f37d45add281da06e2ef919053b0e7165c3dd410e1603f33fb1294c4ee4baf', cost_micro_ccd: '0' },
+    { step: 'name proof request anchored (V&A V1, identity name proof)', tx: '819e8f5ee4d85e86ceccfa9e232158e451f04322bd4a5fcd88a60402dfbfcc82', block: 'aa48b9b3ef1ddf873c4967f63c9a675b7a94cd82a2db436adbd43ba88d6c6ac7', cost_micro_ccd: '6137706' },
+    { step: 'propose_payee v2 (payee bound by its identity name proof)', tx: 'a6b746f649224bb1e0534d94c146f15c57b9d50764ca5829f3817745d27838f1', block: '93279263225fb8b80bf539003d290b2be693c5be3707728d901666b1a4d4b7e4', cost_micro_ccd: '24409026' },
+    { step: 'register_payable #2 (0.01 CCD)', tx: '96c5855ddefe75286258b2db0d9052ecd132d0f93b50c56e88ef90e815e2e0f2', block: 'd44682baa46061131218312a85af82bb746b6f094156182a6fb7ec8dcb31592e', cost_micro_ccd: '22363125' },
   ].map((t) => Object.freeze({ ...t, links: txLinks('mainnet', t.tx) }))),
   instance_url: 'https://ccdexplorer.io/mainnet/instance/10115/0',
 });
@@ -87,7 +92,7 @@ export async function mainnetBook({ grpc = mainnetGrpc, now = () => Date.now() }
   const [config, payee, payable, agent, instance] = await Promise.all([
     read(() => getConfigV3(c, BOOK)),
     read(() => getPayeeRecord(c, SELLER, SELLER, BOOK)),
-    read(() => getPayableV3(c, SELLER, 1n, BOOK)),
+    read(() => getPayableV3(c, SELLER, BigInt(MAINNET_BOOK.payable.payable_id), BOOK)),
     read(() => mainnetAgent(c)),
     read(async () => { const i = json(await c.getInstanceInfo(ContractAddress.create(10115n, 0n))); return { amount_micro_ccd: String(i.amount?.microCcdAmount ?? i.amount ?? '0'), owner: i.owner?.address ?? i.owner ?? null, name: i.name?.value ?? i.name ?? null }; }),
   ]);
@@ -126,17 +131,17 @@ export async function mainnetPayCheck({ payer }, { grpc = mainnetGrpc, now = () 
   const checks = [];
   const add = (id, ok, label, detail = null) => checks.push({ id, ok, label, ...(detail ? { detail } : {}) });
   const block = await finalizedBlock(c).catch(() => null);
-  const [agent, rec, pay] = await Promise.all([mainnetAgent(c).catch(() => null), getPayeeRecord(c, SELLER, SELLER, BOOK).catch(() => null), getPayableV3(c, SELLER, 1n, BOOK).catch(() => null)]);
+  const [agent, rec, pay] = await Promise.all([mainnetAgent(c).catch(() => null), getPayeeRecord(c, SELLER, SELLER, BOOK).catch(() => null), getPayableV3(c, SELLER, BigInt(MAINNET_BOOK.payable.payable_id), BOOK).catch(() => null)]);
   add('payer_not_seller', canon(payer) !== canon(SELLER), 'The payer is a different account from the seller');
   add('seller_agent_active', agent?.status === 'Active', 'Seller agent #5729 is Active on the mainnet CIS-8004 registry <10082,0>', agent ? `status ${agent.status}` : 'not read');
   add('seller_agent_owner', !!agent && canon(agent.owner) === canon(SELLER), 'Agent #5729 is owned by the seller account', agent?.owner ?? null);
   add('payee_bound', rec?.status === 'Bound' && rec?.mature_at_ms != null && Number(rec.mature_at_ms) <= now(), 'The payee is bound on the mainnet book and its cooling-off is over', rec ? `${rec.status} v${rec.version}` : 'no record');
-  add('payable_open', pay?.status?.tag === 'Unpaid', 'Payable #1 is open (not paid yet)', pay?.status?.tag ?? 'not read');
+  add('payable_open', pay?.status?.tag === 'Unpaid', `Payable #${MAINNET_BOOK.payable.payable_id} is open`, pay?.status?.tag ?? 'not read');
   let dry = null;
   try {
     const res = await c.invokeContract({
       invoker: AccountAddress.fromBase58(payer), contract: ContractAddress.create(10115n, 0n), method: ReceiveName.fromString(`${BOOK.name}.pay_ccd`),
-      amount: CcdAmount.fromMicroCcd(10000n), parameter: Parameter.fromBuffer(serPayableKey({ seller: SELLER, payable_id: 1n })), energy: Energy.create(30000n),
+      amount: CcdAmount.fromMicroCcd(10000n), parameter: Parameter.fromBuffer(serPayableKey({ seller: SELLER, payable_id: BigInt(MAINNET_BOOK.payable.payable_id) })), energy: Energy.create(30000n),
     }, block ? undefined : undefined);
     const code = res?.reason?.rejectReason ?? res?.reason?.contents?.rejectReason ?? null;
     dry = res.tag === 'success' ? { outcome: 'accepted' } : { outcome: 'refused', reject_code: code != null ? Number(code) : null };
@@ -165,6 +170,61 @@ async function cachedPayCheck(payer) {
   return r;
 }
 
+// ---- wallet transactions for a mainnet payment (the payer's own wallet signs and pays the fee) ----
+let schemas = null;
+export function entrySchemas() {
+  if (schemas) return schemas;
+  const v = readFileSync(new URL('../../contracts/payable_registry_v3/verifiable/payable_registry_v3.wasm.v1', import.meta.url));
+  return getEmbeddedModuleSchema({ version: 1, source: new Uint8Array(v.subarray(8)) }).then((raw) => {
+    const ms = Buffer.from(raw.buffer ?? raw);
+    const of = (e) => getUpdateContractParameterSchema(ms, ContractName.fromString('payable_registry_v3'), EntrypointName.fromString(e));
+    schemas = { ack: of('acknowledge_payee'), pay: of('pay_ccd') };
+    return schemas;
+  });
+}
+const plain = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'bigint' ? Number(v) : v && typeof v === 'object' && typeof v.address === 'string' && Object.keys(v).length <= 2 ? v.address : v)));
+/** JSON form of a binary parameter under its entrypoint schema; re-serialized to the same bytes or refused. */
+export function walletJson(buf, schema) {
+  const json = plain(deserializeTypeValue(buf, schema));
+  const back = Buffer.from(serializeTypeValue(json, schema).buffer ?? serializeTypeValue(json, schema));
+  if (!back.equals(Buffer.from(buf))) throw new Error('parameter JSON does not round-trip');
+  return json;
+}
+
+/**
+ * GET /api/mainnet/pay/tx?payer=&name=&payable_id=2: check_payee on the mainnet book for that payer, then the two
+ * wallet transactions (acknowledge_payee when the verdict is Match / Close match, and pay_ccd). Nothing is signed or
+ * sent here: the payer's wallet signs, pays the fee and sends.
+ */
+export async function mainnetPayTx({ payer, name, payable_id }, { grpc = mainnetGrpc } = {}) {
+  if (!ADDR.test(String(payer ?? ''))) return { status: 400, body: { error: 'bad_address', message: 'payer must be a Concordium mainnet account address.' } };
+  const nm = String(name ?? '').trim();
+  if (!nm || nm.length > 200) return { status: 400, body: { error: 'bad_name', message: 'name (the payee name on the invoice) is required.' } };
+  const id = Number(payable_id ?? 2);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 1_000_000) return { status: 400, body: { error: 'bad_payable', message: 'payable_id must be a positive integer.' } };
+  if (canon(payer) === canon(SELLER)) return { status: 400, body: { error: 'self_payment', message: 'The payer must be a different account from the seller.' } };
+  const sc = await entrySchemas();
+  const check = await mainnetVop.check({ payee: SELLER, seller: SELLER, name: nm, buyer: payer });
+  const pay = await getPayableV3(grpc(), SELLER, BigInt(id), BOOK).catch(() => null);
+  const contract = { index: 10115, subindex: 0 };
+  const ackDone = !!check.buyer_ack?.current;
+  const ack = check.acknowledge && !ackDone ? {
+    contract, receive_name: 'payable_registry_v3.acknowledge_payee', amount_micro: '0',
+    parameter_json: walletJson(Buffer.from(check.acknowledge.parameter, 'hex'), sc.ack), schema: { type: 'parameter', value: Buffer.from(sc.ack).toString('base64') }, max_energy: 6000,
+  } : null;
+  const payParam = serPayableKey({ seller: SELLER, payable_id: BigInt(id) });
+  const payTx = pay ? {
+    contract, receive_name: 'payable_registry_v3.pay_ccd', amount_micro: String(pay.amount ?? MAINNET_BOOK.payable.amount_micro_ccd),
+    parameter_json: walletJson(payParam, sc.pay), schema: { type: 'parameter', value: Buffer.from(sc.pay).toString('base64') }, max_energy: 12000,
+  } : null;
+  return { status: 200, body: {
+    network: 'mainnet', book: MAINNET_BOOK.contract, payer, payable_id: id,
+    check: { verdict: check.verdict, payable: check.payable, verified_name: check.verified_name, evidence_hash: check.evidence_hash, reasons: check.reasons, book_version: check.subject?.book?.version ?? null },
+    acknowledged: ackDone, acknowledge: ack, pay: payTx, payable: pay ? plain(pay) : null,
+    note: 'Sign each transaction in your wallet on Concordium mainnet. The contract refuses pay_ccd without your acknowledgment of a Match (-30) and refuses a second payment of the same invoice.',
+  } };
+}
+
 export function mainnetBookRoutes({ sendJson, readBody, hitWindow = null, clientIp = null, rateLimited = null }) {
   // Per-IP limit on the routes that fan out to mainnet reads (30 a minute); open when the host passes no limiter (tests).
   const limited = async (req, res) => {
@@ -184,6 +244,7 @@ export function mainnetBookRoutes({ sendJson, readBody, hitWindow = null, client
       try { return sendJson(res, 200, await mainnetVop.submitProof({ ...(body ?? {}), version: 'v1' })); }
       catch (e) { if (e instanceof VopError) return sendJson(res, e.status, { error: e.code, message: e.message }); throw e; }
     })],
+    ['GET', /^\/api\/mainnet\/pay\/tx$/, safe(async (req, res) => { if (await limited(req, res)) return; const u = new URL(req.url, 'http://x'); try { const r = await mainnetPayTx({ payer: u.searchParams.get('payer'), name: u.searchParams.get('name'), payable_id: u.searchParams.get('payable_id') }); return sendJson(res, r.status, r.body); } catch (e) { if (e instanceof VopError) return sendJson(res, e.status, { error: e.code, message: e.message }); throw e; } })],
     ['GET', /^\/api\/mainnet\/book$/, safe(async (req, res) => sendJson(res, 200, await mainnetBook()))],
     ['GET', /^\/api\/mainnet\/tx\/([0-9a-fA-F]{64})$/, safe(async (req, res, m) => { if (await limited(req, res)) return; const r = await cachedTx(m[1]); return sendJson(res, r.status, r.body); })],
     ['POST', /^\/api\/mainnet\/pay\/check$/, safe(async (req, res) => { if (await limited(req, res)) return; const b = await readBody(req, 4 * 1024).catch(() => ({})); const r = await cachedPayCheck(b?.payer); return sendJson(res, r.status, r.body); })],
