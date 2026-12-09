@@ -380,7 +380,7 @@ export const PAGES: DocPage[] = [
     slug: 'sdk', group: 'Reference', title: 'SDK: payonce-pq-verify@0.5.3',
     lead: 'A CLI, a library and a stdio MCP server. All crypto runs locally.',
     sections: [{ id: 'install', title: 'Install' }, { id: 'commands', title: 'Commands' }, { id: 'library', title: 'Library' }],
-    keywords: 'sdk npm payonce-pq-verify 0.3.2 cli receipt binding head ledger xchain cpqr library exports',
+    keywords: 'sdk npm payonce-pq-verify 0.5.3 cli receipt binding head ledger xchain cpqr library exports',
     body: () => (
       <>
         <H2 id="install">Install</H2>
