@@ -1,19 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
-  <title id="t">PayOnce</title>
-  <desc id="d">PayOnce: every invoice becomes an on-chain payable that can be paid exactly once, only to the account the supplier put on chain. Concordium testnet.</desc>
-  <rect width="1280" height="320" fill="#0E1219"/>
-  <rect x="0" y="0" width="12" height="320" fill="#E8541A"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
+  <title id="t">PayOnce: Verification of Payee for AI agents on Concordium</title>
+  <desc id="d">Before an AI agent pays, PayOnce checks who gets the money. Every payment leaves a post-quantum signed record anyone can verify.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#E3E7EF" stroke-width="1"/></pattern>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#F7F8FB" stop-opacity="1"/><stop offset="0.55" stop-color="#F7F8FB" stop-opacity="0.6"/><stop offset="1" stop-color="#F7F8FB" stop-opacity="0"/></linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0E1219" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="1280" height="420" fill="#F7F8FB"/>
+  <rect width="1280" height="420" fill="url(#grid)"/>
+  <rect width="1280" height="420" fill="url(#fade)"/>
+  <rect x="0" y="0" width="1280" height="6" fill="#C2410C"/>
   <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
-    <text x="72" y="96" font-size="20" font-weight="600" letter-spacing="3" fill="#E8541A">CONCORDIUM TESTNET  /  TRUSTED AGENTS</text>
-    <text x="72" y="178" font-size="84" font-weight="700" fill="#FFFFFF">PayOnce</text>
-    <text x="72" y="232" font-size="28" fill="#C9D1DC">Every invoice becomes an on-chain payable that can be paid</text>
-    <text x="72" y="270" font-size="28" fill="#C9D1DC">exactly once, only to the account the supplier put on chain.</text>
+    <g transform="translate(64 52)">
+      <rect width="40" height="40" rx="10" fill="#0E1219"/>
+      <path d="M11 21 l6 6 l12 -13" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="54" y="29" font-size="26" font-weight="800" fill="#0E1219">PayOnce</text>
+    </g>
+    <g transform="translate(64 116)">
+      <rect width="372" height="30" rx="15" fill="#FFFFFF" stroke="#D9DEE8"/>
+      <circle cx="18" cy="15" r="5" fill="#C2410C"/>
+      <text x="32" y="20" font-size="14" font-weight="600" fill="#2F3747">Verification of Payee for AI agents · Concordium</text>
+    </g>
+    <text x="64" y="208" font-size="42" font-weight="800" fill="#0E1219" letter-spacing="-1">Before an AI agent pays,</text>
+    <text x="64" y="258" font-size="42" font-weight="800" fill="#C2410C" letter-spacing="-1">PayOnce checks who gets the money.</text>
+    <text x="64" y="306" font-size="21" fill="#2F3747">Every payment leaves a post-quantum signed record anyone can verify.</text>
+    <g font-size="14" font-weight="600" fill="#0E1219">
+      <g transform="translate(64 340)"><rect width="140" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="70" y="21" text-anchor="middle">CIS-8004 registry</text></g>
+      <g transform="translate(214 340)"><rect width="74" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="37" y="21" text-anchor="middle">x402</text></g>
+      <g transform="translate(298 340)"><rect width="128" height="32" rx="8" fill="#FFFFFF" stroke="#0E1219"/><text x="64" y="21" text-anchor="middle">MCP · 15 tools</text></g>
+      <g transform="translate(436 340)"><rect width="196" height="32" rx="8" fill="#0E1219"/><text x="98" y="21" text-anchor="middle" fill="#FFFFFF">ML-DSA-65 + SLH-DSA</text></g>
+      <g transform="translate(642 340)"><rect width="196" height="32" rx="8" fill="#FFF7ED" stroke="#C2410C"/><text x="98" y="21" text-anchor="middle" fill="#9A3412">PQ History Witness</text></g>
+    </g>
   </g>
-  <g font-family="'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="18" fill="#8A96A6">
-    <text x="900" y="96">pay_ccd        -&gt; Paid</text>
-    <text x="900" y="126">pay_ccd (again) -&gt; -5</text>
-    <text x="900" y="156">wrong amount   -&gt; -6</text>
-    <text x="900" y="186">unlisted seller -&gt; -19</text>
+  <g transform="translate(904 70)" filter="url(#sh)">
+    <rect width="320" height="292" rx="16" fill="#FFFFFF" stroke="#D9DEE8"/>
+    <g font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+      <text x="22" y="34" font-size="13" font-weight="700" fill="#5B6475" letter-spacing="1.5">AGENT PAYMENT · TESTNET</text>
+      <text x="22" y="62" font-size="15" fill="#2F3747">Invoice name</text>
+      <text x="298" y="62" font-size="15" font-weight="700" fill="#0E1219" text-anchor="end">PayOnce Labs</text>
+      <line x1="22" y1="76" x2="298" y2="76" stroke="#E6EAF2"/>
+    </g>
+    <g font-family="'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="14">
+      <g transform="translate(22 92)"><rect width="276" height="32" rx="7" fill="#ECFDF3"/><text x="12" y="21" fill="#0E1219">check_payee</text><text x="264" y="21" fill="#067647" font-weight="700" text-anchor="end">MATCH</text></g>
+      <g transform="translate(22 132)"><rect width="276" height="32" rx="7" fill="#ECFDF3"/><text x="12" y="21" fill="#0E1219">pay_ccd</text><text x="264" y="21" fill="#067647" font-weight="700" text-anchor="end">paid once</text></g>
+      <g transform="translate(22 172)"><rect width="276" height="32" rx="7" fill="#FEF3F2"/><text x="12" y="21" fill="#0E1219">pay_ccd (again)</text><text x="264" y="21" fill="#B42318" font-weight="700" text-anchor="end">refused -5</text></g>
+      <g transform="translate(22 212)"><rect width="276" height="32" rx="7" fill="#F2F4F7"/><text x="12" y="21" fill="#0E1219">PVOPQ2 record</text><text x="264" y="21" fill="#0E1219" font-weight="700" text-anchor="end">PQ signed ✓</text></g>
+      <g transform="translate(22 252)"><rect width="276" height="28" rx="7" fill="#FFF7ED"/><text x="12" y="19" fill="#9A3412">history root anchored on chain</text></g>
+    </g>
   </g>
-  <rect x="880" y="72" width="3" height="130" fill="#E8541A"/>
 </svg>
