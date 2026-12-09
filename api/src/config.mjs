@@ -62,7 +62,7 @@ export const SELLER2_AGENT_CARD_URL =
 //             seller 2's own payables pay seller 2 itself)
 export const OWNER_ADDRESS = env.PAYONCE_OWNER ?? '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
 // Fee sponsor (relayer co-signer and x402 fee payer). A dedicated account that is none of the seller, payer or payee
-// accounts; set PAYONCE_SPONSOR (its address) and PAYONCE_SPONSOR_CRED (its credential slot) in the host environment.
+// accounts; the host environment names it (PAYONCE_SPONSOR and its selector PAYONCE_SPONSOR_CRED).
 // Unset: the sponsor falls back to the owner account, which is how the lab ran before the split.
 export const SPONSOR_ADDRESS = env.PAYONCE_SPONSOR || OWNER_ADDRESS;
 export const SPONSOR_CRED = env.PAYONCE_SPONSOR_CRED != null && env.PAYONCE_SPONSOR_CRED !== '' ? Number(env.PAYONCE_SPONSOR_CRED) : null;

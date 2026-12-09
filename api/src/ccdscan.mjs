@@ -81,14 +81,46 @@ export function cachedBindTxFinder(find, kv) {
 
 const HEX64 = /^[0-9a-f]{64}$/i;
 
-/** Recent pay_ccd transaction hashes on a contract instance, newest first (CCDScan GraphQL). */
-export async function ccdscanPayCcdTxs(index, { url = CCDSCAN_GRAPHQL, take = 200, fetch: f = globalThis.fetch, timeoutMs = 15_000 } = {}) {
-  const q = `{ contract(contractAddressIndex:${Number(index)}, contractAddressSubIndex:0){ contractEvents(skip:0, take:${take}){ items{ transactionHash event{ __typename ... on ContractUpdated { receiveName } } } } } }`;
+const PAGE = 100; // the indexer's page size for contractEvents
+
+async function gql(q, { url, f, timeoutMs }) {
   const r = await f(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }), signal: AbortSignal.timeout(timeoutMs) });
   if (!r?.ok) throw new Error(`ccdscan ${r.status}`);
-  const items = (await r.json())?.data?.contract?.contractEvents?.items ?? [];
-  return [...new Set(items
-    .filter((i) => i.event?.__typename === 'ContractUpdated' && String(i.event.receiveName ?? '').endsWith('.pay_ccd'))
-    .map((i) => String(i.transactionHash).toLowerCase())
-  )].filter((h) => HEX64.test(h));
+  const j = await r.json();
+  if (j?.errors?.length) throw new Error(`ccdscan: ${j.errors[0].message}`);
+  return j;
+}
+
+/** pay_ccd transaction hashes on a contract instance, newest first (CCDScan GraphQL). The indexer serves
+ *  100 events per page, so this pages through every event of the instance (bounded by maxPages). */
+export async function ccdscanPayCcdTxs(index, { url = CCDSCAN_GRAPHQL, take = PAGE, fetch: f = globalThis.fetch, timeoutMs = 15_000, maxPages = 40 } = {}) {
+  const out = [];
+  for (let page = 0; page < maxPages; page += 1) {
+    const q = `{ contract(contractAddressIndex:${Number(index)}, contractAddressSubIndex:0){ contractEvents(skip:${page * take}, take:${take}){ items{ transactionHash event{ __typename ... on ContractUpdated { receiveName } } } } } }`;
+    const items = (await gql(q, { url, f, timeoutMs }))?.data?.contract?.contractEvents?.items ?? [];
+    for (const i of items) {
+      if (i.event?.__typename === 'ContractUpdated' && String(i.event.receiveName ?? '').endsWith('.pay_ccd')) out.push(String(i.transactionHash).toLowerCase());
+    }
+    if (items.length < take) break;
+  }
+  return [...new Set(out)].filter((h) => HEX64.test(h));
+}
+
+/** pay_ccd transactions on a contract instance whose block slot time lies within +/- windowMs of paidAtMs.
+ *  Each entry carries the raw contract log bytes, so the payable id can be matched without a node read. */
+export async function ccdscanPayCcdNear(index, paidAtMs, { url = CCDSCAN_GRAPHQL, fetch: f = globalThis.fetch, timeoutMs = 15_000, windowMs = 10_000, maxPages = 40 } = {}) {
+  const out = [];
+  for (let page = 0; page < maxPages; page += 1) {
+    const q = `{ contract(contractAddressIndex:${Number(index)}, contractAddressSubIndex:0){ contractEvents(skip:${page * PAGE}, take:${PAGE}){ items{ transactionHash blockSlotTime event{ __typename ... on ContractUpdated { receiveName contractLogsRaw } } } } } }`;
+    const items = (await gql(q, { url, f, timeoutMs }))?.data?.contract?.contractEvents?.items ?? [];
+    for (const i of items) {
+      if (i.event?.__typename !== 'ContractUpdated' || !String(i.event.receiveName ?? '').endsWith('.pay_ccd')) continue;
+      const t = Date.parse(i.blockSlotTime);
+      if (!Number.isFinite(t) || Math.abs(t - paidAtMs) > windowMs) continue;
+      const logs = (Array.isArray(i.event.contractLogsRaw) ? i.event.contractLogsRaw : []).map((row) => (Array.isArray(row) ? Buffer.from(row) : Buffer.from(String(row ?? '').replace(/^0x/i, ''), 'hex')));
+      out.push({ hash: String(i.transactionHash).toLowerCase(), slotMs: t, logs });
+    }
+    if (items.length < PAGE) break;
+  }
+  return out.filter((x) => HEX64.test(x.hash));
 }

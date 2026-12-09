@@ -197,7 +197,7 @@ export async function signers() {
 let sponsorCache = null;
 /** The fee sponsor {address, signer}: the dedicated sponsor account when configured, else the owner account.
  *  Loaded lazily, in-process only; the signing material is never logged or returned. The configured address is
- *  checked against the credential slot once, so a mismatched setting fails closed instead of signing for the wrong account. */
+ *  checked against the configured selector once, so a mismatched setting fails closed instead of signing for the wrong account. */
 export async function sponsorSigner() {
   if (!SPONSOR_SEPARATE) return (await signers()).owner;
   if (!sponsorCache) {
@@ -207,7 +207,7 @@ export async function sponsorSigner() {
     try {
       const g = (await (await fetch('https://wallet-proxy.testnet.concordium.com/v0/global', { signal: AbortSignal.timeout(8000) })).json()).value;
       const derived = getAccountAddress(Buffer.from(hd.getCredentialId(0, 1, SPONSOR_CRED, g)).toString('hex')).address;
-      if (derived !== SPONSOR_ADDRESS) throw new Error('sponsor address does not match its credential slot');
+      if (derived !== SPONSOR_ADDRESS) throw new Error('sponsor address does not match its configured selector');
     } catch (e) {
       if (/does not match/.test(String(e?.message))) throw e; // a lookup failure alone does not block sponsoring
     }

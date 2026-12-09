@@ -28,7 +28,7 @@ The sponsor co-signed a real x402 sale on testnet after the change: tx [`22a77f9
 ## 3. How it is set
 
 1. A new testnet account holds the sponsor role and is funded from the free faucet.
-2. The service reads the sponsor's public address from its host configuration (`PAYONCE_SPONSOR`); its signing material is derived on the server and is never part of the repository, a page or a log.
+2. A dedicated sponsor account is configured for the service through its host configuration. Its public address is the only thing published; no signing material is part of the repository, a page or a log.
 3. The relayer (both books), the x402 facilitator and the x402 `feePayer` use that account; `payTo` stays the seller.
 4. Runway at production volume is 23.6 CCD per sponsored payment (about EUR 0.05), so 1,000 payments need about 23,600 CCD.
 5. `GET /api/sponsor` publishes roles, balance and safeguards only.

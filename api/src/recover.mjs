@@ -11,7 +11,7 @@ import { REGISTRY } from './config.mjs';
 import { backend } from './backend.mjs';
 import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
 import { withRetry, isTransient } from './node-retry.mjs';
-import { ccdscanPayCcdTxs } from './ccdscan.mjs';
+import { ccdscanPayCcdTxs, ccdscanPayCcdNear } from './ccdscan.mjs';
 
 /** Slot time (ms) of the FINALIZED block at a height, or null. */
 async function finalizedSlotMsAt(c, height) {
@@ -39,9 +39,13 @@ export async function findBlockAtTime(c, paidAtMs) {
   const H = BigInt(cs.lastFinalizedBlockHeight);
   const nowMs = Date.now();
   const est = H - BigInt(Math.floor((nowMs - paidAtMs) / 2500));
-  let lo = est - 10000n;
+  // The 2.5 s per-block estimate is only an average: measured over the chain's history it runs from about
+  // 2.0 s to 2.7 s. The window grows with the distance in time, so an old payment stays inside it.
+  const span = BigInt(Math.floor(Math.abs(nowMs - paidAtMs) / 2500));
+  const win = span / 4n + 10000n;
+  let lo = est - win;
   if (lo < 1n) lo = 1n;
-  let hi = est + 10000n;
+  let hi = est + win;
   if (hi > H) hi = H;
   if (lo > hi) return null;
   while (lo < hi) {
@@ -157,13 +161,29 @@ export async function recoverCcdPaymentTx(payableId, seller = SELLER) {
   return recoverFromCcdscan(view);
 }
 
-/** When the node will not serve block events, match the payable against recent pay_ccd txs on its book. */
-export async function recoverFromCcdscan(view, { fetch: f, list = ccdscanPayCcdTxs } = {}) {
+/** When the node will not serve block events (or its block-time search misses), match the payable against
+ *  the pay_ccd txs on its book, read from the indexer. Candidates near the payable's paidAt are checked by
+ *  their raw contract log (the payable id) first; the remaining recent ones are checked through the node. */
+export async function recoverFromCcdscan(view, { fetch: f, list = ccdscanPayCcdTxs, near = ccdscanPayCcdNear } = {}) {
   const index = Number(view?.book_index);
   if (!Number.isFinite(index) || index <= 0) return null;
-  const hashes = await list(index, f ? { fetch: f } : {});
+  const paidAtMs = Number(view.record?.paidAtMs);
+  let idLe = null;
+  try { idLe = Buffer.alloc(8); idLe.writeBigUInt64LE(BigInt(view.id)); } catch { idLe = null; }
+  const tried = new Set();
+  if (idLe && Number.isFinite(paidAtMs) && paidAtMs > 0) {
+    try {
+      for (const cand of await near(index, paidAtMs, f ? { fetch: f } : {})) {
+        tried.add(cand.hash);
+        if (cand.logs.some((b) => b.includes(idLe))) return cand.hash;
+      }
+    } catch { /* the node-checked list below is the next source */ }
+  }
+  let hashes = [];
+  try { hashes = await list(index, f ? { fetch: f } : {}); } catch { return null; }
   const c = await grpc();
   for (const h of hashes) {
+    if (tried.has(h)) continue;
     try {
       const summary = await withRetry(() => getTx(c, h));
       if (paymentTxMatches(summary, view)) return h;
