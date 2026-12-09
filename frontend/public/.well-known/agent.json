@@ -1,11 +1,11 @@
 {
   "name": "PayOnce check_payee",
-  "description": "Verification of Payee for AI agents on Concordium. Before an agent pays, ask who the account really is: MATCH (pay once), CLOSE_MATCH (a person decides), NO_MATCH (pay nothing) or UNVERIFIED (verification not possible: a person decides). Reads any x402 seller's payTo for free. Payee names come from the payee's own wallet proof (Verify & Access), checked by a keyless verifier anyone can re-run; names PayOnce declares for its own accounts are labelled as declared.",
+  "description": "Verification of Payee for AI agents on Concordium. Before an agent pays, ask who the account really is: MATCH (pay once), CLOSE_MATCH (a person decides), NO_MATCH (pay nothing) or UNVERIFIED (verification not possible: a person decides). Reads any x402 seller's payTo for free. Payee names come from the payee's own wallet proof (Verify & Access), checked by a keyless verifier anyone can re-run; names PayOnce declares for its own accounts are labelled as declared. Runs on Concordium mainnet and testnet: add network=mainnet for the mainnet identity read; the mainnet payee book, registry-checked co-signer and anchored history root are at /api/mainnet/book, /api/mainnet/pay/check and /api/history?network=mainnet.",
   "protocolVersion": "0.3.0",
   "url": "https://payonce-api-n98a.onrender.com/a2a",
   "preferredTransport": "JSONRPC",
   "documentationUrl": "https://github.com/mohamedwael201193/payonce/tree/main/packages/check-payee",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "provider": {
     "organization": "PayOnce",
     "url": "https://payonce-tau.vercel.app"

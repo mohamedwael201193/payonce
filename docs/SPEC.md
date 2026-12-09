@@ -26,7 +26,7 @@ Rules that make it safe: the agent pays only on `payable: true` (a MATCH that is
   "subject": { "network": "...", "payee": "...", "invoice_name": "..." },
   "evidence_hash": "<64 hex>", "checked_at": "<ISO UTC>" }
 ```
-- **Networks.** `testnet` (default): the full check (payee book `<13172,0>`, ZK name proof, cooling-off). `mainnet`: **read-only, identity-only**: it reads the account's identity provider from a node, never returns `MATCH`, never `payable: true`, and says so in `mode` and `reasons`. There is no mainnet payee book yet.
+- **Networks.** `testnet` (default): the full check (payee book `<13172,0>`, ZK name proof, cooling-off). `mainnet`: **read-only, identity-only**: it reads the account's identity provider from a node, never returns `MATCH`, never `payable: true`, and says so in `mode` and `reasons`. The mainnet payee book `<10115,0>` (same module) is read live at `GET /api/mainnet/book`.
 - **Latency.** Typically 0.2 to 0.4 s warm (the EPC scheme allows 5 s).
 - **Errors.** 400 `bad_address` / `bad_name`; 429 `rate_limited`; 503 `mainnet_unreachable` (no verdict is ever invented when the node cannot be read).
 - **`evidence_hash`** = sha256 of the canonical JSON (keys sorted, no spaces) of `{verdict, verified_name, verified_country, identity_kind, standin, checks, subject}`. Same input state, same hash.

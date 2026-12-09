@@ -15,11 +15,12 @@
 
 <h3 align="center">Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt.</h3>
 
-<p align="center"><b>Paid exactly once, only to a verified match. PayOnce is Verification of Payee for AI agents on Concordium: every payment leaves a receipt signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify.</b><br>The name on the invoice must match the identity-backed owner of the receiving account (CIS-8004 registry badge). The record is signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) and anchored on chain.</p>
+<p align="center"><b>PayOnce is Verification of Payee for AI agents on Concordium.</b> Before an agent pays, PayOnce answers one question: does this account belong to the company named on the invoice? <b>Match</b> pays once, to that account only. Every payment leaves a record signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify with one command.</p>
 
 <p align="center">
   <a href="https://payonce-tau.vercel.app/try"><b>▶ Try it with no wallet</b></a> &nbsp;·&nbsp;
-  <a href="#re-run-it-yourself"><b><code>npx payonce-pq-verify demo</code></b></a> &nbsp;·&nbsp;
+  <a href="https://payonce-tau.vercel.app/app/mainnet?network=mainnet"><b>Open the app on mainnet</b></a> &nbsp;·&nbsp;
+  <a href="#re-run-it-yourself"><b><code>npx payonce-pq-verify all</code></b></a> &nbsp;·&nbsp;
   <a href="https://payonce-tau.vercel.app/for-judges"><b>For judges: check it in three steps</b></a>
 </p>
 
@@ -28,7 +29,7 @@
   <a href="https://payonce-tau.vercel.app/app">App</a> ·
   <a href="https://payonce-tau.vercel.app/docs">Docs</a> ·
   <a href="https://payonce-tau.vercel.app/protocol">CPQR-1 protocol</a> ·
-  <a href="https://payonce-api-n98a.onrender.com/api/vop/config">API</a> ·
+  <a href="https://payonce-api-n98a.onrender.com/api/network">API</a> ·
   <a href="https://payonce-tau.vercel.app/llms.txt">llms.txt</a> ·
   <a href="JUDGES.md">JUDGES.md</a>
 </p>
@@ -48,15 +49,34 @@ npx payonce-check-payee 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB "PayO
     name: PayOnce Labs
 ```
 
-Both call the live PayOnce check and print one coloured verdict line with the reasons. Exit codes: 0 Match, 2 Close match, 3 No match, 4 Verification not possible; the Action passes the job only on Match.
+Both call the live PayOnce check and print one coloured verdict line with the reasons. Exit codes: 0 Match, 2 Close match, 3 No match, 4 Verification not possible; the Action passes the job only on Match. Add `--network mainnet` to read an account's identity on Concordium mainnet.
+
+---
+
+### Live on Concordium mainnet and testnet
+
+PayOnce runs on both networks. The site header and the app sidebar carry one **Testnet | Mainnet** switch (remembered, shareable as `?network=mainnet`); every API route takes `?network=`. A mainnet view shows only mainnet data and links to mainnet explorers; a wallet on the other network is refused before anything is signed.
+
+| | **Concordium mainnet** | **Concordium testnet** |
+| --- | --- | --- |
+| **Payee book (contract)** | v3 book [`<10115,0>`](https://ccdexplorer.io/mainnet/instance/10115/0): the same verifiable module `8641046e…` as testnet, initialised on the mainnet registry; payee bound by the seller's own signature; payable #1 (0.01 CCD) registered; contract balance 0 CCD | v3 books [`<13172,0>`](https://ccdexplorer.io/testnet/instance/13172/0) (live) and [`<13173,0>`](https://ccdexplorer.io/testnet/instance/13173/0) (demo): source verified on CCDExplorer |
+| **Book transactions** | deploy [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · init [`843b40ae…`](https://ccdexplorer.io/mainnet/transaction/843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade) · payee binding [`c98aeebf…`](https://ccdexplorer.io/mainnet/transaction/c98aeebfc93314b7507399a0f93788096299b003f9af43271535a7495f3c7d9d) · invoice [`291fb547…`](https://ccdexplorer.io/mainnet/transaction/291fb5472e6a7aaabd10c2fb21b5932a93d6b7c63b47c287175be03448cf1b6a) | full payment history on CCDExplorer; start from the [attack run](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf) and the [receipt page](https://payonce-tau.vercel.app/verify/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4) |
+| **Registry agent** | PayOnce agent **#5729** Active on the official registry [`<10082,0>`](https://ccdexplorer.io/mainnet/instance/10082/0), valid badge, card pinned: register [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9) · card [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) | Agents #1476, #1488, #1506, #1554, #1714, #1553 on [`<12802,0>`](https://ccdexplorer.io/testnet/instance/12802/0), official badges valid ([/audit](https://payonce-tau.vercel.app/audit)) |
+| **Payee check** | Live: reads the account's identity provider from a mainnet node and the registry agents it owns · `GET /api/vop/check?network=mainnet` · `npx payonce-check-payee --network mainnet` | Full check: payee book, name proof, cooling-off, buyer acknowledgment · four answers: Match, Close match, No match, Not possible |
+| **Co-signer** | Registry-checked: [`/api/mainnet/pay/check?payer=`](https://payonce-api-n98a.onrender.com/api/mainnet/pay/check?payer=3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo) reads agent #5729 on `<10082,0>`, the payee binding and the payable, and simulates `pay_ccd` on the last finalized block before anything is signed | PVOCS1 co-signed payments: every approval is an Ed25519 signature over the exact intent, with the registry reads inside it, a leaf in the history tree · `npx payonce-pq-verify cosign` |
+| **Post-quantum history** | History root **14** anchored on mainnet in agent #5729's registry entry: [`24a6965d…`](https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1) · `npx payonce-pq-verify history --network mainnet` 8/8 | **19+ signed roots**, each anchored on testnet, newest first at [`/api/history/roots`](https://payonce-api-n98a.onrender.com/api/history/roots) · `npx payonce-pq-verify history` |
+| **Payments and receipts** | Mainnet book and co-signer gate in place; the site refuses a wallet on testnet before signing | Full payment flow: Match → pay once → PVOPQ2 receipt (ML-DSA-65 + SLH-DSA) pinned to the payment block; sponsored fees; x402; EUDemo token rail |
+| **Attacks** | Same contract rules as testnet (module `8641046e…`): payer ≠ seller, acknowledged payee, pay once, no custody | **41/41** live attacks refused with the contract's own code · [run it](https://payonce-tau.vercel.app/app/proof/judges#break-it) |
+| **Look and verify** | [/app/mainnet](https://payonce-tau.vercel.app/app/mainnet?network=mainnet) · [`/api/mainnet/book`](https://payonce-api-n98a.onrender.com/api/mainnet/book) · [`/api/history?network=mainnet`](https://payonce-api-n98a.onrender.com/api/history?network=mainnet) | [/app](https://payonce-tau.vercel.app/app) · [/app/proof](https://payonce-tau.vercel.app/app/proof) · `npx payonce-pq-verify all` |
 
 ---
 
 ## Contents
 
+0. [Live on Concordium mainnet and testnet](#live-on-concordium-mainnet-and-testnet)
 1. [The problem](#the-problem)
 2. [How it works](#how-it-works)
-3. [Live proof numbers](#live-proof-numbers)
+3. [Two networks, one product](#two-networks-one-product) · [Live proof numbers](#live-proof-numbers)
 4. [Post-quantum: the centerpiece](#post-quantum-the-centerpiece)
 5. [Attack scoreboard](#attack-scoreboard)
 6. [Built on Concordium](#built-on-concordium)
@@ -137,30 +157,54 @@ flowchart LR
 Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/controls) and [`/api/controls?network=testnet`](https://payonce-api-n98a.onrender.com/api/controls?network=testnet). Agent #1714 uses a separate payment wallet ([`setAgentWallet 4daf02e9…`](https://ccdexplorer.io/testnet/transaction/4daf02e9013f01fa73c99f6244d03b06daac97186ef59f42a2d88c7cb67ddd64)) and a CIS-8 external key ([`1caf96cf…`](https://ccdexplorer.io/testnet/transaction/1caf96cfff94626cc59d41a24ef22cfc4b997b134ddaa8e6c0e295739f9beae5)).
 </details>
 
+## Two networks, one product
+
+| | Mainnet | Testnet |
+| --- | --- | --- |
+| Switch | Header or sidebar: **Mainnet**; or `?network=mainnet` on any link | **Testnet** (the default) |
+| Registry | official CIS-8004 `<10082,0>`, CIS-8 `<10081,0>` | official CIS-8004 `<12802,0>`, CIS-8 `<12801,0>` |
+| Business identity provider | Global FinReg (index 3) | Test IDP (Business) (testnet business indexes 2, 4) |
+| Payee book | `<10115,0>` | `<13172,0>`, demo `<13173,0>` |
+| Explorer links | `ccdexplorer.io/mainnet`, `ccdscan.io` (mainnet) | `ccdexplorer.io/testnet`, `testnet.ccdscan.io` |
+| Wallet | must be on mainnet; a testnet wallet is refused before signing | must be on testnet; a mainnet wallet is refused before signing |
+
+Both networks run the same verifiable module (`8641046e…`), so the contract rules are identical: the payer is not the seller, the payee bound itself and waited out the cooling-off, the buyer acknowledged the payee version, a payable is paid once, the amount is forwarded in the same transaction and the contract holds nothing. Mainnet pages never show a testnet transaction; testnet pages never show a mainnet one.
+
+```sh
+A=https://payonce-api-n98a.onrender.com
+curl -s "$A/api/network?network=mainnet"                        # both networks: registries, genesis hashes, books, explorers, routes
+curl -s "$A/api/mainnet/book"                                   # <10115,0>: payee Bound, payable #1, agent #5729 Active, contract balance 0
+curl -s "$A/api/mainnet/pay/check?payer=<mainnet account>"      # co-signer checks, read-only: registry + book reads + pay_ccd dry run
+curl -s "$A/api/history?network=mainnet"                        # the history root written on mainnet, read back from the registry now
+curl -s "$A/api/vop/check?network=mainnet&payee=<account>&name=<name>"
+npx payonce-pq-verify history --network mainnet                 # OK (8/8): mainnet tx, registry value now, signed root, ML-DSA-65 + SLH-DSA
+npx payonce-check-payee --network mainnet <account> "<name>"
+```
+
 ## Live proof numbers
 
 <!-- live:start (generated by tools/proof/readme-live.mjs) -->
-> As of **9 Dec 2026, 12:29 UTC**. Regenerate: `node tools/proof/readme-live.mjs`.
+> As of **9 Dec 2026, 18:10 UTC**. Regenerate: `node tools/proof/readme-live.mjs`.
 
 | What | Live value | Source |
 | --- | --- | --- |
-| Live attack catalogue (41 attacks: node dry runs on the real contract, API, agent, co-signer and PQ checks) | **41/41** refused with the expected code, 18 distinct chain refusal codes | [/api/proof/attacks](https://payonce-api-n98a.onrender.com/api/proof/attacks) · 9 Dec 2026, 12:27 UTC |
+| Live attack catalogue (41 attacks: node dry runs on the real contract, API, agent, co-signer and PQ checks) | **41/41** refused with the expected code, 18 distinct chain refusal codes | [/api/proof/attacks](https://payonce-api-n98a.onrender.com/api/proof/attacks) · 9 Dec 2026, 18:04 UTC |
 | Wrong-payee decisions in 36 executed baseline decisions | **PayOnce 0** · next best policy 3 · naive agent 30 | [baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3, every decision scored |
 | Scenarios decided right, of 12 | **PayOnce 12/12** · business-owner gate 9/12 · escrow + payout hold 8/12 · wallet binding 4/12 · naive 2/12 | `node api/scripts/baselines.mjs` |
 | False MATCH under impostor load | **0 false MATCH, 0 false payable** in 1,011 impostor checks | [/api/proof/false-green](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
-| PQ History Witness | **11 signed roots**, newest covers 29,155 ledger entries, anchored ([`76c5d996…`](https://ccdexplorer.io/testnet/transaction/76c5d9964dfb92b249b38b7c9a1837d177f440cfd36a2f2f3f3a1a9be4959df5)) | [/api/history/roots](https://payonce-api-n98a.onrender.com/api/history/roots) · 9 Dec 2026, 14:51 UTC (root 11) |
-| Latest post-quantum signed payment record | ledger seq **28,199**, verdict MATCH, ML-DSA-65 + SLH-DSA | [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) · 9 Dec 2026, 12:13 UTC |
-| Agent cards audited against Concordium's registry | **6/6** ok, 6 official badges valid (5 testnet + #5729 mainnet) | [/audit](https://payonce-tau.vercel.app/audit) · 9 Dec 2026, 12:29 UTC |
+| PQ History Witness (testnet) | **19 signed roots**, newest covers 29,405 ledger entries, anchored ([`a5c99986…`](https://ccdexplorer.io/testnet/transaction/a5c99986fbb73381ef1cf1bcf25565071b187381da2750e5b081e9ea10a023f8)) | [/api/history/roots](https://payonce-api-n98a.onrender.com/api/history/roots) · 9 Dec 2026, 17:23 UTC |
+| Latest post-quantum signed payment record | ledger seq **29,401**, verdict MATCH, ML-DSA-65 + SLH-DSA | [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) · 9 Dec 2026, 17:21 UTC |
+| Agent cards audited against Concordium's registry | **3/6** ok, 6 official badges valid (5 testnet + #5729 mainnet) | [/audit](https://payonce-tau.vercel.app/audit) · 9 Dec 2026, 18:08 UTC |
 | Mainnet agent | **#5729 Active** on mainnet registry `<10082,0>` | [/mainnet](https://payonce-tau.vercel.app/mainnet) |
-| Payment history anchored on mainnet | PVOHR1 root **14** written to agent #5729 on `<10082,0>` (CIS-8004 `setMetadata`, key `payonce.pq_history_root`), finalized; `npx payonce-pq-verify history --network mainnet` **8/8** | [`24a6965d…`](https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1) · [/app/mainnet](https://payonce-tau.vercel.app/app/mainnet?network=mainnet) |
-| Mainnet payee book | v3 book **`<10115,0>`** live on Concordium mainnet: same verifiable module `8641046e…` as testnet, initialised against the mainnet registry `<10082,0>`; payee bound by the seller's own signature; payable #1 (0.01 CCD) registered; contract balance 0 | deploy [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · init [`843b40ae…`](https://ccdexplorer.io/mainnet/transaction/843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade) · bind [`c98aeebf…`](https://ccdexplorer.io/mainnet/transaction/c98aeebfc93314b7507399a0f93788096299b003f9af43271535a7495f3c7d9d) · register [`291fb547…`](https://ccdexplorer.io/mainnet/transaction/291fb5472e6a7aaabd10c2fb21b5932a93d6b7c63b47c287175be03448cf1b6a) · [`/api/mainnet/book`](https://payonce-api-n98a.onrender.com/api/mainnet/book) |
-| x402 paid checks sold on chain | **12** sales at 0.01 CCD · conformance 15/15 and 15/15 on both paid routes | [/api/x402/sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [/api/x402/compliance](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
+| Mainnet payee book | **`<10115,0>`** live: payee **Bound**, payable #1 **Unpaid**, contract balance **0 CCD**, registry agent **Active** | [/api/mainnet/book](https://payonce-api-n98a.onrender.com/api/mainnet/book) · [instance](https://ccdexplorer.io/mainnet/instance/10115/0) |
+| Mainnet history anchor | PVOHR1 root **14** read back from agent #5729 on `<10082,0>`: **matches** | [`24a6965d…`](https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1) · [/api/history?network=mainnet](https://payonce-api-n98a.onrender.com/api/history?network=mainnet) |
+| x402 paid checks sold on chain | **13** sales at 0.01 CCD · conformance 15/15 and 15/15 on both paid routes | [/api/x402/sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [/api/x402/compliance](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
 | Hosted MCP tools | **15** read-only tools | `https://payonce-api-n98a.onrender.com/mcp` |
-| npm packages | payonce-pq-verify (latest on npm) · payonce-mcp **0.3.0** · payonce-check-payee **0.3.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
-| Registry census (agents that meet a payee check's preconditions) | testnet **11** of 2,085 · mainnet 0 of 5,888 | [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · 9 Dec 2026, 07:54 UTC |
+| npm packages | payonce-pq-verify **0.6.3** · payonce-mcp **0.3.0** · payonce-check-payee **0.3.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
+| Registry census (agents that meet a payee check's preconditions) | testnet **11** of 2,118 agents · mainnet registry **5,919** agents read live | [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · 9 Dec 2026, 13:35 UTC |
 | Fee sponsor separate from sellers and payer | **yes** (dedicated sponsor `3Fue7Dp3…`) | [/api/sponsor](https://payonce-api-n98a.onrender.com/api/sponsor) |
 | Official badges of the four service agents | 1476 ✓ 1506 ✓ 1488 ✓ 1554 ✓ | [/api/status](https://payonce-api-n98a.onrender.com/api/status) |
-| Automated tests (CI) | **1,392 passing, 0 failing** across 9 suites | [status/tests.json](status/tests.json) |
+| Automated tests (CI) | **1,401 passing, 0 failing** across 9 suites | [status/tests.json](status/tests.json) |
 <!-- live:end -->
 
 ## Post-quantum: the centerpiece
@@ -326,7 +370,9 @@ npx payonce-pq-verify reconcile   # walks the receipt anchors from the newest ba
 In the browser: [scoreboard and Run it live](https://payonce-tau.vercel.app/app/proof/break) · [re-derive a receipt from chain](https://payonce-tau.vercel.app/verify/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4)
 <!-- scoreboard:end -->
 
-Every row is the exact transaction an attacker would send, executed by a Concordium node against the real contract on the demo book `<13173,0>`. The right column asks a simpler question: would an agent that only checks the official badge have stopped it?
+The live catalogue behind the **41/41** has five groups, each refused with the code its layer defines: **24** contract attacks (dry runs of the exact transactions on the book: double pay, wrong amount, seller pays itself, changed payee, lookalike address, unbound or unacknowledged payee, cooling-off, outsider registers or revokes, and more), **9** payee-check attacks (one letter off, Cyrillic lookalike, impostor with the real name, close match paid by a click, forged approval, a stolen or edited business proof), **1** agent guard (an invoice that tells the agent to ignore its rules), **1** co-signer attack (a revoked registry agent tries to pay) and **6** PQ Bridge attacks (tampered record, missing PQ key, impersonated challenge, forged cross-chain binding). Run it yourself on the [judges page](https://payonce-tau.vercel.app/app/proof/judges#break-it) or at [/api/proof/attacks](https://payonce-api-n98a.onrender.com/api/proof/attacks).
+
+Every row below is the exact transaction an attacker would send, executed by a Concordium node against the real contract on the demo book `<13173,0>`. The right column asks a simpler question: would an agent that only checks the official badge have stopped it?
 
 <details open>
 <summary><b>All attacks, with the badge-only baseline</b></summary>
@@ -403,7 +449,7 @@ PayOnce uses the badge **and** adds the payee check. More refusals, live: the 41
 | **MCP** (15 hosted tools) | `list_payables`, `check_payable`, `receipt`, `check_payee`, `preview_payment`, `check_x402_seller`, `get_payee_card`, `verify_pq_receipt`, `verify_pq_binding`, **`check_pq_readiness`**, `check_agent_badge`, `verify_agent_card`, `concordium_pq_get_mandate`, `concordium_pq_check_payment`, `concordium_pq_verify_release` | `https://payonce-api-n98a.onrender.com/mcp` · listed in the official MCP Registry |
 | **A2A** | JSON-RPC `message/send`; agent cards served from the site and the API | `POST /a2a` · [`/.well-known/agent.json`](https://payonce-api-n98a.onrender.com/.well-known/agent.json) |
 | **npm packages** | `payonce-check-payee` (CLI, library, `protect(x402Client)`), `payonce-mcp` (stdio bridge), `payonce-pq-verify` (verifier, library, stdio MCP); a GitHub Action | [check-payee](https://www.npmjs.com/package/payonce-check-payee) · [mcp](https://www.npmjs.com/package/payonce-mcp) · [pq-verify](https://www.npmjs.com/package/payonce-pq-verify) · [Action](https://github.com/mohamedwael201193/payonce-check-payee-action) |
-| **Mainnet** | **Mainnet identity live, testnet settlement.** PayOnce agent **#5729** is Active on the mainnet registry `<10082,0>` with a valid badge (sponsored register and card pin); `check_payee` reads mainnet identities with `network=mainnet` | register [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9) · card [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) · [/mainnet](https://payonce-tau.vercel.app/mainnet) · [MAINNET.md](docs/MAINNET.md) |
+| **Mainnet** | **Live on Concordium mainnet and testnet.** PayOnce agent **#5729** is Active on the mainnet registry `<10082,0>` with a valid badge; the v3 payee book **`<10115,0>`** runs the same verifiable module as testnet, with its payee bound and an invoice registered; `check_payee` reads mainnet identities with `network=mainnet`; the co-signer reads the mainnet registry before it approves; the post-quantum history root is anchored in agent #5729's registry entry | register [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9) · card [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) · book [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · anchor [`24a6965d…`](https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1) · [/mainnet](https://payonce-tau.vercel.app/mainnet) · [MAINNET.md](docs/MAINNET.md) |
 | **Verifiable build** | The v3 module is built in Concordium's pinned image with an embedded source link; CCDExplorer shows "Verified" | [module `8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) · [VERIFIABLE_BUILD.md](docs/VERIFIABLE_BUILD.md) |
 
 ## Screens
@@ -604,11 +650,11 @@ The agent (`agent/`) plans with NEAR AI but cannot override the guard: the payme
 | Document | In one line |
 | --- | --- |
 | [PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) | Readiness table with owner, cost and exit test per row, plus the roadmap alignment with Concordium's dated plans |
-| [PATH_TO_PRODUCTION.md](docs/PATH_TO_PRODUCTION.md) | The steps from testnet settlement to mainnet settlement |
+| [PATH_TO_PRODUCTION.md](docs/PATH_TO_PRODUCTION.md) | The steps from the live mainnet book to payments at scale on mainnet, with costs in EUR |
 | [BUSINESS_MODEL.md](docs/BUSINESS_MODEL.md) | Who pays for what: a live x402 price of 0.01 CCD per check, unit economics measured from `/api/fees`, pricing rules |
 | [COMPLIANCE.md](docs/COMPLIANCE.md) | EU VoP (Reg 2024/886) mapping, AI Act Art. 12/19 field map, GDPR data map, DPIA-style table, STRIDE, non-custodial statement |
 | [SPONSOR_SEPARATION.md](docs/SPONSOR_SEPARATION.md) | Sponsor, sellers and payer as separate accounts, live readings and a one-line exit test |
-| [MAINNET.md](docs/MAINNET.md) | Mainnet identity live, testnet settlement: agent #5729, the tier ladder and a copy-run re-check |
+| [MAINNET.md](docs/MAINNET.md) | Live on mainnet and testnet: agent #5729, the mainnet book `<10115,0>`, the anchored history root and a copy-run re-check |
 | [QUANTUM_THREAT_MAP.md](docs/QUANTUM_THREAT_MAP.md) | Concordium's three threats and three questions, answered for PayOnce |
 | [FEES.md](docs/FEES.md) | Sponsored fees and the energy price on chain |
 
@@ -623,19 +669,23 @@ npx payonce-pq-verify demo
 npx payonce-pq-verify attacks      # every scoreboard row on a Concordium node, badge-only baseline per row
 npx payonce-pq-verify reconcile    # walks the receipt anchors from the newest back to the first
 
-# 2. Post-quantum
+# 2. Post-quantum, both networks
 npx payonce-pq-verify history
+npx payonce-pq-verify history --network mainnet   # the root written on Concordium mainnet
 npx payonce-pq-verify receipt --tx c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab
 
 # 3. A live payee check (devmo, a Test IDP (Business) payee): MATCH, payable
 curl -s "https://payonce-api-n98a.onrender.com/api/vop/check?seller=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&name=devmo"
 
-# 4. Concordium's own badge check for the four service agents (expect "badge_valid":true four times)
+# 4. The mainnet book, read live from Concordium mainnet
+curl -s https://payonce-api-n98a.onrender.com/api/mainnet/book | jq '.live | {payee_binding: .payee_binding.value.status, payable_1: .payable_1.value.status.tag, agent: .seller_agent.value.status}'
+
+# 5. Concordium's own badge check for the four service agents (expect "badge_valid":true four times)
 for t in JyP9XawpXHMjTN5ocrA5a JyP9Y9nGU4KaM7DBDXRgm JyP9Xp5bhbLsQrw7yTyph JyP9UE8M6sTcxSaorAr8W; do
   curl -s "https://agent-registry-mcp.concordium.com/v1/check-badge/$t?network=testnet" | grep -o '"badge_valid":[a-z]*'
 done
 
-# 5. From source: a v2 payment, re-verified (ALL CHECKS PASS 10/10)
+# 6. From source: a v2 payment, re-verified (ALL CHECKS PASS 10/10)
 git clone https://github.com/mohamedwael201193/payonce && cd payonce
 (cd backend && npm ci) && (cd api && npm ci)
 cd api && node src/verify-payable-v2.mjs 10 7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197 --doc ../backend/test/invoices/invoice-010-v2-ccd.txt

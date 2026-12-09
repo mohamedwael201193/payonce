@@ -36,7 +36,8 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 | --- | --- | --- |
 | December 2026 | Freeze the testnet product for judging; publish this page, the components table and the Art. 12 export | Every README row has a live proof link |
 | Mid-December 2026 | PLL public testnet: model the payee check as an Enhanced-lock decision contract on a PLT (EUDemo). The contract answers true or false for one exact recipient, token, amount and reference; the lock holds the PLT | One PLL release on PLL testnet gated by a Match verdict, one refusal on No match |
-| January 2027 (mainnet, 27 Jan) | Mainnet deploy of the payee book v3 (same verified module, reproducible build), mainnet CIS-8004 registry `<10082,0>` agents, mainnet read-only identity check switched to full checks | Verifiable build hash matches source; first sponsored mainnet payment |
+| Done (9 Dec 2026) | Mainnet payee book `<10115,0>` deployed from the same verified module, payee bound, invoice registered, agent #5729 on `<10082,0>`, registry-checked co-signer, history root anchored on mainnet | Module hash matches the testnet verified build; `npx payonce-pq-verify history --network mainnet` 8/8 |
+| January 2027 (mainnet, 27 Jan) | Payments on the mainnet book through Protocol-Level Locks, sponsored fees, mainnet business identity providers | Verifiable build hash matches source; first sponsored mainnet payment |
 | January 2027 | Concordium's native PQC Attestation Layer: add validator attestations as a second witness on PVOPQ2 records | Record verifies with both ML-DSA-65/SLH-DSA and the Concordium attestation |
 | March 2027 | Enhanced locks: CPQR-1.1 release condition and the PQ agent mandate become the lock's decision contract. The lock holds the PLT; the contract keeps no balance | Mandate caps and VoP verdict enforced by the lock itself |
 

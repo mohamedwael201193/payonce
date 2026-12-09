@@ -1,7 +1,7 @@
 # PayOnce: production readiness
 
 One page for the question "what does it take to run this for real, who does it, what does it cost, and how do we know it is done?"
-Every row has an owner, a cost and an exit test. State today: **mainnet identity live, testnet settlement** ([mainnet page](MAINNET.md)). Network costs come from the live fee table (`GET /api/fees`, peg read 9 Dec 2026, 09:05 Cairo); nothing here is a revenue, customer, pilot, audit or endorsement claim.
+Every row has an owner, a cost and an exit test. State today: **live on mainnet and testnet**: the mainnet payee book, registry agent and anchored history root, and the full testnet payment flow ([mainnet page](MAINNET.md)). Network costs come from the live fee table (`GET /api/fees`, peg read 9 Dec 2026, 09:05 Cairo); nothing here is a revenue, customer, pilot, audit or endorsement claim.
 
 Related pages: [business model](BUSINESS_MODEL.md) · [compliance pack](COMPLIANCE.md) · [sponsor and seller separation](SPONSOR_SEPARATION.md) · [mainnet checklist](MAINNET.md) · [quantum threat map](QUANTUM_THREAT_MAP.md) · [path to production](PATH_TO_PRODUCTION.md) · [fees](FEES.md)
 
@@ -46,4 +46,4 @@ Source: <https://www.concordium.com/roadmap>, read 9 Dec 2026. The dates are the
 
 - No mainnet vault or any contract that holds user funds. The CPQR-1.1 vault stays a testnet reference contract.
 - No request to Concordium for euro tokens. The EUDemo rail on testnet is the evidence for token payments ([EUDEMO.md](EUDEMO.md)).
-- Settlement is described as testnet. The mainnet footprint is the registry identity #5729 and the read-only identity check ([mainnet page](MAINNET.md)).
+- Full payments run on testnet. The mainnet footprint is the registry identity #5729, the payee book `<10115,0>`, the live identity check, the registry-checked co-signer and the anchored history root ([mainnet page](MAINNET.md)).

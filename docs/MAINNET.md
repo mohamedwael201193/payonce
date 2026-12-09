@@ -1,24 +1,23 @@
 # Mainnet and testnet: where each part lives
 
-**Mainnet identity live, testnet settlement.** PayOnce has a live, valid agent identity on Concordium mainnet and runs every payment on Concordium testnet. Testnet is the default everywhere; every mainnet artefact is labelled mainnet. As of 9 Dec 2026, 09:30 Cairo (07:30 UTC).
+**Live on Concordium mainnet and testnet.** PayOnce has a live agent, a live payee book, a live co-signer check and an anchored post-quantum history root on Concordium mainnet, and the full payment flow on Concordium testnet. One switch (site header, app sidebar, `?network=` on every API route) changes the network; every mainnet artefact is labelled mainnet. As of 9 Dec 2026, 20:30 Cairo.
 
 ## 1. State
 
-| # | Item | State | Evidence | Re-check |
-| --- | --- | --- | --- | --- |
-| 1 | Official Agent Registry on mainnet | Live | CIS-8004 `<10082,0>`, CIS-8 `<10081,0>`, module `0e574737…a7d3eb` | `GET /api/mainnet` → `registry` |
-| 2 | PayOnce agent **#5729** | **Active** on `<10082,0>` | Registration tx [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9), badge `Mf22qL3p1w4rvzDsegvv7` | badge check below |
-| 3 | Agent card pinned and matching | Done | Card pin tx [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5); card sha256 `efd7e64a…16af52` equals the on-chain metadata hash | badge check below |
-| 4 | Badge | `badge_valid: true`, no issues, every boolean check true | Concordium's hosted badge check | `curl https://agent-registry-mcp.concordium.com/v1/badge-check/Mf22qL3p1w4rvzDsegvv7` |
-| 5 | Owner account | Mainnet account `3zs9ScKa…ub9jo`, backed by an identity provider credential. It owns agent #5729. No company identity is claimed | the same badge check, `owner_matches: true` | `GET /api/mainnet` → `payonce_agent.owner` |
-| 6 | Read-only identity check on mainnet | Live; returns identity facts for mainnet accounts and never a payable Match | `GET /api/vop/check?network=mainnet&payee=…&name=…`; live reads for a business (provider 3) and a person | `GET /api/mainnet` → `live_reads` |
-| 7 | Per-network identity providers | Testnet `[2, 4]`, mainnet `[3]` for business | `GET /api/vop/config` → `business_identity_providers` | same |
-| 8 | Settlement: payee book v3, payments, receipts, sponsored fees | **Testnet.** Payee book `<13172,0>` (v3), EUDemo euro-token rail, x402 sales with a dedicated fee sponsor, post-quantum signed records and receipts | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), `GET /api/config`, `GET /api/sponsor` | `GET /api/status` |
-| 9 | Mainnet module | Built reproducibly; the module is called verified when `scripts/verifiable-build.sh` and `cargo concordium verify-build` both pass | [VERIFIABLE_BUILD.md](VERIFIABLE_BUILD.md) | script output |
-| 10 | Anything that holds funds on mainnet | **Not part of the design.** No vault, no escrow contract; payments forward in the same transaction | n/a | n/a |
-| 11 | Euro token | EUDemo on testnet is the token evidence ([EUDEMO.md](EUDEMO.md)) | n/a | n/a |
-
-The split is deliberate: identity is the part that benefits from the public mainnet registry today, and a read-only check proves it without moving money. Settlement runs where the free faucet, the demo euro token and the full test suite are.
+| # | Item | Mainnet | Testnet |
+| --- | --- | --- | --- |
+| 1 | Official Agent Registry | CIS-8004 `<10082,0>`, CIS-8 `<10081,0>`, module `0e574737…a7d3eb` | CIS-8004 `<12802,0>`, CIS-8 `<12801,0>` |
+| 2 | PayOnce agent | **#5729 Active**, badge `Mf22qL3p1w4rvzDsegvv7`, registration [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9), card pin [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) (card sha256 equals the on-chain metadata hash) | #1476, #1488, #1506, #1554, #1714, #1553 |
+| 3 | Badge | `badge_valid: true`, no issues, every boolean check true (Concordium's hosted badge check) | valid for the service agents ([/audit](https://payonce-tau.vercel.app/audit)) |
+| 4 | Payee book v3 | **`<10115,0>`**, module `8641046e…` (the testnet verified module), init: registry `<10082,0>`, reservation 3600 s, cooling-off 60 s | `<13172,0>` (live), `<13173,0>` (demo) |
+| 5 | Book transactions | deploy [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · init [`843b40ae…`](https://ccdexplorer.io/mainnet/transaction/843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade) · payee binding [`c98aeebf…`](https://ccdexplorer.io/mainnet/transaction/c98aeebfc93314b7507399a0f93788096299b003f9af43271535a7495f3c7d9d) · invoice #1, 0.01 CCD [`291fb547…`](https://ccdexplorer.io/mainnet/transaction/291fb5472e6a7aaabd10c2fb21b5932a93d6b7c63b47c287175be03448cf1b6a) | [attack run](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf), receipts at [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) |
+| 6 | Payee binding | Bound by the seller's own signature; payee record [`docs/mainnet/payee_record_3zs9.json`](mainnet/payee_record_3zs9.json) (sha256 `b617e0a8…`); invoice [`docs/mainnet/invoice_1.txt`](mainnet/invoice_1.txt) (sha256 `f65d8ded…`) | devmo (Test IDP (Business)) bound and paid |
+| 7 | Payee check | Live: `GET /api/vop/check?network=mainnet&payee=…&name=…`, `npx payonce-check-payee --network mainnet`; reads the identity provider from a mainnet node | Full check: payee book, name proof, cooling-off, acknowledgment |
+| 8 | Co-signer | `GET /api/mainnet/pay/check?payer=…`: agent #5729 Active and owned by the seller on `<10082,0>`, payee Bound and mature, payable open, `pay_ccd` simulated at the last finalized block; refuses before anything is signed | PVOCS1 approvals with the registry reads inside; `npx payonce-pq-verify cosign` |
+| 9 | Post-quantum history | Root 14 anchored on mainnet: [`24a6965d…`](https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1), `payonce.pq_history_root` on agent #5729; `npx payonce-pq-verify history --network mainnet` 8/8 | 19+ signed roots, each anchored; `npx payonce-pq-verify history` |
+| 10 | Business identity providers | mainnet `[3]` (Global FinReg) | `[2, 4]` (Test IDP (Business)) |
+| 11 | Custody | Nothing holds funds: `pay_ccd` forwards the amount in the same transaction; the contract balance is read live and is 0 CCD (`GET /api/mainnet/book`) | same |
+| 12 | Euro token | n/a | EUDemo PLT: reserve, transfer, confirm ([EUDEMO.md](EUDEMO.md)) |
 
 ## 2. Rules for every network
 

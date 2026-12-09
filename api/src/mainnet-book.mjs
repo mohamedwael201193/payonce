@@ -17,8 +17,8 @@ export const MAINNET_BOOK = Object.freeze({
   module_ref: '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946',
   registry: '<10082,0>', agent_token: 5729, seller: SELLER, payee: SELLER,
   init: { cis8004: '<10082,0>', reservation_secs: 3600, cooling_off_secs: 60 },
-  payable: { payable_id: 1, amount_micro_ccd: '10000', asset: 'CCD', doc: '/docs/mainnet/invoice_1.txt', doc_sha256: 'f65d8dedb3b9b37b0347446bb095075caf6e1505b0457a09ea9c904dca15c048', due: '2026-12-16T17:50:00Z' },
-  payee_record: { url: '/docs/mainnet/payee_record_3zs9.json', sha256: 'b617e0a8418e60ea332522d88e0146802ec320d8c3789acee9351d1976050d0a', legal_name: 'PayOnce', identity_kind: 2, idp_index: 2 },
+  payable: { payable_id: 1, amount_micro_ccd: '10000', asset: 'CCD', doc: '/proofs/mainnet/invoice_1.txt', doc_sha256: 'f65d8dedb3b9b37b0347446bb095075caf6e1505b0457a09ea9c904dca15c048', due: '2026-12-16T17:50:00Z' },
+  payee_record: { url: '/proofs/mainnet/payee_record_3zs9.json', sha256: 'b617e0a8418e60ea332522d88e0146802ec320d8c3789acee9351d1976050d0a', legal_name: 'PayOnce', identity_kind: 2, idp_index: 2 },
   txs: Object.freeze([
     { step: 'deploy_module', tx: 'a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751', block: 'ccce2e1b5065082f9183fb6f281c07d6d4a05355f17faf5cd3915806786f04b3', cost_micro_ccd: '1128161378' },
     { step: 'init_contract', tx: '843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade', block: '923cf6066ad480d2d4955fde3d7ad61e1ee7eeaeb5fc05b46406b6a069589adb', cost_micro_ccd: '11365084' },

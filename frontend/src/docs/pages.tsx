@@ -517,7 +517,7 @@ export const PAGES: DocPage[] = [
         <h3>What does a release cost?</h3>
         <p>7,660 NRG, about €0.15 (estimate; Concordium prices energy at €0.00002 per NRG). See <Link to="/docs/cpqr#cost">Cost</Link>.</p>
         <h3>Does it work on mainnet?</h3>
-        <p><C>check_payee</C> with <C>network=mainnet</C> runs the read-only identity check on mainnet accounts. Payments, books and the vault run on testnet.</p>
+        <p>Yes. PayOnce runs on mainnet and testnet with one switch. Mainnet has the payee book <C>&lt;10115,0&gt;</C>, agent #5729, the live identity check (<C>network=mainnet</C>), the registry-checked co-signer and the history root anchored on mainnet. The full payment flow, receipts and the 41 attacks run on testnet.</p>
         <h3>How do I re-run the proof?</h3>
         <p>Every public claim is re-checked by GitHub every 6 hours (<C>node tools/census/check-live.mjs</C>). For the PQ records: <C>npx payonce-pq-verify receipt</C>.</p>
       </>

@@ -198,4 +198,4 @@ Spec: [PQ_SPEC.md](PQ_SPEC.md#optional-cross-chain-payee-address-binding-pvoxb1)
 
 - The name proof: the payee's V&A V1 proof of `legalName` + `legalCountry`, checked against the chain by the keyless verifier, which anyone can re-run.
 - The v3 contract is a verifiable build (module `8641046e…`, CCDExplorer “Verified”), and CI checks that the committed source archive, the module hash and the bytes on the node match.
-- Mainnet: a read-only identity check.
+- Mainnet: the payee book `<10115,0>` (same module `8641046e…`), agent #5729 on `<10082,0>`, a live identity check, the registry-checked co-signer and the history root anchored on mainnet: `npx payonce-pq-verify history --network mainnet`.

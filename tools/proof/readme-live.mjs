@@ -16,11 +16,12 @@ const cairo = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone: 'UTC', 
 const n = (x) => Number(x).toLocaleString('en-US');
 const ex = (tx) => `https://ccdexplorer.io/testnet/transaction/${tx}`;
 
-const [attacks, fg, roots, pq, audit, sales, comp, census, status, mainnet, sponsor, mcpRaw] = await Promise.all([
+const [attacks, fg, roots, pq, audit, sales, comp, census, status, mainnet, sponsor, mcpRaw, mbook, mh] = await Promise.all([
   get('/api/proof/attacks'), get('/api/proof/false-green'), get('/api/history/roots'), get('/api/pq/receipts'),
   get('/api/agents/audit'), get('/api/x402/sales'), get('/api/x402/compliance'), get('/api/census'), get('/api/status'),
   get('/api/mainnet'), get('/api/sponsor'),
   get('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }),
+  get('/api/mainnet/book'), get('/api/history?network=mainnet'),
 ]);
 const npm = {};
 for (const p of ['payonce-pq-verify', 'payonce-mcp', 'payonce-check-payee']) npm[p] = (await get(`https://registry.npmjs.org/${p}/latest`)).version;
@@ -36,14 +37,16 @@ const rows = [
   ['Wrong-payee decisions in 36 executed baseline decisions', `**PayOnce ${base.payonce.paid_wrong_payee}** · next best policy ${base.business_owner.paid_wrong_payee} · naive agent ${base.naive.paid_wrong_payee}`, `[baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3, every decision scored`],
   ['Scenarios decided right, of 12', `**PayOnce ${base.payonce.scenarios_correct}/12** · business-owner gate ${base.business_owner.scenarios_correct}/12 · escrow + payout hold ${base.escrow_payout_hold.scenarios_correct}/12 · wallet binding ${base.wallet_binding.scenarios_correct}/12 · naive ${base.naive.scenarios_correct}/12`, `\`node api/scripts/baselines.mjs\``],
   ['False MATCH under impostor load', `**${fg.false_match} false MATCH, 0 false payable** in ${n(fg.impostors)} impostor checks`, `[/api/proof/false-green](${API}/api/proof/false-green)`],
-  ['PQ History Witness', `**${roots.count} signed roots**, newest covers ${n(head.tree_size)} ledger entries, anchored ([\`${head.anchor.tx_hash.slice(0, 8)}…\`](${ex(head.anchor.tx_hash)}))`, `[/api/history/roots](${API}/api/history/roots) · ${cairo(head.issued_at)}`],
+  ['PQ History Witness (testnet)', `**${roots.count} signed roots**, newest covers ${n(head.tree_size)} ledger entries, anchored ([\`${head.anchor.tx_hash.slice(0, 8)}…\`](${ex(head.anchor.tx_hash)}))`, `[/api/history/roots](${API}/api/history/roots) · ${cairo(head.issued_at)}`],
   ['Latest post-quantum signed payment record', `ledger seq **${n(pq.items[0].seq)}**, verdict ${pq.items[0].verdict}, ML-DSA-65 + SLH-DSA`, `[/api/pq/receipts](${API}/api/pq/receipts) · ${cairo(pq.items[0].at)}`],
   ['Agent cards audited against Concordium\'s registry', `**${audit.summary.ok}/${audit.summary.agents}** ok, ${audit.summary.badges_valid} official badges valid (${audit.agents.filter((a) => a.network === 'testnet').length} testnet + ${audit.agents.filter((a) => a.network === 'mainnet').map((a) => '#' + a.token_id).join(', ')} mainnet)`, `[/audit](https://payonce-tau.vercel.app/audit) · ${cairo(audit.at)}`],
   ['Mainnet agent', `**#${agent.token_id} ${agent.status}** on mainnet registry \`${agent.registry}\``, `[/mainnet](https://payonce-tau.vercel.app/mainnet)`],
+  ['Mainnet payee book', `**\`${mbook.book.contract}\`** live: payee **${mbook.live.payee_binding.value.status}**, payable #1 **${mbook.live.payable_1.value.status.tag}**, contract balance **${Number(mbook.live.instance.value.amount_micro_ccd) / 1e6} CCD**, registry agent **${mbook.live.seller_agent.value.status}**`, `[/api/mainnet/book](${API}/api/mainnet/book) · [instance](${mbook.book.instance_url})`],
+  ['Mainnet history anchor', `PVOHR1 root **${mh.head.root}** read back from agent #${mh.agent.token_id} on \`${mh.registry}\`: **${mh.live?.matches_latest_anchor ? 'matches' : 'reading'}**`, `[\`${mh.head.tx.slice(0, 8)}…\`](https://ccdexplorer.io/mainnet/transaction/${mh.head.tx}) · [/api/history?network=mainnet](${API}/api/history?network=mainnet)`],
   ['x402 paid checks sold on chain', `**${sales.count}** sales at ${sales.price_ccd} CCD · conformance ${comp.routes.map((r) => `${r.passed}/${r.total}`).join(' and ')} on both paid routes`, `[/api/x402/sales](${API}/api/x402/sales) · [/api/x402/compliance](${API}/api/x402/compliance)`],
   ['Hosted MCP tools', `**${mcp}** read-only tools`, `\`${API}/mcp\``],
   ['npm packages', `payonce-pq-verify **${npm['payonce-pq-verify']}** · payonce-mcp **${npm['payonce-mcp']}** · payonce-check-payee **${npm['payonce-check-payee']}**`, `[npm](https://www.npmjs.com/package/payonce-pq-verify)`],
-  ['Registry census (agents that meet a payee check\'s preconditions)', `testnet **${t.agents_that_pass_vop_today}** of ${n(t.agents_total)} · mainnet ${m.agents_that_pass_vop_today} of ${n(m.agents_total)}`, `[/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · ${cairo(census.generated_at_utc)}`],
+  ['Registry census (agents that meet a payee check\'s preconditions)', `testnet **${t.agents_that_pass_vop_today}** of ${n(t.agents_total)} agents · mainnet registry **${n(m.agents_total)}** agents read live`, `[/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · ${cairo(census.generated_at_utc)}`],
   ['Fee sponsor separate from sellers and payer', `**${sponsor.separate_from_sellers_and_payer ? 'yes' : 'no'}** (dedicated sponsor \`${sponsor.sponsor.slice(0, 8)}…\`)`, `[/api/sponsor](${API}/api/sponsor)`],
   ['Official badges of the four service agents', badges.detail.replace(/:true/g, ' ✓'), `[/api/status](${API}/api/status)`],
   ['Automated tests (CI)', `**${n(tests.passing)} passing, ${tests.failing} failing** across ${tests.suites.length} suites`, `[status/tests.json](status/tests.json)`],

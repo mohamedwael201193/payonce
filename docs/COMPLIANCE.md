@@ -6,7 +6,7 @@ Three things in one place: how the four payee outcomes line up with EU Verificat
 
 - An **agent-side check** run before an AI agent pays. It is not a payment service provider, holds no customer funds and does not execute payments for others.
 - **Non-custodial.** The payee book's `pay_ccd` forwards the payment to the payee in the same transaction; the contract only records who was paid and that the invoice is paid once. The sponsor pays transaction energy only ([sponsor roles](SPONSOR_SEPARATION.md)). No PayOnce contract holds a balance on any payment path. The CPQR-1.1 vault `<13231,0>` is a separate testnet reference contract, funded by its owner, outside the payment path and not deployed to mainnet.
-- Network: testnet is the default everywhere. The mainnet footprint is registry agent #5729 and a read-only identity check ([mainnet checklist](MAINNET.md)).
+- Network: Concordium mainnet and testnet, one switch; testnet is the default. The mainnet footprint is registry agent #5729, the payee book `<10115,0>` (the contract holds no funds), a live identity check, the registry-checked co-signer and the anchored history root ([mainnet checklist](MAINNET.md)).
 - The demo business identity (devmo) comes from Test IDP (Business), the route Concordium's team recommended for testing. It issues a self-entered test company ID, so it demonstrates the flow and is not verified company data. A mainnet business payee uses a mainnet business identity provider (Global FinReg, mainnet index 3; testnet index 4).
 
 ## 1. EU Verification of Payee (Regulation (EU) 2024/886)
