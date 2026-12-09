@@ -11,6 +11,8 @@
 //   payonce-pq-verify cpqr sign <keyfile> --owner <acct> --lock <id> --seller <acct> --payee <acct> --amount <microCCD> --ref <hex> [--vault <i,0>]
 //   payonce-pq-verify cpqr verify <param_hex> [--lock <id>]
 //   payonce-pq-verify cpqr status
+//   payonce-pq-verify demo | attacks | reconcile [--head <anchor tx>] [--node host:port | --grpc-web URL] [--json]
+//       chain-only: reads a Concordium testnet node and nothing else (also installed as `payonce-verify`)
 //   --api URL (default https://payonce-api-n98a.onrender.com)
 import { keygenTool, signRegisterTool, signReleaseTool, verifyReleaseTool, vaultStatusTool } from '../src/cpqr-tools.mjs';
 import { checkHistory } from '../src/history.mjs';
@@ -31,7 +33,37 @@ const print = (res, title) => {
   if (has('--q-day')) { const k = res.rows.filter((r) => r.survives_q_day); console.log(`\nQ-DAY: ${k.length} of ${res.total} checks rest only on SHA-256 + ML-DSA + SLH-DSA; ${k.every((r) => r.ok) ? 'all of them pass' : 'SOME FAIL'}.`); }
   else console.log(`\n${res.ok ? 'OK' : 'FAILED'} (${res.passed}/${res.total})`);
 };
+const table = (rows, cols) => {
+  const w = cols.map(([h, f]) => Math.max(h.length, ...rows.map((r) => String(f(r)).length)));
+  const line = (cells) => cells.map((c, i) => String(c).padEnd(w[i])).join('  ');
+  console.log(line(cols.map(([h]) => h))); console.log(w.map((n) => '-'.repeat(n)).join('  '));
+  for (const r of rows) console.log(line(cols.map(([, f]) => f(r))));
+};
 try {
+  if (['demo', 'attacks', 'reconcile'].includes(cmd)) {
+    const { nodeClient, demo, attacks, reconcile, DEFAULT_NODE } = await import('../src/chain-verify.mjs');
+    const grpcWeb = arg('--grpc-web', process.env.PAYONCE_GRPC_WEB ?? null);
+    const node = arg('--node', DEFAULT_NODE);
+    const c = nodeClient({ node, grpcWeb });
+    const via = grpcWeb ? `gRPC-web ${grpcWeb}` : `node ${node}`;
+    let r;
+    try { r = cmd === 'demo' ? await demo(c) : cmd === 'attacks' ? await attacks(c) : await reconcile(c, { head: arg('--head', undefined) }); }
+    catch (e) { console.error(`Could not read the chain via ${via}: ${String(e?.message ?? e).slice(0, 200)}${grpcWeb ? '' : '\nIf your network blocks port 20000, pass --grpc-web <a testnet gRPC-web endpoint>.'}`); process.exit(1); }
+    if (has('--json')) { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok ? 0 : 1); }
+    const yes = (b) => (b ? 'PASS' : 'FAIL');
+    if (cmd === 'attacks') {
+      console.log(`Attack set ${r.set_sha256.slice(0, 16)}… anchored before the run: PAS1 ${r.set_anchor_tx.slice(0, 12)}… ${yes(r.set_anchor_ok)} · run PAR1 ${r.run_anchor_tx.slice(0, 12)}… ${yes(r.run_anchor_ok)} · set before run: ${r.set_anchored_before_run === null ? 'not checked' : yes(r.set_anchored_before_run)}   (${via})\n`);
+      table(r.rows, [['', (x) => yes(x.pass)], ['attack', (x) => x.id], ['expected', (x) => x.expected.join('|')], ['node answered', (x) => x.got], ['PayOnce', (x) => (x.expected.includes('accepted') ? (x.got === 'accepted' ? 'pays (control)' : 'refused') : x.refused ? 'refused' : 'LET THROUGH')], ['badge check alone', (x) => x.badge_only], ['row hash', (x) => x.row_hash.slice(0, 12) + '…'], ['source', (x) => x.source]]);
+      console.log(`\n${r.refused} of ${r.attacks} attacks refused (${r.refused_with_expected_code} with the expected code); a badge check alone stops ${r.badge_only_stops}. Fresh rows root ${r.matches_anchored_run ? 'matches' : 'differs from'} the anchored run.`);
+    } else if (cmd === 'demo') {
+      table(r.rows, [['', (x) => yes(x.ok)], ['payment', (x) => x.id + '…'], ['receipt hash (re-derived)', (x) => (x.receipt_hash ?? '-').slice(0, 16) + '…'], ['anchor', (x) => x.anchor_tx.slice(0, 12) + '…'], ['fee paid by', (x) => x.fee_paid_by], ['contract kept', (x) => (x.checks.contract_kept_nothing ? '0' : '?')], ['failed checks', (x) => Object.entries(x.checks).filter(([, v]) => !v).map(([k]) => k).join(',') || '-']]);
+    } else {
+      table(r.rows, [['', (x) => yes(x.ok)], ['anchor', (x) => x.anchor_tx.slice(0, 12) + '…'], ['payment', (x) => (x.payment_tx ?? '-').slice(0, 12) + '…'], ['payer', (x) => (x.payer ?? '-').slice(0, 8) + '…'], ['paid', (x) => (x.paid ?? []).map((p) => `${Number(p.amount_micro) / 1e6} CCD`).join('+')], ['sponsor', (x) => (x.sponsor ?? 'none').slice(0, 8)]]);
+      console.log(`\nWalked ${r.total} anchors; reached the first: ${r.reached_first_anchor ? 'yes' : 'no'}; published payments missing from the walk: ${r.missing_from_walk.length}.`);
+    }
+    console.log(`\n${r.ok ? 'OK' : 'FAILED'} (${r.passed}/${r.total})  derived from chain via ${via}`);
+    process.exit(r.ok ? 0 : 1);
+  }
   if (cmd === 'cpqr') {
     const sub = argv[1]; const out = (r) => { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok === false ? 1 : 0); };
     const vault = arg('--vault', undefined);
@@ -48,6 +80,6 @@ try {
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'ledger') { const r = await checkLedger({ api }); print(r, `Verdict ledger verify (PVOR1 chain_repair accepted only when both pinned signatures and the PVOR1 anchor check)`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
-  console.log('usage: payonce-pq-verify cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
+  console.log('usage: payonce-pq-verify demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
 } catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

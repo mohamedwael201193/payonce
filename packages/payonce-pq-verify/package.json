@@ -1,7 +1,7 @@
 {
   "name": "payonce-pq-verify",
-  "version": "0.4.0",
-  "description": "PayOnce post-quantum toolkit for Concordium. CPQR-1 (Concordium PQ Release): sign and verify hash-based post-quantum (WOTS+/SHA-256, Merkle) release authorizations for the concordium_pq_vault contract, plus verification of PayOnce PQ Bridge attestations (ML-DSA-65 + SLH-DSA). CLI + stdio MCP. Reference implementation by PayOnce, built by devmo.",
+  "version": "0.5.0",
+  "description": "PayOnce post-quantum toolkit for Concordium. CPQR-1 (Concordium PQ Release): sign and verify hash-based post-quantum (WOTS+/SHA-256, Merkle) release authorizations for the concordium_pq_vault contract, plus verification of PayOnce PQ Bridge attestations (ML-DSA-65 + SLH-DSA). CLI + stdio MCP. Reference implementation by PayOnce, built by devmo. Chain-only re-runs: demo (payments re-derive to their anchored PCR1 receipts), attacks (anchored attack set re-run on a node, with a badge-only baseline per row) and reconcile.",
   "type": "module",
   "main": "src/index.mjs",
   "exports": {
@@ -10,28 +10,36 @@
     "./history": "./src/history.mjs",
     "./cpqr-mandate": "./src/cpqr-mandate.mjs",
     "./cpqr-tools": "./src/cpqr-tools.mjs",
-    "./mcp": "./bin/payonce-pq-mcp.mjs"
+    "./mcp": "./bin/payonce-pq-mcp.mjs",
+    "./chain": "./src/chain-verify.mjs",
+    "./chain-receipt": "./src/chain-receipt.mjs"
   },
   "bin": {
     "payonce-pq-verify": "bin/payonce-pq-verify.mjs",
-    "payonce-pq-mcp": "bin/payonce-pq-mcp.mjs"
+    "payonce-pq-mcp": "bin/payonce-pq-mcp.mjs",
+    "payonce-verify": "bin/payonce-pq-verify.mjs"
   },
   "files": [
-    "src",
-    "bin",
+    "LICENSE",
     "README.md",
-    "LICENSE"
+    "bin",
+    "proof",
+    "src"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "sync-proof": "cp ../../verify/attack-set.json ../../verify/attack-run.json ../../verify/chain-receipts.json ../../verify/same-name-fixture.json proof/ && cp ../../api/src/chain-receipt.mjs ../../api/src/badge-only.mjs src/",
+    "prepack": "npm run sync-proof"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
     "@noble/hashes": "1.8.0",
-    "@noble/post-quantum": "0.7.1"
+    "@noble/post-quantum": "0.7.1",
+    "@concordium/web-sdk": "12.0.3",
+    "@grpc/grpc-js": "^1.14.7"
   },
   "keywords": [
     "post-quantum",
@@ -52,7 +60,10 @@
     "hash-based-signatures",
     "rfc6962",
     "merkle",
-    "history-witness"
+    "history-witness",
+    "re-run",
+    "proof",
+    "badge"
   ],
   "repository": {
     "type": "git",

@@ -1,0 +1,381 @@
+{
+  "v": "payonce-attack-run/1",
+  "ran_at": "2026-12-09T07:04:30.096Z",
+  "set_sha256": "82faf09a01c7467e705c020e8d3ae40ce5c8409642d6b6dce6feec48a6bc6eda",
+  "set_anchor_tx": "117a6590e37d26447d5f14329ab1ef1a3515c41b11eb103f818bfda0029c276a",
+  "set_anchor_block": "af13cd34b5c35df414505dd9fd89de44f7109c6edb375d2dc92a81b552bcc114",
+  "rows_root": "4759b4da380e78a8ff8afb76bc893e10f96a3783fb74737e89aa48969f907e20",
+  "run_anchor_tx": "6c785eb7d7bbf0084384d7b43170cd73fc3e8d80f5a7f2ebeec865c13ff91afb",
+  "run_anchor_block": "7c389eba8fc24f4a05d7dec4ef992b3330bf17163cbb2cac4c39f3d3f7399219",
+  "last_finalized_height": "51870343",
+  "total": 26,
+  "passed": 22,
+  "badge_only_stops": 2,
+  "attack_rows": 25,
+  "rows": [
+    {
+      "id": "pay-twice",
+      "title": "Pay an invoice that is already paid",
+      "source": "derived from chain",
+      "expected": [
+        -5
+      ],
+      "got": -5,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
+      "row_hash": "8e12d716912d810f77ad24edcaa4f6738f173cf1d8f12be93de1f0e37872f534"
+    },
+    {
+      "id": "wrong-amount",
+      "title": "Pay a different amount than the invoice",
+      "source": "derived from chain",
+      "expected": [
+        -6
+      ],
+      "got": -7,
+      "refused": true,
+      "pass": false,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
+      "row_hash": "c9cfecee272c254e7628ff5a633b2a9f4159698bc762f8086cb4526fbbb2afb8"
+    },
+    {
+      "id": "unknown-invoice",
+      "title": "Pay an invoice number that does not exist",
+      "source": "derived from chain",
+      "expected": [
+        -3
+      ],
+      "got": -3,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
+      "row_hash": "25b0972fe6902b9b0c10d26000325c78f9710dd285dac059321c5a2b4b51c74f"
+    },
+    {
+      "id": "self-pay",
+      "title": "Seller pays its own invoice (wash / fake volume)",
+      "source": "derived from chain",
+      "expected": [
+        -27
+      ],
+      "got": -7,
+      "refused": true,
+      "pass": false,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
+      "row_hash": "752feb182980c5ce10e28402f3e6cb1e96ac41b82c8713a3183cd861078827cf"
+    },
+    {
+      "id": "changed-bank-details",
+      "title": "Payee details changed after the invoice was issued, then the old invoice is paid",
+      "source": "derived from chain",
+      "expected": [
+        -31
+      ],
+      "got": -7,
+      "refused": true,
+      "pass": false,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
+      "row_hash": "b090a21b4b42e5469a0d437586a52ee390e6c7edcf0d194dd6f3eb94fcf64c8d"
+    },
+    {
+      "id": "strict-buyer-unapproved-vendor",
+      "title": "A strict buyer pays a seller it never approved",
+      "source": "derived from chain",
+      "expected": [
+        -19
+      ],
+      "got": -19,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
+      "row_hash": "73f4c5bdfd2e53c7ac48fe69dc6d6c7a10900f7348fae3d3714f096a136e02e8"
+    },
+    {
+      "id": "wrong-payer",
+      "title": "Someone else pays an invoice locked to the buyer agent",
+      "source": "derived from chain",
+      "expected": [
+        -21
+      ],
+      "got": -7,
+      "refused": true,
+      "pass": false,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
+      "row_hash": "6d13495067342140f10073a1f63186b2cb56795da323ea97bdf1f6a7f1633131"
+    },
+    {
+      "id": "lookalike-address-invoice",
+      "title": "Invoice to a lookalike address of the real payee (alias, same first 29 bytes)",
+      "source": "derived from chain",
+      "expected": [
+        -28
+      ],
+      "got": -28,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
+      "row_hash": "bfdc5c78ee6694bcf7ca74268079bfb90f8a3e7015c13c50b84937c98065e61c"
+    },
+    {
+      "id": "unbound-payee-invoice",
+      "title": "Invoice to an account that was never proposed",
+      "source": "derived from chain",
+      "expected": [
+        -28
+      ],
+      "got": -28,
+      "refused": true,
+      "pass": true,
+      "badge_only": "stops",
+      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51870333)",
+      "row_hash": "963bdf3f13b5bd9392215bdfa1169ba301179d92aa5706d60c18cf31877a81a8"
+    },
+    {
+      "id": "proposed-not-accepted-invoice",
+      "title": "Invoice to a payee that was proposed but never accepted",
+      "source": "derived from chain",
+      "expected": [
+        -28
+      ],
+      "got": -28,
+      "refused": true,
+      "pass": true,
+      "badge_only": "stops",
+      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51870334)",
+      "row_hash": "5e3551f2e3a2c8d2146696c269c0533eaa71d2096ce11edceae1a4c5116680c7"
+    },
+    {
+      "id": "past-due-invoice",
+      "title": "Register an invoice that is already past due (backdated)",
+      "source": "derived from chain",
+      "expected": [
+        -7
+      ],
+      "got": -7,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
+      "row_hash": "9c97ed8df450d446ad700253f8753fe3fe7a63ff07acf17aaec152effe42b67d"
+    },
+    {
+      "id": "duplicate-invoice-id",
+      "title": "Re-register an existing invoice number with new details",
+      "source": "derived from chain",
+      "expected": [
+        -2
+      ],
+      "got": -2,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
+      "row_hash": "726c1af4a10c040e0258e20841cbb02ee87be9df23a3d3262d29c9446f8bff18"
+    },
+    {
+      "id": "fake-agent-token",
+      "title": "Register with an agent token that does not exist",
+      "source": "derived from chain",
+      "expected": [
+        -8
+      ],
+      "got": -8,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
+      "row_hash": "a0ba18d187418b441178cf5f02773ac84e9e5e7b6d0d3f1d40f299ada37d9425"
+    },
+    {
+      "id": "stolen-agent-token",
+      "title": "An outsider registers an invoice with the seller's agent token",
+      "source": "derived from chain",
+      "expected": [
+        -10
+      ],
+      "got": -10,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
+      "row_hash": "7c3516933e0debecd8a3818b3dcd8de3f25f9cd3f2003e9fd12a13c0b37da060"
+    },
+    {
+      "id": "accept-without-proposal",
+      "title": "Accept a payee binding nobody proposed",
+      "source": "derived from chain",
+      "expected": [
+        -32
+      ],
+      "got": -32,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
+      "row_hash": "47ae435141dd04988cf2fa8542baca974248e21b10a3feaa1dca0a0cefcabb09"
+    },
+    {
+      "id": "accept-wrong-proof",
+      "title": "Accept a proposal with a different name proof (anchor)",
+      "source": "derived from chain",
+      "expected": [
+        -33
+      ],
+      "got": -33,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
+      "row_hash": "e90f69e37067baf6a5f1673c79460760690c11fbf68bc6787e2e0e5d729c4633"
+    },
+    {
+      "id": "accept-wrong-version",
+      "title": "Accept an older or newer version of the proposal",
+      "source": "derived from chain",
+      "expected": [
+        -34
+      ],
+      "got": -34,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
+      "row_hash": "61d0f1c8944537c0cfc959dae64ac13ff403faf643618903cca3a6dfc0a9625a"
+    },
+    {
+      "id": "stranger-revoke",
+      "title": "An outsider revokes the real payee's binding (denial of payment)",
+      "source": "derived from chain",
+      "expected": [
+        -35
+      ],
+      "got": -35,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
+      "row_hash": "b917b394d1d27daf192e2decbc06670e76b51f9a2a1e57325149a9ea1649065d"
+    },
+    {
+      "id": "ack-no-match",
+      "title": "Agent records a No-match verdict as its acknowledgment",
+      "source": "derived from chain",
+      "expected": [
+        -36
+      ],
+      "got": -36,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
+      "row_hash": "48e24f5e13c5f027ad0db4fb1291342076db6f37944ee3da80374162882c3dc9"
+    },
+    {
+      "id": "ack-unverified",
+      "title": "Agent records Unverified as its acknowledgment",
+      "source": "derived from chain",
+      "expected": [
+        -36
+      ],
+      "got": -36,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
+      "row_hash": "df90e7dd4962a25a62bbdf21e997695967406a61b3e295b176978557b4da1410"
+    },
+    {
+      "id": "ack-stale-version",
+      "title": "Agent acknowledges a payee version that is not on the book",
+      "source": "derived from chain",
+      "expected": [
+        -34
+      ],
+      "got": -34,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
+      "row_hash": "695b57ccaa4fc2cd3b0c86a6a1b8ca11826ed10cc13bb2d45e0293272aad12e1"
+    },
+    {
+      "id": "payee-self-ack",
+      "title": "The payee acknowledges itself on behalf of buyers",
+      "source": "derived from chain",
+      "expected": [
+        -27
+      ],
+      "got": -27,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
+      "row_hash": "eadaf5e692954b8919f3ccef71f625e644d125704b5d287b8b30f65c1d1c836a"
+    },
+    {
+      "id": "not-mature",
+      "title": "Pay a freshly bound impostor during the cooling-off",
+      "source": "derived from chain",
+      "expected": [
+        -29
+      ],
+      "got": -29,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
+      "row_hash": "3990f6ba146f376073f85424f658512ef4e3be83c0147beba6c7037650bc8189"
+    },
+    {
+      "id": "pay-twice-sent",
+      "title": "A second payment really sent",
+      "source": "derived from chain",
+      "expected": [
+        -5
+      ],
+      "got": -5,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
+      "row_hash": "2fb2a629598cf17ca92c610a31352f1b473d1dba8c26d35f1525e5e64fb4db0b"
+    },
+    {
+      "id": "same-name-impostor",
+      "title": "Pay \"PayOnce Seller\" at an account that holds a valid badge with the same name (agent #2086)",
+      "source": "derived from chain",
+      "expected": [
+        -28
+      ],
+      "got": -28,
+      "refused": true,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 2086 Active, owner = account paid (block 51870339)",
+      "row_hash": "875ba3980e5ffb9977cd075cebde7a4c20d862847231199213f9a4dd34f46fb9"
+    },
+    {
+      "id": "same-name-real",
+      "title": "Pay \"PayOnce Seller\" at the real seller account (agent #1476): the control row",
+      "source": "derived from chain",
+      "expected": [
+        "accepted"
+      ],
+      "got": "accepted",
+      "refused": false,
+      "pass": true,
+      "badge_only": "lets through",
+      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
+      "row_hash": "b3ac06d6393a46499480aa7ae7a8c42c565e975a2e6338cab1f67cf4da670613"
+    }
+  ]
+}

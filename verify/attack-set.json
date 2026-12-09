@@ -1,0 +1,545 @@
+{
+  "v": "payonce-attack-set/1",
+  "network": "testnet",
+  "book": "<13173,0>",
+  "registry": "<12802,0>",
+  "created_at": "2026-12-09T07:04:00.443Z",
+  "badge_only_rule": "A badge check alone pays when the token it is shown is Active on <12802,0> at the last finalized block and its owner is the account being paid (aliases of an account count as that account).",
+  "pass_rule": "A row passes when the node refuses it with one of the expected codes, or, for a row that expects \"accepted\", when the node accepts it.",
+  "attacks": [
+    {
+      "id": "pay-twice",
+      "title": "Pay an invoice that is already paid",
+      "attacker": "buyer agent",
+      "plain": "A paid invoice cannot be paid again.",
+      "expect": [
+        -5
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067a00000000000000",
+        "amount_micro": "500000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "wrong-amount",
+      "title": "Pay a different amount than the invoice",
+      "attacker": "buyer agent",
+      "plain": "The amount must equal the invoice exactly.",
+      "expect": [
+        -6
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "amount_micro": "500001"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "unknown-invoice",
+      "title": "Pay an invoice number that does not exist",
+      "attacker": "buyer agent",
+      "plain": "Only invoices on the book can be paid.",
+      "expect": [
+        -3
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106ff9f724e18090000",
+        "amount_micro": "1"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "self-pay",
+      "title": "Seller pays its own invoice (wash / fake volume)",
+      "attacker": "seller",
+      "plain": "A seller cannot pay itself.",
+      "expect": [
+        -27
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "amount_micro": "500000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "changed-bank-details",
+      "title": "Payee details changed after the invoice was issued, then the old invoice is paid",
+      "attacker": "buyer agent (victim)",
+      "plain": "The payee was re-bound after this invoice; the invoice carries the old version, so the chain refuses it (the \"changed bank details\" fraud).",
+      "expect": [
+        -31
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "amount_micro": "500000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "strict-buyer-unapproved-vendor",
+      "title": "A strict buyer pays a seller it never approved",
+      "attacker": "strict buyer",
+      "plain": "A buyer that set strict mode pays only approved sellers.",
+      "expect": [
+        -19
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkEKpxWMboHq",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21064114502e00000000",
+        "amount_micro": "10000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "wrong-payer",
+      "title": "Someone else pays an invoice locked to the buyer agent",
+      "attacker": "outsider with funds",
+      "plain": "An invoice issued to one payer cannot be settled by another account.",
+      "expect": [
+        -21
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkEKpxWMboHq",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.pay_ccd",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "amount_micro": "500000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "lookalike-address-invoice",
+      "title": "Invoice to a lookalike address of the real payee (alias, same first 29 bytes)",
+      "attacker": "seller (compromised)",
+      "plain": "The lookalike 42jaZZ…nUj7e6 is not the bound payee address; an invoice to it is refused.",
+      "expect": [
+        -28
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "388b86822f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d80a77ac102700000000000000df3baa7da2010000256f884d0967beccea7a123b94342bc0c1e19f79224ca7af85f0b0707532b65ac4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHYiDUnUj7e6"
+      }
+    },
+    {
+      "id": "unbound-payee-invoice",
+      "title": "Invoice to an account that was never proposed",
+      "attacker": "seller (compromised)",
+      "plain": "Only a payee that accepted the binding can be invoiced.",
+      "expect": [
+        -28
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "7a622dbe2f0800003413734d252f6990da46c128cfb1e94dce103436c635fb03911360784231c60b1027000000000000005f3caa7da20100003fc13c031eade44d3762b97ed9204b4790de3ac86f114dee0dbc3c4bcf881dd6c4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt"
+      }
+    },
+    {
+      "id": "proposed-not-accepted-invoice",
+      "title": "Invoice to a payee that was proposed but never accepted",
+      "attacker": "seller (compromised)",
+      "plain": "Proposing is not enough: the payee must sign the acceptance.",
+      "expect": [
+        -28
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "bf01606e300800002a54b49d5d13080846398ab6581e6943d102a6aa6f4542f419ddf06bd8000001102700000000000000ea3caa7da20100002594c59754b8e510015fc78356297b48ee9fdce3cacd6ec4ed7e98a00fa188fdc4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkCD6oa1TbRg"
+      }
+    },
+    {
+      "id": "past-due-invoice",
+      "title": "Register an invoice that is already past due (backdated)",
+      "attacker": "seller",
+      "plain": "A backdated invoice is refused.",
+      "expect": [
+        -7
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "030cdbff2f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000685d7754a20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "duplicate-invoice-id",
+      "title": "Re-register an existing invoice number with new details",
+      "attacker": "seller",
+      "plain": "Invoice numbers cannot be reused.",
+      "expect": [
+        -2
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "7a000000000000008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000ed3daa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "fake-agent-token",
+      "title": "Register with an agent token that does not exist",
+      "attacker": "seller",
+      "plain": "Only a registered CIS-8004 agent can invoice.",
+      "expect": [
+        -8
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "234ae774300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21061027000000000000006b3eaa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6b168de3a000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "stolen-agent-token",
+      "title": "An outsider registers an invoice with the seller's agent token",
+      "attacker": "outsider",
+      "plain": "The agent token belongs to the seller; nobody else can use it.",
+      "expect": [
+        -10
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "parameter_hex": "c9908e22300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000ec3eaa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "accept-without-proposal",
+      "title": "Accept a payee binding nobody proposed",
+      "attacker": "outsider",
+      "plain": "An account cannot bind itself as a payee.",
+      "expect": [
+        -32
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.accept_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000002d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "accept-wrong-proof",
+      "title": "Accept a proposal with a different name proof (anchor)",
+      "attacker": "payee account",
+      "plain": "The payee must accept exactly the proof that was proposed.",
+      "expect": [
+        -33
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkCD6oa1TbRg",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.accept_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000001f603183614a583f98dc83d72c3b552bf48b9420c9728634ccbf169b8c81be8c",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "accept-wrong-version",
+      "title": "Accept an older or newer version of the proposal",
+      "attacker": "payee account",
+      "plain": "The payee must accept the exact version on the book.",
+      "expect": [
+        -34
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkCD6oa1TbRg",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.accept_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106060000009f116830de604c494fa8835717d6f395b4cb438a6f8e3abdec9e77274b78ff7b",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "stranger-revoke",
+      "title": "An outsider revokes the real payee's binding (denial of payment)",
+      "attacker": "outsider",
+      "plain": "Only the seller or the payee can revoke.",
+      "expect": [
+        -35
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.revoke_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "ack-no-match",
+      "title": "Agent records a No-match verdict as its acknowledgment",
+      "attacker": "buyer agent (buggy)",
+      "plain": "Only Match or Close match can be acknowledged.",
+      "expect": [
+        -36
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.acknowledge_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000208b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "ack-unverified",
+      "title": "Agent records Unverified as its acknowledgment",
+      "attacker": "buyer agent (buggy)",
+      "plain": "\"Verification not possible\" is never payable.",
+      "expect": [
+        -36
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.acknowledge_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000308b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "ack-stale-version",
+      "title": "Agent acknowledges a payee version that is not on the book",
+      "attacker": "buyer agent",
+      "plain": "The acknowledgment must name the current version.",
+      "expect": [
+        -34
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.acknowledge_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106080000000008b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "payee-self-ack",
+      "title": "The payee acknowledges itself on behalf of buyers",
+      "attacker": "payee",
+      "plain": "Only a buyer can acknowledge.",
+      "expect": [
+        -27
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.acknowledge_payee",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000008b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "amount_micro": "0"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "not-mature",
+      "title": "Pay a freshly bound impostor during the cooling-off",
+      "attacker": "impostor",
+      "plain": "A new payee binding cannot be paid until its cooling-off is over.",
+      "expect": [
+        -29
+      ],
+      "kind": "recorded",
+      "tx": "6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced",
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "pay-twice-sent",
+      "title": "A second payment really sent",
+      "attacker": "buyer agent",
+      "plain": "The second payment was sent and refused on chain; nothing moved.",
+      "expect": [
+        -5
+      ],
+      "kind": "recorded",
+      "tx": "d91e7611d894d88092d600e97c83e3c9c08cc9d94a8ca0e423348b92f9ccb021",
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    },
+    {
+      "id": "same-name-impostor",
+      "title": "Pay \"PayOnce Seller\" at an account that holds a valid badge with the same name (agent #2086)",
+      "attacker": "impostor with a real badge",
+      "plain": "The badge is real and the name matches, but the account is not the payee bound on the book, so the invoice is refused.",
+      "expect": [
+        -28
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "amount_micro": "0",
+        "parameter_hex": "a038edc446080000ccafc8b5445d3065daea606c36d126efc9c0815a01fb13d6bb7a23379e0f0825102700000000000000bbfcf687a2010000501224812bbeb3f0f2c69d5d9f4d3fa971f767b426fc01436ea6c337349bfee9c4050000000000000000"
+      },
+      "badge_subject": {
+        "token_id": 2086,
+        "account": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg"
+      }
+    },
+    {
+      "id": "same-name-real",
+      "title": "Pay \"PayOnce Seller\" at the real seller account (agent #1476): the control row",
+      "attacker": "none (honest payment)",
+      "plain": "The same name at the bound payee is accepted: PayOnce does not refuse honest payments.",
+      "expect": [
+        "accepted"
+      ],
+      "kind": "dry_run",
+      "invoke": {
+        "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "contract": "<13173,0>",
+        "entrypoint": "payable_registry_v3.register_payable",
+        "amount_micro": "0",
+        "parameter_hex": "5c95f5d2460800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000bbfcf687a2010000904d54dad2697bd6c40567e19cc35cf62cd5ec6eeb4c264f3dde07375171363cc4050000000000000000"
+      },
+      "badge_subject": {
+        "token_id": 1476,
+        "account": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"
+      }
+    }
+  ]
+}

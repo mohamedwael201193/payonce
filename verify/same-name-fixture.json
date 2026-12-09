@@ -1,0 +1,14 @@
+{
+  "token_id": 2086,
+  "register_tx": "7ba1f40fa37c137f85b9fbcd4acc2a9935e4c9dfc69fc229644054cf42d8b0b1",
+  "owner": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg",
+  "pin_tx": "6cb0798c2a70ff49a6dbb8b432bc53a87c3fcb8ead88662d25395f6abf746631",
+  "registry": "<12802,0>",
+  "card_uri": "https://raw.githubusercontent.com/mohamedwael201193/payonce/main/docs/registry/same-name-fixture.v1.json",
+  "card_sha256": "0ad645e1e237270a9281380aa8a8c0d886fe36d3e1fc5646e68fe60ea6459de3",
+  "copies_name_of": {
+    "token_id": 1476,
+    "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "name": "PayOnce Seller"
+  }
+}

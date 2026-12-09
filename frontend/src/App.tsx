@@ -47,6 +47,7 @@ const docsFallback = <div style={{ minHeight: '100vh', background: '#0b0d10' }} 
 
 // The landing lives in src/landing and is the only route outside the app
 // shell. It is loaded on demand, so /app visitors never download it.
+const VerifyTxPage = lazy(() => import('./pages/VerifyTxPage'))
 const LandingPage = lazy(() =>
   import('./landing/LandingPage').then((m) => ({ default: (m as { LandingPage?: React.ComponentType }).LandingPage ?? (m as { default: React.ComponentType }).default })),
 )
@@ -202,6 +203,7 @@ export function AppRoutes() {
       <Route path="/claim" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><ClaimPage /></Suspense>} />
       <Route path="/accountability" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><AccountabilityPage /></Suspense>} />
       <Route path="/accountability/:tx" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><AccountabilityPage /></Suspense>} />
+      <Route path="/verify/:tx" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#fff' }} aria-busy="true" />}><VerifyTxPage /></Suspense>} />
       <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>

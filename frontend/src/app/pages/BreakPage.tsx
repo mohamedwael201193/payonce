@@ -3,6 +3,7 @@
 // a recorded run, or is an illustration. Nothing here prints a refusal that
 // was not returned by the API or computed in your browser.
 import { useMemo, useState, type ReactNode } from 'react'
+import { ProofScoreboard } from '../ProofScoreboard'
 import { api } from '../../lib/api'
 import { sha256Hex } from '../../lib/hash'
 import { truncHash } from '../../lib/format'
@@ -263,6 +264,8 @@ export function BreakPage() {
           ? `${attacksLeft} attack send${attacksLeft === 1 ? '' : 's'} left this hour. Sends cost a testnet fee, and the chain keeps the fee when it refuses.`
           : 'Sends cost a testnet fee, and the chain keeps the fee when it refuses.'}
       </Notice>
+
+      <ProofScoreboard />
 
       {loading ? (
         <div className="flex flex-col gap-4">

@@ -7,6 +7,9 @@
 // an .env value. Signers load lazily, in-process only, on the first send
 // (POST /api/payables, POST /payables/:id/pay, live attacks); every
 // read-only endpoint works without them.
+import { proofRoutes, chainEvidence } from './proof-routes.mjs';
+import { x402, X402_SELLERS } from './vop-routes.mjs';
+import { sendRegisterData } from './vop-anchor-wiring.mjs';
 import { clientIp } from './client-ip.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -1687,6 +1690,15 @@ async function handleAttack(req, res, kind) {
   sendJson(res, 200, result);
 }
 
+/** K9: chain facts on every receipt (sponsor, fee payer, registry read block, ordered fail-closed guard, PCR1 receipt). Never fails the receipt. */
+async function withChainEvidence(receipt) {
+  try {
+    const tx = (receipt?.txs ?? []).find((t) => /payment|transfer/i.test(t.label))?.tx_hash ?? receipt?.txs?.[0]?.tx_hash;
+    const ev = await chainEvidence(tx, receipt?.verifier?.checks ?? []);
+    return ev ? { ...receipt, ...ev } : receipt;
+  } catch { return receipt; }
+}
+
 async function handleReceipt(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
@@ -1705,7 +1717,7 @@ async function handleReceipt(req, res, id) {
     if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
     return notFound(res, `Payable ${id} is ${view.status} — no receipt exists yet.`);
   }
-  sendJson(res, 200, receipt);
+  sendJson(res, 200, await withChainEvidence(receipt));
 }
 
 async function handleRecorded(req, res, id) {
@@ -2123,6 +2135,7 @@ const routes = [
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...historyRoutes({ sendJson, apiError }),
   ...integrationRoutes({ sendJson, apiError, clientIp, hitWindow }),
+  ...proofRoutes({ sendJson, apiError, clientIp, hitWindow, x402, sellers: X402_SELLERS, send: sendRegisterData, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }),
 ];
 
 const server = createServer(async (req, res) => {
