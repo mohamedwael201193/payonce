@@ -9,7 +9,7 @@ import data from './baselines.json'
 type Attacks = { passed: number; total: number; generated_at?: string; last_verified_at?: string }
 type Pq = { items: { at?: string; tx: string; seq: number; name: string | null; verdict: string }[]; featured?: { tx: string; seq: number; name: string | null; verdict: string } | null }
 type Mainnet = { generated_at?: string; payonce_agent?: { token_id?: number; status?: string } }
-type Stats = { generated_at?: string; served_at?: string; headline?: { paid?: number; payables?: number } }
+type Stats = { generated_at?: string; served_at?: string; headline?: { paid?: number; payables?: number; signed_payments?: { today: number; recent: number } } }
 
 async function get<T>(path: string, tries = 2): Promise<T> {
   let last: unknown
@@ -88,7 +88,7 @@ export function LiveStrip({ judges = false }: { judges?: boolean }) {
             to="/mainnet" /> : null}
           {judges ? (
             <Tile testid="live-payments" k="Paid once through the app" wait={!h} failed={stats.failed}
-              v={h ? <>{h.paid}<small> of {h.payables} invoices</small></> : null}
+              v={h ? <>{h.paid}<small> of {h.payables} app invoices{h.signed_payments ? <> · {h.signed_payments.today} paid today</> : null}</small></> : null}
               sub={h ? <>invoices made in the app and demo; automated test runs are counted apart · {timeOf(stats.data?.served_at ?? stats.data?.generated_at ?? stats.at)}</> : 'invoices made in the app and demo'}
               to="/app/proof" />
           ) : null}

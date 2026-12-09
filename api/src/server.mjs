@@ -953,7 +953,11 @@ async function handleStats(req, res) {
     sellers: sellerCounts(scan.rows),
   });
   const byKind = kindCounts(scan.rows, demoKeySet(counters.demoIds));
-  sendJson(res, 200, { headline: statsHeadline(byKind, body), ...body, scan_id: meta.scan_id, complete: true, served_at: new Date().toISOString(), by_kind: byKind });
+  // Every successful payment on the payee books gets a post-quantum signed record, also payments sent from visitors' own wallets.
+  const pqItems = (await kvGet('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const signed_payments = { recent: pqItems.length, today: pqItems.filter((x) => String(x.at ?? '').startsWith(today)).length, latest_at: pqItems[0]?.at ?? null, latest_tx: pqItems[0]?.tx ?? null, window: 'newest 200 signed payment records (GET /api/pq/receipts)' };
+  sendJson(res, 200, { headline: { ...statsHeadline(byKind, body), signed_payments }, ...body, scan_id: meta.scan_id, complete: true, served_at: new Date().toISOString(), by_kind: byKind });
 }
 
 // GET /api/stats/refusals — the list behind refused_on_chain_since_deploy.

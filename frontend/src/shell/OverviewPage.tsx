@@ -14,7 +14,8 @@ import { useQuery } from '@tanstack/react-query'
 import { walletApi } from '../wallet/api'
 import './shell-pages.css'
 
-type StatsHead = { served_at?: string; generated_at?: string; headline?: { paid?: number; payables?: number } }
+type StatsHead = { served_at?: string; generated_at?: string; headline?: { paid?: number; payables?: number; signed_payments?: { recent: number; today: number; latest_at: string | null } } }
+type PqItem = { at: string; tx: string; seq: number; name?: string | null; verdict: string; payee: string }
 
 /** App-made payments first, read live from /api/stats; automated test runs are kept apart, never added in. */
 function AppPayments() {
@@ -24,8 +25,9 @@ function AppPayments() {
   const at = q.data?.served_at ?? q.data?.generated_at
   return (
     <p className="kpi-split" data-testid="kpi-split">
-      <b>{h.paid}</b> invoices paid once through the app and demo, out of <b>{h.payables}</b> made there. Automated test runs are counted apart.
-      {at ? <> <time dateTime={at}>{stamp(at)}</time></> : null} <Link className="sx-link" to="/app/proof">See every receipt</Link>
+      <b>{h.paid}</b> of <b>{h.payables}</b> invoices made in the app and demo are paid once
+      {h.signed_payments ? <>; <b>{h.signed_payments.today}</b> payments today and <b>{h.signed_payments.recent}</b> recent ones carry a post-quantum signed record{h.signed_payments.latest_at ? <>, newest <time dateTime={h.signed_payments.latest_at}>{stamp(h.signed_payments.latest_at)}</time></> : null}</> : null}. Automated test runs are counted apart.
+      {at ? <> Read <time dateTime={at}>{stamp(at)}</time>.</> : null} <Link className="sx-link" to="/app/proof">See every receipt</Link>
     </p>
   )
 }
@@ -64,6 +66,11 @@ export function OverviewPage() {
   useDocumentTitle('Overview · PayOnce')
   const loaded = useRun()
   const attacks = useAttacks()
+  const live = useQuery({ queryKey: ['pq-receipts-live'], queryFn: () => walletApi<{ items: PqItem[] }>('/api/pq/receipts?limit=6'), staleTime: 60_000, retry: 1 })
+  const liveRows: ActivityRow[] = (live.data?.items ?? []).slice(0, 6).map((x, i) => ({
+    key: `live-${x.tx}`, name: x.name ?? 'Payee', subject: `Live payment · verdict ${x.verdict === 'MATCH' ? 'Match' : x.verdict.replace('_', ' ').toLowerCase()} · record #${x.seq}`,
+    amount: null, kind: 'paid', stamp: 'PAID ONCE', at: x.at, order: 1e6 - i, href: `/verify/${x.tx}`,
+  } as ActivityRow))
   const rows = loaded ? activityOf(loaded.run) : []
   const paid = rows.filter((r) => r.kind === 'paid')
   const stopped = rows.filter((r) => r.kind === 'stopped')
@@ -89,6 +96,7 @@ export function OverviewPage() {
               {loaded ? <>{loaded.source === 'live' ? 'Latest agent run' : 'Agent run'}{runAt ? <>, <time dateTime={runAt}>{stamp(runAt)}</time></> : null} · newest first</> : 'Loading…'}
             </span>
           </div>
+          {liveRows.length ? <><p className="sx-muted" data-testid="activity-live">Live payments, newest first</p><ActivityList rows={liveRows} /><p className="sx-muted" style={{ marginTop: 12 }}>The agent’s recorded run</p></> : null}
           <ActivityList rows={rows} />
           <p className="sx-muted" style={{ marginTop: 12 }}><Link className="sx-link" to="/app/pay/agents">All agent payments</Link></p>
         </section>
