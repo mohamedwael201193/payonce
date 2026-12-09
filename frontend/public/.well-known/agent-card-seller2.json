@@ -3,7 +3,7 @@
   "capabilities": {
     "extensions": [
       {
-        "description": "Verified by Concordium badge \u2014 on-chain agent identity in a CIS-8004 registry",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
         "params": {
           "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
           "contracts": {
@@ -35,7 +35,7 @@
   "defaultOutputModes": [
     "text/plain"
   ],
-  "description": "PayOnce second seller agent on Concordium testnet. It registers invoices as on-chain payables on the PayOnce payable registry (contract 13150, subindex 0) and receives exactly one payment per payable, only to the account recorded on chain. In CCD the registry contract forwards the payment atomically; in EUDemo a reservation plus a co-signed transfer settles it. Demo agent for the Concordium Trusted Agents hackathon \u2014 testnet only, no real-world value.",
+  "description": "PayOnce second seller agent on Concordium testnet. It registers invoices as payables on the PayOnce books payable_registry_v3 <13172,0> and <13173,0> and receives exactly one payment per payable, only to the payee account bound on chain. In CCD the book forwards the payment in the same transaction and never holds funds; in EUDemo a reservation plus a sponsored transfer settles it. Registered as agent #1506 on the official CIS-8004 registry <12802,0>.",
   "documentationUrl": "https://payonce-tau.vercel.app",
   "name": "PayOnce Seller 2",
   "provider": {
@@ -50,14 +50,24 @@
   ],
   "services": [
     {
-      "endpoint": "https://payonce-tau.vercel.app/.well-known/agent-card-seller2.json",
       "name": "A2A",
-      "version": "1.0"
+      "version": "1.0",
+      "endpoint": "https://payonce-api-n98a.onrender.com/a2a"
     },
     {
-      "endpoint": "https://payonce-api-n98a.onrender.com",
+      "name": "Agent card",
+      "version": "1.0",
+      "endpoint": "https://payonce-tau.vercel.app/.well-known/agent-card-seller2.json"
+    },
+    {
       "name": "PayOnce API",
-      "version": "1.0"
+      "version": "1.0",
+      "endpoint": "https://payonce-api-n98a.onrender.com"
+    },
+    {
+      "name": "MCP",
+      "version": "2025-06-18",
+      "endpoint": "https://payonce-api-n98a.onrender.com/mcp"
     }
   ],
   "skills": [
@@ -72,7 +82,7 @@
       ]
     },
     {
-      "description": "Accept exactly one payment per payable \u2014 in CCD the registry contract forwards it atomically; in EUDemo a reservation plus a co-signed transfer settles it.",
+      "description": "Accept exactly one payment per payable — in CCD the registry contract forwards it atomically; in EUDemo a reservation plus a co-signed transfer settles it.",
       "id": "receive-payment-once",
       "name": "Receive payment exactly once",
       "tags": [
@@ -94,12 +104,17 @@
   ],
   "supportedInterfaces": [
     {
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0",
+      "url": "https://payonce-api-n98a.onrender.com/a2a"
+    },
+    {
       "protocolBinding": "HTTP+JSON",
       "protocolVersion": "1.0",
-      "url": "https://payonce-tau.vercel.app"
+      "url": "https://payonce-api-n98a.onrender.com"
     }
   ],
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "x402Support": true
 }

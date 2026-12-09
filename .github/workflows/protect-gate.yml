@@ -1,0 +1,40 @@
+name: protect-gate
+# The PayOnce payment gate as a GitHub Action, against a live x402 seller: a correct name passes, a wrong name fails the step.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packages/check-payee/**', 'packages/check-payee-action/**', '.github/workflows/protect-gate.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: pass
+        uses: ./packages/check-payee-action
+        with:
+          url: https://payonce-api-n98a.onrender.com/api/x402/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&name=x
+          name: PayOnce Labs
+          network: testnet
+          require-agent: "true"
+      - id: refuse
+        continue-on-error: true
+        uses: ./packages/check-payee-action
+        with:
+          url: https://payonce-api-n98a.onrender.com/api/x402/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&name=x
+          name: Acme ApS
+          network: testnet
+          require-agent: "true"
+      - name: assert both directions
+        env:
+          PASS: ${{ steps.pass.outputs.outcome }}
+          PASS_AGENT: ${{ steps.pass.outputs.agent }}
+          REFUSE: ${{ steps.refuse.outputs.outcome }}
+          REFUSE_STATUS: ${{ steps.refuse.outcome }}
+        run: |
+          echo "match path: $PASS (registry $PASS_AGENT); wrong name: $REFUSE ($REFUSE_STATUS)"
+          test "$PASS" = "match" && test "$PASS_AGENT" = "pass" && test "$REFUSE" = "no_match" && test "$REFUSE_STATUS" = "failure"
+      - name: protect() unit tests
+        run: cd packages/check-payee && node --test test/*.test.mjs

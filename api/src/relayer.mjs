@@ -99,6 +99,11 @@ export function inspectSponsored(tx, { sponsorAddress, nowSecs = Math.floor(Date
   throw new RelayError(403, 'type_not_sponsored', `Transaction type ${p.type} is not sponsored.`);
 }
 
+/** Safeguard 4 (watch the balance): sponsoring pauses under the floor. */
+export function assertSponsorFloor(availMicroCcd, limits = RELAY_LIMITS) {
+  if (BigInt(availMicroCcd) < limits.sponsorFloorMicroCcd) throw new RelayError(503, 'sponsor_low', 'The sponsor balance is under its floor; sponsoring paused.');
+}
+
 /**
  * deps: { grpc(): client, sponsor(): {address, signer}, hitWindow(key, windowMs, limit) -> {allowed}, now() }
  */
@@ -144,7 +149,7 @@ export function createRelayer(deps) {
   async function sponsorFloor(c, address) {
     const spInfo = await c.getAccountInfo(AccountAddress.fromBase58(address));
     const avail = BigInt(spInfo.accountAvailableBalance?.microCcdAmount ?? spInfo.accountAvailableBalance ?? spInfo.accountAmount?.microCcdAmount ?? 0);
-    if (avail < limits.sponsorFloorMicroCcd) throw new RelayError(503, 'sponsor_low', 'The sponsor balance is under its floor; sponsoring paused.');
+    assertSponsorFloor(avail, limits);
   }
 
   /** An EUDemo transfer is sponsored only for a v3 payable Reserved by this sender, to its payee, for its amount. */

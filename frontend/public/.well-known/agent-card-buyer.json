@@ -1,8 +1,8 @@
 {
   "name": "PayOnce Buyer",
-  "description": "PayOnce buyer (payer) agent on Concordium testnet. It pays PayOnce invoices: it first checks the seller agent badge on the official registry, then pays exactly once to the payee recorded on chain. Demo agent for the Concordium Trusted Agents hackathon, testnet only, no real-world value.",
+  "description": "PayOnce buyer (payer) agent on Concordium testnet. Before every payment it checks the seller agent on the official registry (five checks) and runs check_payee on the account to be paid; it pays exactly once, only a MATCH, within its signed and anchored spend mandate. Registered as agent #1488 on the official CIS-8004 registry <12802,0>.",
   "url": "https://payonce-tau.vercel.app/.well-known/agent-card-buyer.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "defaultInputModes": [
     "text/markdown",
     "application/json"

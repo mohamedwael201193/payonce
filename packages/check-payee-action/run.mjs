@@ -24,5 +24,14 @@ const reason = r.check?.reasons?.[0] ?? r.reasons?.[0] ?? '';
 const line = `check_payee: ${r.verdict} (${r.outcome}) for ${e.C_NAME} -> ${payTo}${r.selected ? `, ${r.selected.amount_ccd} CCD` : ''}${reason ? `. ${reason}` : ''}`;
 process.stdout.write(`${line}\n${r.text}\n`);
 if (e.GITHUB_STEP_SUMMARY) appendFileSync(e.GITHUB_STEP_SUMMARY, `### PayOnce check_payee\n\n| | |\n|---|---|\n| Verdict | **${r.verdict}** (${r.outcome}) |\n| Name | ${e.C_NAME.replace(/\|/g, '/')} |\n| Pay to | \`${payTo}\` |\n${r.selected ? `| Price | ${r.selected.amount_ccd} CCD |\n` : ''}| What an agent may do | ${r.text} |\n\n${(r.mode === 'identity_only' || network === 'mainnet') ? 'Mainnet: read-only identity check (never a match, nothing can be paid from here). ' : ''}Testnet names are self-asserted mock identities; the chain does not verify the ZK proof, a keyless verifier does.\n`);
+if (String(e.C_REQUIRE_AGENT ?? '').toLowerCase() === 'true') {
+  let a = null;
+  try { const res = await fetch(`${e.C_API || DEFAULT_API}/api/a2a/agent-check?agent=${payTo}&pay_to=${payTo}&network=${network}`, { headers: { accept: 'application/json' } }); a = res.ok ? await res.json() : null; } catch { a = null; }
+  const bad = (a?.checks ?? []).filter((c) => c.status === 'fail');
+  const okAgent = Boolean(a) && a.verdict === 'pass' && bad.length === 0;
+  out('agent', okAgent ? 'pass' : 'refuse');
+  process.stdout.write(`registry: ${a ? `token ${a.token_id ?? '?'} on ${a.registry ?? '?'}: ${a.verdict}` : 'no answer'}\n`);
+  if (!okAgent) fail(`${payTo} is not the payment wallet of an Active, unchanged registry agent${bad.length ? ` (${bad.map((c) => c.check).join('; ')})` : ''}.`);
+}
 const failOn = String(e.C_FAIL ?? 'no_match,close_match,not_possible').split(',').map((s) => s.trim()).filter(Boolean);
 if (r.outcome !== 'match' && failOn.includes(r.outcome)) { process.stdout.write(`::error::${r.text}\n`); process.exit(1); }

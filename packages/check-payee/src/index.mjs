@@ -61,3 +61,5 @@ export async function payeeCard(account, { api = DEFAULT_API, ...opts } = {}) {
   if (!account) throw new CheckPayeeError('account is required');
   return getJson(`${api}/api/p/${encodeURIComponent(account)}`, opts);
 }
+
+export { protect, PaymentRefused, NETWORKS } from './protect.mjs';

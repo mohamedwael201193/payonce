@@ -26,6 +26,9 @@ inputs:
   fail-on:
     description: Comma list of outcomes that fail the step (match is never a failure). Outcomes are no_match, close_match, not_possible.
     default: no_match,close_match,not_possible
+  require-agent:
+    description: "true: the account to be paid must also be the payment wallet (agentWallet) of an Active agent on the official Concordium registry, with its card hash matching the chain. Fail-closed."
+    default: "false"
   api:
     description: PayOnce API base URL
     default: https://payonce-api-n98a.onrender.com
@@ -42,6 +45,9 @@ outputs:
   pay-to:
     description: The account the seller asked to be paid (url mode) or the payee you named
     value: ${{ steps.check.outputs.pay_to }}
+  agent:
+    description: With require-agent, the registry result (pass or refuse) for the account to be paid
+    value: ${{ steps.check.outputs.agent }}
   price-ccd:
     description: Price in CCD (url mode)
     value: ${{ steps.check.outputs.price_ccd }}
@@ -63,5 +69,6 @@ runs:
         C_NAME: ${{ inputs.name }}
         C_FAIL: ${{ inputs.fail-on }}
         C_API: ${{ inputs.api }}
+        C_REQUIRE_AGENT: ${{ inputs.require-agent }}
         C_DIR: ${{ github.action_path }}
       run: node "$C_DIR/run.mjs"

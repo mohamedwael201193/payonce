@@ -6,6 +6,28 @@ Zero dependencies. It never signs and never pays.
 > Install: `npx payonce-check-payee …` or `npm i payonce-check-payee`. MCP: `npx -y payonce-mcp`.
 > Concordium **testnet**. The zero-knowledge name proof is checked by a keyless verifier anyone can re-run. A company Match uses a business identity (testnet: Test IDP (Business)).
 
+## One line in front of any x402 client: `protect()`
+
+```js
+import { protect } from 'payonce-check-payee';
+const pay = protect(x402Fetch, { network: 'testnet', name: 'Acme ApS', maxAmount: 100000n });
+const res = await pay('https://seller.example/paid');   // pays only when every check passes
+console.log(res.payonce.checks);                       // network, pay_to, cap, agent, payee
+```
+
+Before your x402 client can pay, `protect()` reads the seller's 402 (nothing is paid) and runs, in order:
+
+| Check | Passes when |
+|---|---|
+| `network` | the 402 offers the Concordium network you named (`network` is required) |
+| `pay_to` | the payTo is a Concordium account |
+| `cap` | the price is within `maxAmount` (base units), when given |
+| `agent` | the payTo is the payment wallet of an Active agent on the official registry, card hash = chain (`requireAgent`, on by default) |
+| `payee` | `check_payee` answers MATCH for the name you meant to pay |
+
+Fail-closed: any failed check, timeout or error throws `PaymentRefused` with `checks[]` and `paid: false`; your client is never called.
+The same gate runs as a GitHub Action (`packages/check-payee-action`, `require-agent: "true"`).
+
 ## Four outcomes
 
 | Verdict | Outcome | What the agent does | Exit code |

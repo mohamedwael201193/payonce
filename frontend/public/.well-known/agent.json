@@ -1,11 +1,11 @@
 {
   "name": "PayOnce check_payee",
-  "description": "Verification of Payee for AI agents on Concordium testnet. Before an agent pays, ask who the account really is: MATCH (pay once), CLOSE_MATCH (a person decides), NO_MATCH (pay nothing) or UNVERIFIED (verification not possible: a person decides). Reads any x402 seller's payTo for free. Testnet names are self-asserted mock identities; the chain does not verify the ZK proof, a keyless verifier does.",
+  "description": "Verification of Payee for AI agents on Concordium. Before an agent pays, ask who the account really is: MATCH (pay once), CLOSE_MATCH (a person decides), NO_MATCH (pay nothing) or UNVERIFIED (verification not possible: a person decides). Reads any x402 seller's payTo for free. Payee names come from the payee's own wallet proof (Verify & Access), checked by a keyless verifier anyone can re-run; names PayOnce declares for its own accounts are labelled as declared.",
   "protocolVersion": "0.3.0",
   "url": "https://payonce-api-n98a.onrender.com/a2a",
   "preferredTransport": "JSONRPC",
   "documentationUrl": "https://github.com/mohamedwael201193/payonce/tree/main/packages/check-payee",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "provider": {
     "organization": "PayOnce",
     "url": "https://payonce-tau.vercel.app"
@@ -39,12 +39,20 @@
       "transport": "streamable-http",
       "url": "https://payonce-api-n98a.onrender.com/mcp",
       "tools": [
+        "list_payables",
+        "check_payable",
+        "receipt",
         "check_payee",
+        "preview_payment",
         "check_x402_seller",
         "get_payee_card",
-        "check_payable",
-        "list_payables",
-        "receipt"
+        "concordium_pq_get_mandate",
+        "concordium_pq_check_payment",
+        "concordium_pq_verify_release",
+        "verify_pq_receipt",
+        "verify_pq_binding",
+        "check_agent_badge",
+        "verify_agent_card"
       ]
     },
     {
@@ -78,6 +86,18 @@
       "price": "0.01 CCD",
       "network": "Concordium testnet",
       "note": "Pay-per-check: 402, pay with the standard x402 v2 exact scheme (native CCD, fee sponsored), then the verdict."
+    },
+    {
+      "type": "npm",
+      "package": "payonce-check-payee",
+      "export": "protect(x402Client, { network, name })",
+      "note": "fail-closed gate in front of any x402 client: network, payTo, cap, registry agent, check_payee"
+    },
+    {
+      "type": "http",
+      "url": "https://payonce-api-n98a.onrender.com/api/agents/audit",
+      "method": "GET",
+      "note": "live audit of every PayOnce agent card against the chain"
     }
   ],
   "skills": [

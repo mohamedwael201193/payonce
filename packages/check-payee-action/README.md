@@ -32,3 +32,19 @@ honest answer is `not_possible`, and the CI step asserts exactly that.
 `network: mainnet` with `payee:` runs a **read-only identity check** of a Concordium mainnet account (default is `testnet`, the full check).
 It names the identity provider and never returns a match (there is no mainnet payee book yet), so with the default `fail-on` the step fails unless you
 set `fail-on: no_match` (fail only on accounts that do not exist). With `url:`, a mainnet `payTo` in the 402 is detected automatically.
+
+## `require-agent: true` (registry gate)
+Also checks that the account to be paid is the **payment wallet of an Active agent** on the official Concordium registry, with its card hash
+matching the chain (the five registry checks). Fail-closed: no answer from the registry fails the step.
+
+```yaml
+      - uses: mohamedwael201193/payonce/packages/check-payee-action@main
+        with:
+          url: https://payonce-api-n98a.onrender.com/api/x402/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&name=x
+          name: PayOnce Labs
+          network: testnet
+          require-agent: "true"
+```
+
+The same gate in code is `protect(x402Client, { network, name })` from `payonce-check-payee` (see that package's README).
+This repo runs both directions on every change: `.github/workflows/protect-gate.yml` (a match passes, a wrong name fails).
