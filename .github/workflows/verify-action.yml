@@ -1,0 +1,38 @@
+name: verify-action
+# Dogfood: the composite Action .github/actions/payonce-verify (uses: mohamedwael201193/payonce/.github/actions/payonce-verify@main)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/actions/payonce-verify/**', '.github/workflows/verify-action.yml']
+permissions:
+  contents: read
+jobs:
+  verify-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/payonce-verify
+        with:
+          command: all
+  verify-subcommand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/payonce-verify
+        with:
+          command: head
+  fails-on-bad-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: bad
+        continue-on-error: true
+        uses: ./.github/actions/payonce-verify
+        with:
+          command: cosign
+          args: --tamper
+      - name: a failing check fails the step
+        run: echo "outcome=${{ steps.bad.outcome }} exit=${{ steps.bad.outputs.exit-code }}"; test "${{ steps.bad.outcome }}" = "failure"

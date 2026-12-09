@@ -1,0 +1,43 @@
+name: PayOnce verify
+description: Re-run PayOnce's post-quantum and chain verification from chain data alone (npx payonce-pq-verify). Fails the job on any check failure. No wallet, no keys.
+author: PayOnce
+branding:
+  icon: shield
+  color: orange
+inputs:
+  command:
+    description: payonce-pq-verify subcommand, for example all, demo, attacks, reconcile, head
+    default: all
+  args:
+    description: Extra arguments passed to the subcommand
+    default: ''
+  node-version:
+    description: Node.js version
+    default: '22'
+  version:
+    description: payonce-pq-verify version or dist-tag
+    default: latest
+outputs:
+  exit-code:
+    description: Exit code of payonce-pq-verify (0 means every check passed)
+    value: ${{ steps.verify.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - id: verify
+      shell: bash
+      env:
+        PQ_CMD: ${{ inputs.command }}
+        PQ_ARGS: ${{ inputs.args }}
+        PQ_VERSION: ${{ inputs.version }}
+      run: |
+        set +e
+        # shellcheck disable=SC2086
+        npx -y "payonce-pq-verify@${PQ_VERSION}" ${PQ_CMD} ${PQ_ARGS}
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ne 0 ]; then echo "::error::payonce-pq-verify ${PQ_CMD} failed (exit $code)"; fi
+        exit "$code"
