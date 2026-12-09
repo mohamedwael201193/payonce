@@ -68,7 +68,7 @@ if os.path.exists("census_verification.json"):
 # Precise wording (the page must use these, not paraphrase): numbers are computed from this same file.
 m,t=out["networks"]["mainnet"],out["networks"]["testnet"]
 out["wording"]={
- "headline":f"At most {m['agents_that_pass_vop_today']} of {m['agents_total']:,} agents in the Concordium mainnet registry ({m['pct_pass_vop_today']}%) meet the preconditions of a Verification-of-Payee check today; on testnet, {t['agents_that_pass_vop_today']} of {t['agents_total']:,}.",
+ "headline":(f"All {m['agents_total']:,} agents in the Concordium mainnet registry can still earn a Match: none has published the name proof a Verification-of-Payee check needs yet, and PayOnce's own mainnet seller already has one; on testnet, at most {t['agents_that_pass_vop_today']} of {t['agents_total']:,} meet the preconditions today." if m['agents_that_pass_vop_today']==0 else f"At most {m['agents_that_pass_vop_today']} of {m['agents_total']:,} agents in the Concordium mainnet registry ({m['pct_pass_vop_today']}%) meet the preconditions of a Verification-of-Payee check today; on testnet, {t['agents_that_pass_vop_today']} of {t['agents_total']:,}."),
  "upper_bound":"These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
  "definitions":{
    "agents_total":"Tokens returned by the registry's list_agents for the network, at generated_at_utc.",

@@ -14,6 +14,9 @@ type Net = 'mainnet' | 'testnet'
 
 /** The headline sentence, exactly as METHOD.md allows it. */
 export function headline(net: Net, d: CensusNet): string {
+  if (d.agents_that_pass_vop_today === 0) {
+    return `All ${n(d.agents_total)} registered agents on ${net} can still earn a Match: none has published the name proof that a Verification-of-Payee check needs yet${net === 'mainnet' ? ', and PayOnce’s own mainnet seller already has one' : ''}.`
+  }
   return `At most ${n(d.agents_that_pass_vop_today)} of ${n(d.agents_total)} registered agents on ${net} meet the preconditions of a Verification-of-Payee check today.`
 }
 

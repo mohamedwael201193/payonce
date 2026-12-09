@@ -3,7 +3,8 @@
 // mainnet check_payee the visitor runs on any mainnet account.
 import { utcStamp } from '../lib/utc'
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { MAINNET_EQUIVALENTS, setNetwork } from '../net/network'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import { Stamp, CheckTicks } from './motion'
@@ -142,23 +143,24 @@ function HistoryAnchor() {
   )
 }
 
-function LiveCheck() {
-  const [payee, setPayee] = useState('')
-  const [name, setName] = useState('')
+function LiveCheck({ proven }: { proven?: { payee: string; name: string } | null }) {
+  const [payeeIn, setPayee] = useState('')
+  const [nameIn, setName] = useState('')
   const [res, setRes] = useState<Read | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const run = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const run = async (e: React.FormEvent | null, over?: { payee: string; name: string }) => {
+    e?.preventDefault()
+    const payee = (over?.payee ?? payeeIn).trim(), name = (over?.name ?? nameIn).trim()
     setErr(null); setRes(null)
-    if (!ADDR.test(payee.trim())) { setErr('Enter a Concordium account address (50 characters).'); return }
-    if (!name.trim()) { setErr('Enter the payee name on the invoice.'); return }
+    if (!ADDR.test(payee)) { setErr('Enter a Concordium account address (50 characters).'); return }
+    if (!name) { setErr('Enter the payee name on the invoice.'); return }
     setBusy(true)
     try {
-      const j = await getJson<Record<string, unknown>>(`/api/vop/check?network=mainnet&payee=${payee.trim()}&name=${encodeURIComponent(name.trim())}`)
+      const j = await getJson<Record<string, unknown>>(`/api/vop/check?network=mainnet&payee=${payee}&name=${encodeURIComponent(name)}`)
       const subject = (j.subject ?? {}) as Record<string, unknown>
       setRes({
-        id: 'live', label: 'Live mainnet check', payee: payee.trim(), invoice_name: name.trim(), verdict: j.verdict as string, mode: j.mode as string,
+        id: 'live', label: 'Live mainnet check', payee, invoice_name: name, verdict: j.verdict as string, mode: j.mode as string,
         identity_kind: j.identity_kind as string, identity_providers: subject.identity_providers as Read['identity_providers'], source: subject.source as string,
         registry_agents_owned: (subject.registry_agents_owned as { total?: number } | null)?.total ?? null, evidence_hash: j.evidence_hash as string,
         checks: j.checks as Read['checks'], verified_name: (j.verified_name as string | null) ?? null,
@@ -170,11 +172,17 @@ function LiveCheck() {
     <section className="ds-card mn-card" aria-labelledby="mn-live">
       <h2 className="ds-h2" id="mn-live">Run a live mainnet check</h2>
       <p className="ds-note">Live from Concordium mainnet: the account’s identity provider, the registry agents it owns, and its binding in the mainnet payee book when it has one.</p>
-      <form className="mn-form" onSubmit={run}>
-        <label>Mainnet account<input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="Mainnet account address" spellCheck={false} autoComplete="off" /></label>
-        <label>Payee name on the invoice<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. the supplier’s legal name" /></label>
+      <form className="mn-form" onSubmit={(e) => void run(e)}>
+        <label>Mainnet account<input value={payeeIn} onChange={(e) => setPayee(e.target.value)} placeholder="Mainnet account address" spellCheck={false} autoComplete="off" /></label>
+        <label>Payee name on the invoice<input value={nameIn} onChange={(e) => setName(e.target.value)} placeholder="e.g. the supplier’s legal name" /></label>
         <button className="ds-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Check on mainnet'}</button>
       </form>
+      {proven ? (
+        <p className="ds-note" data-testid="mn-proven-chip-row">
+          PayOnce’s own mainnet account is bound to a name proven by an identity provider; an invoice must carry that exact name.{' '}
+          <button type="button" className="ds-chip" data-testid="mn-use-proven-name" disabled={busy} onClick={() => { setPayee(proven.payee); setName(proven.name); void run(null, proven) }}>Use the proven name</button>
+        </p>
+      ) : null}
       {err ? <p className="mn-err" role="alert">{err}</p> : null}
       {res ? <ReadCard r={res} /> : null}
     </section>
@@ -202,7 +210,7 @@ function ReadCard({ r }: { r: Read }) {
       <dl className="mn-kv">
         <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · {r.mode === 'payee_book' ? 'mainnet payee book <10115,0>' : 'mainnet identity read'}</dd>
         {r.verified_name ? <><dt>Verified name</dt><dd data-testid="mn-verified-name"><b>{r.verified_name}</b></dd></> : null}
-        {r.payable ? <><dt>Payable</dt><dd data-testid="mn-payable">yes: acknowledge the payee once from your wallet, then pay invoice #2 below</dd></> : null}
+        {r.payable ? <><dt>Payable</dt><dd data-testid="mn-payable">yes: the payee is bound on the payee book and can be paid (invoice #2 is already paid, see below)</dd></> : null}
         {r.book?.version ? <><dt>Payee binding</dt><dd>{r.book.status} · version {r.book.version}{r.book.proof_anchor ? <> · proof <code>{short(r.book.proof_anchor, 8)}</code></> : null}</dd></> : null}
         <dt>Identity provider</dt><dd>{(r.identity_providers ?? []).map((p) => `${p.name} (mainnet provider ${p.index})`).join(', ') || '–'}</dd>
         <dt>Registry agents owned</dt><dd>{n(r.registry_agents_owned)}</dd>
@@ -226,11 +234,16 @@ export function MainnetPage() {
   const d = q.data
   const a = d?.payonce_agent
   const { hash } = useLocation()
+  const nav = useNavigate()
+  const [sp] = useSearchParams()
+  const from = MAINNET_EQUIVALENTS.find((e) => e.id === sp.get('from')) ?? null
   // A deep link such as /app/mainnet?network=mainnet#mn-anchor scrolls to its section once the data has rendered.
   useEffect(() => {
     if (!d || !hash) return
-    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }), 120)
-    return () => window.clearTimeout(t)
+    const go = () => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    const t = window.setTimeout(go, 120)
+    const t2 = window.setTimeout(go, 1500) // sections that read their own live state mount a little later
+    return () => { window.clearTimeout(t); window.clearTimeout(t2) }
   }, [d, hash])
   return (
     <div className="ds ds--page mn" data-testid="mainnet" id="mn-top">
@@ -241,6 +254,12 @@ export function MainnetPage() {
         <p style={{ marginTop: 10 }}><span className="nw-badge" data-testid="mainnet-badge"><i aria-hidden />Concordium mainnet</span></p>
       </header>
       <div className="ds-body ds-body--stack">
+        {from ? (
+          <section className="ds-card mn-card" data-testid="mainnet-from-note">
+            <p className="ds-note"><b>{from.label}</b> is a testnet page. On mainnet, the matching section is {from.id === 'tools' ? 'PayOnce’s mainnet agent' : 'the mainnet invoice and its receipt'} below.{' '}
+              <button type="button" className="ds-chip" onClick={() => { setNetwork('testnet'); nav(from.testnetPath) }} data-testid="from-note-view-testnet">View {from.label.toLowerCase()} on testnet</button></p>
+          </section>
+        ) : null}
         {q.isLoading ? <section className="ds-card"><p role="status">Reading Concordium mainnet…</p></section> : null}
         {q.isError ? <section className="ds-card"><p role="alert">Mainnet data is refreshing. <button className="ds-link-btn" onClick={() => void q.refetch()}>Try again</button></p></section> : null}
         {d ? (
@@ -279,7 +298,7 @@ export function MainnetPage() {
               <p className="ds-note">The mainnet read shows the identity behind the account: a business identity (Global FinReg, mainnet provider 3) or a personal identity. The full Match check adds the payee’s own signed name binding on the PayOnce payee book; the <a href="https://github.com/mohamedwael201193/payonce/blob/main/docs/PATH_TO_PRODUCTION.md" target="_blank" rel="noreferrer">path to production</a> lists the mainnet book deployment.</p>
             </section>
 
-            <LiveCheck />
+            <LiveCheck proven={(() => { const r = d.live_reads.find((x) => x.verified_name && x.verdict === 'MATCH' && x.payee); return r?.verified_name && r.payee ? { payee: r.payee, name: r.verified_name } : null })()} />
 
             <MainnetBook />
             <MainnetPay payableId={2} invoiceUrl="/proofs/mainnet/invoice_2.txt" />

@@ -43,6 +43,7 @@ describe('census page', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Testnet' }))
     expect(screen.getByText(/testnet issuer approves automatically/)).toBeTruthy()
   })
+  it('headline for a zero upper bound is a positive statement', () => expect(headline('mainnet', { agents_total: 5919, agents_that_pass_vop_today: 0 } as never)).toBe('All 5,919 registered agents on mainnet can still earn a Match: none has published the name proof that a Verification-of-Payee check needs yet, and PayOnce’s own mainnet seller already has one.'))
   it('headline helper', () => expect(headline('testnet', census.networks.testnet as never)).toMatch(/^At most 3 of 1,553/))
   it('shows an error with retry when the API is down', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'x', message: 'down' } }, 500)))

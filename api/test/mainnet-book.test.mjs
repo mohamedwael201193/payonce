@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { MAINNET_BOOK, mainnetPayCheck, mainnetTx } from '../src/mainnet-book.mjs';
 import { NETWORKS, MAINNET_ROUTES } from '../src/network.mjs';
 
-test('mainnet book descriptor: <10115,0>, same module, ten finalized mainnet txs with mainnet links', () => {
+test('mainnet book descriptor: <10115,0>, same module, thirteen finalized mainnet txs with mainnet links', () => {
   assert.equal(MAINNET_BOOK.contract, '<10115,0>');
   assert.equal(MAINNET_BOOK.module_ref, '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946');
-  assert.equal(MAINNET_BOOK.txs.length, 10);
+  assert.equal(MAINNET_BOOK.txs.length, 13);
   for (const t of MAINNET_BOOK.txs) { assert.match(t.links.ccdscan, /^https:\/\/ccdscan\.io\/.*dnetwork=mainnet/); assert.ok(!/testnet/.test(JSON.stringify(t))); }
   assert.deepEqual(NETWORKS.mainnet.books, ['<10115,0>']);
   assert.ok(MAINNET_ROUTES.includes('GET /api/mainnet/book'));

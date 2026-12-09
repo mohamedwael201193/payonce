@@ -61,4 +61,14 @@ export const explorer = {
 
 /** App routes that serve mainnet data. Every other /app route is testnet activity. */
 export const MAINNET_APP_ROUTE = /^\/app\/mainnet\/?$/
-export const isMainnetRoute = (pathname: string) => MAINNET_APP_ROUTE.test(pathname) || pathname === '/mainnet'
+/** The census serves mainnet data too (it opens on its Mainnet tab). */
+export const MAINNET_CENSUS_ROUTE = /^\/app\/proof\/census\/?$/
+export const isMainnetRoute = (pathname: string) => MAINNET_APP_ROUTE.test(pathname) || MAINNET_CENSUS_ROUTE.test(pathname) || pathname === '/mainnet'
+
+/** Testnet-only pages: in mainnet mode each one goes to the matching mainnet section, with a note and a one-click way back. */
+export const MAINNET_EQUIVALENTS: { re: RegExp; to: string; id: string; label: string; testnetPath: string }[] = [
+  { re: /^\/app\/agents\/tools/, to: '/app/mainnet?network=mainnet&from=tools#mn-agent', id: 'tools', label: 'Agent tools', testnetPath: '/app/agents/tools' },
+  { re: /^\/app\/agents\/x402/, to: '/app/mainnet?network=mainnet&from=x402#mn-pay-card', id: 'x402', label: 'x402 payments', testnetPath: '/app/agents/x402' },
+  { re: /^\/app\/receipt(\/|$)/, to: '/app/mainnet?network=mainnet&from=receipt#mn-pay-card', id: 'receipt', label: 'Receipts', testnetPath: '/app/receipt' },
+]
+export const mainnetEquivalent = (pathname: string) => MAINNET_EQUIVALENTS.find((e) => e.re.test(pathname)) ?? null

@@ -22,7 +22,7 @@ import { Globe2, Fingerprint, Anchor, BadgeCheck } from 'lucide-react'
 import { NetworkSwitch } from '../net/NetworkSwitch'
 import { MainnetGate } from '../net/MainnetGate'
 import { ErrorBoundary } from '../components/ErrorBoundary'
-import { isMainnetRoute, useNetwork } from '../net/network'
+import { isMainnetRoute, MAINNET_APP_ROUTE, mainnetEquivalent, useNetwork } from '../net/network'
 
 function PageFallback() {
   return (
@@ -248,7 +248,7 @@ function AppShellInner() {
   }, [open])
   const net = useNetwork()
   const gated = net === 'mainnet' && !isMainnetRoute(pathname)
-  const title = net === 'mainnet' && isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)
+  const title = net === 'mainnet' && MAINNET_APP_ROUTE.test(pathname) ? 'Mainnet' : titleFor(pathname)
   // Every app page gets its own tab title (parent effects run after the page's own, so this wins on shared pages).
   useEffect(() => { if (!/^\/app\/receipt\//.test(pathname)) document.title = `${isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)} · PayOnce` }, [pathname])
   return (
@@ -283,7 +283,7 @@ function AppShellInner() {
           {net === 'mainnet' ? null : <div className="sx-tabs"><SubTabs /></div>}
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
-              <ErrorBoundary resetKey={`${pathname}|${net}`}>{gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : <MainnetGate />) : <Outlet />}</ErrorBoundary>
+              <ErrorBoundary resetKey={`${pathname}|${net}`}>{gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : mainnetEquivalent(pathname) ? <Navigate to={mainnetEquivalent(pathname)!.to} replace /> : <MainnetGate />) : <Outlet />}</ErrorBoundary>
             </Suspense>
           </main>
         </div>

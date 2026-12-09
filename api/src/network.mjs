@@ -67,6 +67,18 @@ export const MAINNET_HISTORY_KEY = 'payonce.pq_history_root';
 /** Every PayOnce history root anchored on Concordium mainnet, newest first. */
 export const MAINNET_HISTORY_ANCHORS = Object.freeze([
   Object.freeze({
+    root: 31, tree_size: 30565,
+    merkle_root: 'a64865d2843af44aa659a3bd3e8b59ac02e37a2a6428fa286585f08602499773',
+    statement_sha256: 'f0b712620666e1afc8e74da591ec9aff94524fdb4e3053c0780323f177b2c405',
+    tx: 'fefb401461ca9a781c6dd49faabe0cead68742a444ffa4a516c7fbfcdf36316d',
+    block_hash: '17dea84fa16545fb65e7acdebed740bac01bc3f0d2e1cd034531020f119490df',
+    block_height: null,
+    at: '2026-12-09T21:11:19Z',
+    entrypoint: 'CIS-8004.setMetadata', contract: '<10082,0>', token_id: 5729, key: MAINNET_HISTORY_KEY,
+    sender: '3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo',
+    fee: 'co-signed by the Concordium registry sponsor 3z9dkoTnLi2HEZvjnmKrMec2Gk2NKcEhdi4PugDWzP4GQtZiFa (sender cost 0 CCD)',
+  }),
+  Object.freeze({
     root: 20, tree_size: 29503,
     merkle_root: 'b6fa83df659f42918e349cb31720620cca05449b1cddf15b4b122377864d0ea5',
     statement_sha256: '7939054189f36f81c8be2c1d40c10d27e531e4d53b415290c1f74b03a4aeb315',
