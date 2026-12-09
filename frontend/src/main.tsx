@@ -4,15 +4,18 @@ import App from './App'
 import './index.css'
 import { installResilientFetch } from './lib/resilientFetch'
 import { WakingNotice } from './components/WakingNotice'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { installChunkRecovery } from './lib/chunkRecovery'
 
 installResilientFetch()
+installChunkRecovery()
 
 // The landing chunk starts downloading next to the app chunk, not after it.
 if (location.pathname === '/') void import('./landing/LandingPage')
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fullPage><App /></ErrorBoundary>
     <WakingNotice />
   </StrictMode>,
 )

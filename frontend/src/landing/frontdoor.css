@@ -143,3 +143,5 @@ a.fd-tile:hover { transform: translateY(-2px); border-color: var(--po-ink); box-
 .po[data-testid='landing'] .po-vcards { margin-bottom: 0; }
 .po[data-testid='landing'] .po-howt .po-h2 { margin-bottom: 20px; }
 .po[data-testid='landing'] .po-strip { padding-bottom: clamp(40px, 5vw, 64px); }
+/* Phones: the menu button must stay on screen, so the Try it shortcut (also in the menu) steps aside. */
+@media (max-width: 480px) { .po .po-nav--fd .po-nav__end .po-nav__try { display: none; } .po .po-nav--fd .po-nav__end { gap: 8px; } }

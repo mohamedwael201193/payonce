@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Globe2, Fingerprint, Anchor, BadgeCheck } from 'lucide-react'
 import { NetworkSwitch } from '../net/NetworkSwitch'
 import { MainnetGate } from '../net/MainnetGate'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { isMainnetRoute, useNetwork } from '../net/network'
 
 function PageFallback() {
@@ -282,7 +283,7 @@ function AppShellInner() {
           {net === 'mainnet' ? null : <div className="sx-tabs"><SubTabs /></div>}
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
-              {gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : <MainnetGate />) : <Outlet />}
+              <ErrorBoundary resetKey={`${pathname}|${net}`}>{gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : <MainnetGate />) : <Outlet />}</ErrorBoundary>
             </Suspense>
           </main>
         </div>

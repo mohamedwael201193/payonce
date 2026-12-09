@@ -34,3 +34,17 @@
 #mn-pay-card .mn-form { grid-template-columns: 2fr auto; }
 .mn .ds-btn { color: #fff; text-decoration: none; }
 .mn .ds-btn--ghost { color: var(--po-ink); }
+
+/* Phones: the stack column may shrink below its content, long values wrap, nothing runs past the right edge. */
+.mn .ds-body--stack { grid-template-columns: minmax(0, 1fr); }
+.mn .ds-body--stack > *, .mn .ds-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.mn { overflow-x: clip; }
+.mn .ds-h2 { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .mn-kv dd code { white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
+  .mn-form, .mn-form--gate { grid-template-columns: minmax(0, 1fr); }
+  .mn-form input { min-width: 0; width: 100%; box-sizing: border-box; }
+  .mn-read .ds-compare { grid-template-columns: minmax(0, 1fr); }
+  .mn-actions .ds-btn { flex: 1 1 100%; text-align: center; }
+  .mn .ds-hero { padding-left: 18px; padding-right: 18px; }
+}

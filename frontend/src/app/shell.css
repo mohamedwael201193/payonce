@@ -65,3 +65,5 @@
 
 /* Mobile: the slim top bar carries the page title as the h1. */
 h1.sx-mbar__title { margin: 0; font-weight: 600; }
+@media (max-width: 440px) { .sx-mbar__title { display: none; } .sx-mbar { gap: 6px; } .sx-mbar .sx-brand--m { flex: 0 0 auto; } .sx-mbar .nw-switch { margin-left: auto; } }
+.sx-content, .sx-main { min-width: 0; }

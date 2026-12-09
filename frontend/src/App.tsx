@@ -1,5 +1,6 @@
 import { HowPage, JudgesLandingPage, ProofLandingPage } from './landing/DeepPages'
 import { Suspense, lazy, useEffect, useRef } from 'react'
+import { retryImport } from './lib/chunkRecovery'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { AppShell } from './app/AppShell'
@@ -15,7 +16,7 @@ import { PaymentsPage, ReceiptsPage, BooksPage } from './shell/MorePages'
 // agent page carries the bundled run record (~50 kB of JSON), so /app no longer
 // downloads it up front.
 function page<K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) {
-  return lazy(() => load().then((m) => ({ default: m[name] })))
+  return lazy(() => retryImport(load).then((m) => ({ default: m[name] })))
 }
 const ReceiptPage = page(() => import('./app/pages/ReceiptPage'), 'ReceiptPage')
 const BreakPage = page(() => import('./app/pages/BreakPage'), 'BreakPage')
@@ -47,9 +48,9 @@ const docsFallback = <div style={{ minHeight: '100vh', background: '#0b0d10' }} 
 
 // The landing lives in src/landing and is the only route outside the app
 // shell. It is loaded on demand, so /app visitors never download it.
-const VerifyTxPage = lazy(() => import('./pages/VerifyTxPage'))
+const VerifyTxPage = lazy(() => retryImport(() => import('./pages/VerifyTxPage')))
 const LandingPage = lazy(() =>
-  import('./landing/LandingPage').then((m) => ({ default: (m as { LandingPage?: React.ComponentType }).LandingPage ?? (m as { default: React.ComponentType }).default })),
+  retryImport(() => import('./landing/LandingPage')).then((m) => ({ default: (m as { LandingPage?: React.ComponentType }).LandingPage ?? (m as { default: React.ComponentType }).default })),
 )
 
 export const queryClient = new QueryClient({
