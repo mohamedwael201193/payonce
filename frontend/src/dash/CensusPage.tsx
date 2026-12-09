@@ -56,7 +56,7 @@ function Definitions({ c, net }: { c: Census; net: Net }) {
         <dt>Population</dt>
         <dd>The tokens the registry listed for {net} when the census ran ({n(d.agents_total)}). It is not “all Concordium agents”.</dd>
         <dt>x402 mentions</dt>
-        <dd>{n(d.cards_mentioning_x402_text)} agent cards contain the text “x402”. A crude text match, an upper bound, not proof of a working payment endpoint.</dd>
+        <dd>{n(d.cards_mentioning_x402_text)} agent cards contain the text “x402”. A text match: an upper bound, not proof of a working payment endpoint.</dd>
         <dt>Identity data</dt>
         <dd>Read from CCDExplorer’s public account pages, not re-verified on chain from this site. {net === 'testnet' ? 'Testnet business identities are weak evidence: the testnet issuer approves automatically.' : 'Mainnet business identities are real company verification.'}</dd>
       </dl>
@@ -71,7 +71,7 @@ function sellerHost(endpoint: string, i: number): string {
   try { host = new URL(endpoint).host } catch { /* keep raw */ }
   const paid = /^paid-service-(\d+)\.example\.invalid$/i.exec(host)
   if (paid) return `Paid service ${paid[1]}`
-  return THIRD_PARTY_HOST.test(host) ? `Paid service ${i + 1}` : host
+  return THIRD_PARTY_HOST.test(host) ? `Paid service ${String.fromCharCode(65 + (i % 26))}` : host
 }
 
 export function CensusPage() {
@@ -86,6 +86,7 @@ export function CensusPage() {
       <header className="ds-hero ds-hero--slim">
         <p className="ds-crumb"><Link to="/app/proof">Proof</Link> · Census</p>
         <h1 className="ds-h1">{d && c ? headline(net, d) : 'Who could be verified today'}</h1>
+        {net === 'mainnet' ? <p className="ds-note" data-testid="census-own-book">Counted over the registry’s other agents. PayOnce’s own mainnet seller is bound in its payee book <code>&lt;10115,0&gt;</code> by an identity name proof and checks as a Match: <Link to="/app/mainnet?network=mainnet#mn-reads">see it live</Link>.</p> : null}
         <p className="ds-lead">A count of preconditions, not a judgement of any agent.</p>
         <div className="ds-toggle ds-toggle--on-sky" role="radiogroup" aria-label="Network">
           {(['mainnet', 'testnet'] as const).map((k) => (

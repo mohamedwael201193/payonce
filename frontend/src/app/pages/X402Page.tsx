@@ -52,7 +52,7 @@ export function X402Page() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="x402 settle receipt"
-        lead="One payment of an invoice by x402: the payer signed an EUDemo transfer, the hosted Concordium facilitator verified it against the PayOnce rules, and the chain settled it. Recorded run, testnet only."
+        lead="One payment of an invoice by x402: the payer signed an EUDemo transfer, the hosted Concordium facilitator verified it against the PayOnce rules, and the chain settled it. Recorded run on Concordium testnet."
         actions={<StatusPill tone="neutral">Recorded 26 Nov 2026</StatusPill>}
       />
 
@@ -141,7 +141,7 @@ export function X402Page() {
                 ))}
             </ul>
             <p className="text-[15px] text-po-grey">
-              The recorded run had the invoice file, so its document check passed (14 of 14). That test file was not kept in the repo, so a fresh run prints <code className="po-code">ALL RUNNABLE CHECKS PASS (13/14)</code> with the document check reported as not run, never as passed. Run it yourself (read-only, no keys):
+              The recorded run checked the invoice document too: 14 of 14. Without the invoice file, a fresh run checks the other 13 and reports the document check as not run, never as passed. Run it yourself, keyless:
             </p>
             <pre className="overflow-x-auto rounded-[10px] bg-po-ink p-4 font-mono text-[13px] leading-relaxed text-po-white">{`cd api && npm ci && cd ../backend && npm ci && cd ../api\n${cmd}`}</pre>
             <div>
