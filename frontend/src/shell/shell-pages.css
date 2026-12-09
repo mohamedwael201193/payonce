@@ -225,6 +225,10 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: var(--po-shadow-key); }
 .pqs.cosign-card { align-items: flex-start; }
 .pqs.cosign-card > .cosign-card__icon { margin-top: 3px; flex: 0 0 auto; }
 .cosign-card .cosign-check { flex: 0 0 14px; width: 14px; min-width: 14px; }
+/* Narrow screens: the card and its text stay inside the receipt; long addresses and the verify command wrap. */
+.pqs.cosign-card { max-width: 100%; min-width: 0; }
+.pqs.cosign-card > .pqs__txt { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.cosign-card [data-testid="cosign-checks"] li > span { min-width: 0; overflow-wrap: anywhere; }
 .pqc { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; align-items: start; }
 .pqc__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #eef6ff; color: #1d4ed8; }
 .pqc__k { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--po-pill-ink, #c2410c); }
