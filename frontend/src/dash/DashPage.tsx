@@ -1,4 +1,4 @@
-import { journeyDoneUpTo, useJourneyProgress, useMarkJourney } from '../shell/journeyProgress'
+import { journeyDoneUpTo, markJourney, useJourneyProgress, useMarkJourney } from '../shell/journeyProgress'
 import { JourneyStepper } from '../shell/Journey'
 // /app dashboard (behind the flag, see flag.ts): one linear flow, Get paid -> Pay.
 // R0 Connect · R1 Prove your name · R2 Become a payee · R3 Get paid · R4 Your turn to pay (you are the agent) · R5 Your record.
@@ -495,6 +495,11 @@ function Flow() {
 
   useMarkJourney('pay', outSt.phase === 'finalized', acct)
   useEffect(() => { setChecks(readChecks(acct)) }, [acct])
+  // After a reload: payments already in this account's record count as earlier steps, so the stepper does not show them as remaining.
+  useEffect(() => {
+    if (!acct || record.s !== 'done' || !record.v.some((r) => r.role === 'paid' && r.tx_hash)) return
+    for (const st of ['check', 'preview', 'pay', 'receipt'] as const) markJourney(st, acct, { earlier: true })
+  }, [acct, record])
   const done = [!!acct, !!proof, bound, job.s === 'done' && job.v.stage === 'paid', outSt.phase === 'finalized', record.s === 'done' && record.v.length > 0]
 
   const proveGen = useRef(0)
@@ -898,6 +903,7 @@ function Flow() {
                   {outPay.s === 'done' ? <p className="ds-note" data-testid="paid-state"><b>Paid once.</b> {paidInvoice ? <Link to={receiptPath({ seller: paidInvoice.seller, id: paidInvoice.id }, { tx: outTx ?? undefined, book: 'demo' })}>Open your receipt</Link> : 'Open the receipt to verify it on the chain.'}</p> : null}
                   {c.payable && !acct ? <p className="ds-note" data-testid="pay-needs-wallet">Connect your wallet above to pay. The check and the preview work without it.</p> : null}
                   {c.verdict === 'UNVERIFIED' && !c.payable ? <p className="ds-note">The book cannot record an acknowledgment for this payee, so the chain would refuse a payment. Nothing to sign.</p> : null}
+                  {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx && !acct ? <p className="ds-note" data-testid="gate-needs-wallet">Connect your wallet above to sign and pay. If it locked after a reload, unlock it and connect again.</p> : null}
                   {!c.payable && (c.verdict === 'CLOSE_MATCH' || c.verdict === 'MATCH') && !declined && !outTx ? (
                     <HumanGate
                       outcome={c.verdict === 'CLOSE_MATCH' ? 'close_match' : 'match_unbound'}

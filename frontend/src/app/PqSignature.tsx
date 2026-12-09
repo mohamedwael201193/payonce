@@ -20,7 +20,8 @@ export const usePqReceipts = (opts?: { pollUntilTxs?: string[] }) =>
       if (!wanted.length) return false
       const items = q.state.data?.items ?? []
       if (items.some((i) => wanted.includes(i.tx.toLowerCase()))) return false
-      return 3_000
+      // Stop after about a minute: the record is issued within seconds of a payment, or not at all.
+      return q.state.dataUpdateCount < 20 ? 3_000 : false
     },
   })
 
@@ -35,7 +36,7 @@ export function usePqVerify(txs: string[]) {
     enabled: wanted.length > 0,
     retry: 1,
     staleTime: 15_000,
-    refetchInterval: (q) => (q.state.data ? false : 3_000),
+    refetchInterval: (q) => (q.state.data || q.state.dataUpdateCount >= 20 ? false : 3_000),
     queryFn: async () => {
       for (const tx of wanted) {
         try {
@@ -92,9 +93,9 @@ export function PqSignatureRow({ txs }: { txs: string[] }) {
         <b>Record post-quantum signed (ML-DSA){asked && rows.data ? (ok ? ' ✓' : ' ✗') : ''}</b>{' '}
         {asked && rows.data
           ? ok
-            ? `${kept.length} of ${kept.length} post-quantum checks pass (${algs || 'ML-DSA-65 + SLH-DSA'}), verified in your browser. Ledger seq ${rc.data?.ledger.seq}. Accounts still sign with Ed25519.`
+            ? `${kept.length} of ${kept.length} post-quantum checks pass (${algs || 'ML-DSA-65 + SLH-DSA'}), verified in your browser. Ledger seq ${rc.data?.ledger.seq}.`
             : 'A post-quantum check of this record did not pass. Open the PQ Bridge for every row.'
-          : `The record of who was paid, and why, is post-quantum signed (${algs || 'ML-DSA-65 + SLH-DSA'}). Accounts still sign with Ed25519.`}
+          : `The record of who was paid, and why, is post-quantum signed (${algs || 'ML-DSA-65 + SLH-DSA'}); the history roots that cover it use SLH-DSA-SHA2-192s.`}
       </span>
       {!asked ? (
         <button type="button" className="pqs__btn" onClick={() => setAsked(true)} data-testid="pq-verify">verify</button>

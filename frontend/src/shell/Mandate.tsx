@@ -41,6 +41,10 @@ export function ccd(micro?: string | null): string {
 /** True when this payment was made under the buyer-agent spend mandate (same payer and amount within the cap). */
 export function mandateGovernsPayment(m: MandateDoc, receipt: { payer?: string | null; amount_display?: string }): boolean {
   if (!receipt.payer || m.account !== receipt.payer) return false
+  // The mandate caps CCD purchases: a payment in another asset was not made under it.
+  const asset = (m as { asset?: string }).asset ?? 'CCD'
+  if (/EUDemo/i.test(receipt.amount_display ?? '') && !/EUDemo/i.test(asset)) return false
+  if (!/EUDemo/i.test(receipt.amount_display ?? '') && /EUDemo/i.test(asset)) return false
   const num = receipt.amount_display?.replace(/,/g, '').match(/([0-9]*\.?[0-9]+)/)
   const paid = num ? Math.round(Number(num[1]) * 1_000_000) : null
   const cap = Number(m.per_purchase_micro)
