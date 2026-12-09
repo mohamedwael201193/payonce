@@ -57,3 +57,6 @@
 .jg-summary li { background: color-mix(in srgb, var(--po-surface) 70%, var(--po-ground)); border: 1px solid var(--po-ground-line); }
 .jg-summary b { font-size: 38px; font-weight: 700; }
 .jg-tabs { background: color-mix(in srgb, var(--po-surface) 88%, transparent); border-color: var(--po-ground-line); }
+
+/* Anchored sections stop below the sticky tab bar, so a #hash link lands with its title visible. */
+.jg-tabs ~ section[id], .jg-tabs ~ details[id] { scroll-margin-top: 84px; }
