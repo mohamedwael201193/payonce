@@ -21,7 +21,7 @@ import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
 import { TourReceipt, short } from './TourReceipt'
-import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen, Repro, RefusalReceipt, useAttacks } from './TourLive'
+import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen, Repro, RefusalReceipt, useAttacks, NpmReceipt } from './TourLive'
 
 const CHAPTERS = [
   { k: 'story', t: 'The story' },
@@ -118,6 +118,16 @@ function LivePreview({ pick, setPick, onPending }: { pick: number; setPick: (n: 
           </ul>
           <p className="tt-why">Node dry runs (InvokeInstance) on book {d?.contract?.book ?? '<13173,0>'}: the real contract on the current state. Nothing is signed or sent.</p>
         </div>
+      </div>
+      <div className="tt-receipts">
+        <TourReceipt id={`pv-${pick}-${d?.verdict ?? ''}`} ready={!!d} tone={d?.verdict === 'MATCH' ? 'ok' : 'bad'} stamp={d?.verdict === 'MATCH' ? 'DRY RUN · PAYABLE' : 'DRY RUN · STOPPED'} title="Contract preview · dry run" rows={[
+          { k: 'Invoice name', v: ex.name },
+          { k: 'Verdict', v: d?.verdict?.replace('_', ' ') ?? '…', tone: d?.verdict === 'MATCH' ? 'ok' : 'bad' },
+          { k: 'Decision', v: dec?.label ?? '…' },
+          ...((d?.contract?.dry_runs ?? []).map((r, n) => { const o = outcomeText(r); return { k: `${n + 1}. ${STEP_LABEL[r.step] ?? r.step}`.slice(0, 26), v: o.text, tone: (o.tone === 'ok' ? 'ok' : 'bad') as 'ok' | 'bad' } })),
+          { k: 'Book', v: d?.contract?.book ?? '…' },
+          { k: 'Signed or sent', v: 'nothing', tone: 'ok' },
+        ]} />
       </div>
     </div>
   )
@@ -268,6 +278,7 @@ export function TryTour() {
               <h1 id="tt-h">Give your agent the check.</h1>
               <p className="tt-lead">Three ways in: an MCP server, the npm package, and a paid x402 check.</p>
               <HirePayOnce />
+              <div className="tt-receipts"><NpmReceipt /></div>
             </> : null}
             {ch.k === 'proof' ? <>
               <h1 id="tt-h">Try to break it.</h1>

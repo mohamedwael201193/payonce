@@ -244,3 +244,16 @@ export function RefusalReceipt() {
     ]} />
   )
 }
+
+/** Chapter 7: the published packages, read live from the npm registry. */
+export function NpmReceipt() {
+  const names = ['payonce-pq-verify', 'payonce-check-payee', 'payonce-mcp']
+  const q = useQuery({ queryKey: ['try-npm'], staleTime: 600_000, retry: 1, queryFn: async () => Promise.all(names.map(async (n) => { const r = await fetch(`https://registry.npmjs.org/${n}/latest`); if (!r.ok) throw new Error(String(r.status)); const j = await r.json() as { version: string }; return { n, v: j.version } })) })
+  return (
+    <TourReceipt id="npm" ready={!!q.data} title="Live from the npm registry" stamp="PUBLISHED" rows={[
+      ...names.map((n) => { const hit = q.data?.find((x) => x.n === n); return { k: n, v: hit ? <a href={`https://www.npmjs.com/package/${n}`} target="_blank" rel="noreferrer">{hit.v}</a> : (q.isError ? '! not read' : '…') } }),
+      { k: 'MCP endpoint', v: 'payonce-api…/mcp' },
+      { k: 'Read at', v: q.dataUpdatedAt ? `${new Date(q.dataUpdatedAt).toISOString().slice(11, 19)} UTC` : '…' },
+    ]} />
+  )
+}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
+import { TourReceipt } from '../try/TourReceipt'
 import { applyTamper, explainVerify, fetchReferenceRelease, postCpqrVerify, readLockId, type CpqrVerify, type TamperKind } from './cpqr'
 
 const OPTS: { k: TamperKind; label: string }[] = [
@@ -61,6 +62,17 @@ export function TryBreak({ compact = false }: { compact?: boolean }) {
             <span>Leaf {res.v.leaf} ({res.v.leaf_status.replace(/_/g, ' ')})</span>
             <span>Signature {res.v.signature_valid ? 'valid' : 'invalid'}</span>
           </div>
+        </div>
+      ) : null}
+      {compact && res && ex ? (
+        <div className="tt-receipts">
+          <TourReceipt id={`vault-${res.kind}-${res.v.signature_valid}`} tone={res.v.signature_valid ? 'pq' : 'bad'} stamp={res.v.signature_valid ? 'SIGNATURE VALID' : 'REFUSED'} title="Vault check · hash-based PQ" rows={[
+            { k: 'Release', v: OPTS.find((o) => o.k === res.kind)?.label ?? res.kind },
+            { k: 'Lock', v: `${res.v.lock_id} (${res.v.lock_status})` },
+            { k: 'Leaf', v: `${res.v.leaf} (${res.v.leaf_status.replace(/_/g, ' ')})` },
+            { k: 'Signature', v: res.v.signature_valid ? 'valid' : 'invalid', tone: res.v.signature_valid ? 'ok' : 'bad' },
+            { k: 'Sent on chain', v: 'nothing', tone: 'ok' },
+          ]} />
         </div>
       ) : null}
     </div>
