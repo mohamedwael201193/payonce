@@ -170,3 +170,12 @@
 .tt-bigstamp { font: 800 clamp(15px, 1.6vw, 18px)/1.1 var(--po-mono); letter-spacing: .06em; color: #0b7a41; border: 3px solid #0b7a41; border-radius: 10px; padding: 10px 14px; transform: rotate(-3deg); text-align: center; animation: ttr-stamp .45s cubic-bezier(.2,1.4,.4,1) both; }
 .tt-menu a { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 560px) { .tt-menu a svg { display: none; } .tt-left { gap: 8px; } }
+.tt-watch__hint { margin: 10px 0 0; color: var(--po-grey); font-size: 14.5px; }
+.tt-run code, .tt-pf code { font-family: var(--po-mono); font-size: 12.5px; background: #fff1e6; color: #9a3412; padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; }
+.tt-repro { margin-top: 20px; padding: 16px; border-radius: 16px; border: 1px solid var(--po-card-line); background: var(--po-ground); }
+.tt-repro pre { margin: 10px 0 0; padding: 14px; border-radius: 12px; background: #0f141c; color: #e8edf5; font: 13px/1.6 var(--po-mono); overflow-x: auto; }
+.tt-repro a { color: var(--po-pill-ink, #c2410c); font-weight: 600; }
+.tt-pair > .tt-proofs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .tt-pair > .tt-proofs { grid-template-columns: minmax(0, 1fr); } }
+.tt-bigstamp { transform: rotate(-2deg); }
+@media (max-width: 560px) { .tt-open--ghost { display: none; } .tt-top { row-gap: 4px; } }

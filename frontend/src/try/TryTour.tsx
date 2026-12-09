@@ -22,7 +22,7 @@ import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
 import { TourReceipt, short } from './TourReceipt'
-import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen } from './TourLive'
+import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen, Repro, RefusalReceipt } from './TourLive'
 
 const CHAPTERS = [
   { k: 'story', t: 'The story' },
@@ -85,7 +85,7 @@ function LiveVerdicts({ pick, setPick, onPending }: { pick: number; setPick: (n:
       { k: 'Account', v: <a href={`https://ccdexplorer.io/testnet/account/${ex.payee}`} target="_blank" rel="noreferrer">{short(ex.payee)}</a> },
       { k: 'Registered to', v: c?.verified_name ?? '—' },
       { k: 'Verdict', v: vk ? vk.replace('_', ' ') : '…', tone: vk === 'MATCH' ? 'ok' : 'bad' },
-      { k: 'Decision', v: vk === 'MATCH' ? 'pay once' : vk === 'CLOSE_MATCH' ? 'ask a person' : 'stop, nothing paid', tone: vk === 'MATCH' ? 'ok' : 'bad' },
+      { k: 'Decision', v: vk === 'MATCH' ? 'pay once' : vk === 'CLOSE_MATCH' ? 'hold, ask a person' : 'hard stop before signing', tone: vk === 'MATCH' ? 'ok' : 'bad' },
       { k: 'Network', v: 'Concordium testnet' },
     ]} />
     </div>
@@ -128,11 +128,13 @@ function Attacks() {
   const b = baselines as unknown as { score: Record<string, { scenarios_correct: number; scenarios: number }> }
   return (
     <div className="tt-proof" data-testid="try-proof">
-      <div className="tt-nums">
+      <div className="tt-pair"><div>
+      <div className="tt-nums" style={{ marginTop: 0 }}>
         <div><b>{q.data ? `${q.data.passed}/${q.data.total}` : '…'}</b><span>attacks refused, dry-run catalogue (live)</span></div>
         <div><b>{b.score.payonce.scenarios_correct}/{b.score.payonce.scenarios}</b><span>scenarios right vs the baselines</span></div>
       </div>
       <HeadToHead compact />
+      </div><RefusalReceipt /></div>
       <p className="tt-links"><Link to="/app/proof/judges#break-it">Run all attacks yourself</Link> · <Link to="/proof#baselines">All baselines</Link></p>
     </div>
   )
@@ -186,7 +188,7 @@ export function TryTour() {
           </div>
           {i < CHAPTERS.length - 1
             ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} disabled={busy || checking} data-testid="try-next" aria-busy={busy || checking}>{checking ? 'Waiting for the check…' : <>Next: {CHAPTERS[i + 1].t}</>} <ArrowRight size={16} aria-hidden /></button>
-            : <Link to="/app" className="sx-cta" data-testid="try-done-dash"><LayoutDashboard size={16} aria-hidden /> Open the dashboard</Link>}
+            : null}
         </div>
   )
   return (
@@ -253,6 +255,7 @@ export function TryTour() {
               <h1 id="tt-h">Proof that still holds after Q-day.</h1>
               <p className="tt-lead">Every PayOnce verdict receipt gets a post-quantum signature (ML-DSA-65 + SLH-DSA), anchored on Concordium. Pick a receipt and verify it here, in your browser.</p>
               <PqTourVerify />
+              <Repro />
               <p className="tt-links"><Link to="/app/proof/quantum">All PQ receipts in the PQ Bridge</Link> · <a href="https://www.npmjs.com/package/payonce-pq-verify" target="_blank" rel="noreferrer">payonce-pq-verify on npm</a></p>
             </> : null}
             {ch.k === 'vault' ? <>
