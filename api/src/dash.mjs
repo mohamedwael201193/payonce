@@ -24,7 +24,7 @@ export const DASH_POLICY = Object.freeze({
   redirectPerIpPerHour: 6, redirectPerDay: 60,
   payTxPerIpPerHour: 6, payTxPerPayerPerDay: 5, payTxPerDay: 60,
   getpaidMicro: 1_000_000n, payTxMaxMicro: 5_000_000n, payTxMaxEudemoMicro: 100_000n, payerFloorMicro: 100_000_000n,
-  waitMs: 90_000, staleJobMs: 180_000, maxHoldMs: 30 * 60_000, payEnergy: 6000n, refusedEnergy: 6000n, walletPayEnergy: 4000n,
+  waitMs: 90_000, staleJobMs: 180_000, maxHoldMs: 30 * 60_000, payEnergy: 6000n, refusedEnergy: 6000n, walletPayEnergy: 3200n,
 });
 export const PAYER_LABEL = 'reference payer run by PayOnce';
 export const ERR_NAMES = { '-5': 'WrongStatus', ...V3_ERRORS };

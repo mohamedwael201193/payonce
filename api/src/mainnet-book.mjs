@@ -195,6 +195,16 @@ export function walletJson(buf, schema) {
 }
 
 /**
+ * Wallet energy limits (NRG) for the two mainnet wallet transactions. The wallet reserves
+ * (limit + ~327 NRG transaction overhead) x the energy price; on mainnet 1 NRG ~= 0.01017 CCD.
+ * Measured: acknowledge_payee dry run on the mainnet book used 1133 NRG (testnet finalized
+ * acknowledge_payee 0730bbb4: 1454 NRG total); finalized testnet pay_ccd 9f9ef339 / 36ffb5fb used
+ * 2785 / 2776 NRG total. Limits are ~1.4x (ack) and ~1.2x (pay) of the measured totals, so the
+ * mainnet fee estimate is ~19.6 CCD for acknowledge_payee and ~35.9 CCD for pay_ccd.
+ */
+export const MAINNET_WALLET_ENERGY = Object.freeze({ acknowledge_payee: 1600, pay_ccd: 3200 });
+
+/**
  * GET /api/mainnet/pay/tx?payer=&name=&payable_id=2: check_payee on the mainnet book for that payer, then the two
  * wallet transactions (acknowledge_payee when the verdict is Match / Close match, and pay_ccd). Nothing is signed or
  * sent here: the payer's wallet signs, pays the fee and sends.
@@ -213,12 +223,12 @@ export async function mainnetPayTx({ payer, name, payable_id }, { grpc = mainnet
   const ackDone = !!check.buyer_ack?.current;
   const ack = check.acknowledge && !ackDone ? {
     contract, receive_name: 'payable_registry_v3.acknowledge_payee', amount_micro: '0',
-    parameter_json: walletJson(Buffer.from(check.acknowledge.parameter, 'hex'), sc.ack), schema: { type: 'parameter', value: Buffer.from(sc.ack).toString('base64') }, max_energy: 6000,
+    parameter_json: walletJson(Buffer.from(check.acknowledge.parameter, 'hex'), sc.ack), schema: { type: 'parameter', value: Buffer.from(sc.ack).toString('base64') }, max_energy: MAINNET_WALLET_ENERGY.acknowledge_payee,
   } : null;
   const payParam = serPayableKey({ seller: SELLER, payable_id: BigInt(id) });
   const payTx = pay ? {
     contract, receive_name: 'payable_registry_v3.pay_ccd', amount_micro: String(pay.amount ?? MAINNET_BOOK.payable.amount_micro_ccd),
-    parameter_json: walletJson(payParam, sc.pay), schema: { type: 'parameter', value: Buffer.from(sc.pay).toString('base64') }, max_energy: 12000,
+    parameter_json: walletJson(payParam, sc.pay), schema: { type: 'parameter', value: Buffer.from(sc.pay).toString('base64') }, max_energy: MAINNET_WALLET_ENERGY.pay_ccd,
   } : null;
   return { status: 200, body: {
     network: 'mainnet', book: MAINNET_BOOK.contract, payer, payable_id: id,

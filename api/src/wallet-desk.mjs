@@ -17,7 +17,7 @@ export const DESK_POLICY = Object.freeze({
   invoicesPerIpPerHour: 6,
   invoicesPerDay: 60,
   lowBalanceMicro: 100_000_000n,
-  payMaxEnergy: 6000,
+  payMaxEnergy: 3200,
 });
 
 export function createWalletDesk(deps) {
