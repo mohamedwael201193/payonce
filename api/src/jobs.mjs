@@ -255,9 +255,14 @@ async function runCcd(job) {
     const { registryGate } = await import('./cosign-gate.mjs');
     const { recordRefusal } = await import('./cosign.mjs');
     const routes = await import('./vop-routes.mjs');
+    // The invoice name for the payee check: the registered invoice text when it is on file.
+    let invoiceName = null;
+    try { const { parseInvoice } = await import('./invoice-parse.mjs'); invoiceName = docBytes ? (parseInvoice(Buffer.from(docBytes).toString('utf8'))?.name ?? null) : null; } catch { invoiceName = null; }
+    // Otherwise the name the payee bound on the payee book (proven or declared by the seller).
+    if (!invoiceName) { const card = await routes.cards?.card(view.payee ?? seller).catch(() => null); invoiceName = card?.name ?? null; }
     let gate = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      gate = await registryGate({ payer: PAYER_ADDRESS, payable: { seller, payable_id: String(job.payable_id), payee: view.payee ?? seller, agent_token: view.agentToken, amount: view.amount }, vop: routes.vop, book: `<${REGISTRY.index},${REGISTRY.subindex}>` });
+      gate = await registryGate({ payer: PAYER_ADDRESS, payable: { seller, payable_id: String(job.payable_id), payee: view.payee ?? seller, agent_token: view.agentToken, amount: view.amount }, vop: routes.vopDemo ?? routes.vop, book: `<${REGISTRY.index},${REGISTRY.subindex}>`, name: invoiceName });
       if (gate.ok || gate.code !== 'registry_unavailable') break;
       await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
     }
