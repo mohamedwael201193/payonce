@@ -1,0 +1,45 @@
+{
+ "network": "mainnet",
+ "registry": "<10082,0>",
+ "agent": 5729,
+ "sender": "3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo",
+ "fee": "CIS-8004 setMetadata, fee sponsored by the Concordium registry sponsor (sender cost 0 CCD)",
+ "anchors": [
+  {
+   "key": "payonce.pq_history_root",
+   "value": "PVOHR1 root=14 size=29259 merkle=392c8d874d1edb5354f2280646e3533e531b08c3f07a3adfed3a088d02f7b487 stmt=24cf07b14ac59184ba5670026d529e558048102050889c6a33fbe4ba0c92ba88",
+   "tx": "24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1",
+   "block": "42ccf627d79b1f126fa162ab7ba505909991978d5ae1790363e062b69dd835ea",
+   "at": "2026-12-09T16:30:08.941Z",
+   "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1",
+   "explorer": "https://ccdexplorer.io/mainnet/transaction/24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1"
+  },
+  {
+   "key": "payonce.pq_history_root",
+   "value": "PVOHR1 root=20 size=29503 merkle=b6fa83df659f42918e349cb31720620cca05449b1cddf15b4b122377864d0ea5 stmt=7939054189f36f81c8be2c1d40c10d27e531e4d53b415290c1f74b03a4aeb315",
+   "tx": "0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f",
+   "block": "b210a9f7bdb009ffa452f2c7d3f9121aeec2d71bd34c2845e7655fc139c949a8",
+   "at": "2026-12-09T18:49:45.170Z",
+   "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f",
+   "explorer": "https://ccdexplorer.io/mainnet/transaction/0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f"
+  },
+  {
+   "key": "payonce.pq_keys",
+   "value": "PVOK1 ml_dsa_65=f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985 slh_dsa_sha2_128f=3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759",
+   "tx": "249ef95de6ab8f15400a360e7c243aec8fab3082ad01c7e6b76d5b9125ea7973",
+   "block": "5d02503f249d2f564d0eb1c363f1fb6e09d43a53b8e27e92019d68a915b7a950",
+   "at": "2026-12-09T18:50:23.187Z",
+   "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=249ef95de6ab8f15400a360e7c243aec8fab3082ad01c7e6b76d5b9125ea7973",
+   "explorer": "https://ccdexplorer.io/mainnet/transaction/249ef95de6ab8f15400a360e7c243aec8fab3082ad01c7e6b76d5b9125ea7973"
+  },
+  {
+   "key": "payonce.payee_book",
+   "value": "PVOBOOK1 network=mainnet book=10115.0 payee_record=b617e0a8418e60ea332522d88e0146802ec320d8c3789acee9351d1976050d0a invoice=f65d8dedb3b9b37b0347446bb095075caf6e1505b0457a09ea9c904dca15c048",
+   "tx": "fea0002b4cf3bf9142964e9ddfe430d7f961c684c2341a3694e1e204b8250ef5",
+   "block": "b7f37d45add281da06e2ef919053b0e7165c3dd410e1603f33fb1294c4ee4baf",
+   "at": "2026-12-09T18:53:29.610Z",
+   "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=fea0002b4cf3bf9142964e9ddfe430d7f961c684c2341a3694e1e204b8250ef5",
+   "explorer": "https://ccdexplorer.io/mainnet/transaction/fea0002b4cf3bf9142964e9ddfe430d7f961c684c2341a3694e1e204b8250ef5"
+  }
+ ]
+}

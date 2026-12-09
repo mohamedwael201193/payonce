@@ -1,4 +1,4 @@
-// /mainnet and /app/mainnet: PayOnce on Concordium mainnet, read-only. Light, high contrast.
+// /mainnet and /app/mainnet: PayOnce on Concordium mainnet. Light, high contrast.
 // Data: GET /api/mainnet/book (payee book <10115,0>, live), GET /api/mainnet/pay/check (co-signer checks), GET /api/mainnet (registry <10082,0>, PayOnce mainnet agent, census, two live identity reads) and a live
 // mainnet check_payee the visitor runs on any mainnet account.
 import { utcStamp } from '../lib/utc'
@@ -127,9 +127,10 @@ function HistoryAnchor() {
           <dt>History root</dt><dd>#{a.root} · {a.tree_size.toLocaleString('en-US')} records</dd>
           <dt>Merkle root</dt><dd><code>{short(a.merkle_root, 16)}</code></dd>
           <dt>Signed statement</dt><dd><code>sha256 {short(a.statement_sha256, 16)}</code></dd>
-          <dt>Mainnet transaction</dt><dd><a href={a.links.explorer} target="_blank" rel="noreferrer"><code>{short(a.tx, 8)}</code></a> · <a href={a.links.ccdscan} target="_blank" rel="noreferrer">CCDScan</a> · block {a.block_height.toLocaleString('en-US')} · {utcStamp(a.at)}</dd>
+          <dt>Mainnet transaction</dt><dd><a href={a.links.explorer} target="_blank" rel="noreferrer"><code>{short(a.tx, 8)}</code></a> · <a href={a.links.ccdscan} target="_blank" rel="noreferrer">CCDScan</a> {a.block_height ? ` · block ${a.block_height.toLocaleString('en-US')}` : ''} · {utcStamp(a.at)}</dd>
           <dt>Where</dt><dd><code>{a.contract}</code> agent #{a.token_id}, key <code>{a.key}</code> (CIS-8004 setMetadata, fee sponsored by the registry)</dd>
           <dt>Read back now</dt><dd data-testid="mainnet-anchor-live">{h?.live?.matches_latest_anchor ? <><span className="mn-ok" aria-hidden>✓ </span><b>matches</b> the value on mainnet</> : h?.live?.error ? 'reading the registry again in a moment' : '–'}</dd>
+          {(h?.anchors?.length ?? 0) > 1 ? (<><dt>Earlier anchors</dt><dd><ul className="mn-txs">{h!.anchors.slice(1).map((x) => <li key={x.tx}>root #{x.root}: <a href={x.links.ccdscan} target="_blank" rel="noreferrer"><code>{short(x.tx, 8)}</code></a></li>)}</ul></dd></>) : null}
           <dt>Check it yourself</dt><dd><code>{h?.verify.cli}</code></dd>
         </dl>
       ) : null}
@@ -225,7 +226,7 @@ export function MainnetPage() {
                 <dt>CIS-8004 registry</dt><dd><a href={d.registry.explorer} target="_blank" rel="noreferrer"><code>{d.registry.cis8004}</code></a></dd>
                 <dt>CIS-8 external keys</dt><dd><code>{d.registry.cis8}</code></dd>
                 {d.mainnet_block?.latest_height ? (<><dt>Mainnet block</dt><dd className="tabular">{n(d.mainnet_block.latest_height)}</dd></>) : null}
-                {d.census?.verdicts?.counts && d.census.verdicts.checked > 0 ? (<><dt>Verdicts, mainnet read-only</dt><dd className="tabular" data-testid="mainnet-verdicts">{n(d.census.verdicts.checked)} badge-valid agents checked: {Object.entries(d.census.verdicts.counts).map(([k, v]) => `${k.replace('_', ' ').toLowerCase()} ${n(v)}`).join(' · ')}{d.census.verdicts.generated_at_utc ? ` · as of ${utcStamp(d.census.verdicts.generated_at_utc)}` : ''}. Unverified means no proven name binding on chain, not a bad agent.</dd></>) : null}
+                {d.census?.verdicts?.counts && d.census.verdicts.checked > 0 ? (<><dt>Verdicts, mainnet live</dt><dd className="tabular" data-testid="mainnet-verdicts">{n(d.census.verdicts.checked)} badge-valid agents checked: {Object.entries(d.census.verdicts.counts).map(([k, v]) => `${k.replace('_', ' ').toLowerCase()} ${n(v)}`).join(' · ')}{d.census.verdicts.generated_at_utc ? ` · as of ${utcStamp(d.census.verdicts.generated_at_utc)}` : ''}. Unverified means no proven name binding on chain, not a bad agent.</dd></>) : null}
                 {d.census ? (<><dt>Registered agents</dt><dd className="tabular">{n(d.census.agents_total)} ({n(d.census.active)} active), {n(d.census.badge_valid_official)} with a valid badge</dd></>) : null}
               </dl>
             </section>
