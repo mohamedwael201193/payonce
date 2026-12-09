@@ -347,7 +347,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Section>
 
       <Section id="run-live" title="Run it live: one real sponsored testnet payment">
-        <p className="text-[15px] text-po-grey">One press makes a real 0.01 CCD testnet payment by our agent, fee paid by our sponsor. Both parties are PayOnce-operated test accounts, so a run never counts as an outside user. Your browser then re-derives the receipt from chain data. Limited to one run every 3 minutes per visitor and 30 per day; when throttled you see the last run.</p>
+        <p className="text-[15px] text-po-grey">One press makes a real 0.01 CCD testnet payment by our agent, fee paid by our sponsor. Both parties are PayOnce-operated test accounts, so a run never counts as an outside user. Your browser then re-derives the receipt from chain data. Limited to one run every 3 minutes and 30 per day; when throttled you see the last run.</p>
         <RunItLive />
       </Section>
 

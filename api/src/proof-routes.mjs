@@ -130,8 +130,11 @@ async function anchorLive(paymentTx, receipt, { send, waitFinalized }) {
 export function proofRoutes({ sendJson, apiError, clientIp, hitWindow, x402, sellers, send, waitFinalized }) {
   const live = async (req, res) => {
     const last = await kvGet(NS, 'live_last').catch(() => null);
-    const w = await hitWindow(`liverun:${clientIp(req)}`, LIVE_RUN_LIMITS.perIpWindowMs, LIVE_RUN_LIMITS.perIp);
-    if (!w.allowed) return apiError(res, 429, 'rate_limited', 'app', 'One live run per visitor every 3 minutes. The last run is shown below.', { retryable: true, retry_after_s: Math.ceil((w.resetMs ?? 180_000) / 1000), last_run: last });
+    // The site proxies /api through edge servers whose address varies, so the per-visitor window is also
+    // enforced site-wide: one live run every 3 minutes for everyone (stricter than per IP).
+    const w0 = await hitWindow(`liverun:${clientIp(req)}`, LIVE_RUN_LIMITS.perIpWindowMs, LIVE_RUN_LIMITS.perIp);
+    const w = w0.allowed ? await hitWindow('liverun:any', LIVE_RUN_LIMITS.perIpWindowMs, 1) : w0;
+    if (!w.allowed) return apiError(res, 429, 'rate_limited', 'app', 'One live run every 3 minutes. The last run is shown below.', { retryable: true, retry_after_s: Math.ceil((w.resetMs ?? 180_000) / 1000), last_run: last });
     const d = await hitWindow('liverun:day', 86_400_000, LIVE_RUN_LIMITS.perDay);
     if (!d.allowed) return apiError(res, 429, 'daily_budget_used', 'app', 'Today’s 30 live runs are used up. The last run is shown below.', { retryable: true, last_run: last });
     try {
