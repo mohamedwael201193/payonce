@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-09T08:09:41.295Z",
+ "checked_at": "2026-12-09T12:37:31.532Z",
  "pass": 41,
  "total": 41,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 2085/5888 vs indexer 2102/5888"
+   "detail": "census 2085/5888 vs indexer 2119/5919"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 0.2 h"
+   "detail": "HTTP 200 source github age 4.7 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "27772 entries, 66 anchors"
+   "detail": "28266 entries, 67 anchors"
   },
   {
    "id": "L18",
@@ -115,7 +115,7 @@
    "id": "L19",
    "claim": "Every recorded x402 sale is a finalized, successful transaction on testnet",
    "result": "PASS",
-   "detail": "11 sales, 11 finalized"
+   "detail": "13 sales, 13 finalized"
   },
   {
    "id": "L20",
@@ -163,13 +163,13 @@
    "id": "L27",
    "claim": "A gated sale settled for a verified buyer: payer = agent #1488, mandate recorded, tx finalized",
    "result": "PASS",
-   "detail": "17605f9ae692 finalized/success"
+   "detail": "c47bc28f62c6 finalized/success"
   },
   {
    "id": "L28",
    "claim": "The mandate is ENFORCED: spend is within the cap and a person approving an over-cap buy does not change that (read-only: the 2 CCD purchase is refused before any payment)",
    "result": "PASS",
-   "detail": "spent 160000 of 1000000 micro, 9 settled"
+   "detail": "spent 180000 of 1000000 micro, 10 settled"
   },
   {
    "id": "L29",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1387 passing, 8 skipped of 1395 at b5ef4ac5"
+   "detail": "1392 passing, 8 skipped of 1400 at d457ee97"
   },
   {
    "id": "L31",
@@ -247,9 +247,9 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 5b43656a, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 54569d51, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48258206786",
- "commit": "5e973c8798b5a170eea59d49573e970939e80331"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48303453544",
+ "commit": "3cc96cd9a2c2f8547e2b8dae1349ee3c4f23e0bb"
 }
