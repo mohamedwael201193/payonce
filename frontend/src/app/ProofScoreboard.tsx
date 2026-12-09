@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { walletApi, WalletApiError } from '../wallet/api'
 
 type Row = { id: string; title: string; source: string; expected: (number | string)[]; got: number | string; refused: boolean; pass: boolean; badge_only: string; badge_detail: string; row_hash: string; control: boolean; recorded_tx: string | null }
-type Board = { headline: string; refused: number; refused_with_expected_code: number; attacks: number; badge_only_stops: number; ran_at: string; set_sha256: string; set_anchor_tx: string; run_anchor_tx: string; rows_root: string; rerun: string; badge_only_rule: string; boundary: { does: string[]; does_not: string[] }; rows: Row[] }
+type Board = { headline: string; control_rows?: number; refused: number; refused_with_expected_code: number; attacks: number; badge_only_stops: number; ran_at: string; set_sha256: string; set_anchor_tx: string; run_anchor_tx: string; rows_root: string; rerun: string; badge_only_rule: string; boundary: { does: string[]; does_not: string[] }; rows: Row[] }
 type LiveRun = { at: string; payment_tx: string; receipt_hash: string | null; anchor_tx: string | null; verdict: string | null; amount_ccd: string; verify_url: string; anchor_error: string | null; operated_by: string; guard: { order: number; id: string; ok: boolean }[]; parties: Record<string, { account: string; label: string }> }
 const ex = (tx: string) => `https://ccdexplorer.io/testnet/transaction/${tx}`
 const short = (h: string) => `${h.slice(0, 10)}…`
@@ -64,12 +64,12 @@ export function ProofScoreboard() {
   const b = q.data
   return (
     <section className="flex flex-col gap-4" data-testid="proof-scoreboard" aria-labelledby="scoreboard-h">
-      <h2 id="scoreboard-h" className="text-xl font-semibold">{b ? b.headline : 'Attack scoreboard'}</h2>
+      <h2 id="scoreboard-h" className="text-xl font-semibold">{b ? `${b.refused} of ${b.attacks} anchored attacks refused on chain, ${b.refused_with_expected_code} with the exact refusal code` : 'Anchored attack scoreboard'}</h2>
       {q.isLoading ? <p aria-busy="true">Loading the anchored run…</p> : null}
       {q.isError ? <p role="alert">The scoreboard did not load. Run <code>npx payonce-pq-verify attacks</code> to see the same rows from a node.</p> : null}
       {b ? (
         <>
-          <p className="text-sm">{b.refused_with_expected_code} of {b.attacks} with the exact refusal code the contract defines for that attack.</p>
+          <p className="text-sm">This is the anchored set of {b.attacks} attacks, executed on Concordium testnet{b.control_rows ? ` (the command line prints ${b.attacks + b.control_rows} rows: these ${b.attacks} plus ${b.control_rows} honest control that pays)` : ''}. A badge check alone stops {b.badge_only_stops}. The 40-attack dry-run catalogue on the judges page re-runs every attack on demand; the two sets are different views of the same contract.</p>
           <p className="text-sm text-po-grey">Each row is the exact transaction an attacker would send, run by a Concordium testnet node as a dry run (or a refusal the chain recorded). Next to it, the same row through a badge check alone: {b.badge_only_rule} The attack set was anchored <a className="underline" href={ex(b.set_anchor_tx)} target="_blank" rel="noreferrer">before the run</a> and the run itself <a className="underline" href={ex(b.run_anchor_tx)} target="_blank" rel="noreferrer">after it</a>. Re-run it from your machine: <code className="font-mono">{b.rerun}</code></p>
           <BadgeBoundary b={b.boundary} />
           <div className="overflow-x-auto rounded-[10px] border border-po-line">

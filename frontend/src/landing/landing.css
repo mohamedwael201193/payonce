@@ -2529,3 +2529,7 @@ html.lenis body {
 /* D1 hero: line 1 = the payee check, line 2 = "Verified human behind the agent. Verified payee before it pays." One rendered line each on desktop. */
 @media (min-width: 761px) { .po-h1 { font-size: clamp(36px, 3.9vw, 56px); }
   .po-h1__line { white-space: nowrap; } }
+
+.po-try__help { margin: 0; font-size: 14px; color: var(--po-ink); }
+.po-claim-nudge { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--po-ink); background: #fff; color: var(--po-ink); font-size: 14px; line-height: 1.45; }
+.po-claim-nudge a { color: var(--po-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

@@ -72,7 +72,7 @@ export function MandateCaps({ compact = false, receipt }: { compact?: boolean; r
           <dl className="mnd">
             <div><dt>Per-purchase cap</dt><dd>{ccd(m.per_purchase_micro)}</dd></div>
             <div><dt>Total budget</dt><dd>{ccd(m.total_micro)}</dd></div>
-            <div><dt>Spent under it</dt><dd>{ccd(m.spent_micro)}</dd></div>
+            <div><dt>Spent under it, all payments so far</dt><dd>{ccd(m.spent_micro)}</dd></div>
             <div><dt>Remaining</dt><dd>{ccd(m.remaining_micro)}</dd></div>
           </dl>
           <p className="sx-muted mnd-foot">

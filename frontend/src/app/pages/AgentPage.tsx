@@ -360,7 +360,7 @@ export function AgentPage() {
                 <dd><span className="po-kpi__n"><CountUp value={run.totals.refused} /></span></dd>
               </div>
               <div className="po-kpi">
-                <dt>Spent</dt>
+                <dt>Spent in this run</dt>
                 <dd>
                   <span className="po-kpi__n"><CountUp value={Number(run.totals.spent.ccd ?? 0) / 1e6} decimals={2} /><small>CCD</small></span>
                   {Number(run.totals.spent.eudemo ?? 0) > 0 ? <span className="po-kpi__l">+ <CountUp value={Number(run.totals.spent.eudemo) / 1e6} decimals={2} /> EUDemo</span> : null}

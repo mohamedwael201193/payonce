@@ -17,6 +17,7 @@ import { HeadToHead } from '../landing/HeadToHead'
 import baselines from '../landing/baselines.json'
 import { IlloReceipt } from '../design/Illos'
 import { PqTourVerify } from './PqTourVerify'
+import { ClaimNudge } from '../landing/ClaimNudge'
 import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
@@ -46,8 +47,7 @@ function Chips({ pick, setPick }: { pick: number; setPick: (n: number) => void }
   )
 }
 
-function LiveVerdicts() {
-  const [pick, setPick] = useState(0)
+function LiveVerdicts({ pick, setPick }: { pick: number; setPick: (n: number) => void }) {
   const ex = PREVIEW_EXAMPLES[pick]
   const q = useQuery({
     queryKey: ['try-check', ex.payee, ex.name],
@@ -69,14 +69,14 @@ function LiveVerdicts() {
               <ul className="tt-checks">
                 {(c.checks ?? []).filter((x) => !/stand-?in|not proven/i.test(x.detail || '')).slice(0, 5).map((x) => <li key={x.id} className={x.ok ? 'is-ok' : 'is-no'}>{x.detail || x.id}</li>)}
               </ul>
+              {c.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
             </>}
       </div>
     </div>
   )
 }
 
-function LivePreview() {
-  const [pick, setPick] = useState(2)
+function LivePreview({ pick, setPick }: { pick: number; setPick: (n: number) => void }) {
   const ex = PREVIEW_EXAMPLES[pick]
   const q = useContractPreview(DEMO_ACCOUNT, ex.payee, ex.name, { payer: PREVIEW_PAYER })
   const d = q.data
@@ -91,6 +91,7 @@ function LivePreview() {
           {d ? <div className="tt-stamp"><Stamp key={d.verdict + pick} text={WORD[d.verdict] ?? d.verdict} tone={toneOf(d.verdict)} /></div> : <p className="tt-wait">Asking the contract, as a dry run…</p>}
           {dec ? <p className={`pvstep__dec is-${dec.tone}`}><span>Decision</span> <b>{dec.label}</b></p> : null}
           {d?.why ? <p className="tt-why">{d.why}</p> : null}
+          {d?.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
         </div>
         <div className="tt-answer">
           <p className="tt-k">What the contract would do</p>
@@ -110,7 +111,7 @@ function Attacks() {
   return (
     <div className="tt-proof" data-testid="try-proof">
       <div className="tt-nums">
-        <div><b>{q.data ? `${q.data.passed}/${q.data.total}` : '…'}</b><span>attacks refused, live contract dry runs</span></div>
+        <div><b>{q.data ? `${q.data.passed}/${q.data.total}` : '…'}</b><span>attacks refused, dry-run catalogue (live)</span></div>
         <div><b>{b.score.payonce.scenarios_correct}/{b.score.payonce.scenarios}</b><span>scenarios right vs the baselines</span></div>
       </div>
       <HeadToHead compact />
@@ -123,6 +124,8 @@ export function TryTour() {
   useDocumentTitle('Try PayOnce, no wallet needed')
   const still = useReducedMotion()
   const [i, setI] = useState(0)
+  // One invoice runs through the story: chapter 2 and chapter 3 show the same name, so the verdicts never contradict each other.
+  const [pick, setPick] = useState(0)
   const [busy, setBusy] = useState(false)
   const ch = CHAPTERS[i]
   const lock = useRef(0)
@@ -170,12 +173,12 @@ export function TryTour() {
             {ch.k === 'verdicts' ? <>
               <h1 id="tt-h">Four answers, like EU banks give.</h1>
               <p className="tt-lead">Pick an invoice. The check runs live against Concordium testnet through our agent.</p>
-              <LiveVerdicts />
+              <LiveVerdicts pick={pick} setPick={setPick} />
             </> : null}
             {ch.k === 'preview' ? <>
               <h1 id="tt-h">Preview before you pay.</h1>
-              <p className="tt-lead">Before signing, see the verdict, the decision, and what the contract would do, as a dry run.</p>
-              <LivePreview />
+              <p className="tt-lead">Before signing, see the verdict, the decision, and what the contract would do, as a dry run. It is the same invoice you picked in the last chapter: change it here to try another.</p>
+              <LivePreview pick={pick} setPick={setPick} />
             </> : null}
             {ch.k === 'once' ? <>
               <h1 id="tt-h">Paid once means once.</h1>

@@ -2205,6 +2205,29 @@ const routes = [
   ...proofRoutes({ sendJson, apiError, clientIp, hitWindow, x402, sellers: X402_SELLERS, send: sendRegisterData, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }),
 ];
 
+// Keeps the answers a first-time visitor asks for first (the landing check, /try, /accountability, /audit, the scoreboards) warm:
+// the same GETs a browser makes, sent from this process, so the first visitor after a quiet spell gets a cached answer.
+const WARM_PATHS = [
+  `/api/p/${SELLER}/check?name=${encodeURIComponent('PayOnce Labs')}`,
+  `/api/p/${SELLER}/check?name=${encodeURIComponent('PayOnce Lab')}`,
+  `/api/p/${SELLER}/check?name=${encodeURIComponent('Acme Corp')}`,
+  `/api/p/${SELLER}/check?name=${encodeURIComponent('Northwind Office Supplies')}`,
+  `/api/p/3cjnRyk51g6b3ox6Ez64KrFxC69TCjthnxKL2PDTA5q6rvJh8n/check?name=${encodeURIComponent('PayOnce Labs')}`,
+  `/api/p/3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue/check?name=devmo`,
+  `/api/p/4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk/check?name=${encodeURIComponent('John Doe')}`,
+  '/api/accountability/c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab',
+  '/api/agents/audit', '/api/proof/attacks', '/api/proof/scoreboard', '/api/stats', '/api/mainnet', '/api/config',
+];
+function startWarmLoop() {
+  const tick = async () => {
+    for (const p of WARM_PATHS) {
+      try { await fetch(`http://127.0.0.1:${PORT}${p}`, { signal: AbortSignal.timeout(40_000) }); } catch { /* the next tick tries again */ }
+    }
+  };
+  setTimeout(() => { void tick(); }, 30_000).unref?.();
+  setInterval(() => { void tick(); }, 55_000).unref?.();
+}
+
 const server = createServer(async (req, res) => {
   // Testnet-only gRPC-web relay for sandboxes that cannot reach the node on :20000
   // (e.g. the Concordium Wallet "Custom network" node address). Independent of the store.
@@ -2248,6 +2271,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       void startScanLoop();
       startGuardLoop();
       startHealthLoop();
+      startWarmLoop();
       setTimeout(() => warmAudit(), 20_000).unref?.();
       startHistoryLoop();
       void maybeApplyKnownLedgerRepair({ ledger, pq, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }).catch((e) => {

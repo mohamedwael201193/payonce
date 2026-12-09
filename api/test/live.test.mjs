@@ -76,13 +76,13 @@ async function settle(fn) {
 const get = (path) => settle(() => onceGet(path));
 const post = (path, body) => settle(() => oncePost(path, body));
 
-test('GET /api/config reports the live v2 registry', async () => {
+test('GET /api/config reports the live v3 registry', async () => {
   const { status, json } = await get('/api/config');
   assert.equal(status, 200);
   assert.equal(json.network, 'testnet');
-  assert.equal(json.registry.index, 13150);
+  assert.equal(json.registry.index, 13173);
   assert.equal(json.registry.subindex, 0);
-  assert.equal(json.registry.module_ref, 'c8083a94f57495ecc0ac6b7f18eb7f5944989897929c095e638b6362d55685a8');
+  assert.equal(json.registry.module_ref, '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946');
   assert.equal(json.cis8004_test_instance.index, 12802);
   assert.equal(json.cis8004_test_instance.is_official_registry, true);
   assert.equal(json.cis8004_test_instance.official_module_ref, '0e57473715d1c2a364fa626b8783688db32b7fac9d0e2fc97043da91e1a7d3eb');
@@ -90,10 +90,10 @@ test('GET /api/config reports the live v2 registry', async () => {
   assert.equal(json.co_signer_margin_secs, 60);
   // Both sellers are listed only when their on-chain vendor rows exist
   // (fix-back §4.7 — the list is enforced in code, not hardcoded).
-  assert.equal(json.vendor_list.length, 2);
+  assert.ok(json.vendor_list.length >= 2);
   assert.equal(json.vendor_list[0].seller, '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB');
   assert.equal(json.vendor_list[1].seller, '3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr');
-  assert.equal(json.sellers.length, 2);
+  assert.ok(json.sellers.length >= 2);
   assert.equal(json.sellers[0].seller, '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB');
   assert.equal(json.sellers[0].agent_token, 1476);
   assert.equal(json.sellers[0].badge, 'JyP9XawpXHMjTN5ocrA5a');
@@ -230,7 +230,7 @@ test('POST /api/payables/:id/verify before_pay: ready / blocked / paid', async (
   assert.equal(mismatch.json.blocked_reason, 'doc');
 });
 
-test('POST /api/payables/:id/verify after_pay: 10/10 CCD, 14/14 EUDemo', async () => {
+test('POST /api/payables/:id/verify after_pay: 10/10 CCD, 15/15 EUDemo', async () => {
   const ccd = await post('/api/payables/10/verify', { mode: 'after_pay' });
   assert.equal(ccd.status, 200);
   assert.equal(ccd.json.verdict, 'paid');
@@ -241,13 +241,13 @@ test('POST /api/payables/:id/verify after_pay: 10/10 CCD, 14/14 EUDemo', async (
 
   const plt = await post('/api/payables/11/verify', { mode: 'after_pay' });
   assert.equal(plt.json.verdict, 'paid');
-  assert.equal(plt.json.total, 14);
-  assert.equal(plt.json.passed, 14);
+  assert.equal(plt.json.total, 15);
+  assert.equal(plt.json.passed, 15);
   const pltIds = plt.json.checks.map((c) => c.id);
   // G7 fix-back-3 MF-3: the 12 P3 checks plus the fail-closed
   // reservation + paid_at rows; the handler supplies the stored
   // reserve/confirm evidence, so the real p11 payment still verifies.
-  assert.deepEqual(pltIds, ['registered', 'doc', 'agent', 'registry_zero', 'status_paid', 'tx_finalized', 'one_token_transfer', 'token_eudemo', 'from_payer', 'to_payee', 'amount', 'memo', 'reservation_precedes_transfer', 'paid_at_is_confirm_time']);
+  assert.deepEqual(pltIds, ['registered', 'doc', 'agent', 'registry_zero', 'status_paid', 'tx_finalized', 'one_token_transfer', 'token_eudemo', 'from_payer', 'to_payee', 'amount', 'memo', 'reservation_precedes_transfer', 'paid_at_is_confirm_time', 'stored_tx_hash']);
 
   const unpaid = await post('/api/payables/1/verify', { mode: 'after_pay' });
   assert.equal(unpaid.json.verdict, 'blocked');

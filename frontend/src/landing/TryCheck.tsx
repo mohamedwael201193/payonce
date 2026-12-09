@@ -9,6 +9,7 @@ import { EASE, Rise } from './bits'
 import { FigLens, VerdictGlyph } from '../design/Figures'
 import { spotMove } from '../design/spot'
 import { Term } from '../design/Term'
+import { ClaimNudge } from './ClaimNudge'
 import { WalletApiError } from '../wallet/api'
 
 /** The PayOnce demo seller: bound on the v3 demo book, registered name "PayOnce Labs" (a labelled testnet stand-in). */
@@ -19,11 +20,15 @@ const REGISTERED = 'PayOnce Labs'
 export const REAL_ACCOUNT = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue'
 const REAL_NAME = 'devmo'
 
-type Payee = { account: string; registered: string; real: boolean }
+type Payee = { account: string; registered: string; real: boolean; outside?: boolean }
 const STANDIN: Payee = { account: TRY_ACCOUNT, registered: REGISTERED, real: false }
 const REAL: Payee = { account: REAL_ACCOUNT, registered: REAL_NAME, real: true }
+/** Outside user #1: a person outside the team who claimed a payee name from their own wallet (accept_payee 8d863161…). */
+const OUTSIDE: Payee = { account: '4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk', registered: 'John Doe', real: false, outside: true }
 
-export const examplesFor = (p: Payee) => p.real
+export const examplesFor = (p: Payee) => p.outside
+  ? [{ label: 'The name they claimed', name: 'John Doe' }, { label: 'A near copy', name: 'Jon Doe' }, { label: 'A different company', name: 'Northwind Office Supplies' }]
+  : p.real
   ? [{ label: 'The proven company name', name: REAL_NAME }, { label: 'A near copy', name: 'devm0' }, { label: 'A different company', name: 'Northwind Office Supplies' }]
   : [{ label: 'The registered name', name: REGISTERED }, { label: 'A near copy', name: 'PayOnce Lab' }, { label: 'A different company', name: 'Northwind Office Supplies' }]
 
@@ -66,8 +71,11 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
   const [slow, setSlow] = useState(false)
   const [payee, setPayee] = useState<Payee>(STANDIN)
   const [realReady, setRealReady] = useState(false)
+  const [empty, setEmpty] = useState(false)
   useEffect(() => {
     let live = true
+    // Warm the answer for the pre-filled name, so the first click returns from the server's cache.
+    void dashApi.payeeCheck(TRY_ACCOUNT, REGISTERED).catch(() => {})
     dashApi.payeeCheck(REAL_ACCOUNT, REAL_NAME).then((r) => { if (live && r && isRealBusiness(r)) setRealReady(true) }).catch(() => {})
     return () => { live = false }
   }, [])
@@ -78,7 +86,8 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
   const gen = useRef(0)
   const run = async (n: string) => {
     const asked = n.trim()
-    if (!asked) return
+    if (!asked) { setEmpty(true); return }
+    setEmpty(false)
     const my = ++gen.current
     setName(asked)
     setSt({ s: 'busy', name: asked })
@@ -103,21 +112,21 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
         {hero ? null : <div className="po-try__line"><i /><i /></div>}
         <label className="po-try__field">
           <small>Name on the invoice</small>
-          <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void run(name) }} maxLength={80} spellCheck={false} aria-label="Name on the invoice" />
+          <input value={name} onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) setEmpty(false) }} onKeyDown={(e) => { if (e.key === 'Enter') void run(name) }} maxLength={80} spellCheck={false} aria-label="Name on the invoice" />
         </label>
-        {realReady ? (
-          <div className="po-try__chips po-try__payees" role="group" aria-label="Payee">
-            <button type="button" className={!payee.real ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Test payee · test name</button>
-            <button type="button" className={payee.real ? 'is-on' : ''} onClick={() => pick(REAL)}>A real business · devmo</button>
-          </div>
-        ) : null}
+        <div className="po-try__chips po-try__payees" role="group" aria-label="Payee">
+          <button type="button" className={!payee.real && !payee.outside ? 'is-on' : ''} onClick={() => pick(STANDIN)}>Test payee · test name</button>
+          {realReady ? <button type="button" className={payee.real ? 'is-on' : ''} onClick={() => pick(REAL)}>A real business · devmo</button> : null}
+          <button type="button" className={payee.outside ? 'is-on' : ''} onClick={() => pick(OUTSIDE)}>An outside user · own wallet</button>
+        </div>
         <div className="po-try__pay"><small>Pay to</small><code>{midTruncate(ACC, 8, 6)}</code></div>
         <div className="po-try__chips" role="group" aria-label="Examples">
           {EXAMPLES.map((e) => (
             <button key={e.name} type="button" className={name === e.name ? 'is-on' : ''} onClick={() => void run(e.name)}>{e.label}</button>
           ))}
         </div>
-        <button className="po-btn po-btn--solid po-try__go" type="button" disabled={!name.trim()} onClick={() => void run(name)}>
+        {empty || !name.trim() ? <p className="po-try__help" role="status" data-testid="try-help">Type the name that is on the invoice, for example {payee.registered}.</p> : null}
+        <button className="po-btn po-btn--solid po-try__go" type="button" onClick={() => void run(name)}>
           {st.s === 'busy' ? 'Checking the chain…' : 'Check payee'}
         </button>
       </div>
@@ -147,6 +156,7 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
                 {payee.real && !st.r.standin ? <> The name comes from a zero-knowledge proof issued by <Term k="idp">Test IDP (Business)</Term>, anchored on chain.</> : null}{' '}
                 <Link to={`/p/${ACC}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
               </p>
+              {st.r.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
               {st.r.standin ? <p className="po-try__foot" data-testid="try-standin">* <Term k="standin">PayOnce test name</Term>: a test name on testnet.</p> : null}
             </div>
           </motion.div>

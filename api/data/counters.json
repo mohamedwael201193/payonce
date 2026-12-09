@@ -1,8 +1,8 @@
 {
-  "verifierRuns": 70,
-  "verifierPassed": 48,
-  "verifierFailed": 22,
-  "lastVerifierRunAt": "2026-11-24T20:53:05.774Z",
+  "verifierRuns": 96,
+  "verifierPassed": 57,
+  "verifierFailed": 39,
+  "lastVerifierRunAt": "2026-12-09T08:31:42.558Z",
   "liveRefusals": [
     {
       "txHash": "69bb51fa240738f0a8d741e32d9c6003931c98207707253ccb86a7f0d3f41014",

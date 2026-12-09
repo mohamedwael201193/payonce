@@ -82,27 +82,39 @@ function ScrollToTop() {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
       return
     }
+    // The target may mount late (a lazy route, then data above it grows the page): look for it every 100 ms for up to 8 s,
+    // then re-place it a few times while the layout settles. A wheel, touch or key press by the visitor stops all of it.
+    let stopped = false
     let tries = 0
-    const scroll = () => {
-      let el: Element | null = null
-      try {
-        el = document.querySelector(hash)
-      } catch {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-        return
-      }
-      if (el && typeof (el as HTMLElement).scrollIntoView === 'function') {
-        ;(el as HTMLElement).scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' })
-        return
-      }
-      if (tries < 10) {
-        tries += 1
-        requestAnimationFrame(scroll)
-      } else {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-      }
+    const timers: number[] = []
+    const stop = () => { stopped = true }
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const
+    events.forEach((ev) => window.addEventListener(ev, stop, { passive: true, once: true }))
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    const find = (): HTMLElement | null => {
+      try { return document.querySelector(hash) as HTMLElement | null } catch { return null }
     }
-    scroll()
+    const place = (el: HTMLElement) => {
+      if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' })
+    }
+    const poll = () => {
+      if (stopped) return
+      const el = find()
+      if (el) {
+        place(el)
+        for (const ms of [250, 700, 1500, 3000]) {
+          timers.push(window.setTimeout(() => { const e2 = find(); if (!stopped && e2) place(e2) }, ms))
+        }
+        return
+      }
+      if (tries < 80) { tries += 1; timers.push(window.setTimeout(poll, 100)) }
+    }
+    poll()
+    return () => {
+      stopped = true
+      timers.forEach((t) => window.clearTimeout(t))
+      events.forEach((ev) => window.removeEventListener(ev, stop))
+    }
   }, [pathname, hash])
   return null
 }

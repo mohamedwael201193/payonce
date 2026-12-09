@@ -68,13 +68,13 @@ export function LiveStrip({ judges = false }: { judges?: boolean }) {
     <section className={`fd-live${judges ? ' fd-live--judges' : ''}`} aria-label="Live numbers" data-testid="live-strip">
       <div className="po-wrap">
         <div className="fd-live__grid">
-          <Tile testid="live-attacks" k="Attacks refused, live" wait={!a} failed={attacks.failed}
+          <Tile testid="live-attacks" k="Dry-run catalogue, refused" wait={!a} failed={attacks.failed}
             v={a ? <>{a.passed}<small>/{a.total}</small></> : null}
-            sub={a ? <>dry runs on the real contract · {timeOf(a.last_verified_at ?? a.generated_at ?? attacks.at)}</> : 'dry runs on the real contract'}
+            sub={a ? <>every attack re-run on the real contract · {timeOf(a.last_verified_at ?? a.generated_at ?? attacks.at)}</> : 'every attack re-run on the real contract'}
             to="/app/proof/judges#break-it" />
-          <Tile testid="live-baselines" k="Paid to the wrong payee" wait={false}
+          <Tile testid="live-baselines" k="Baseline runs that paid the wrong payee" wait={false}
             v={<>{base.paid_wrong_payee}<small> of {base.runs}</small></>}
-            sub={<>executed baseline runs (CI) · {base.scenarios_correct}/{base.scenarios} scenarios right</>}
+            sub={<>{base.runs} executed baseline runs of competing approaches (CI) · PayOnce {base.scenarios_correct}/{base.scenarios} scenarios right</>}
             to="/proof#baselines" />
           <Tile testid="live-pq" k="Latest post-quantum signed record" wait={!f} failed={pq.failed}
             v={f ? <>{f.verdict === 'MATCH' ? 'Match' : f.verdict.replace('_', ' ').toLowerCase()}<small> · seq {f.seq}</small></> : null}

@@ -24,7 +24,6 @@ import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
 import { RunItLive } from '../ProofScoreboard'
 import { walletApi } from '../../wallet/api'
-import { FigLens } from '../../design/Figures'
 import baselines from '../../landing/baselines.json'
 import { HeadToHead } from '../../landing/HeadToHead'
 import './judges.css'
@@ -132,7 +131,7 @@ function JudgeSummary() {
   const q = useQuery({ queryKey: ['proof-attacks'], queryFn: () => walletApi<{ passed: number; total: number; generated_at: string }>('/api/proof/attacks'), staleTime: 300_000, retry: 1 })
   const s = baselines.score
   const tiles = [
-    { k: 'Attacks refused, live', v: q.data ? `${q.data.passed}/${q.data.total}` : '…', sub: 'Contract dry runs and production code. Run them below.', href: '#break-it' },
+    { k: 'Dry-run catalogue, refused', v: q.data ? `${q.data.passed}/${q.data.total}` : null, sub: 'Every attack re-run on the real contract and the production code. The anchored on-chain set is on Try to fool it.', href: '#break-it' },
     { k: 'Scenarios right vs baselines', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
     { k: 'Contract module', v: 'Verified', sub: `Source verified on CCDExplorer, module ${MODULE_REF.slice(0, 8)}…`, href: `https://ccdexplorer.io/testnet/module/${MODULE_REF}` },
     { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
@@ -140,12 +139,11 @@ function JudgeSummary() {
   ]
   return (
     <div className="jg-summary" data-testid="judges-summary">
-      <FigLens size={150} className="jg-summary__fig" />
       <ul>
         {tiles.map((t) => (
           <li key={t.k}>
             <small>{t.k}</small>
-            <b>{t.v}</b>
+            <b>{t.v ?? <i className="jg-skel" role="status" aria-label="Loading the live count" />}</b>
             <span>{t.sub}</span>
             {t.href.startsWith('http') ? <a href={t.href} target="_blank" rel="noreferrer">Check it</a> : t.href.startsWith('#') ? <a href={t.href}>Check it</a> : <Link to={t.href}>Check it</Link>}
           </li>

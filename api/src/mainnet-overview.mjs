@@ -23,6 +23,7 @@ export const MAINNET_AGENT = Object.freeze({
 
 /** Live mainnet reads shown on /mainnet. Public mainnet accounts that own registry agents. */
 export const MAINNET_SAMPLES = Object.freeze([
+  { id: 'payonce_agent', label: 'PayOnce mainnet agent #5729: the account that owns it (read-only, no transaction)', payee: MAINNET_AGENT.owner, name: 'PayOnce' },
   { id: 'business', label: 'Account with a business identity (Global FinReg, mainnet provider 3)', payee: '4VgCemxxqBmz5nzxPWYQUqFgKtLkecFb6Jdx4D73bBTCfiQXEc', name: 'Business' },
   { id: 'person', label: 'Account with a personal identity (Notabene, mainnet provider 1)', payee: '45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J', name: 'Invoice payee' },
 ]);

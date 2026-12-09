@@ -237,5 +237,605 @@
       "checked_at": "2026-11-24T20:52:30.266Z"
     },
     "payment_tx_source": "chain"
+  },
+  "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB:10": {
+    "payable_id": 10,
+    "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "amount_display": "0.500000 CCD",
+    "payee": "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin",
+    "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+    "payer_label": "PayOnce test payer",
+    "book": "<13150,0>",
+    "book_index": "13150",
+    "registry_name": "payable_registry_v2",
+    "txs": [
+      {
+        "label": "Payment",
+        "tx_hash": "7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197"
+      }
+    ],
+    "verifier": {
+      "passed": 10,
+      "total": 10,
+      "checked_at": "2026-12-09T08:31:32.094Z",
+      "checks": [
+        {
+          "id": "registered",
+          "label": "Payable is registered on the test registry",
+          "status": "ok",
+          "detail": "seller=42jaZZgd…, id=10"
+        },
+        {
+          "id": "doc",
+          "label": "Invoice document matches the on-chain hash",
+          "status": "ok",
+          "detail": "sha256(doc)=c9fef19aa010ed3d…, stored=c9fef19aa010ed3d…"
+        },
+        {
+          "id": "agent",
+          "label": "Seller agent is Active on the official CIS-8004 registry",
+          "status": "ok",
+          "detail": "token 1476 on <12802,0>: owner=42jaZZgd… (matches seller), status=Active"
+        },
+        {
+          "id": "registry_zero",
+          "label": "Registry holds no CCD after the payment",
+          "status": "ok",
+          "detail": "balance=0 microCCD"
+        },
+        {
+          "id": "status_paid",
+          "label": "Registry status is Paid",
+          "status": "ok",
+          "detail": "Paid by 4MvdMEGC… at 2026-11-24T08:37:45.593Z"
+        },
+        {
+          "id": "tx_finalized",
+          "label": "Payment transaction is finalized",
+          "status": "ok",
+          "detail": "status=finalized"
+        },
+        {
+          "id": "invoked_pay_ccd",
+          "label": "The payment transaction invoked pay_ccd for this payable",
+          "status": "ok",
+          "detail": "pay_ccd parameter (seller, id=10) and Paid event agree; payer=4MvdMEGC…, amount=500000"
+        },
+        {
+          "id": "sender_is_payer",
+          "label": "The transaction sender is the recorded payer",
+          "status": "ok",
+          "detail": "sender=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, Paid event payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, stored payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+        },
+        {
+          "id": "single_transfer_to_payee",
+          "label": "Exactly one transfer from the registry to the stored payee",
+          "status": "ok",
+          "detail": "Transferred events=1, registry→payee with stored amount=1"
+        },
+        {
+          "id": "no_other_transfer",
+          "label": "No other transfer in the payment transaction",
+          "status": "ok",
+          "detail": "all 1 Transferred events are the attached amount into the registry and the payout to the payee"
+        }
+      ]
+    },
+    "payment_tx_source": "server_store",
+    "payment_at": "2026-11-24T08:37:45.593Z",
+    "art12": {
+      "agent": {
+        "name": "PayOnce demo agent",
+        "registry_token": 1476,
+        "registry": "<12802,0>",
+        "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "badge": "JyP9XawpXHMjTN5ocrA5a"
+      },
+      "model": "Planner: NEAR AI (z-ai/glm-5.3-flash) chooses the next tool call. The payment decision itself is enforced outside the model by deterministic policy: check_payee verdict, vendor list, mandate caps, consent gate and co-signer decide().",
+      "task": "Verify & Pay payable 10 (0.500000 CCD)",
+      "task_giver": "PayOnce test payer 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+      "decisions": {
+        "verifier": "after-pay verifier 10/10 (checked 2026-12-09T08:31:32.094Z)",
+        "mandate": "per-payable + period caps, vendor allow-list, reservation expiry — enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+        "consent": "no consent request on file for this payable"
+      },
+      "payment": {
+        "lock": "spending is gated by the signed mandate; the badge holds no funds",
+        "amount": "500000",
+        "asset": "CCD",
+        "recipients": [
+          "4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin"
+        ],
+        "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "tx_hashes": [
+          "7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197"
+        ]
+      },
+      "errors": [],
+      "human_overrides": [],
+      "consent": null,
+      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+      "registry": "<13150,0>",
+      "network": "testnet",
+      "nonce": "3edfc0f7a07e0aa11878bf73f84a6b39",
+      "record_hash": "54d926ef796a5a96ccf15885130c17035480002c1eeda3cf41f4a0b075b966c2",
+      "anchor_tx": null,
+      "anchor_url": null,
+      "anchor_status": "not_anchored (Invalid seed phrase.)",
+      "anchor_verified_at": null
+    }
+  },
+  "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB:11": {
+    "payable_id": 11,
+    "seller": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+    "amount_display": "0.01 EUDemo",
+    "payee": "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg",
+    "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+    "payer_label": "PayOnce test payer",
+    "book": "<13150,0>",
+    "book_index": "13150",
+    "registry_name": "payable_registry_v2",
+    "txs": [
+      {
+        "label": "Reservation",
+        "tx_hash": "a36aa1e0d2ea71a4702075cd0d94752fac7f088dfb52d4038322b7e617180f0d",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/a36aa1e0d2ea71a4702075cd0d94752fac7f088dfb52d4038322b7e617180f0d"
+      },
+      {
+        "label": "Transfer",
+        "tx_hash": "690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214"
+      },
+      {
+        "label": "Confirm",
+        "tx_hash": "adf55f61c1345d14f05c6c0ee59b996dae8aaef06213e485a17cfb96376100c2",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/adf55f61c1345d14f05c6c0ee59b996dae8aaef06213e485a17cfb96376100c2"
+      }
+    ],
+    "verifier": {
+      "passed": 15,
+      "total": 15,
+      "checked_at": "2026-12-09T08:31:34.410Z",
+      "checks": [
+        {
+          "id": "registered",
+          "label": "Payable is registered on the test registry",
+          "status": "ok",
+          "detail": "seller=42jaZZgd…, id=11"
+        },
+        {
+          "id": "doc",
+          "label": "Invoice document matches the on-chain hash",
+          "status": "ok",
+          "detail": "sha256(doc)=f02ed5c9305f7334…, stored=f02ed5c9305f7334…"
+        },
+        {
+          "id": "agent",
+          "label": "Seller agent is Active on the official CIS-8004 registry",
+          "status": "ok",
+          "detail": "token 1476 on <12802,0>: owner=42jaZZgd… (matches seller), status=Active"
+        },
+        {
+          "id": "registry_zero",
+          "label": "Registry holds no CCD after the payment",
+          "status": "ok",
+          "detail": "balance=0 microCCD"
+        },
+        {
+          "id": "status_paid",
+          "label": "Registry status is Paid",
+          "status": "ok",
+          "detail": "Paid by 4MvdMEGC… at 2026-11-24T08:38:19.593Z"
+        },
+        {
+          "id": "tx_finalized",
+          "label": "Transfer transaction is finalized",
+          "status": "ok",
+          "detail": "status=finalized"
+        },
+        {
+          "id": "one_token_transfer",
+          "label": "Exactly one token transfer",
+          "status": "ok",
+          "detail": "TokenTransfer events=1"
+        },
+        {
+          "id": "token_eudemo",
+          "label": "Token is EUDemo",
+          "status": "ok",
+          "detail": "tokenId=EUDemo"
+        },
+        {
+          "id": "from_payer",
+          "label": "Transfer sender is the reserving payer",
+          "status": "ok",
+          "detail": "from=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+        },
+        {
+          "id": "to_payee",
+          "label": "Transfer recipient is the stored payee",
+          "status": "ok",
+          "detail": "to=4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg, payee=4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg"
+        },
+        {
+          "id": "amount",
+          "label": "Transfer amount is the stored amount",
+          "status": "ok",
+          "detail": "amount=10000, stored=10000"
+        },
+        {
+          "id": "memo",
+          "label": "Transfer memo is the canonical payable memo",
+          "status": "ok",
+          "detail": "memo=\"payable:42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB:11\", expected=\"payable:42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB:11\", canonical=true"
+        },
+        {
+          "id": "reservation_precedes_transfer",
+          "label": "Reservation precedes the transfer inside its window",
+          "status": "ok",
+          "detail": "reserved by 4MvdMEGC… at 2026-11-24T08:38:01.593Z, expires 2026-11-24T09:38:01.593Z"
+        },
+        {
+          "id": "paid_at_is_confirm_time",
+          "label": "Paid time is the confirm block time",
+          "status": "ok",
+          "detail": "view paid_at=2026-11-24T08:38:19.593Z, confirm block time=2026-11-24T08:38:19.593Z, PltConfirmed for payable 11, transfer 690c5e2beebd2555…"
+        },
+        {
+          "id": "stored_tx_hash",
+          "label": "Stored payment hash is the transfer transaction",
+          "status": "ok",
+          "detail": "stored tx=690c5e2beebd2555…, checked tx=690c5e2beebd2555…"
+        }
+      ]
+    },
+    "payment_tx_source": "chain",
+    "payment_at": "2026-11-24T08:38:09.593Z",
+    "art12": {
+      "agent": {
+        "name": "PayOnce demo agent",
+        "registry_token": 1476,
+        "registry": "<12802,0>",
+        "owner": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
+        "badge": "JyP9XawpXHMjTN5ocrA5a"
+      },
+      "model": "Planner: NEAR AI (z-ai/glm-5.3-flash) chooses the next tool call. The payment decision itself is enforced outside the model by deterministic policy: check_payee verdict, vendor list, mandate caps, consent gate and co-signer decide().",
+      "task": "Verify & Pay payable 11 (0.01 EUDemo)",
+      "task_giver": "PayOnce test payer 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+      "decisions": {
+        "verifier": "after-pay verifier 15/15 (checked 2026-12-09T08:31:34.410Z)",
+        "mandate": "per-payable + period caps, vendor allow-list, reservation expiry — enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+        "consent": "no consent request on file for this payable"
+      },
+      "payment": {
+        "lock": "spending is gated by the signed mandate; the badge holds no funds",
+        "amount": "10000",
+        "asset": "EUDemo",
+        "recipients": [
+          "4Vtd6WnC487iKJBh1wL6GkCicrgyhKWcbZMjaX33eJSzTqj1Tg"
+        ],
+        "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "tx_hashes": [
+          "a36aa1e0d2ea71a4702075cd0d94752fac7f088dfb52d4038322b7e617180f0d",
+          "690c5e2beebd25554b81e18d014aa81c7adde3f35bff505fe0615efe536d2214",
+          "adf55f61c1345d14f05c6c0ee59b996dae8aaef06213e485a17cfb96376100c2"
+        ]
+      },
+      "errors": [],
+      "human_overrides": [],
+      "consent": null,
+      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+      "registry": "<13150,0>",
+      "network": "testnet",
+      "nonce": "603f861117d8426d40dc1859b3292d90",
+      "record_hash": "544c52ecb1f88687249873dcd1391c65ced2e683b2c31baae62c5702b5304e5f",
+      "anchor_tx": null,
+      "anchor_url": null,
+      "anchor_status": "not_anchored (Invalid seed phrase.)",
+      "anchor_verified_at": null
+    }
+  },
+  "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr:1": {
+    "payable_id": 1,
+    "seller": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "amount_display": "0.500000 CCD",
+    "payee": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+    "payer_label": "PayOnce test payer",
+    "book": "<13150,0>",
+    "book_index": "13150",
+    "registry_name": "payable_registry_v2",
+    "txs": [
+      {
+        "label": "Payment",
+        "tx_hash": "51dbf9547fedc5e515d1205404b772c1e96d61c7f1ef4c72d635bf2cf3e8b96f",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/51dbf9547fedc5e515d1205404b772c1e96d61c7f1ef4c72d635bf2cf3e8b96f"
+      }
+    ],
+    "verifier": {
+      "passed": 10,
+      "total": 10,
+      "checked_at": "2026-12-09T08:31:37.763Z",
+      "checks": [
+        {
+          "id": "registered",
+          "label": "Payable is registered on the test registry",
+          "status": "ok",
+          "detail": "seller=3ARQvcVD…, id=1"
+        },
+        {
+          "id": "doc",
+          "label": "Invoice document matches the on-chain hash",
+          "status": "ok",
+          "detail": "sha256(doc)=6b6a232426a6bbd1…, stored=6b6a232426a6bbd1…"
+        },
+        {
+          "id": "agent",
+          "label": "Seller agent is Active on the official CIS-8004 registry",
+          "status": "ok",
+          "detail": "token 1506 on <12802,0>: owner=3ARQvcVD… (matches seller), status=Active"
+        },
+        {
+          "id": "registry_zero",
+          "label": "Registry holds no CCD after the payment",
+          "status": "ok",
+          "detail": "balance=0 microCCD"
+        },
+        {
+          "id": "status_paid",
+          "label": "Registry status is Paid",
+          "status": "ok",
+          "detail": "Paid by 4MvdMEGC… at 2026-11-25T17:11:16.075Z"
+        },
+        {
+          "id": "tx_finalized",
+          "label": "Payment transaction is finalized",
+          "status": "ok",
+          "detail": "status=finalized"
+        },
+        {
+          "id": "invoked_pay_ccd",
+          "label": "The payment transaction invoked pay_ccd for this payable",
+          "status": "ok",
+          "detail": "pay_ccd parameter (seller, id=1) and Paid event agree; payer=4MvdMEGC…, amount=500000"
+        },
+        {
+          "id": "sender_is_payer",
+          "label": "The transaction sender is the recorded payer",
+          "status": "ok",
+          "detail": "sender=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, Paid event payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, stored payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+        },
+        {
+          "id": "single_transfer_to_payee",
+          "label": "Exactly one transfer from the registry to the stored payee",
+          "status": "ok",
+          "detail": "Transferred events=1, registry→payee with stored amount=1"
+        },
+        {
+          "id": "no_other_transfer",
+          "label": "No other transfer in the payment transaction",
+          "status": "ok",
+          "detail": "all 1 Transferred events are the attached amount into the registry and the payout to the payee"
+        }
+      ]
+    },
+    "payment_tx_source": "server_store",
+    "payment_at": "2026-11-25T17:11:16.075Z",
+    "art12": {
+      "agent": {
+        "name": "PayOnce demo agent (second seller)",
+        "registry_token": 1506,
+        "registry": "<12802,0>",
+        "owner": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "badge": "JyP9Y9nGU4KaM7DBDXRgm"
+      },
+      "model": "Planner: NEAR AI (z-ai/glm-5.3-flash) chooses the next tool call. The payment decision itself is enforced outside the model by deterministic policy: check_payee verdict, vendor list, mandate caps, consent gate and co-signer decide().",
+      "task": "Verify & Pay payable 1 (0.500000 CCD)",
+      "task_giver": "PayOnce test payer 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+      "decisions": {
+        "verifier": "after-pay verifier 10/10 (checked 2026-12-09T08:31:37.763Z)",
+        "mandate": "per-payable + period caps, vendor allow-list, reservation expiry — enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+        "consent": "no consent request on file for this payable"
+      },
+      "payment": {
+        "lock": "spending is gated by the signed mandate; the badge holds no funds",
+        "amount": "500000",
+        "asset": "CCD",
+        "recipients": [
+          "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr"
+        ],
+        "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "tx_hashes": [
+          "51dbf9547fedc5e515d1205404b772c1e96d61c7f1ef4c72d635bf2cf3e8b96f"
+        ]
+      },
+      "errors": [],
+      "human_overrides": [],
+      "consent": null,
+      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+      "registry": "<13150,0>",
+      "network": "testnet",
+      "nonce": "e8a119d7027d0fc9fc1445d98fdbaf7d",
+      "record_hash": "d18819a6b75af3ce9de484bcff0ab545e45ff1e951ca38093d0f3215519850bc",
+      "anchor_tx": null,
+      "anchor_url": null,
+      "anchor_status": "not_anchored (Invalid seed phrase.)",
+      "anchor_verified_at": null
+    }
+  },
+  "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr:2": {
+    "payable_id": 2,
+    "seller": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "amount_display": "10.00 EUDemo",
+    "payee": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+    "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+    "payer_label": "PayOnce test payer",
+    "book": "<13150,0>",
+    "book_index": "13150",
+    "registry_name": "payable_registry_v2",
+    "txs": [
+      {
+        "label": "Reservation",
+        "tx_hash": "0d73a0d87fc36d3c02c937ae32e4e3339dcbe8e1f3bb32d2a7b1a0358f35be14",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/0d73a0d87fc36d3c02c937ae32e4e3339dcbe8e1f3bb32d2a7b1a0358f35be14"
+      },
+      {
+        "label": "Transfer",
+        "tx_hash": "5f5edd7bc9d8a7b0f31143e569456a17dabaadbe7c6b514a5dc50a778ad5cb72",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/5f5edd7bc9d8a7b0f31143e569456a17dabaadbe7c6b514a5dc50a778ad5cb72"
+      },
+      {
+        "label": "Confirm",
+        "tx_hash": "ddb3287eb667e4cd67b8988cd20ce354167f49f3fe9a9f3925d28d9cb1f85c03",
+        "explorer_url": "https://ccdexplorer.io/testnet/transaction/ddb3287eb667e4cd67b8988cd20ce354167f49f3fe9a9f3925d28d9cb1f85c03"
+      }
+    ],
+    "verifier": {
+      "passed": 15,
+      "total": 15,
+      "checked_at": "2026-12-09T08:31:39.755Z",
+      "checks": [
+        {
+          "id": "registered",
+          "label": "Payable is registered on the test registry",
+          "status": "ok",
+          "detail": "seller=3ARQvcVD…, id=2"
+        },
+        {
+          "id": "doc",
+          "label": "Invoice document matches the on-chain hash",
+          "status": "ok",
+          "detail": "sha256(doc)=2cba8e33b9e56e8f…, stored=2cba8e33b9e56e8f…"
+        },
+        {
+          "id": "agent",
+          "label": "Seller agent is Active on the official CIS-8004 registry",
+          "status": "ok",
+          "detail": "token 1506 on <12802,0>: owner=3ARQvcVD… (matches seller), status=Active"
+        },
+        {
+          "id": "registry_zero",
+          "label": "Registry holds no CCD after the payment",
+          "status": "ok",
+          "detail": "balance=0 microCCD"
+        },
+        {
+          "id": "status_paid",
+          "label": "Registry status is Paid",
+          "status": "ok",
+          "detail": "Paid by 4MvdMEGC… at 2026-11-25T17:22:56.075Z"
+        },
+        {
+          "id": "tx_finalized",
+          "label": "Transfer transaction is finalized",
+          "status": "ok",
+          "detail": "status=finalized"
+        },
+        {
+          "id": "one_token_transfer",
+          "label": "Exactly one token transfer",
+          "status": "ok",
+          "detail": "TokenTransfer events=1"
+        },
+        {
+          "id": "token_eudemo",
+          "label": "Token is EUDemo",
+          "status": "ok",
+          "detail": "tokenId=EUDemo"
+        },
+        {
+          "id": "from_payer",
+          "label": "Transfer sender is the reserving payer",
+          "status": "ok",
+          "detail": "from=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs, payer=4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs"
+        },
+        {
+          "id": "to_payee",
+          "label": "Transfer recipient is the stored payee",
+          "status": "ok",
+          "detail": "to=3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr, payee=3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr"
+        },
+        {
+          "id": "amount",
+          "label": "Transfer amount is the stored amount",
+          "status": "ok",
+          "detail": "amount=10000000, stored=10000000"
+        },
+        {
+          "id": "memo",
+          "label": "Transfer memo is the canonical payable memo",
+          "status": "ok",
+          "detail": "memo=\"payable:3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr:2\", expected=\"payable:3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr:2\", canonical=true"
+        },
+        {
+          "id": "reservation_precedes_transfer",
+          "label": "Reservation precedes the transfer inside its window",
+          "status": "ok",
+          "detail": "reserved by 4MvdMEGC… at 2026-11-25T17:22:42.075Z, expires 2026-11-25T18:22:42.075Z"
+        },
+        {
+          "id": "paid_at_is_confirm_time",
+          "label": "Paid time is the confirm block time",
+          "status": "ok",
+          "detail": "view paid_at=2026-11-25T17:22:56.075Z, confirm block time=2026-11-25T17:22:56.075Z, PltConfirmed for payable 2, transfer 5f5edd7bc9d8a7b0…"
+        },
+        {
+          "id": "stored_tx_hash",
+          "label": "Stored payment hash is the transfer transaction",
+          "status": "ok",
+          "detail": "stored tx=5f5edd7bc9d8a7b0…, checked tx=5f5edd7bc9d8a7b0…"
+        }
+      ]
+    },
+    "payment_tx_source": "chain",
+    "payment_at": "2026-11-25T17:22:50.075Z",
+    "art12": {
+      "agent": {
+        "name": "PayOnce demo agent (second seller)",
+        "registry_token": 1506,
+        "registry": "<12802,0>",
+        "owner": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
+        "badge": "JyP9Y9nGU4KaM7DBDXRgm"
+      },
+      "model": "Planner: NEAR AI (z-ai/glm-5.3-flash) chooses the next tool call. The payment decision itself is enforced outside the model by deterministic policy: check_payee verdict, vendor list, mandate caps, consent gate and co-signer decide().",
+      "task": "Verify & Pay payable 2 (10.00 EUDemo)",
+      "task_giver": "PayOnce test payer 4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+      "authoriser": "Owner/co-signer (2-of-3 agent wallet): seller B approves the seller, the co-signer decision-gates every sign, the owner holds the recovery key",
+      "decisions": {
+        "verifier": "after-pay verifier 15/15 (checked 2026-12-09T08:31:39.755Z)",
+        "mandate": "per-payable + period caps, vendor allow-list, reservation expiry — enforced by the mandate contract <13150,0> and the co-signer decide() gate",
+        "consent": "no consent request on file for this payable"
+      },
+      "payment": {
+        "lock": "spending is gated by the signed mandate; the badge holds no funds",
+        "amount": "10000000",
+        "asset": "EUDemo",
+        "recipients": [
+          "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr"
+        ],
+        "payer": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "tx_hashes": [
+          "0d73a0d87fc36d3c02c937ae32e4e3339dcbe8e1f3bb32d2a7b1a0358f35be14",
+          "5f5edd7bc9d8a7b0f31143e569456a17dabaadbe7c6b514a5dc50a778ad5cb72",
+          "ddb3287eb667e4cd67b8988cd20ce354167f49f3fe9a9f3925d28d9cb1f85c03"
+        ]
+      },
+      "errors": [],
+      "human_overrides": [],
+      "consent": null,
+      "retention": "Retained for at least 6 months by the provider (PayOnce lab) from the payment date, as EU AI Act Art. 12 requires for AI-system logs. The record itself holds no personal data; only its hash is anchored on chain.",
+      "registry": "<13150,0>",
+      "network": "testnet",
+      "nonce": "7d2ba78c3bf695f8ea380941b5e37238",
+      "record_hash": "492925175b000633843e1a257e698d623ba71e70daa23ee08d2d481da956df1e",
+      "anchor_tx": null,
+      "anchor_url": null,
+      "anchor_status": "not_anchored (Invalid seed phrase.)",
+      "anchor_verified_at": null
+    }
   }
 }

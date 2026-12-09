@@ -1,0 +1,26 @@
+# Keeps the API host answering from memory: a light ping every 5 minutes (GitHub's schedule is best-effort, so the
+# API also warms itself every minute). Reads only: no keys, no transactions.
+name: keep-warm
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the API and the site
+        run: |
+          for url in \
+            https://payonce-api-n98a.onrender.com/api/live \
+            https://payonce-api-n98a.onrender.com/api/health \
+            https://payonce-tau.vercel.app/ ; do
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$url" || echo 000)
+              echo "$url -> $code"
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+          done

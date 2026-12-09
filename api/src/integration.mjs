@@ -105,10 +105,26 @@ async function ccdscan(query, variables = {}) {
   return j.data;
 }
 const selfJson = async (path) => {
-  const r = await fetch(`${SELF()}${path}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30_000) });
-  const j = await r.json().catch(() => null);
-  return { status: r.status, body: j };
+  // Our own API can answer 502/503 for a moment while the host restarts: ask again (1 s, 2 s) before giving up.
+  let last = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(`${SELF()}${path}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30_000) });
+      const j = await r.json().catch(() => null);
+      last = { status: r.status, body: j };
+      if (r.status < 500) return last;
+    } catch (e) { last = { status: 0, body: null, error: String(e?.message ?? e).slice(0, 120) }; }
+    if (i < 2) await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+  }
+  return last;
 };
+let mandateLast = null; // last mandate read that answered: a lookup that did not answer is never reported as "no mandate"
+async function readMandate() {
+  const r = await selfJson('/api/mandate').catch(() => null);
+  if (r?.status === 200 && r.body) { mandateLast = r.body; return { m: r.body, answered: true }; }
+  if (r && r.status >= 400 && r.status < 500) return { m: null, answered: true };
+  return { m: mandateLast, answered: false };
+}
 const hostOf = (u) => { try { return new URL(u).host; } catch { return null; } };
 const suffix = (caip) => String(caip ?? '').split(':').pop();
 const short = (a) => (a ? `${String(a).slice(0, 6)}…${String(a).slice(-4)}` : null);
@@ -459,7 +475,7 @@ export async function accountability(tx) {
     payer ? reg('agents_by_owner', { owner_account: payer }, 'testnet').catch(() => null) : null,
     payee ? reg('agents_by_owner', { owner_account: payee }, 'testnet').catch(() => null) : null,
     selfJson(`/api/pq/receipt/${t.tx}`).catch(() => null),
-    selfJson('/api/mandate').catch(() => null),
+    readMandate(),
   ]);
   const firstActive = (r) => (r?.agents ?? []).find((a) => a.status === 'Active') ?? null;
   const pa = firstActive(payerAgents); const sa = firstActive(payeeAgents);
@@ -469,13 +485,14 @@ export async function accountability(tx) {
     payee ? selfJson(`/api/wallet/payee-proof/${payee}`).catch(() => null) : null,
   ]);
   const rec = pqRec?.status === 200 ? pqRec.body?.record ?? null : null;
-  const m = mandate?.status === 200 ? mandate.body : null;
-  const mandateGoverns = Boolean(m && payer && m.account === payer);
+  const m = mandate?.m ?? null;
+  const mandateGoverns = Boolean(m && payer && (m.account === payer || (payerAgent && Number(payerAgent.token_id) === Number(m.agent_token))));
+  const mandateUnread = !mandateGoverns && mandate?.answered === false;
   const amount = pay?.amount_micro ?? payout?.amount_micro ?? null;
   const steps = [
     { step: 'Payer', who: payer, role: payerAgent ? `registered agent #${payerAgent.token_id} (${payerAgent.registry})` : 'account (no registered agent)', evidence: t.explorer, read: 'chain: transaction sender' },
     { step: 'Fee sponsor', who: t.sponsor ?? payer, role: t.sponsor ? (ROLE_OF[t.sponsor] ?? 'sponsor account') : 'the payer paid its own fee', evidence: t.explorer, read: 'chain: sponsor of the sponsored transaction' },
-    { step: 'Spend mandate', who: mandateGoverns ? m.account : null, role: mandateGoverns ? `cap ${m.per_purchase_micro} µCCD per purchase, signed by the account, anchored ${String(m.anchor?.tx_hash ?? '').slice(0, 10)}…` : 'no PayOnce mandate governs this payer', ok: mandateGoverns ? BigInt(amount ?? 0) <= BigInt(m.per_purchase_micro) : null, evidence: mandateGoverns && m.anchor?.tx_hash ? explorerTx('testnet', m.anchor.tx_hash) : null, read: 'PayOnce /api/mandate + registerData anchor' },
+    { step: 'Spend mandate', who: mandateGoverns ? m.account : null, role: mandateGoverns ? `cap ${m.per_purchase_micro} µCCD per purchase, signed by the account, anchored ${String(m.anchor?.tx_hash ?? '').slice(0, 10)}…` : (mandateUnread ? 'the mandate list did not answer just now; reload to read it again' : 'this payer has no PayOnce spend mandate (it pays under its own wallet limits)'), ok: mandateGoverns ? BigInt(amount ?? 0) <= BigInt(m.per_purchase_micro) : null, evidence: mandateGoverns && m.anchor?.tx_hash ? explorerTx('testnet', m.anchor.tx_hash) : null, read: 'PayOnce /api/mandate + registerData anchor' },
     { step: 'Payee check before paying', who: payee, role: rec?.verdict ? `${rec.verdict.verdict} for "${rec.verdict.invoice_name}" (evidence ${String(rec.verdict.evidence_hash ?? '').slice(0, 10)}…)` : 'no payee-check record for this transaction', ok: rec?.verdict ? rec.verdict.verdict === 'MATCH' : null, evidence: rec ? `${SELF()}/api/pq/receipt/${t.tx}` : null, read: 'PayOnce ledger record, post-quantum signed' },
     { step: 'Payee identity', who: payee, role: payeeProof?.body?.proof ? `${payeeProof.body.proof.kind} proof from the payee's own wallet (Verify & Access ${payeeProof.body.proof.version}), issuer ${payeeProof.body.proof.issuer}` : 'no wallet proof on file for this account', evidence: payeeProof?.body?.proof?.vaa_tx ? explorerTx('testnet', payeeProof.body.proof.vaa_tx) : null, read: 'PayOnce payee-proof record, anchored VRA/VAA' },
     { step: 'Contract', who: pay?.contract ?? null, role: pay ? `${pay.entrypoint}: forwards ${amount} µCCD to the payee in the same transaction and keeps nothing` : 'no PayOnce contract call', evidence: t.explorer, read: 'chain: contract events' },

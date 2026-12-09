@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { installResilientFetch } from './lib/resilientFetch'
+import { WakingNotice } from './components/WakingNotice'
+
+installResilientFetch()
 
 // The landing chunk starts downloading next to the app chunk, not after it.
 if (location.pathname === '/') void import('./landing/LandingPage')
@@ -9,6 +13,7 @@ if (location.pathname === '/') void import('./landing/LandingPage')
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <App />
+    <WakingNotice />
   </StrictMode>,
 )
 

@@ -30,7 +30,7 @@ test('mainnet overview: registry, block, census and two live reads; no agent id 
   assert.equal(r.registry.cis8004, '<10082,0>');
   assert.equal(r.mainnet_block.latest_height, 55_000_000);
   assert.equal(r.census.agents_total, 10);
-  assert.equal(r.live_reads.length, 2);
+  assert.equal(r.live_reads.length, 3);
   assert.deepEqual(r.live_reads.map((x) => x.identity_kind), ['business', 'person']);
   assert.equal(r.payonce_agent.status, 'scheduled');
   assert.match(r.pilot.name, /accounts-payable/);
@@ -51,7 +51,7 @@ test('mainnet overview: one failing source does not remove the others', async ()
   const r = await ov();
   assert.equal(r.registry.cis8004, '<10082,0>');
   assert.equal(r.census, null);
-  assert.equal(r.live_reads.length, 2);
+  assert.equal(r.live_reads.length, 3);
 });
 
 test('x402 agents-only seller route wires the buyer gate as required', () => {
