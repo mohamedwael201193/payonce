@@ -8,7 +8,7 @@ import { walletApi } from '../wallet/api'
 type Attack = { id: string; layer: string; method: string; title: string; attacker: string; expected: string[]; got: string | null; refused: boolean | null; pass: boolean; plain: string; tx_hash?: string; carried_forward?: boolean; last_verified_at?: string; last_verified_note?: string }
 type Card = { generated_at: string; took_ms: number; book: string; module: string | null; total: number; passed: number; distinct_chain_codes: number; attacks: Attack[]; this_run?: { passed: number; total: number }; carried_forward?: string[]; last_verified_at?: string; last_good_note?: string }
 export const MODULE_REF = '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946'
-const LAYER: Record<string, string> = { chain: 'Contract (dry run on chain)', api: 'Payee check (API)', agent: 'Agent guard', pq: 'PQ Bridge' }
+const LAYER: Record<string, string> = { chain: 'Contract (dry run on chain)', api: 'Payee check (API)', agent: 'Agent guard', co_signer: 'Co-signer (registry read)', pq: 'PQ Bridge' }
 
 export function VerifiedModuleBadge() {
   return (
@@ -51,7 +51,7 @@ export function BreakItLive() {
   const layers = d ? [...new Set(d.attacks.map((a) => a.layer))] : []
   // While a fresh run is in flight the server answers once, at the end. The bar estimates progress from the last
   // run's duration and says so; it never shows the final count before the real answer arrives.
-  const total = d?.total ?? 40
+  const total = d?.total ?? 41
   const est = d ? Math.max(1500, d.took_ms) : 12_000
   const shown = fresh === 'busy' ? Math.min(total - 1, Math.floor(((now - started) / est) * total)) : total
   return (

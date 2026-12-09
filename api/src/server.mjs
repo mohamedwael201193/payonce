@@ -64,7 +64,7 @@ import { listableRows, scanIsComplete, statsBody, kindCounts, invoiceItem, demoK
 import { reconcile } from './reconcile.mjs';
 import { registerWithFreshId, foldDiscoveredIds } from './fresh-id.mjs';
 import { ledgerForDecide } from './ledger.mjs';
-import { vopRoutes, ledger, pq, pqAttest, pqNameFor } from './vop-routes.mjs';
+import { vopRoutes, ledger, pq, pqAttest, pqNameFor, cosignRef } from './vop-routes.mjs';
 import { integrationRoutes, warmAudit } from './integration.mjs';
 
 setPqReceiptHook(async ({ payment_tx, payee, seller, payable_id }) => {
@@ -2224,7 +2224,7 @@ const routes = [
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...historyRoutes({ sendJson, apiError }),
-  ...cosignRoutes({ sendJson, apiError, readBody }),
+  ...cosignRoutes({ sendJson, apiError, readBody, resolveRef: cosignRef }),
   ...integrationRoutes({ sendJson, apiError, clientIp, hitWindow }),
   ...proofRoutes({ sendJson, apiError, clientIp, hitWindow, x402, sellers: X402_SELLERS, send: sendRegisterData, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }),
 ];

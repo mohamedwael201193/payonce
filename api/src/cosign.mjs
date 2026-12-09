@@ -46,7 +46,7 @@ export function payableKeyOf(parameterHex) {
 }
 
 /** Sign an approval over `intent`. Stored under its id and (when the payable is known) under the payable. */
-export async function approveIntent(intent, { checks = [], key = cosignKey(), now = () => new Date(), kv = { put: kvPut } } = {}) {
+export async function approveIntent(intent, { checks = [], key = cosignKey(), now = () => new Date(), kv = { put: kvPut }, ledger = null } = {}) {
   if (!key) throw Object.assign(new Error('The co-signer key is not configured.'), { code: 'cosigner_unavailable' });
   const signed_at = now().toISOString();
   const body = { ...intent, signed_at };
@@ -58,8 +58,30 @@ export async function approveIntent(intent, { checks = [], key = cosignKey(), no
     signature_b64, public_key_hex: key.public_key_hex, key_id: key.key_id,
     verify: { url: `/api/cosign/approval/${id}`, post: '/api/cosign/verify', public_key: '/api/cosign/key' },
   };
+  // The approval hash goes into the PQ ledger, so every approval is a leaf of the RFC 6962 history roots.
+  doc.approval_sha256 = sha(Buffer.from(message));
+  if (ledger) {
+    const led = await ledger.append({ kind: 'cosign_approval', format: COSIGN_FORMAT, approval_id: id, approval_sha256: doc.approval_sha256, key_id: key.key_id, payer: intent.payer ?? null, seller: intent.seller ?? null, payable_id: intent.payable_id ?? null, reads_sha256: intent.registry_reads?.reads_sha256 ?? null }).catch(() => null);
+    if (led) doc.ledger = { seq: led.seq, entry_hash: led.entry_hash, inclusion: `/api/history/inclusion/${led.seq}` };
+  }
   await kv.put('cosign', `a:${id}`, doc);
   if (intent.seller && intent.payable_id) await kv.put('cosign', `p:${intent.seller}:${intent.payable_id}`, { id, signed_at });
+  await kv.put('cosign', 'latest', { id, signed_at }).catch(() => {});
+  return doc;
+}
+
+/** A refusal: nothing is signed. What the co-signer read is stored (unsigned) and its hash goes into the PQ ledger. */
+export async function recordRefusal({ code, intent, reads }, { now = () => new Date(), kv = { get: kvGet, put: kvPut }, ledger = null } = {}) {
+  const body = { format: 'PVOCS1-REFUSE', decision: 'refuse', code, intent, registry_reads: reads, refused_at: now().toISOString(), signed: false };
+  const refusal_sha256 = sha(Buffer.from(canonicalJson(body)));
+  const id = refusal_sha256.slice(0, 32);
+  let led = null;
+  if (ledger) led = await ledger.append({ kind: 'cosign_refusal', refusal_id: id, refusal_sha256, code, payer: intent?.payer ?? null, payer_agent: reads?.payer_agent?.token_id ?? null, seller: intent?.seller ?? null, payable_id: intent?.payable_id ?? null }).catch(() => null);
+  const doc = { id, refusal_sha256, ...body, ...(led ? { ledger: { seq: led.seq, entry_hash: led.entry_hash } } : {}) };
+  await kv.put('cosign', `r:${id}`, doc).catch(() => {});
+  const raw = await kv.get('cosign', 'refusals').catch(() => null);
+  const list = (raw?.value ?? raw ?? []);
+  await kv.put('cosign', 'refusals', [{ id, code, payer: intent?.payer ?? null, payer_agent: reads?.payer_agent?.token_id ?? null, refused_at: body.refused_at }, ...(Array.isArray(list) ? list : [])].slice(0, 50)).catch(() => {});
   return doc;
 }
 
@@ -84,7 +106,9 @@ export function publicCosignInfo(key = cosignKey()) {
     enabled: true, format: COSIGN_FORMAT, alg: 'Ed25519', public_key_hex: key.public_key_hex, key_id: key.key_id,
     signs: 'an approval over each payment intent (payer, payee, payable, amount, book, parameter hash) before the sponsored pay_ccd transaction is returned for signing',
     separate_from: ['payer key', 'fee sponsor key'],
-    verify: { key: '/api/cosign/key', approval: '/api/cosign/approval/{id}', by_payable: '/api/cosign/payable/{seller}/{id}', post: '/api/cosign/verify' },
+    reads_before_signing: 'the payer agent on the CIS-8004 registry <12802,0> at the last finalized block (exists, Active, badge valid, card hash equals the on-chain hash, agentWallet is the paying account), the seller agent on the payable (Active, badge valid) and the payee verdict (Match). Any failed read: the co-signer refuses and nothing is signed. The reads are inside the signed approval; the approval hash is a PQ ledger entry covered by the history roots.',
+    verify_cli: 'npx payonce-pq-verify cosign <payable_id|tx>',
+    verify: { key: '/api/cosign/key', approval: '/api/cosign/approval/{id}', by_payable: '/api/cosign/payable/{seller}/{id}', by_ref: '/api/cosign/for/{payable_id|seller:payable_id|tx}', latest: '/api/cosign/latest', refusals: '/api/cosign/refusals', post: '/api/cosign/verify' },
     message_rule: 'message = "PVOCS1\\n" + canonicalJson(intent); signature = Ed25519 over the UTF-8 message',
   };
 }
@@ -97,7 +121,7 @@ export async function approvalByPayable(seller, id, kv = { get: kvGet }) {
   return a?.value ?? a ?? null;
 }
 
-export function cosignRoutes({ sendJson, apiError, readBody }) {
+export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }) {
   const unwrap = (r) => r?.value ?? r;
   const withCheck = (doc) => ({ approval: doc, verification: verifyApproval(doc, cosignKey()?.public_key_hex ?? doc.public_key_hex), published_key: publicCosignInfo() });
   return [
@@ -109,6 +133,24 @@ export function cosignRoutes({ sendJson, apiError, readBody }) {
     ['GET', /^\/api\/cosign\/payable\/([1-9A-HJ-NP-Za-km-z]{50})\/(\d{1,19})$/, async (req, res, m) => {
       const d = await approvalByPayable(m[1], m[2]);
       return d ? sendJson(res, 200, withCheck(d)) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
+    }],
+    ['GET', /^\/api\/cosign\/latest$/, async (req, res) => {
+      const ref = unwrap(await kvGet('cosign', 'latest').catch(() => null));
+      const d = ref?.id ? unwrap(await kvGet('cosign', `a:${ref.id}`).catch(() => null)) : null;
+      return d ? sendJson(res, 200, withCheck(d)) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval yet.');
+    }],
+    ['GET', /^\/api\/cosign\/refusals$/, async (req, res) => sendJson(res, 200, { refusals: unwrap(await kvGet('cosign', 'refusals').catch(() => null)) ?? [], note: 'Refused intents: nothing was signed. GET /api/cosign/refusal/{id} for what the co-signer read.' })],
+    ['GET', /^\/api\/cosign\/refusal\/([0-9a-f]{32})$/, async (req, res, m) => {
+      const d = unwrap(await kvGet('cosign', `r:${m[1]}`).catch(() => null));
+      return d ? sendJson(res, 200, d) : apiError(res, 404, 'no_refusal', 'app', 'No co-signer refusal with that id.');
+    }],
+    ['GET', /^\/api\/cosign\/for\/([1-9A-HJ-NP-Za-km-z]{50}:\d{1,19}|\d{1,19}|[0-9a-fA-F]{64})$/, async (req, res, m) => {
+      const k = await (resolveRef ?? (async () => null))(m[1]).catch(() => null);
+      if (!k) return apiError(res, 404, 'no_approval', 'app', 'Could not resolve that reference to a payable.');
+      const d = await approvalByPayable(k.seller, k.payable_id);
+      if (!d) return apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
+      const row = d.ledger?.seq ? unwrap(await kvGet('vop_ledger', `e:${String(d.ledger.seq).padStart(10, '0')}`).catch(() => null)) : null;
+      return sendJson(res, 200, { ...withCheck(d), resolved: k, ledger_row: row ?? null });
     }],
     ['POST', /^\/api\/cosign\/verify$/, async (req, res) => {
       const body = await readBody(req, 32 * 1024);

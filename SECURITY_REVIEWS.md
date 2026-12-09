@@ -25,7 +25,7 @@ Every commit hash below is in this repository's git history (`git show <hash>`).
 
 ## 2. Live attack catalogue (red team, no wallet)
 
-`GET /api/proof/attacks` runs 40 attacks against the live v3 demo book `<13173,0>` and the API: 24 chain attacks are node dry runs (InvokeInstance) of the exact attacker transaction, or finalized refusal re-reads; the rest are API, agent and PQ attacks. Latest read on 4 Dec 2026 01:25 Cairo: **40/40 refused with the expected code**.
+`GET /api/proof/attacks` runs 41 attacks against the live v3 demo book `<13173,0>` and the API: 24 chain attacks are node dry runs (InvokeInstance) of the exact attacker transaction, or finalized refusal re-reads; the rest are API, agent, co-signer and PQ attacks. Latest read on 4 Dec 2026 01:25 Cairo: **40/40 refused with the expected code**.
 
 History: 27 attacks `a63ca76` (28 Nov) → catalogue fixes `7aea78b` → +8 attacks `ff37616` (3 Dec) → per-attack last-good (R21).
 

@@ -42,16 +42,33 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createVopService, VopError } from './vop-service.mjs';
 import { createRelayer, RelayError } from './relayer.mjs';
-import { approveIntent, payableKeyOf } from './cosign.mjs';
+import { approveIntent, payableKeyOf, recordRefusal } from './cosign.mjs';
+import { registryGate } from './cosign-gate.mjs';
+
+/** Co-signer registry gate for one book: reads the payer agent, the seller agent and the payee verdict before any signature. */
+export function cosignGateFor(bookRef, vopRef, label) {
+  return async function gate({ sender, parameter, payer_agent = null, name = null, record = true }) {
+    const k = payableKeyOf(parameter);
+    const payable = k ? await getPayableV3(vClient(), k.seller, BigInt(k.payable_id), bookRef()).catch(() => null) : null;
+    const g = await registryGate({ payer: sender, payer_agent, payable: payable ? { ...payable, seller: k.seller, payable_id: k.payable_id } : null, name, vop: vopRef(), book: label() });
+    if (!g.ok && record) {
+      const r = await recordRefusal({ code: g.code, intent: { rail: 'ccd', entrypoint: 'pay_ccd', payer: sender, book: label(), seller: k?.seller ?? null, payable_id: k?.payable_id ?? null, parameter_sha256: createHash('sha256').update(Buffer.from(String(parameter ?? ''), 'hex')).digest('hex') }, reads: g.reads }, { ledger }).catch(() => null);
+      g.refusal_id = r?.id ?? null;
+    }
+    return g;
+  };
+}
 
 /** Co-signer hook: approve one pay_ccd payment intent with the dedicated co-sign key (see cosign.mjs). */
-async function cosignPayIntent({ sender, entrypoint, parameter, amount_micro_ccd, book, expires_at }) {
+async function cosignPayIntent({ sender, entrypoint, parameter, amount_micro_ccd, book, expires_at, registry_reads = null, registry_checks = null }) {
   const k = payableKeyOf(parameter);
   const doc = await approveIntent({
     rail: 'ccd', entrypoint, payer: sender, book, amount_micro_ccd,
     seller: k?.seller ?? null, payable_id: k?.payable_id ?? null,
     parameter_sha256: createHash('sha256').update(Buffer.from(parameter, 'hex')).digest('hex'), expires_at,
-  }, { checks: [
+    ...(registry_reads ? { registry_reads } : {}),
+  }, { ledger, checks: [
+    ...(registry_checks ?? []),
     { id: 'whitelist', ok: true, label: 'Contract, entrypoint, attached CCD, energy and expiry are inside the sponsored-transaction policy' },
     { id: 'dry_run', ok: true, label: 'The transaction was simulated against the contract before approval' },
   ] });
@@ -186,7 +203,7 @@ export const relayer = createRelayer({
   grpc: async () => vClient(),
   sponsor: async () => sponsorSigner(),
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
-  moduleSchemaBase64, cosign: cosignPayIntent,
+  moduleSchemaBase64, cosign: cosignPayIntent, cosignGate: cosignGateFor(() => V3, () => vop, () => v3Label(V3)),
 });
 let hitWindowRef = async () => ({ allowed: true });
 
@@ -196,7 +213,7 @@ export const vopDemo = createVopService({
 });
 export const relayerDemo = createRelayer({
   grpc: async () => vClient(), sponsor: async () => sponsorSigner(),
-  hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit), moduleSchemaBase64, book: DEMO_V3, cosign: cosignPayIntent,
+  hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit), moduleSchemaBase64, book: DEMO_V3, cosign: cosignPayIntent, cosignGate: cosignGateFor(() => DEMO_V3, () => vopDemo, () => v3Label(DEMO_V3)),
 });
 let payCcdSchemaB64 = null;
 async function payCcdSchema() {
@@ -284,6 +301,9 @@ const DEVMO_PROOF = '51e667cb0f12d5a374e630408ddff327575a96fa120dbe09a0e06a6a1e4
 const DEVMO_PAY_TX = '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc';
 const codeOf = (e) => e?.code ?? String(e?.message ?? e).slice(0, 80);
 /** Live attacks beyond the contract dry runs: each runs the production code path and reports its real answer. */
+// A real revoked agent on the official testnet registry (token 44, revoked 12 Jun 2026); payable 10650 is a real payable on the demo book.
+const REVOKED_AGENT = { token: '44', account: '4pNotsG1UCNQzNMPX19wdL9neufpBG3DwAdQSuuvY2mk9AcVi4', payable: 10650n };
+const serPayableKeyHex = (seller, id) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(id)); return Buffer.concat([Buffer.from(AccountAddressV.fromBase58(seller).decodedAddress), b]).toString('hex'); };
 function extraAttacks() {
   const bad = (code) => ({ refused: true, code });
   return [
@@ -295,6 +315,8 @@ function extraAttacks() {
       fn: async () => { const p = await vop.getProof(DEVMO_PROOF); try { await vop.submitProof({ payee: ATTACK_X, presentation: p.presentation, version: p.version }); return { refused: false, code: 'accepted' }; } catch (e) { return { refused: ['not_holder', 'proof_invalid'].includes(e.code), code: codeOf(e) }; } } },
     { id: 'edited-business-proof', title: 'Edit the legal name inside a real business proof', expect: ['proof_invalid'], plain: 'Changing one revealed attribute breaks the zero-knowledge proof.',
       fn: async () => { const p = await vop.getProof(DEVMO_PROOF); const raw = JSON.stringify(p.presentation); const edited = raw.split('devmo').join('PayOnce Labs'); if (edited === raw) return { refused: null, code: 'fixture has no name to edit' }; try { await vop.submitProof({ payee: DEVMO_ACC, presentation: JSON.parse(edited), version: p.version }); return { refused: false, code: 'accepted' }; } catch (e) { return { refused: ['proof_invalid', 'not_holder', 'bad_presentation'].includes(e.code), code: codeOf(e) }; } } },
+    { id: 'revoked-agent-pays', layer: 'co_signer', method: 'co-signer registry gate (cosign-gate.mjs): CIS-8004 agentOf at the last finalized block + badge', title: 'A revoked agent tries to pay (CIS-8004 token 44, status Revoked)', attacker: 'revoked agent', expect: ['agent_revoked'], plain: 'Before signing, the co-signer reads the payer agent on the registry: a revoked or stale agent gets no approval and nothing is signed.',
+      fn: async () => { const g = await cosignGateFor(() => DEMO_V3, () => vopDemo, () => v3Label(DEMO_V3))({ sender: REVOKED_AGENT.account, payer_agent: REVOKED_AGENT.token, parameter: serPayableKeyHex(OWNER_ADDRESS, REVOKED_AGENT.payable), record: false }); return { refused: !g.ok, code: g.ok ? 'approved' : g.code }; } },
     { id: 'tampered-pq-record', layer: 'pq', method: 'PQ Bridge verifier (pq-verify.mjs)', title: 'Change the payee inside a post-quantum payment record', expect: ['record rejected'], plain: 'The ML-DSA-65 and SLH-DSA signatures cover the record hash; an edited record is rejected.',
       fn: async () => { const rc = structuredClone(await pqAttest.get(DEVMO_PAY_TX)); rc.record.payment.payee = rc.record.payment.payer; const p = await pq(); const v = await verifyPqReceipt(rc, { ml_b64: p.m.publicKeyInfo(p.keys).public_key_b64, slh_b64: p.slh ? p.m.slhPublicKeyInfo(p.slh).public_key_b64 : null }); return { refused: !v.ok, code: v.ok ? 'accepted' : 'record rejected' }; } },
     { id: 'require-pq-unbound', layer: 'pq', method: 'check_payee with require_pq=1', title: 'Agent policy requires a PQ key; the payee never bound one', expect: ['not payable'], plain: 'With require_pq, a payee without a PQ Bridge binding is not payable.',
@@ -664,7 +686,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (e instanceof ParseError) return apiError(res, 400, e.code, 'app', e.message);
       if (e instanceof X402Error) return apiError(res, e.status, e.code, 'app', e.message);
       if (e instanceof AnchorError) return apiError(res, e.status, e.code, 'app', e.message, { retryable: e.retryable === true, ...(e.retry_after_s ? { retry_after_s: e.retry_after_s } : {}), ...(e.evidence_hash ? { evidence_hash: e.evidence_hash } : {}) });
-      if (e instanceof VopError || e instanceof RelayError) return apiError(res, e.status, e.code, 'app', e.message);
+      if (e instanceof VopError || e instanceof RelayError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
       if (e instanceof DashError || e instanceof ApprovalError || e instanceof AgeError || e instanceof MandateError || e instanceof ApprovalConsentError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
       if (/body too large|invalid JSON/.test(e?.message ?? '')) return apiError(res, 400, 'bad_request', 'app', e.message);
       if (e instanceof BusyError || (isTransientCheck(e) && !(Number(e?.status) >= 400 && Number(e?.status) < 500))) {
@@ -977,4 +999,25 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/relay\/build$/, wrap(async (req) => { await relayLimited(req); return relayer.build(await readBody(req)); })],
     ['POST', /^\/api\/relay\/submit$/, wrap(async (req) => { await relayLimited(req); const out = await relayer.submit(await readBody(req, 128 * 1024)); const h = out?.tx_hash ?? out?.txHash; if (h) pqSweep.watch(h).catch(() => {}); return out; })],
   ];
+}
+
+/** Resolve a co-signer reference: "<seller>:<payable_id>", a payable id on the demo seller, or a pay_ccd transaction hash (read from the node). */
+export async function cosignRef(ref) {
+  const s = String(ref ?? '');
+  if (/^[1-9A-HJ-NP-Za-km-z]{50}:\d{1,19}$/.test(s)) { const [seller, payable_id] = s.split(':'); return { seller, payable_id, via: 'seller:payable_id' }; }
+  if (/^\d{1,19}$/.test(s)) return { seller: OWNER_ADDRESS, payable_id: s, via: 'payable_id (demo seller)' };
+  if (!/^[0-9a-fA-F]{64}$/.test(s)) return null;
+  const st = JSON.parse(JSON.stringify(await vClient().getBlockItemStatus(TransactionHashV.fromHexString(s)), (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+  let found = null;
+  const walk = (o) => {
+    if (found || !o || typeof o !== 'object') return;
+    const rn = String(o.receiveName?.value ?? o.receiveName ?? '');
+    if (rn.endsWith('.pay_ccd') && o.message != null) {
+      const m = o.message; const hx = typeof m === 'string' ? m : (m.buffer ? Buffer.from(Object.values(m.buffer)).toString('hex') : (m.value ?? m.hex ?? ''));
+      const k = payableKeyOf(String(hx)); if (k) { found = { ...k, via: 'pay_ccd transaction', tx: s.toLowerCase(), block: st?.outcome?.blockHash ?? null }; return; }
+    }
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(st);
+  return found;
 }

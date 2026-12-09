@@ -227,6 +227,7 @@ export async function agentBadgeA2A({ agent, payTo = null, network = 'auto', fet
     upstream_error: upstreamError,
     answered_by: { on_chain: chain ? 'finalized chain read (CIS-8004.agentOf)' : null, badge: badge ? 'registry MCP check_badge' : null, card: card ? 'registry MCP verify_agent_card' : null },
     card_match: typeof card?.match === 'boolean' ? card.match : hashOk,
+    card_sha256: cardHash, on_chain_metadata_hash: onChainHash,
     agent_uri: mcpAgent?.agent_uri ?? card?.on_chain_uri ?? null,
     checks,
     verdict,

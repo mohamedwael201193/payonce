@@ -177,6 +177,20 @@ export function createRelayer(deps) {
       const d = await deps.hitWindow(`relayprepday:${sender}`, 86_400_000, limits.perSenderPerDay ?? 40);
       if ((m && m.allowed === false) || (d && d.allowed === false)) throw new RelayError(429, 'rate_limited', 'Too many sponsored transactions for this account; try later.');
     }
+    // Co-signer registry gate, before anything is built or signed: the payer agent, the seller agent and the payee verdict are read live.
+    let gate = null;
+    if (body?.kind !== 'token' && String(body?.entrypoint ?? '') === 'pay_ccd' && deps.cosignGate) {
+      try {
+        gate = await deps.cosignGate({ sender, parameter: String(body.parameter ?? ''), payer_agent: body?.payer_agent ?? null, name: body?.name ?? null, amount_micro_ccd: String(body?.amount_micro_ccd ?? '0') });
+      } catch (e) {
+        throw new RelayError(e?.code === 'bad_payer_agent' ? 400 : 503, e?.code ?? 'cosigner_unavailable', e?.code === 'bad_payer_agent' ? e.message : 'The co-signer could not read the registry for this payment intent; nothing was prepared or signed.');
+      }
+      if (!gate.ok) {
+        const err = new RelayError(gate.code === 'registry_unavailable' ? 503 : 403, `cosigner_refused_${gate.code}`, `The co-signer refuses: ${gate.checks.filter((c) => !c.ok).map((c) => `${c.label}${c.detail ? ` (${c.detail})` : ''}`).join('; ')}. Nothing was prepared or signed.`);
+        err.extra = { cosigner: { decision: 'refuse', code: gate.code, failed: gate.failed, refusal_id: gate.refusal_id ?? null, checks: gate.checks, verify: gate.refusal_id ? `/api/cosign/refusal/${gate.refusal_id}` : null } };
+        throw err;
+      }
+    }
     const built = await build(body);
     const tx = Transaction.signableFromJSON(built.transaction);
     const c = await deps.grpc();
@@ -191,7 +205,7 @@ export function createRelayer(deps) {
     let co_signature = null;
     if (body?.kind !== 'token' && String(body?.entrypoint ?? '') === 'pay_ccd' && deps.cosign) {
       try {
-        co_signature = await deps.cosign({ sender, entrypoint: 'pay_ccd', parameter: String(body.parameter ?? ''), amount_micro_ccd: String(BigInt(body?.amount_micro_ccd ?? 0)), book: `<${B.index},${B.subindex}>`, expires_at: new Date(expirySecs * 1000).toISOString() });
+        co_signature = await deps.cosign({ registry_reads: gate?.reads ?? null, registry_checks: gate?.checks ?? null, sender, entrypoint: 'pay_ccd', parameter: String(body.parameter ?? ''), amount_micro_ccd: String(BigInt(body?.amount_micro_ccd ?? 0)), book: `<${B.index},${B.subindex}>`, expires_at: new Date(expirySecs * 1000).toISOString() });
       } catch (e) {
         throw new RelayError(503, e?.code ?? 'cosigner_unavailable', 'The co-signer could not approve this payment intent; nothing was prepared.');
       }

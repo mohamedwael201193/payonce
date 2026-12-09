@@ -97,7 +97,7 @@ export function FailureCase() {
           </li>
         </ol>
         {err ? <p className="fc__wait" role="alert">{err}</p> : null}
-        <p className="fc__more"><Link to="/app/proof/judges#break-it">All 40 dry-run attacks</Link> · <Link to="/app/proof/judges#run-live">Every proof, in order</Link></p>
+        <p className="fc__more"><Link to="/app/proof/judges#break-it">All 41 live attacks</Link> · <Link to="/app/proof/judges#run-live">Every proof, in order</Link></p>
       </div>
     </section>
   )

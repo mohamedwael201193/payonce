@@ -255,7 +255,7 @@ export function JudgePathSection() {
           <FigLens size={180} />
           <div>
             <Rise as="h2" text={'Judging? Sixty seconds,\nno wallet.'} className="po-h2" id="po-path-h" />
-            <p className="po-sec-lead">Four steps, each one checkable without us. The judges page has the live attack runner, 40 attacks, one button.</p>
+            <p className="po-sec-lead">Four steps, each one checkable without us. The judges page has the live attack runner, 41 attacks, one button.</p>
           </div>
         </div>
         <JudgePath />

@@ -32,7 +32,7 @@ const t = census.networks.testnet, m = census.networks.mainnet;
 const badges = status.checks.find((c) => c.id === 'badges');
 const agent = mainnet.payonce_agent;
 const rows = [
-  ['Dry-run catalogue (40 attacks, node dry runs on the real contract)', `**${attacks.passed}/${attacks.total}** refused with the expected code, ${attacks.distinct_chain_codes} distinct chain refusal codes`, `[/api/proof/attacks](${API}/api/proof/attacks) · ${cairo(attacks.generated_at)}`],
+  [`Live attack catalogue (${attacks.total} attacks: node dry runs on the real contract, API, agent, co-signer and PQ checks)`, `**${attacks.passed}/${attacks.total}** refused with the expected code, ${attacks.distinct_chain_codes} distinct chain refusal codes`, `[/api/proof/attacks](${API}/api/proof/attacks) · ${cairo(attacks.generated_at)}`],
   ['Wrong-payee decisions in 36 executed baseline decisions', `**PayOnce ${base.payonce.paid_wrong_payee}** · next best policy ${base.business_owner.paid_wrong_payee} · naive agent ${base.naive.paid_wrong_payee}`, `[baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3, every decision scored`],
   ['Scenarios decided right, of 12', `**PayOnce ${base.payonce.scenarios_correct}/12** · business-owner gate ${base.business_owner.scenarios_correct}/12 · escrow + payout hold ${base.escrow_payout_hold.scenarios_correct}/12 · wallet binding ${base.wallet_binding.scenarios_correct}/12 · naive ${base.naive.scenarios_correct}/12`, `\`node api/scripts/baselines.mjs\``],
   ['False MATCH under impostor load', `**${fg.false_match} false MATCH, 0 false payable** in ${n(fg.impostors)} impostor checks`, `[/api/proof/false-green](${API}/api/proof/false-green)`],

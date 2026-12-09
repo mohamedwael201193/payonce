@@ -4,6 +4,7 @@
 //   payonce-pq-verify binding <account> [--json]
 //   payonce-pq-verify head [--json]
 //   payonce-pq-verify ledger [--json]
+//   payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx] [--tamper] [--json]   PVOCS1 co-signer approval: signature, registry reads, ledger entry, history root
 //   payonce-pq-verify history [--latest] [--root <n>] [--record <seq|entry hash|record hash|payment tx>] [--from <n>] [--tamper] [--json]
 //   payonce-pq-verify xchain <account> [evm|solana] [--json]
 //   payonce-pq-verify cpqr keygen <keyfile> [--height 10]
@@ -20,6 +21,7 @@
 //   --api URL (default https://payonce-api-n98a.onrender.com)
 import { keygenTool, signRegisterTool, signReleaseTool, verifyReleaseTool, vaultStatusTool } from '../src/cpqr-tools.mjs';
 import { checkHistory } from '../src/history.mjs';
+import { checkCosign } from '../src/cosign.mjs';
 import { checkReceipt, checkBinding, checkHead, checkXBinding, checkLedger, DEFAULT_API } from '../src/index.mjs';
 
 const argv = process.argv.slice(2);
@@ -72,10 +74,11 @@ try {
     const bi = await part('binding', () => checkBinding({ account: DEVMO, api }));
     const he = await part('head', () => checkHead({ api }));
     const le = await part('ledger', () => checkLedger({ api }));
-    const sig = [hi, rc, bi, he, le];
+    const co = await part('cosign', () => checkCosign({ api }));
+    const sig = [hi, rc, bi, he, le, co];
     const secs = (Date.now() - t0) / 1000;
     const ok = d.ok && a.ok && r.ok && xc.agree && sig.every((x) => x.ok);
-    const out = { ok, seconds: secs, source_order: order, demo: d, attacks: a, reconcile: r, block_hash_cross_check: xc, history: hi, receipt: rc, binding: bi, head: he, ledger: le };
+    const out = { ok, seconds: secs, source_order: order, demo: d, attacks: a, reconcile: r, block_hash_cross_check: xc, history: hi, receipt: rc, binding: bi, head: he, ledger: le, cosign: co };
     if (has('--json')) { console.log(JSON.stringify(out, null, 2)); process.exit(ok ? 0 : 1); }
     console.log(`payonce-pq-verify all: chain data only. Source order: ${order}.\n`);
     console.log(`demo: payments re-derive to their anchored PCR1 receipts`);
@@ -87,7 +90,7 @@ try {
     console.log(`${r.error ? `error: ${r.error}\n` : ''}${r.passed}/${r.total}${r.reached_first_anchor != null ? ` · reached the first anchor: ${r.reached_first_anchor ? 'yes' : 'no'}` : ''}\n`);
     console.log(`Block hash cross-check for payment ${xc.tx.slice(0, 12)}…: ${xc.reads.map((x) => `${x.source} ${x.block ? x.block.slice(0, 12) + '…' : 'no answer'}`).join(' · ')} -> ${xc.agree ? `AGREE (${xc.answered} sources)` : 'DO NOT AGREE'}`);
     console.log(`\nSignature checks (records from ${api}; every hash and ML-DSA-65 / SLH-DSA signature verified here against the pinned keys)`);
-    table(sig, [['', (x) => yes(x.ok)], ['command', (x) => x.name], ['checks', (x) => `${x.passed}/${x.total}`], ['what', (x) => ({ history: 'History Witness: root chain, signatures, anchor, newest record inside a root', receipt: 'newest PVOPQ2 payee-proof receipt', binding: 'PVOPB1 payee binding (devmo)', head: 'PVOPQ1 ledger head + PVOK1 key anchor', ledger: 'whole verdict ledger hash chain' })[x.name] + (x.error ? ` (error: ${x.error})` : '')]]);
+    table(sig, [['', (x) => yes(x.ok)], ['command', (x) => x.name], ['checks', (x) => `${x.passed}/${x.total}`], ['what', (x) => ({ history: 'History Witness: root chain, signatures, anchor, newest record inside a root', receipt: 'newest PVOPQ2 payee-proof receipt', binding: 'PVOPB1 payee binding (devmo)', head: 'PVOPQ1 ledger head + PVOK1 key anchor', ledger: 'whole verdict ledger hash chain', cosign: 'newest PVOCS1 co-signer approval: signature, registry reads, ledger entry, history root' })[x.name] + (x.error ? ` (error: ${x.error})` : '')]]);
     console.log(`\n${ok ? 'OK' : 'FAILED'}  demo ${d.passed}/${d.total} · attacks ${a.passed}/${a.total} · reconcile ${r.passed}/${r.total} · cross-check ${xc.agree ? 'agrees' : 'fails'} · ${sig.map((x) => `${x.name} ${x.passed}/${x.total}`).join(' · ')} · ${secs.toFixed(1)} s`);
     process.exit(ok ? 0 : 1);
   }
@@ -150,9 +153,10 @@ try {
   if (cmd === 'receipt') { const r = await checkReceipt({ tx: arg('--tx', null), api, tamper: has('--tamper') }); print(r, `PVOPQ2 payee-proof receipt for payment ${r.tx}${has('--tamper') ? ' (TAMPERED: payee replaced)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
   if (cmd === 'binding' && argv[1]) { const r = await checkBinding({ account: argv[1], api }); print(r, `PVOPB1 PQ payee binding for ${argv[1]}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'xchain' && argv[1]) { const chain = argv[2] && !argv[2].startsWith('--') ? argv[2] : 'evm'; const r = await checkXBinding({ account: argv[1], chain, api }); if (r.not_bound) { console.log(`NOT BOUND: ${argv[1]} has no ${chain} address`); process.exit(1); } print(r, `PVOXB1 cross-chain binding ${argv[1]} <-> ${chain} ${r.address}`); process.exit(r.ok ? 0 : 1); }
+  if (cmd === 'cosign') { const ref = argv[1] && !argv[1].startsWith('--') ? argv[1] : null; const r = await checkCosign({ api, ref, tamper: has('--tamper') }); print(r, `PVOCS1 co-signer approval ${r.approval_id} for payable ${r.payable}${r.ledger_seq ? `, ledger seq ${r.ledger_seq}` : ''}${r.root ? `, history root ${r.root}${r.anchor_tx ? ` (anchor ${r.anchor_tx.slice(0, 12)}…)` : ''}` : ''}${has('--tamper') ? ' (TAMPERED: payer replaced)' : ''}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'ledger') { const r = await checkLedger({ api }); print(r, `Verdict ledger verify (PVOR1 chain_repair accepted only when both pinned signatures and the PVOR1 anchor check)`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper'), latest: has('--latest') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}${has('--latest') ? (r.pending_root ? `\nNewest record seq ${r.pending_root.seq}: pending root (the next root covers it)` : `\nNewest record is inside root ${r.root}, anchored tx ${r.anchor_tx ?? '-'}`) : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
-  console.log('usage: payonce-pq-verify all | demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--latest] [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
+  console.log('usage: payonce-pq-verify all | demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | cosign [payable_id|seller:payable_id|tx] [--tamper] | head | ledger | history [--latest] [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
 } catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

@@ -26,7 +26,7 @@ Concordium fixes the EUR price of energy on chain (1 NRG = EUR 0.00002), so cost
 | Payee binding, once per payee: propose + sponsored accept | seller, sponsor | 2,227 + 1,650 | 20.87 + 15.46 | 0.0445 + 0.0330 |
 | Buyer acknowledgment, once per buyer per payee version | sponsor | 1,585 | 14.85 | 0.0317 |
 | Receipt-head anchor, one per 6 hours | operator | 508 | 4.76 | 0.0102 (at most EUR 0.041 per day) |
-| Check, dry run, 40-attack catalogue | nobody | 0 | 0 | 0 |
+| Check, dry run, 41-attack catalogue | nobody | 0 | 0 | 0 |
 
 Per paid invoice: **4,728 NRG, about EUR 0.0946**, of which the sponsor pays EUR 0.0504. Arithmetic for volume (not a price list):
 

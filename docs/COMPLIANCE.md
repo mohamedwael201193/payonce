@@ -82,7 +82,7 @@ Processors and sub-processors for the reference deployment: Render (API and Post
 
 ## 4. STRIDE threat model
 
-Full attacker table: [THREAT_MODEL.md](../THREAT_MODEL.md). Test evidence: 40 live attacks at `GET /api/proof/attacks`.
+Full attacker table: [THREAT_MODEL.md](../THREAT_MODEL.md). Test evidence: 41 live attacks at `GET /api/proof/attacks`.
 
 | STRIDE | Threat | Defence | Evidence |
 | --- | --- | --- | --- |

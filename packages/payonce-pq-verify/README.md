@@ -9,6 +9,10 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.6.0
+
+- `payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx]`: verifies a PVOCS1 co-signer approval. It checks the Ed25519 co-signature against the pinned co-signer key, the CIS-8004 registry reads recorded inside the signed approval (payer agent Active at a finalized block, badge valid, card hash equal to the on-chain hash, agentWallet is the paying account; seller agent Active with a valid badge; payee verdict Match), the approval's PQ ledger entry (`cosign_approval`) and its RFC 6962 inclusion in a signed, anchored history root. `all` adds it for the newest approval. Library: `import { checkCosign } from 'payonce-pq-verify/cosign'`.
+
 ## 0.5.4
 
 - `payonce-pq-verify all` runs all 8 checks in one command: `demo`, `attacks` and `reconcile` (chain re-derivations, every row prints its source, one block hash cross-checked across three sources) plus `history`, `receipt`, `binding`, `head` and `ledger` (every hash and ML-DSA-65 / SLH-DSA signature verified locally against the pinned keys). A real run: 8/8, 26/26, 8/8, 12/12, 11/11, 6/6, 5/5, 8/8 in about 140 s.
@@ -101,6 +105,8 @@ const gate = await requirePqAttestation({ account });   // { allow, reason }: re
 ```
 
 ## Pinned keys
+
+- Ed25519 co-signer (PVOCS1 approvals): `ac34942be5cd1108a4ad362bae3555f6f95a628cfecd719759beb02d5e9a336b` (key id `954e214112bd0eab`, also at `/api/cosign/key`)
 
 Both key fingerprints are anchored on Concordium testnet in one registerData tx: `PVOK1 + sha256(ML-DSA pk) + sha256(SLH-DSA pk)`, tx `498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984`.
 
