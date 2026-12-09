@@ -84,11 +84,12 @@
   "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)",
   "failed_jobs": [
     "api",
-    "frontend"
+    "frontend",
+    "verify-v3-module"
   ],
-  "checked_commit": "93537937c94da3e68c4c52a18e453261c2f14df4",
-  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48252132154",
-  "checked_at": "2026-12-09T07:33:21.324Z",
+  "checked_commit": "a04165b706f6d534ce9058a1a46914a2f38796eb",
+  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48253254531",
+  "checked_at": "2026-12-09T07:41:23.259Z",
   "red_run_counts": {
     "total": 1392,
     "passing": 1381,
