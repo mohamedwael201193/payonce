@@ -102,6 +102,14 @@ export function createMainnetOverview(deps = {}) {
     const censusOut = m ? {
       generated_at_utc: c.generated_at_utc ?? null, agents_total: m.agents_total, active: m.active, badge_valid_official: m.badge_valid_official,
       distinct_owners: m.distinct_owners, distinct_owners_with_business_id: m.distinct_owners_with_business_id, stale: c.served?.stale ?? null,
+      // Mainnet, read-only: check_payee (identity-only mode) on every distinct owner account of the registered agents,
+      // read from a Concordium node by the 6-hourly census. A distribution of facts, not ratings: UNVERIFIED means no
+      // proven name binding, not a bad agent.
+      ...(c.check_payee_live_on_mainnet_payees?.verdicts ? { verdicts: {
+        checked: Number(c.check_payee_live_on_mainnet_payees.accounts_checked ?? 0),
+        counts: c.check_payee_live_on_mainnet_payees.verdicts,
+        generated_at_utc: c.generated_at_utc ?? null,
+      }, verdicts_label: `mainnet, read-only: check_payee on the ${c.check_payee_live_on_mainnet_payees.accounts_checked} distinct owner accounts of ${c.check_payee_live_on_mainnet_payees.agents_covered ?? m.agents_total} registered agents (node reads, no spend). UNVERIFIED means no proven name binding, not a bad agent.` } : {}),
     } : null;
 
     const reads = MAINNET_SAMPLES.map((s, i) => {
