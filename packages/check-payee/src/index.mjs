@@ -6,8 +6,8 @@ export const DEFAULT_API = 'https://payonce-api-n98a.onrender.com';
 export const OUTCOMES = Object.freeze({
   MATCH: { outcome: 'match', action: 'pay', exit: 0, text: 'Match: pay once, to this account only.' },
   CLOSE_MATCH: { outcome: 'close_match', action: 'ask_human', exit: 2, text: 'Close match: stop and ask a person. Pay only if they confirm.' },
-  NO_MATCH: { outcome: 'no_match', action: 'refuse', exit: 1, text: 'No match: pay nothing.' },
-  UNVERIFIED: { outcome: 'not_possible', action: 'ask_human', exit: 3, text: 'Verification not possible: stop and ask a person. This is not a match.' },
+  NO_MATCH: { outcome: 'no_match', action: 'refuse', exit: 3, text: 'No match: pay nothing.' },
+  UNVERIFIED: { outcome: 'not_possible', action: 'ask_human', exit: 4, text: 'Verification not possible: stop and ask a person. This is not a match.' },
 });
 export const decide = (verdict) => OUTCOMES[String(verdict ?? '').toUpperCase()] ?? OUTCOMES.UNVERIFIED;
 

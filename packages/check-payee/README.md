@@ -33,17 +33,17 @@ The same gate runs as a GitHub Action (`packages/check-payee-action`, `require-a
 | Verdict | Outcome | What the agent does | Exit code |
 |---|---|---|---|
 | `MATCH` | match | pay once, to this account only | 0 |
-| `NO_MATCH` | no match | pay nothing | 1 |
 | `CLOSE_MATCH` | close match | stop, a person decides | 2 |
-| `UNVERIFIED` | verification not possible | stop, a person decides (this is not a match) | 3 |
+| `NO_MATCH` | no match | pay nothing | 3 |
+| `UNVERIFIED` | verification not possible | stop, a person decides (this is not a match) | 4 |
 
 An agent pays only the account whose proven name matches the name it was told to pay.
 
 ## CLI
 
 ```sh
-# an account and the name on the invoice
-npx payonce-check-payee 3okVZTaSqFtzNMZfbst1pyweWMQZBkgTWSp5fqnJTkDtxRLMYJ --name "Acme ApS"
+# one line: an account and the name on the invoice
+npx payonce-check-payee 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB "PayOnce Labs"
 
 # an x402 seller: read its 402 for free, then check its payTo (nothing is paid)
 npx payonce-check-payee x402 https://web-gilt-phi-11.vercel.app/api/packs/rehearsal-btc-150k --name "Oracle Scout"
@@ -54,7 +54,9 @@ npx payonce-check-payee card 3okVZTaSqFtzNMZfbst1pyweWMQZBkgTWSp5fqnJTkDtxRLMYJ
 
 `--network mainnet` (or `CHECK_PAYEE_NETWORK=mainnet`) runs the read-only identity check of a mainnet account: it can never return a match, and nothing is payable from it. Default is `testnet` (full check).
 `--json` prints the full result. `--api <url>` or `CHECK_PAYEE_API` points at another API (default: the hosted PayOnce API).
-Exit codes: 0 match, 1 no match, 2 close match, 3 verification not possible, 64 usage, 70 error.
+The name can also be passed with `--name "..."`.
+The CLI prints one coloured verdict line (green Match, amber Close match, red No match, purple Verification not possible), the names compared and the reasons. Colours are on in a terminal; `NO_COLOR` turns them off, `FORCE_COLOR` or `--color` turns them on.
+Exit codes: 0 match, 2 close match, 3 no match, 4 verification not possible, 64 usage, 70 error (from 0.3.0).
 
 ## Library
 
@@ -80,6 +82,17 @@ The hosted MCP server (Streamable HTTP, read-only) at `https://payonce-api-n98a.
 `check_x402_seller` and `get_payee_card` next to the invoice tools. Add it to any MCP client by URL.
 
 ## GitHub Action
+
+One line from the repo root, passes only on Match:
+
+```yaml
+- uses: mohamedwael201193/payonce@main
+  with:
+    account: 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB
+    name: PayOnce Labs
+```
+
+The x402-seller Action with `require-agent`:
 
 ```yaml
 - uses: mohamedwael201193/payonce/packages/check-payee-action@main

@@ -51,7 +51,7 @@ What the chain enforces, and what it does not: it enforces the payee's signature
 ## 2. The verdict (Verification of Payee)
 
 ```sh
-npx payonce-check-payee 4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin --name "Nour Design Studio"   # exit 0 match, 1 no match, 2 close match, 3 not possible
+npx payonce-check-payee 4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin --name "Nour Design Studio"   # exit 0 match, 2 close match, 3 no match, 4 not possible
 curl -s "https://payonce-api-n98a.onrender.com/api/vop/check?seller=3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr&payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&name=Totally%20Unrelated%20Corp"
 # never MATCH for a name nothing stands behind; every answer carries an evidence_hash (sha256 of the facts used)
 curl -s "https://payonce-api-n98a.onrender.com/api/vop/config"      # contract <13172,0>, module ref, cooling-off, the four verdicts, reject codes -28..-36

@@ -35,6 +35,23 @@
 
 ---
 
+### Add it in one line
+
+```sh
+npx payonce-check-payee 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB "PayOnce Labs"
+```
+
+```yaml
+- uses: mohamedwael201193/payonce@main
+  with:
+    account: 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB
+    name: PayOnce Labs
+```
+
+Both call the live PayOnce check and print one coloured verdict line with the reasons. Exit codes: 0 Match, 2 Close match, 3 No match, 4 Verification not possible; the Action passes the job only on Match.
+
+---
+
 ## Contents
 
 1. [The problem](#the-problem)
@@ -137,7 +154,7 @@ Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/contr
 | Mainnet agent | **#5729 Active** on mainnet registry `<10082,0>` | [/mainnet](https://payonce-tau.vercel.app/mainnet) |
 | x402 paid checks sold on chain | **12** sales at 0.01 CCD · conformance 15/15 and 15/15 on both paid routes | [/api/x402/sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [/api/x402/compliance](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
 | Hosted MCP tools | **15** read-only tools | `https://payonce-api-n98a.onrender.com/mcp` |
-| npm packages | payonce-pq-verify **0.5.4** · payonce-mcp **0.3.0** · payonce-check-payee **0.2.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
+| npm packages | payonce-pq-verify **0.5.4** · payonce-mcp **0.3.0** · payonce-check-payee **0.3.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
 | Registry census (agents that meet a payee check's preconditions) | testnet **11** of 2,085 · mainnet 0 of 5,888 | [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · 9 Dec 2026, 07:54 UTC |
 | Fee sponsor separate from sellers and payer | **yes** (dedicated sponsor `3Fue7Dp3…`) | [/api/sponsor](https://payonce-api-n98a.onrender.com/api/sponsor) |
 | Official badges of the four service agents | 1476 ✓ 1506 ✓ 1488 ✓ 1554 ✓ | [/api/status](https://payonce-api-n98a.onrender.com/api/status) |
@@ -617,7 +634,7 @@ From 0.5.1, when the native gRPC port 20000 does not answer within 5 s, the veri
 **Use `check_payee` in your agent:**
 
 ```sh
-npx payonce-check-payee <account> --name "Acme ApS"        # exit 0 match, 1 no match, 2 close match, 3 not possible
+npx payonce-check-payee <account> "<name>"                 # exit 0 match, 2 close match, 3 no match, 4 not possible
 npx payonce-check-payee x402 <seller url> --name "Seller"  # read a seller's 402 for free, check its payTo
 claude mcp add --transport http payonce https://payonce-api-n98a.onrender.com/mcp   # hosted MCP
 claude mcp add payonce -- npx -y payonce-mcp                                        # local stdio bridge

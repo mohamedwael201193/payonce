@@ -1,0 +1,45 @@
+name: PayOnce check payee
+description: Before a payment, check who is behind a Concordium account. Verification of Payee for AI agents. Passes only on Match; Close match, No match and Verification not possible fail the job. Nothing is paid, no wallet needed.
+author: PayOnce
+branding:
+  icon: user-check
+  color: orange
+inputs:
+  account:
+    description: The Concordium account to be paid
+    required: true
+  name:
+    description: The name on the invoice (who you meant to pay)
+    required: true
+  network:
+    description: testnet (default) or mainnet (read-only identity check)
+    default: testnet
+  api:
+    description: PayOnce API base URL
+    default: https://payonce-api-n98a.onrender.com
+outputs:
+  verdict:
+    description: MATCH, CLOSE_MATCH, NO_MATCH or UNVERIFIED
+    value: ${{ steps.check.outputs.verdict }}
+  outcome:
+    description: match, close_match, no_match or not_possible
+    value: ${{ steps.check.outputs.outcome }}
+  exit-code:
+    description: 0 match, 2 close match, 3 no match, 4 verification not possible
+    value: ${{ steps.check.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - id: check
+      shell: bash
+      # Inputs go through the environment, never into the script text.
+      env:
+        C_ACCOUNT: ${{ inputs.account }}
+        C_NAME: ${{ inputs.name }}
+        C_NETWORK: ${{ inputs.network }}
+        C_API: ${{ inputs.api }}
+        C_DIR: ${{ github.action_path }}
+      run: node "$C_DIR/packages/check-payee/action/run.mjs"

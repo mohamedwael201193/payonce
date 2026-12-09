@@ -1,0 +1,46 @@
+name: one-line-check
+# Dogfood: the root Action (uses: mohamedwael201193/payonce@main) and the one-line CLI npx payonce-check-payee <account> "<name>".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['action.yml', 'packages/check-payee/**', '.github/workflows/one-line-check.yml']
+permissions:
+  contents: read
+jobs:
+  action-match:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        uses: ./
+        with:
+          account: 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB
+          name: PayOnce Labs
+      - name: assert Match
+        env:
+          V: ${{ steps.m.outputs.verdict }}
+          C: ${{ steps.m.outputs.exit-code }}
+        run: echo "verdict=$V exit=$C"; test "$V" = "MATCH" && test "$C" = "0"
+  cli-exit-codes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/checkout@v4
+      - name: one-line CLI from this commit, in a clean directory
+        run: |
+          mkdir -p /tmp/clean && cd /tmp/clean && npm init -y >/dev/null
+          npm install --silent "$GITHUB_WORKSPACE/packages/check-payee"
+          A=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB
+          run() { set +e; npx --no-install payonce-check-payee "$A" "$1"; code=$?; set -e; echo "exit=$code"; test "$code" = "$2"; }
+          run "PayOnce Labs" 0
+          run "PayOnce Lab" 2
+      - name: npx payonce-check-payee@latest from the npm registry, in a clean directory
+        run: |
+          mkdir -p /tmp/clean-npm && cd /tmp/clean-npm
+          A=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB
+          run() { set +e; npx -y payonce-check-payee@latest "$A" "$1"; code=$?; set -e; echo "exit=$code"; test "$code" = "$2"; }
+          run "PayOnce Labs" 0
+          run "PayOnce Lab" 2
