@@ -65,7 +65,7 @@ export function cosignGateFor(bookRef, vopRef, label) {
 }
 
 /** Co-signer hook: approve one pay_ccd payment intent with the dedicated co-sign key (see cosign.mjs). */
-async function cosignPayIntent({ sender, entrypoint, parameter, amount_micro_ccd, book, expires_at, registry_reads = null, registry_checks = null }) {
+export async function cosignPayIntent({ sender, entrypoint, parameter, amount_micro_ccd, book, expires_at, registry_reads = null, registry_checks = null }) {
   const k = payableKeyOf(parameter);
   const doc = await approveIntent({
     rail: 'ccd', entrypoint, payer: sender, book, amount_micro_ccd,
@@ -473,7 +473,7 @@ export function dashboard() {
   if (!dashboardP) {
     dashboardP = (async () => {
       const s = await signers();
-      return createDashboard({ ...dashDeps, payer: s.seller2.address, payCcdSchema: await payCcdSchema() });
+      return createDashboard({ ...dashDeps, payer: s.seller2.address, payCcdSchema: await payCcdSchema(), cosignGate: cosignGateFor(() => DEMO_V3, () => vopDemo, () => v3Label(DEMO_V3)), cosignApprove: cosignPayIntent });
     })().catch((e) => { dashboardP = null; throw e; });
   }
   return dashboardP;

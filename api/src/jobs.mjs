@@ -250,10 +250,27 @@ async function runCcd(job) {
     }
     await setStep(job, 'check_agent', 'ok', `Agent token ${view.agentToken} Active on <12802,0>; payer balance covers the payment.`, { layer: 'chain' });
 
+    // Same co-signer registry gate as the sponsored path: the payer agent (CIS-8004 <12802,0>, finalized block), the seller
+    // agent on the payable and the payee verdict (Match) are read live before the approval is signed.
+    const { registryGate } = await import('./cosign-gate.mjs');
+    const { recordRefusal } = await import('./cosign.mjs');
+    const routes = await import('./vop-routes.mjs');
+    let gate = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      gate = await registryGate({ payer: PAYER_ADDRESS, payable: { seller, payable_id: String(job.payable_id), payee: view.payee ?? seller, agent_token: view.agentToken, amount: view.amount }, vop: routes.vop, book: `<${REGISTRY.index},${REGISTRY.subindex}>` });
+      if (gate.ok || gate.code !== 'registry_unavailable') break;
+      await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+    }
+    job.cosign_gate = { ok: gate.ok, code: gate.code, payer_kind: gate.reads?.payer_kind ?? null, checks: gate.checks };
+    if (!gate.ok) {
+      const r = await recordRefusal({ code: gate.code, intent: { rail: 'ccd', entrypoint: 'pay_ccd', payer: PAYER_ADDRESS, book: `<${REGISTRY.index},${REGISTRY.subindex}>`, seller, payable_id: String(job.payable_id) }, reads: gate.reads }, { ledger: routes.ledger }).catch(() => null);
+      await setStep(job, 'check_agent', 'refused', `The co-signer refuses: ${gate.checks.filter((c) => !c.ok).map((c) => c.label).join('; ')}. Nothing was signed or sent.`, { layer: 'co_signer', refusal_id: r?.id ?? null });
+      return await finishJob(job, 'refused', 'refused');
+    }
     try {
-      const ap = await approveIntent({ rail: 'ccd', entrypoint: 'pay_ccd', payer: PAYER_ADDRESS, book: `<${REGISTRY.index},${REGISTRY.subindex}>`, amount_micro_ccd: String(view.amount), seller, payable_id: String(job.payable_id), payee: view.payee ?? null },
-        { checks: [{ id: 'vendor_list', ok: true, label: vendor.reason }, { id: 'status', ok: true, label: 'The payable is unpaid and the preflight checks passed' }] });
-      job.cosign = { approval_id: ap.id, key_id: ap.key_id, verify: `/api/cosign/approval/${ap.id}` };
+      const ap = await approveIntent({ rail: 'ccd', entrypoint: 'pay_ccd', payer: PAYER_ADDRESS, book: `<${REGISTRY.index},${REGISTRY.subindex}>`, amount_micro_ccd: String(view.amount), seller, payable_id: String(job.payable_id), payee: view.payee ?? null, registry_reads: gate.reads },
+        { ledger: routes.ledger, checks: [...gate.checks, { id: 'vendor_list', ok: true, label: vendor.reason }, { id: 'status', ok: true, label: 'The payable is unpaid and the preflight checks passed' }] });
+      job.cosign = { approval_id: ap.id, key_id: ap.key_id, verify: `/api/cosign/approval/${ap.id}`, registry_checked: true, ...(ap.ledger ? { ledger: ap.ledger } : {}) };
     } catch (e) {
       await setStep(job, 'check_agent', 'refused', 'The co-signer could not approve this payment intent; nothing was sent.', { layer: 'co_signer' });
       return await finishJob(job, 'refused', 'refused');

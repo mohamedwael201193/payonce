@@ -121,6 +121,36 @@ export async function approvalByPayable(seller, id, kv = { get: kvGet }) {
   return a?.value ?? a ?? null;
 }
 
+
+/** The approval's PQ ledger row and the first signed history root whose tree covers it (root null while pending). */
+export async function ledgerContext(doc, { kv = { get: kvGet }, history = null } = {}) {
+  const seq = doc?.ledger?.seq ?? null;
+  if (!seq) return { ledger_row: null, root: null, inclusion: null };
+  const row = unwrapKv(await kv.get('vop_ledger', `e:${String(seq).padStart(10, '0')}`).catch(() => null));
+  let root = null;
+  try {
+    const h = history ?? (await import('./history-wiring.mjs')).history;
+    const l = await h.list({ limit: 500 });
+    const cover = (l.roots ?? []).filter((x) => Number(x.tree_size) >= Number(seq)).sort((a, b) => a.n - b.n)[0] ?? null;
+    if (cover) root = { n: cover.n, tree_size: cover.tree_size, anchor_tx: cover.anchor?.tx_hash ?? cover.anchor_tx ?? null, inclusion: `/api/history/inclusion/${seq}?root=${cover.n}` };
+  } catch { root = null; }
+  return { ledger_row: row ?? null, root, inclusion: `/api/history/inclusion/${seq}`, ...(root ? {} : { root_status: 'pending: the next history root covers this approval' }) };
+}
+const unwrapKv = (r) => r?.value ?? r;
+
+
+/** What the co-signer checked before signing, in plain positive words, for receipts and the UI. */
+export function checksSummary(reads) {
+  if (!reads) return null;
+  const checks = (reads.checks ?? []).map((c) => ({ id: c.id, ok: !!c.ok, label: c.label, ...(c.detail ? { detail: c.detail } : {}) }));
+  const kind = reads.payer_kind ?? (reads.payer_agent ? 'agent' : 'wallet');
+  const passed = checks.filter((c) => c.ok).length;
+  const headline = kind === 'agent'
+    ? `Registry-checked approval: payer agent ${reads.payer_agent?.token_id ?? ''} Active on CIS-8004 ${reads.registry}, badge valid, card hash matches, agentWallet is the paying account; seller agent Active with a valid badge; payee verdict Match.`
+    : `Registry-checked approval: the paying account is a Concordium wallet account; seller agent ${reads.seller_agent?.token_id ?? ''} Active on CIS-8004 ${reads.registry} with a valid badge; payee verdict Match.`;
+  return { registry_checked: checks.length > 0 && passed === checks.length, payer_kind: kind, headline, passed, total: checks.length, checks, registry: reads.registry, finalized_block: reads.payer_agent?.block_hash ?? reads.seller_agent?.block_hash ?? reads.payer_wallet_account?.finalized_block ?? null, reads_sha256: reads.reads_sha256 ?? null };
+}
+
 export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }) {
   const unwrap = (r) => r?.value ?? r;
   const withCheck = (doc) => ({ approval: doc, verification: verifyApproval(doc, cosignKey()?.public_key_hex ?? doc.public_key_hex), published_key: publicCosignInfo() });
@@ -128,16 +158,16 @@ export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }
     ['GET', /^\/api\/cosign\/key$/, async (req, res) => sendJson(res, 200, publicCosignInfo())],
     ['GET', /^\/api\/cosign\/approval\/([0-9a-f]{32})$/, async (req, res, m) => {
       const d = unwrap(await kvGet('cosign', `a:${m[1]}`).catch(() => null));
-      return d ? sendJson(res, 200, withCheck(d)) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval with that id.');
+      return d ? sendJson(res, 200, { ...withCheck(d), ...(await ledgerContext(d)) }) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval with that id.');
     }],
     ['GET', /^\/api\/cosign\/payable\/([1-9A-HJ-NP-Za-km-z]{50})\/(\d{1,19})$/, async (req, res, m) => {
       const d = await approvalByPayable(m[1], m[2]);
-      return d ? sendJson(res, 200, withCheck(d)) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
+      return d ? sendJson(res, 200, { ...withCheck(d), ...(await ledgerContext(d)) }) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
     }],
     ['GET', /^\/api\/cosign\/latest$/, async (req, res) => {
       const ref = unwrap(await kvGet('cosign', 'latest').catch(() => null));
       const d = ref?.id ? unwrap(await kvGet('cosign', `a:${ref.id}`).catch(() => null)) : null;
-      return d ? sendJson(res, 200, withCheck(d)) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval yet.');
+      return d ? sendJson(res, 200, { ...withCheck(d), ...(await ledgerContext(d)) }) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval yet.');
     }],
     ['GET', /^\/api\/cosign\/refusals$/, async (req, res) => sendJson(res, 200, { refusals: unwrap(await kvGet('cosign', 'refusals').catch(() => null)) ?? [], note: 'Refused intents: nothing was signed. GET /api/cosign/refusal/{id} for what the co-signer read.' })],
     ['GET', /^\/api\/cosign\/refusal\/([0-9a-f]{32})$/, async (req, res, m) => {
@@ -149,8 +179,7 @@ export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }
       if (!k) return apiError(res, 404, 'no_approval', 'app', 'Could not resolve that reference to a payable.');
       const d = await approvalByPayable(k.seller, k.payable_id);
       if (!d) return apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
-      const row = d.ledger?.seq ? unwrap(await kvGet('vop_ledger', `e:${String(d.ledger.seq).padStart(10, '0')}`).catch(() => null)) : null;
-      return sendJson(res, 200, { ...withCheck(d), resolved: k, ledger_row: row ?? null });
+      return sendJson(res, 200, { ...withCheck(d), resolved: k, ...(await ledgerContext(d)) });
     }],
     ['POST', /^\/api\/cosign\/verify$/, async (req, res) => {
       const body = await readBody(req, 32 * 1024);

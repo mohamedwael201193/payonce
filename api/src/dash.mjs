@@ -282,6 +282,22 @@ export function createDashboard(deps) {
       if (!r1.ok) throw new Error(`register_payable was refused (reject ${r1.reject}, ${r1.hash})`);
       await persistDashInvoice(j.payable_id, invoiceText);
       const key = serPayableKey({ seller, payable_id: j.payable_id }).toString('hex');
+      // Co-signer registry gate before the reference payer agent signs: payer agent, seller agent and payee verdict, read live.
+      if (deps.cosignGate) {
+        let g = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          g = await deps.cosignGate({ sender: payer, parameter: key, name: j.name });
+          if (g.ok || g.code !== 'registry_unavailable') break;
+          await sleep(2500 * (attempt + 1));
+        }
+        if (!g.ok) {
+          await save(j, { stage: 'refused', error: `The co-signer refuses: ${g.checks.filter((c) => !c.ok).map((c) => c.label).join('; ')}. Nothing was signed or sent.`, cosign_refusal_id: g.refusal_id ?? null });
+          await addRecord(j.payee, { at: iso(now()), role: 'refused', counterparty: payer, amount_display: microToDisplay(j.amount_micro), verdict: check.verdict, tx_hash: null, note: 'the co-signer refused before signing' });
+          return;
+        }
+        const ap = await deps.cosignApprove({ sender: payer, entrypoint: 'pay_ccd', parameter: key, amount_micro_ccd: String(j.amount_micro), book: deps.bookLabel, registry_reads: g.reads, registry_checks: g.checks });
+        await save(j, { cosign: { approval_id: ap.approval_id, key_id: ap.key_id, verify: ap.verify, registry_checked: true } });
+      }
       const r2 = await op(`pay:${j.job_id}`, 'payer', () => chain.sign('payer', 'pay_ccd', key, BigInt(j.amount_micro), policy.payEnergy + 6000n), (h) => save(j, { pay_tx_pending: h }));
       if (r2.ok) {
         await save(j, { stage: 'paid', pay_tx: r2.hash });

@@ -37,7 +37,7 @@ export function agentRead(r, role) {
   };
 }
 
-const ORDER = ['payer_registered', 'payer_active', 'payer_badge', 'payer_card', 'payer_wallet', 'seller_active', 'seller_badge', 'payee_match'];
+const ORDER = ['payer_wallet_account', 'payer_registered', 'payer_active', 'payer_badge', 'payer_card', 'payer_wallet', 'seller_active', 'seller_badge', 'payee_match'];
 const CODE = { payer_registered: 'agent_not_registered', payer_active: 'agent_revoked', payer_badge: 'agent_badge_invalid', payer_card: 'agent_card_stale', payer_wallet: 'agent_wallet_mismatch', seller_active: 'seller_agent_inactive', seller_badge: 'seller_badge_invalid', payee_match: 'payee_not_match' };
 
 /**
@@ -67,6 +67,10 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
   ]);
   const payerIsAgent = declared != null || p?.token_id != null;
   const pr = payerIsAgent ? agentRead(p, 'payer agent') : null;
+  // Wallet payer with no agent on the registry: say exactly which check was made about the paying account.
+  const payerBlock = p?.finalized_block ?? null;
+  const payerWalletRead = !payerIsAgent ? { registry: REGISTRY, finalized_block: payerBlock, agent_found: false,
+    label: `The paying account ${payer} holds no agent on the CIS-8004 registry ${REGISTRY} at finalized block ${String(payerBlock ?? '?').slice(0, 12)}…: it pays as a Concordium wallet account, and the co-signer checks the seller agent and the payee verdict` } : null;
   if (pr && !pr.agent_wallet && pr.token_id != null) { pr.agent_wallet = await walletOf(pr.token_id).catch(() => null); if (pr.agent_wallet) pr.agent_wallet_source = 'registry MCP get_agent_wallet'; }
   const sr = agentRead(s, 'seller agent');
   if (payerIsAgent) {
@@ -76,6 +80,7 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
     push('payer_card', st(p, 3) === 'ok', 'Payer agent card hash equals the on-chain metadata hash', `card ${String(pr?.card_sha256 ?? '-').slice(0, 12)}… / on-chain ${String(pr?.on_chain_metadata_hash ?? '-').slice(0, 12)}…`);
     push('payer_wallet', !!pr?.agent_wallet && pr.agent_wallet === payer, "The paying account is the payer agent's agentWallet", `agentWallet=${pr?.agent_wallet ?? 'none'}, payer=${payer}`);
   }
+  if (!payerIsAgent) push('payer_wallet_account', true, 'Payer is a Concordium wallet account with no agent on the registry: the seller agent and the payee verdict are checked before signing', payerBlock ? `finalized block ${String(payerBlock).slice(0, 12)}…` : null);
   push('seller_active', sr?.status === 'Active' && st(s, 1) === 'ok', `Seller agent ${sellerToken ?? '-'} on the payable is registered and Active`, `status=${sr?.status ?? 'unread'}`);
   push('seller_badge', sr?.badge_valid === true, 'Seller agent Concordium badge is valid', `badge_valid=${sr?.badge_valid}`);
   push('payee_match', pv?.verdict === 'MATCH' && pv?.payable === true, 'Payee verdict for the payable is Match and payable', `verdict=${pv?.verdict ?? pv?.error ?? '-'}`);
@@ -89,7 +94,7 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
   const code = failed.length ? (upstream.length && !hardFail ? 'registry_unavailable' : CODE[failed[0].id]) : null;
   const reads = {
     format: 'PVOCR1', read_at: now().toISOString(), registry: REGISTRY, payer, payer_kind: payerIsAgent ? 'agent' : 'wallet',
-    payer_agent: pr, seller_agent: sr,
+    payer_agent: pr, ...(payerWalletRead ? { payer_wallet_account: payerWalletRead } : {}), seller_agent: sr,
     payable: payable ? { book, seller: payable.seller, payable_id: String(payable.payable_id ?? ''), payee: payable.payee, amount_micro_ccd: payable.amount != null ? String(payable.amount) : null, agent_token: sellerToken } : null,
     payee_verdict: { verdict: pv?.verdict ?? null, payable: pv?.payable ?? false, evidence_hash: pv?.evidence_hash ?? null, name_checked: pv?.name_checked ?? null, name_source: pv?.name_source ?? null },
     checks,

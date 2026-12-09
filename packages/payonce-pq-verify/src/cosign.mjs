@@ -40,7 +40,10 @@ export async function checkCosign({ api, ref = null, pin = COSIGN_PIN, fetchImpl
       row(/^[0-9a-f]{64}$/.test(String(a.block_hash)) && a.status === 'Active', `Payer agent ${a.token_id}: Active at finalized block ${String(a.block_hash).slice(0, 12)}…`, ['ed25519'], `owner ${a.owner}`);
       row(a.badge_valid === true && a.card_sha256 && a.card_sha256 === a.on_chain_metadata_hash, 'Payer agent: badge valid, card hash equals the on-chain metadata hash', ['ed25519'], String(a.card_sha256).slice(0, 16));
       row(a.agent_wallet === intent.payer, "The paying account is the payer agent's agentWallet", ['ed25519'], String(a.agent_wallet));
-    } else row(true, 'Payer is a wallet account (no agent entry declared)', ['ed25519'], intent.payer);
+    } else {
+      const w = r.payer_wallet_account;
+      row(!w || (w.agent_found === false && /^[0-9a-f]{64}$/.test(String(w.finalized_block))), 'Payer is a Concordium wallet account: the registry was read at a finalized block and holds no agent for it; the seller agent and the payee verdict are the checks before signing', ['ed25519'], w ? `finalized block ${String(w.finalized_block).slice(0, 12)}…` : intent.payer);
+    }
     const s = r.seller_agent ?? {};
     row(s.status === 'Active' && s.badge_valid === true, `Seller agent ${s.token_id}: Active, badge valid`, ['ed25519'], String(s.block_hash).slice(0, 12));
     row(r.payee_verdict?.verdict === 'MATCH' && r.payee_verdict?.payable === true, 'Payee verdict recorded before signing: Match', ['ed25519'], String(r.payee_verdict?.evidence_hash ?? '').slice(0, 16));

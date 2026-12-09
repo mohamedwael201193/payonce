@@ -17,6 +17,7 @@ import { tidyAmount } from './format'
 import { sellerName, type PayableKey, type SellerInfo } from './keys'
 import { PUBLIC_API_BASE, receiptCommands } from './verifier'
 import { PqSignatureRow } from './PqSignature'
+import { CoSignRow } from './CoSignRow'
 import '../shell/shell-pages.css'
 import { Button, Card, CopyButton, ExplorerTx, KeyValue, Notice, StatusPill, useExplorerBase } from './ui'
 import { MandateCaps } from '../shell/Mandate'
@@ -188,6 +189,8 @@ export function ReceiptView({
           ) : null}
         </div>
       ) : null}
+
+      <CoSignRow payableId={receipt.payable_id} seller={receipt.seller ?? null} />
 
       <PqSignatureRow txs={receipt.txs.map((t) => t.tx_hash)} />
 

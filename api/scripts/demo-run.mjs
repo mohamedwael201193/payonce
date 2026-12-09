@@ -34,8 +34,10 @@ const S = await signers();
 const SELLER = S.owner; const BUYER = S.sellerB;
 const NAME = 'PayOnce Labs';
 const STANDIN = { account: SELLER.address, legal_name: NAME, country: 'DK', label: 'TESTNET STAND-IN: this name is declared by PayOnce for its own test account, not proven by a business identity (Test IDP (Business))' };
-const relayer = createRelayer({ grpc: async () => c, sponsor: async () => S.owner });
-const vop = createVopService({ grpc: async () => c, kv: { get: kvGet, put: kvPut }, verifyPresentation: verifyPresentationKeyless });
+const routes = await import('../src/vop-routes.mjs');
+// Same co-signer registry gate as the API's sponsored path: the payer agent, the seller agent and the payee verdict are read live before the approval is signed.
+const relayer = createRelayer({ grpc: async () => c, sponsor: async () => S.owner, book: V3, cosign: routes.cosignPayIntent, cosignGate: routes.cosignGateFor(() => V3, () => vop, () => v3Label()) });
+const vop = createVopService({ grpc: async () => c, kv: { get: kvGet, put: kvPut }, verifyPresentation: verifyPresentationKeyless, book: V3 });
 const ERR = { '-5': 'WrongStatus', ...V3_ERRORS };
 const log = { contract: v3Label(), started_at: new Date().toISOString(), txs: {} };
 

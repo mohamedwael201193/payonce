@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { grpcWebProxy } from '../../tools/grpcweb-proxy/server.mjs';
 import { cpqrRoutes } from './cpqr.mjs';
 import { historyRoutes, startHistoryLoop } from './history-wiring.mjs';
-import { cosignRoutes, publicCosignInfo, approvalByPayable, verifyApproval } from './cosign.mjs';
+import { cosignRoutes, publicCosignInfo, approvalByPayable, verifyApproval, ledgerContext, checksSummary } from './cosign.mjs';
 import { readFileSync } from 'node:fs';
 import { CredentialRegistrationId } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
@@ -1782,7 +1782,11 @@ async function coSignaturePointer(receipt) {
     const d = await approvalByPayable(receipt.seller, String(receipt.payable_id));
     if (!d) return null;
     const v = verifyApproval(d, d.public_key_hex);
-    return { approval_id: d.id, key_id: d.key_id, public_key_hex: d.public_key_hex, signed_at: d.intent?.signed_at ?? null, signature_valid: v.valid, verify_url: `/api/cosign/approval/${d.id}`, verify_post: '/api/cosign/verify' };
+    const reads = d.intent?.registry_reads ?? null;
+    const ctx = await ledgerContext(d).catch(() => ({}));
+    return { approval_id: d.id, key_id: d.key_id, public_key_hex: d.public_key_hex, signed_at: d.intent?.signed_at ?? null, signature_valid: v.valid, verify_url: `/api/cosign/approval/${d.id}`, verify_post: '/api/cosign/verify',
+      checks_summary: checksSummary(reads), registry_reads: reads, ledger: d.ledger ?? null, root: ctx.root ?? null, ...(ctx.root_status ? { root_status: ctx.root_status } : {}),
+      verify_cli: `npx payonce-pq-verify cosign ${d.intent?.seller}:${d.intent?.payable_id}` };
   } catch { return null; }
 }
 
