@@ -52,6 +52,8 @@ export const MAINNET_ROUTES = Object.freeze([
   'GET /api/mainnet/pay/check?payer=<account>',
   'GET /api/mainnet/tx/<hash>',
   'POST /api/mainnet/vop/proof {payee, presentation}',
+  'GET /api/mainnet/pay/tx?payer=<account>&name=<invoice payee name>&payable_id=2',
+  'GET /api/controls?network=mainnet',
   'GET /api/vop/check?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/check-payee?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/history?network=mainnet',
@@ -157,7 +159,7 @@ export function mainnetNotServed(pathname) {
 }
 
 /** Paths that answer ?network=mainnet themselves (they read the parameter). */
-const MAINNET_SELF = [/^\/api\/vop\/check$/, /^\/api\/check-payee$/, /^\/api\/mainnet(\/.*)?$/, /^\/api\/census(\/.*)?$/, /^\/api\/cosign\/key$/, /^\/api\/network$/, /^\/api\/vop\/config$/];
+const MAINNET_SELF = [/^\/api\/vop\/check$/, /^\/api\/check-payee$/, /^\/api\/mainnet(\/.*)?$/, /^\/api\/census(\/.*)?$/, /^\/api\/cosign\/key$/, /^\/api\/network$/, /^\/api\/vop\/config$/, /^\/api\/controls$/, /^\/api\/registry\/lookalikes$/, /^\/api\/cis8\/key$/];
 
 /** Returns a handler result for a mainnet request, or null to let the normal (testnet) routing run. */
 export async function routeMainnet(req, url, { sendJson, fetchImpl = fetch } = {}, res) {

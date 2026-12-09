@@ -27,7 +27,7 @@ export const OUR_AGENTS = Object.freeze([
   { network: 'testnet', token: 1488, role: 'Buyer (payer) agent' },
   { network: 'testnet', token: 1714, role: 'Business-owned agent (Test IDP Business)' },
   { network: 'testnet', token: 1553, role: 'Open seller agent' },
-  { network: 'mainnet', token: 5729, role: 'Mainnet agent (read-only)' },
+  { network: 'mainnet', token: 5729, role: 'Mainnet seller agent (payee book <10115,0>)' },
 ]);
 /** Accounts PayOnce operates. Used only to prove an "outside" agent is not ours. */
 export const OUR_ACCOUNTS = Object.freeze(new Set([
