@@ -133,3 +133,13 @@ export async function watchBrowserWallet(onAccount: (a: string | null) => void, 
     return () => {}
   }
 }
+
+/** Genesis hash of the chain the extension is on (undefined when it does not say). */
+export async function selectedChainGenesis(): Promise<string | undefined> {
+  try {
+    const api = await detectConcordiumProvider(800)
+    return (await api.getSelectedChain().catch(() => undefined)) ?? undefined
+  } catch {
+    return undefined
+  }
+}

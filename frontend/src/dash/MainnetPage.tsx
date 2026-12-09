@@ -10,6 +10,7 @@ import { Stamp, CheckTicks } from './motion'
 import { VERDICT_TEXT, type Verdict } from './contracts'
 import './dash.css'
 import './mainnet.css'
+import { MainnetPay } from './MainnetPay'
 import '../net/network.css'
 
 const API = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
@@ -57,7 +58,7 @@ type BookTx = { step: string; tx: string; links: { ccdscan: string; explorer: st
 type Live<T> = { ok: boolean; value?: T; error?: string }
 type MainnetBookRead = {
   read_at: string
-  book: { contract: string; module_ref: string; registry: string; agent_token: number; seller: string; instance_url: string; payable: { payable_id: number; amount_micro_ccd: string; doc: string; doc_sha256: string }; payee_record: { url: string; sha256: string }; txs: BookTx[] }
+  book: { contract: string; module_ref: string; registry: string; agent_token: number; seller: string; instance_url: string; payable: { payable_id: number; amount_micro_ccd: string; doc: string; doc_sha256: string }; payee_record: { url: string; kind?: string; proof_anchor?: string }; txs: BookTx[] }
   live: {
     payee_binding: Live<{ status: string; version: number } | null>
     payable_1: Live<{ status: { tag: string } } | null>
@@ -92,7 +93,7 @@ function MainnetBook() {
         <dl className="mn-kv" data-testid="mainnet-book">
           <dt>Contract</dt><dd><a href={b.book.instance_url} target="_blank" rel="noreferrer"><code>{b.book.contract}</code></a> · module <code>{short(b.book.module_ref, 8)}</code></dd>
           <dt>Registry read</dt><dd><code>{b.book.registry}</code> agent #{b.book.agent_token}: {b.live.seller_agent.ok && b.live.seller_agent.value ? <b>{b.live.seller_agent.value.status}</b> : '–'}</dd>
-          <dt>Payee binding</dt><dd data-testid="mainnet-book-binding">{b.live.payee_binding.ok && b.live.payee_binding.value ? <><b>{b.live.payee_binding.value.status}</b> · version {b.live.payee_binding.value.version} · <a href={b.book.payee_record.url} target="_blank" rel="noreferrer">payee record</a></> : '–'}</dd>
+          <dt>Payee binding</dt><dd data-testid="mainnet-book-binding">{b.live.payee_binding.ok && b.live.payee_binding.value ? <><b>{b.live.payee_binding.value.status}</b> · version {b.live.payee_binding.value.version} · {b.book.payee_record.kind ?? 'payee record'}{b.book.payee_record.proof_anchor ? <> · anchor <code>{short(b.book.payee_record.proof_anchor, 8)}</code></> : null}</> : '–'}</dd>
           <dt>Payable #{b.book.payable.payable_id}</dt><dd data-testid="mainnet-book-payable">{ccd(b.book.payable.amount_micro_ccd)} · {b.live.payable_1.ok && b.live.payable_1.value ? <b>{b.live.payable_1.value.status.tag}</b> : '–'} · <a href={b.book.payable.doc} target="_blank" rel="noreferrer">invoice</a></dd>
           <dt>Contract balance</dt><dd data-testid="mainnet-book-balance">{b.live.instance.ok && b.live.instance.value ? <b>{ccd(b.live.instance.value.amount_micro_ccd)}</b> : '–'}</dd>
           <dt>Mainnet transactions</dt><dd><ul className="mn-txs">{b.book.txs.map((t) => <li key={t.tx}>{t.step}: <a href={t.links.ccdscan} target="_blank" rel="noreferrer"><code>{short(t.tx, 8)}</code></a></li>)}</ul></dd>
@@ -263,6 +264,7 @@ export function MainnetPage() {
             <LiveCheck />
 
             <MainnetBook />
+            <MainnetPay payableId={2} invoiceUrl="/proofs/mainnet/invoice_2.txt" />
             <HistoryAnchor />
 
             <section className="ds-card mn-card" aria-labelledby="mn-pilot">

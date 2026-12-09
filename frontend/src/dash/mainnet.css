@@ -30,3 +30,5 @@
 @media (max-width: 760px) { .mn-form { grid-template-columns: 1fr; } .mn-kv { grid-template-columns: 1fr; gap: 2px 0; } .mn-kv dt { border-bottom: 0; padding-bottom: 0; } }
 .mn .ds-crumb a { color: #fff; }
 .mn-read .ds-ticks { align-self: flex-start; padding: 2px 4px; }
+.mn-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
+#mn-pay-card .mn-form { grid-template-columns: 2fr auto; }
