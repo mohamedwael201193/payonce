@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-09T12:37:31.532Z",
+ "checked_at": "2026-12-09T18:30:32.417Z",
  "pass": 41,
  "total": 41,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 2085/5888 vs indexer 2119/5919"
+   "detail": "census 2118/5919 vs indexer 2166/5919"
   },
   {
    "id": "L12",
@@ -79,13 +79,13 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.7 h"
+   "detail": "HTTP 200 source github age 4.8 h"
   },
   {
    "id": "L14",
    "claim": "npm: payonce-check-payee and payonce-mcp are published (>= 0.1.2)",
    "result": "PASS",
-   "detail": "payonce-check-payee 0.2.0, payonce-mcp 0.3.0"
+   "detail": "payonce-check-payee 0.3.0, payonce-mcp 0.3.0"
   },
   {
    "id": "L15",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "28266 entries, 67 anchors"
+   "detail": "29527 entries, 74 anchors"
   },
   {
    "id": "L18",
@@ -139,7 +139,7 @@
    "id": "L23",
    "claim": "Red team: every attack in the live scorecard is refused with the expected answer (passed = total, no wallet)",
    "result": "PASS",
-   "detail": "40/40, 18 distinct chain codes"
+   "detail": "41/41, 18 distinct chain codes"
   },
   {
    "id": "L24",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1392 passing, 8 skipped of 1400 at d457ee97"
+   "detail": "1401 passing, 8 skipped of 1409 at 9a68a1ee"
   },
   {
    "id": "L31",
@@ -247,9 +247,9 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 54569d51, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized cd8c0892, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48303453544",
- "commit": "3cc96cd9a2c2f8547e2b8dae1349ee3c4f23e0bb"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48374562382",
+ "commit": "d00adbbab416fa2bc051a0b7851930eb88768ea8"
 }
