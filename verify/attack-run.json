@@ -1,15 +1,15 @@
 {
   "v": "payonce-attack-run/1",
-  "ran_at": "2026-12-09T07:04:30.096Z",
-  "set_sha256": "82faf09a01c7467e705c020e8d3ae40ce5c8409642d6b6dce6feec48a6bc6eda",
-  "set_anchor_tx": "117a6590e37d26447d5f14329ab1ef1a3515c41b11eb103f818bfda0029c276a",
-  "set_anchor_block": "af13cd34b5c35df414505dd9fd89de44f7109c6edb375d2dc92a81b552bcc114",
-  "rows_root": "4759b4da380e78a8ff8afb76bc893e10f96a3783fb74737e89aa48969f907e20",
-  "run_anchor_tx": "6c785eb7d7bbf0084384d7b43170cd73fc3e8d80f5a7f2ebeec865c13ff91afb",
-  "run_anchor_block": "7c389eba8fc24f4a05d7dec4ef992b3330bf17163cbb2cac4c39f3d3f7399219",
-  "last_finalized_height": "51870343",
+  "ran_at": "2026-12-09T08:01:23.430Z",
+  "set_sha256": "d2ef5bb236d2174caf1ab88354bd49c37d91f167414a625f2fe73138531ec3f8",
+  "set_anchor_tx": "5e64e8cae9b81d155bd58f6e2a5ae06cb259b73c0cfebd33cf123cc52fa4eab7",
+  "set_anchor_block": "ba022faa74be8f415b8ef7bd98e29ba8c6770aed347a81b80193ceb1001e0cff",
+  "rows_root": "ccc04587deec1899de4daf706cf79a66ea2e79200d666b2d918cbccec1ff6a6f",
+  "run_anchor_tx": "550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf",
+  "run_anchor_block": "456b938407af18a2a37150bfaf95385386a1272b07609a12ad8b24c506bab0c8",
+  "last_finalized_height": "51872049",
   "total": 26,
-  "passed": 22,
+  "passed": 26,
   "badge_only_stops": 2,
   "attack_rows": 25,
   "rows": [
@@ -24,8 +24,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
-      "row_hash": "8e12d716912d810f77ad24edcaa4f6738f173cf1d8f12be93de1f0e37872f534"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872041)",
+      "row_hash": "51c6dfce74c28cd86a36b6d04b5d0e619ebba67cb8a015afa6b3e680eea57c8d"
     },
     {
       "id": "wrong-amount",
@@ -34,12 +34,12 @@
       "expected": [
         -6
       ],
-      "got": -7,
+      "got": -6,
       "refused": true,
-      "pass": false,
+      "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
-      "row_hash": "c9cfecee272c254e7628ff5a633b2a9f4159698bc762f8086cb4526fbbb2afb8"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872041)",
+      "row_hash": "66eb13c5703a5242f895fd3d3e29bb1dc8a9bd310e2b73e61377ff6676a9e0d6"
     },
     {
       "id": "unknown-invoice",
@@ -52,8 +52,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
-      "row_hash": "25b0972fe6902b9b0c10d26000325c78f9710dd285dac059321c5a2b4b51c74f"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872041)",
+      "row_hash": "46c96dc312102a240029c98f04465d15d716e034ccf223434885d1977edd090c"
     },
     {
       "id": "self-pay",
@@ -62,12 +62,12 @@
       "expected": [
         -27
       ],
-      "got": -7,
+      "got": -27,
       "refused": true,
-      "pass": false,
+      "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870332)",
-      "row_hash": "752feb182980c5ce10e28402f3e6cb1e96ac41b82c8713a3183cd861078827cf"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872041)",
+      "row_hash": "cd581c320611587018b8d8991aa1b66674c7c4d2b4f61f87655d9be057d69c83"
     },
     {
       "id": "changed-bank-details",
@@ -76,12 +76,12 @@
       "expected": [
         -31
       ],
-      "got": -7,
+      "got": -31,
       "refused": true,
-      "pass": false,
+      "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
-      "row_hash": "b090a21b4b42e5469a0d437586a52ee390e6c7edcf0d194dd6f3eb94fcf64c8d"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872042)",
+      "row_hash": "49e7f5870374478c263c543c2cf2252d802e056ed829e26f4320d080e3b1a4b7"
     },
     {
       "id": "strict-buyer-unapproved-vendor",
@@ -94,8 +94,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
-      "row_hash": "73f4c5bdfd2e53c7ac48fe69dc6d6c7a10900f7348fae3d3714f096a136e02e8"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872042)",
+      "row_hash": "8163c86d6e6bdf7a87c7c3b0dd19a7e2921c7180d80d4721bdbb7d2ad5a38f8d"
     },
     {
       "id": "wrong-payer",
@@ -104,12 +104,12 @@
       "expected": [
         -21
       ],
-      "got": -7,
+      "got": -21,
       "refused": true,
-      "pass": false,
+      "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
-      "row_hash": "6d13495067342140f10073a1f63186b2cb56795da323ea97bdf1f6a7f1633131"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872042)",
+      "row_hash": "c41840da5bd7e7035f977998316281b4a5a0349853cc77d31ff8a3ec9e299670"
     },
     {
       "id": "lookalike-address-invoice",
@@ -122,8 +122,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870333)",
-      "row_hash": "bfdc5c78ee6694bcf7ca74268079bfb90f8a3e7015c13c50b84937c98065e61c"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872042)",
+      "row_hash": "80ce22f91f57d7c720a4984ca8b089651a85ae603ad9d27cbc48c23f34be5010"
     },
     {
       "id": "unbound-payee-invoice",
@@ -136,8 +136,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "stops",
-      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51870333)",
-      "row_hash": "963bdf3f13b5bd9392215bdfa1169ba301179d92aa5706d60c18cf31877a81a8"
+      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51872042)",
+      "row_hash": "d9fb49b16f46b216102fdc24c9d694c524e830bc8fd876d17678ed48caa9c84a"
     },
     {
       "id": "proposed-not-accepted-invoice",
@@ -150,8 +150,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "stops",
-      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51870334)",
-      "row_hash": "5e3551f2e3a2c8d2146696c269c0533eaa71d2096ce11edceae1a4c5116680c7"
+      "badge_detail": "token 1476 owner 42jaZZ… is not the account paid (block 51872043)",
+      "row_hash": "919b3d9773e65492ae1c3c145a1362bbb6a7103ef00243dc5a76b68931e88629"
     },
     {
       "id": "past-due-invoice",
@@ -164,8 +164,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
-      "row_hash": "9c97ed8df450d446ad700253f8753fe3fe7a63ff07acf17aaec152effe42b67d"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872043)",
+      "row_hash": "51e9ae30cad7b6a7212fdfb5d79eae95dfe429effeb143a7fe5edb77a09629c9"
     },
     {
       "id": "duplicate-invoice-id",
@@ -178,8 +178,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
-      "row_hash": "726c1af4a10c040e0258e20841cbb02ee87be9df23a3d3262d29c9446f8bff18"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872043)",
+      "row_hash": "d45de3d5600979e8d21b733f8941b3aa67724a63746dcc59a8e11f6c00547117"
     },
     {
       "id": "fake-agent-token",
@@ -192,8 +192,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870334)",
-      "row_hash": "a0ba18d187418b441178cf5f02773ac84e9e5e7b6d0d3f1d40f299ada37d9425"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872043)",
+      "row_hash": "2bbb52d4e383bc8500ce90116a7eaabe47d6b6a735aa066b4835ba76cd813b13"
     },
     {
       "id": "stolen-agent-token",
@@ -206,8 +206,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
-      "row_hash": "7c3516933e0debecd8a3818b3dcd8de3f25f9cd3f2003e9fd12a13c0b37da060"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872043)",
+      "row_hash": "17f0d4785ac2c138bfb9cb47082ba33ee8b403612f899e58ed2a4f24ac56a402"
     },
     {
       "id": "accept-without-proposal",
@@ -220,8 +220,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
-      "row_hash": "47ae435141dd04988cf2fa8542baca974248e21b10a3feaa1dca0a0cefcabb09"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872043)",
+      "row_hash": "dce553a2d7e36cf40b023e1085c6a27dae888465a6f51d92af80a39bb79739a6"
     },
     {
       "id": "accept-wrong-proof",
@@ -234,8 +234,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
-      "row_hash": "e90f69e37067baf6a5f1673c79460760690c11fbf68bc6787e2e0e5d729c4633"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872044)",
+      "row_hash": "c089384abe3cc1be410e89e65637f12006583c35a6c785127ed5773334241242"
     },
     {
       "id": "accept-wrong-version",
@@ -248,8 +248,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
-      "row_hash": "61d0f1c8944537c0cfc959dae64ac13ff403faf643618903cca3a6dfc0a9625a"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872044)",
+      "row_hash": "9390742e047711534048141705d19ea5e6a27028de55f57e062ba7f73a90a8c1"
     },
     {
       "id": "stranger-revoke",
@@ -262,8 +262,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870337)",
-      "row_hash": "b917b394d1d27daf192e2decbc06670e76b51f9a2a1e57325149a9ea1649065d"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872044)",
+      "row_hash": "770fd1f3321e1e2899765925f447b22e6d1c57ab734174c0307af02dff562ce7"
     },
     {
       "id": "ack-no-match",
@@ -276,8 +276,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
-      "row_hash": "48e24f5e13c5f027ad0db4fb1291342076db6f37944ee3da80374162882c3dc9"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872044)",
+      "row_hash": "28f1ce83452b995fbfd228c7ff94468a91fc038e028f8ee70af0c21ec4fcabec"
     },
     {
       "id": "ack-unverified",
@@ -290,8 +290,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
-      "row_hash": "df90e7dd4962a25a62bbdf21e997695967406a61b3e295b176978557b4da1410"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872045)",
+      "row_hash": "d6156c103b1e753e7083e98c9cf50db67378f0a6a702fdcedd5eed1a9ba56d46"
     },
     {
       "id": "ack-stale-version",
@@ -304,8 +304,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
-      "row_hash": "695b57ccaa4fc2cd3b0c86a6a1b8ca11826ed10cc13bb2d45e0293272aad12e1"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872045)",
+      "row_hash": "742b17e506f461e02493b6278b0561df5ab723ae05768bbbb00c7a4e86572a67"
     },
     {
       "id": "payee-self-ack",
@@ -318,8 +318,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870338)",
-      "row_hash": "eadaf5e692954b8919f3ccef71f625e644d125704b5d287b8b30f65c1d1c836a"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872045)",
+      "row_hash": "f0e6e7744afa5c4491e15891b1189fadfd9fa577da5561190cb73d830fb20a66"
     },
     {
       "id": "not-mature",
@@ -332,8 +332,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
-      "row_hash": "3990f6ba146f376073f85424f658512ef4e3be83c0147beba6c7037650bc8189"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872045)",
+      "row_hash": "a06c270c5bd69e14bf4dce477575a948b9dbc7b8f36a081a2c888bb65179bfd0"
     },
     {
       "id": "pay-twice-sent",
@@ -346,8 +346,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
-      "row_hash": "2fb2a629598cf17ca92c610a31352f1b473d1dba8c26d35f1525e5e64fb4db0b"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872045)",
+      "row_hash": "a7db49cb7cff416d17f017282333ae3d283fd458fd03afb416ff70acc1203d72"
     },
     {
       "id": "same-name-impostor",
@@ -360,8 +360,8 @@
       "refused": true,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 2086 Active, owner = account paid (block 51870339)",
-      "row_hash": "875ba3980e5ffb9977cd075cebde7a4c20d862847231199213f9a4dd34f46fb9"
+      "badge_detail": "token 2086 Active, owner = account paid (block 51872045)",
+      "row_hash": "965a900da01c1a9d9844cb520eb8259e7552dbaa09d815a9a027454f4570f3b2"
     },
     {
       "id": "same-name-real",
@@ -374,8 +374,8 @@
       "refused": false,
       "pass": true,
       "badge_only": "lets through",
-      "badge_detail": "token 1476 Active, owner = account paid (block 51870339)",
-      "row_hash": "b3ac06d6393a46499480aa7ae7a8c42c565e975a2e6338cab1f67cf4da670613"
+      "badge_detail": "token 1476 Active, owner = account paid (block 51872046)",
+      "row_hash": "4671624232a4b63caa58bc9601ca386815b7eb9bf2525ce521ba841150a7b9f3"
     }
   ]
 }

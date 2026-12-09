@@ -3,7 +3,7 @@
   "network": "testnet",
   "book": "<13173,0>",
   "registry": "<12802,0>",
-  "created_at": "2026-12-09T07:04:00.443Z",
+  "created_at": "2026-12-09T08:00:58.500Z",
   "badge_only_rule": "A badge check alone pays when the token it is shown is Active on <12802,0> at the last finalized block and its owner is the account being paid (aliases of an account count as that account).",
   "pass_rule": "A row passes when the node refuses it with one of the expected codes, or, for a row that expects \"accepted\", when the node accepts it.",
   "attacks": [
@@ -41,7 +41,7 @@
         "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.pay_ccd",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21064214502e00000000",
         "amount_micro": "500001"
       },
       "badge_subject": {
@@ -83,7 +83,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.pay_ccd",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21064214502e00000000",
         "amount_micro": "500000"
       },
       "badge_subject": {
@@ -104,7 +104,7 @@
         "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.pay_ccd",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21064214502e00000000",
         "amount_micro": "500000"
       },
       "badge_subject": {
@@ -146,7 +146,7 @@
         "invoker": "3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkEKpxWMboHq",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.pay_ccd",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21067b00000000000000",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21064214502e00000000",
         "amount_micro": "500000"
       },
       "badge_subject": {
@@ -167,7 +167,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "388b86822f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d80a77ac102700000000000000df3baa7da2010000256f884d0967beccea7a123b94342bc0c1e19f79224ca7af85f0b0707532b65ac4050000000000000000",
+        "parameter_hex": "66f8e752300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d80a77ac102700000000000000c463de7da2010000256f884d0967beccea7a123b94342bc0c1e19f79224ca7af85f0b0707532b65ac4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -188,7 +188,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "7a622dbe2f0800003413734d252f6990da46c128cfb1e94dce103436c635fb03911360784231c60b1027000000000000005f3caa7da20100003fc13c031eade44d3762b97ed9204b4790de3ac86f114dee0dbc3c4bcf881dd6c4050000000000000000",
+        "parameter_hex": "f39f25f72f0800003413734d252f6990da46c128cfb1e94dce103436c635fb03911360784231c60b1027000000000000004464de7da20100003fc13c031eade44d3762b97ed9204b4790de3ac86f114dee0dbc3c4bcf881dd6c4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -209,7 +209,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "bf01606e300800002a54b49d5d13080846398ab6581e6943d102a6aa6f4542f419ddf06bd8000001102700000000000000ea3caa7da20100002594c59754b8e510015fc78356297b48ee9fdce3cacd6ec4ed7e98a00fa188fdc4050000000000000000",
+        "parameter_hex": "4bf31c42300800002a54b49d5d13080846398ab6581e6943d102a6aa6f4542f419ddf06bd8000001102700000000000000c364de7da20100002594c59754b8e510015fc78356297b48ee9fdce3cacd6ec4ed7e98a00fa188fdc4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -230,7 +230,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "030cdbff2f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000685d7754a20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "parameter_hex": "daa5e104300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21061027000000000000003f85ab54a20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -251,7 +251,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "7a000000000000008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000ed3daa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "parameter_hex": "7a000000000000008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000c065de7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -272,7 +272,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "234ae774300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21061027000000000000006b3eaa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6b168de3a000000000000",
+        "parameter_hex": "3ff93d7e2f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21061027000000000000003d66de7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6b168de3a000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -293,7 +293,7 @@
         "invoker": "3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
-        "parameter_hex": "c9908e22300800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000ec3eaa7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
+        "parameter_hex": "533f91ba2f0800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000b766de7da20100001f8880692eeac0ca57bfcbb53d88dbac9b2710936fd91677a68184a41e8f43d6c4050000000000000000",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -398,7 +398,7 @@
         "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.acknowledge_payee",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000208b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21060100000002b6073fd76e3ad95ae605481217b44bef899df0c93e840dbd4e630a5826ff6bc9",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -419,7 +419,7 @@
         "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.acknowledge_payee",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000308b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21060100000003b6073fd76e3ad95ae605481217b44bef899df0c93e840dbd4e630a5826ff6bc9",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -440,7 +440,7 @@
         "invoker": "3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.acknowledge_payee",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106080000000008b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21060800000000b6073fd76e3ad95ae605481217b44bef899df0c93e840dbd4e630a5826ff6bc9",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -461,7 +461,7 @@
         "invoker": "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB",
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.acknowledge_payee",
-        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106010000000008b453c653e147a74477858f0d0a1caec1233c5282c5164bcfa6ffa449f8e3cf",
+        "parameter_hex": "8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21068f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b21060100000000b6073fd76e3ad95ae605481217b44bef899df0c93e840dbd4e630a5826ff6bc9",
         "amount_micro": "0"
       },
       "badge_subject": {
@@ -513,7 +513,7 @@
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
         "amount_micro": "0",
-        "parameter_hex": "a038edc446080000ccafc8b5445d3065daea606c36d126efc9c0815a01fb13d6bb7a23379e0f0825102700000000000000bbfcf687a2010000501224812bbeb3f0f2c69d5d9f4d3fa971f767b426fc01436ea6c337349bfee9c4050000000000000000"
+        "parameter_hex": "042683d746080000ccafc8b5445d3065daea606c36d126efc9c0815a01fb13d6bb7a23379e0f082510270000000000000083242b88a2010000501224812bbeb3f0f2c69d5d9f4d3fa971f767b426fc01436ea6c337349bfee9c4050000000000000000"
       },
       "badge_subject": {
         "token_id": 2086,
@@ -534,7 +534,7 @@
         "contract": "<13173,0>",
         "entrypoint": "payable_registry_v3.register_payable",
         "amount_micro": "0",
-        "parameter_hex": "5c95f5d2460800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b2106102700000000000000bbfcf687a2010000904d54dad2697bd6c40567e19cc35cf62cd5ec6eeb4c264f3dde07375171363cc4050000000000000000"
+        "parameter_hex": "2e93b3c6460800008f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b210610270000000000000083242b88a2010000904d54dad2697bd6c40567e19cc35cf62cd5ec6eeb4c264f3dde07375171363cc4050000000000000000"
       },
       "badge_subject": {
         "token_id": 1476,
