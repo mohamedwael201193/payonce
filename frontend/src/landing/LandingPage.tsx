@@ -1,7 +1,7 @@
 import { MotionConfig } from 'framer-motion'
 import Lenis from 'lenis'
 import { useEffect } from 'react'
-import { Closer, Footer } from './Closer'
+import { Closer, Faq, Footer } from './Closer'
 import { Hero } from './Hero'
 import { LiveStrip } from './LiveStrip'
 import { goTo } from './scroll'
@@ -13,6 +13,12 @@ import { useLandingData, type Snapshot } from './data'
 import './landing.css'
 import { DeepLinks, HowTeaser } from './LandingTeasers'
 import { Strip } from './Strip'
+import { Problem } from './Problem'
+import { HeadToHead } from './HeadToHead'
+import { PqReceipt } from './PqReceipt'
+import { FlowBand } from './FlowBand'
+import { Reveal } from './Reveal'
+import './landing-x.css'
 
 /** Smooth scroll, landing only. Off under reduced motion and with ?nolenis. */
 function useLenis() {
@@ -47,17 +53,23 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
   }, [])
   return (
     <MotionConfig reducedMotion="user">
-      <div className="po" data-testid="landing">
+      <div className="po lx" data-testid="landing">
         <Nav />
         <main id="main">
-          {/* About four screens: hero with the live check, live numbers, the four answers, the three controls,
-              how it works, the doors deeper, the closing CTA. The problem, FAQ and head-to-head live on /how and /proof. */}
+          {/* The story in order: the hero with the live check, live numbers, the problem, the four answers, the three
+              controls, the post-quantum signed receipt, how it works, the whole flow, head-to-head, questions, deeper
+              pages, the closing CTA. Each block reveals as it comes into view. */}
           <Hero data={data} />
-          <LiveStrip />
-          <TrySection />
-          <Strip />
-          <HowTeaser />
-          <DeepLinks />
+          <Reveal className="lx-band lx-band--live"><LiveStrip /></Reveal>
+          <Reveal className="lx-band lx-band--white"><Problem /></Reveal>
+          <Reveal className="lx-band lx-band--warm"><TrySection /></Reveal>
+          <Reveal className="lx-band lx-band--white"><Strip /></Reveal>
+          <Reveal className="lx-band lx-band--ink"><PqReceipt /></Reveal>
+          <Reveal className="lx-band lx-band--warm"><HowTeaser /></Reveal>
+          <Reveal className="lx-band lx-band--orange"><FlowBand /></Reveal>
+          <Reveal className="lx-band lx-band--white"><section className="po-section lx-h2h" aria-label="Head to head"><div className="po-wrap"><HeadToHead compact /></div></section></Reveal>
+          <Reveal className="lx-band lx-band--warm"><Faq snapshot={data.snapshot} /></Reveal>
+          <Reveal className="lx-band lx-band--white"><DeepLinks /></Reveal>
           <Closer />
         </main>
         <Footer snapshot={data.snapshot} />

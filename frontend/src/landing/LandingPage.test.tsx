@@ -26,13 +26,21 @@ const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
 const mountDeep = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><HowPage /><ProofLandingPage /><JudgesLandingPage /></MemoryRouter></QueryClientProvider>)
 
 describe('landing', () => {
-  it('renders the light hero with the live check, the two doors and the short landing', () => {
+  it('renders the orange hero with the post-quantum accent, the live check, the two doors and every landing section', () => {
     mount()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Invoices can name anyone. PayOnce checks who’s behind the account.')
+    expect(screen.getByTestId('hero-pq-line')).toHaveTextContent('Post-quantum signed receipt.')
+    expect(screen.getByTestId('hero-hook')).toHaveTextContent(/ML-DSA-65 and SLH-DSA \(NIST FIPS 204\/205\)/)
+    expect(document.querySelector('.hx .po-hero__rings')).not.toBeNull()
+    expect(screen.getByTestId('verdict-chips')).toBeInTheDocument()
     expect(screen.getByTestId('hero-check')).toBeInTheDocument()
     expect(screen.getByTestId('live-strip')).toBeInTheDocument()
-    expect(document.getElementById('how')).not.toBeNull()
-    expect(document.getElementById('faq')).toBeNull()
+    // Protected landing sections (FEATURES_LEDGER): never drop one in a redesign.
+    for (const id of ['problem', 'verdicts', 'core', 'quantum', 'how', 'flow', 'head-to-head', 'faq']) expect(document.getElementById(id)).not.toBeNull()
+    expect(screen.getByTestId('pq-printer')).toBeInTheDocument()
+    expect(screen.getByTestId('pq-verify-cta').getAttribute('href')).toMatch(/^\/app\/proof\/quantum\?tx=[0-9a-f]{64}$/)
+    const flow = screen.getByTestId('flow-band')
+    expect(within(flow).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/app', '/app/pay', '/app/pay/check', '/try', '/app/pay', '/app/proof/judges#break-it', '/app/proof', '/app/proof/quantum'])
     for (const href of ['/how', '/proof', '/for-judges']) expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
   })
 
