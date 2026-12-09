@@ -65,7 +65,7 @@ import { createApprovals, ApprovalError } from './approvals.mjs';
 import { sendRegisterData, txStatus } from './vop-anchor-wiring.mjs';
 import { VERDICT, BUSINESS_IDPS } from './vop.mjs';
 import { vClient, VERIFIER_URL } from './consent.mjs';
-import { signers } from './chain-v2.mjs';
+import { signers, sponsorSigner, getAccount, microCcdOf } from './chain-v2.mjs';
 import { kvGet, kvPut, kvList, kvPutIfAbsent, kvCompareAndSet } from './store.mjs';
 import { createX402Client, X402Error, X402_POLICY } from './x402-client.mjs';
 import { createA2A } from './a2a.mjs';
@@ -92,7 +92,7 @@ import { resolvePqInvoiceName } from './pq-invoice-name.mjs';
 import { createCheckCache, checkKey, BusyError, isTransient as isTransientCheck } from './check-cache.mjs';
 import { parseInvoice, ParseError } from './invoice-parse.mjs';
 import { pathToFileURL } from 'node:url';
-import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS, PAYER_ADDRESS, ENV } from './config.mjs';
+import { OWNER_ADDRESS, OWNER_TOKEN, DEVMO_ADDRESS, PAYER_ADDRESS, ENV, SPONSOR_ADDRESS, SELLER2_ADDRESS } from './config.mjs';
 import { anchorConsentVra, approveConsentHeadless } from './consent.mjs';
 import { createApprovalConsent, ApprovalConsentError } from './approval-consent.mjs';
 
@@ -138,9 +138,37 @@ async function moduleSchemaBase64() {
   return schemaB64;
 }
 
+
+/** Roles and balance status of the fee sponsor. Public: addresses and a status word only. */
+const SPONSOR_FLOOR_MICROCCD = 1_000_000_000n; // the relayer pauses under 1,000 CCD (relayer.mjs RELAY_LIMITS)
+async function sponsorInfo() {
+  const known = { seller: OWNER_ADDRESS, seller_2: SELLER2_ADDRESS, payer: PAYER_ADDRESS, business_payee: DEVMO_ADDRESS };
+  const separate = Object.values(known).every((a) => a !== SPONSOR_ADDRESS);
+  let balance = { status: 'unknown' };
+  try {
+    const info = await getAccount(vClient(), SPONSOR_ADDRESS);
+    const micro = BigInt(microCcdOf(info.accountAvailableBalance ?? info.accountAmount));
+    balance = { ccd: Number(micro / 1_000_000n), status: micro >= SPONSOR_FLOOR_MICROCCD ? 'ok' : micro > 0n ? 'under_floor' : 'empty' };
+  } catch { /* the status stays unknown for this read */ }
+  const cfg = await relayer.config();
+  return {
+    schema: 'payonce-sponsor/1',
+    network: 'testnet',
+    sponsor: SPONSOR_ADDRESS,
+    role: 'Co-signs whitelisted buyer transactions and pays their energy; it receives no invoice amounts and holds no funds for others.',
+    separate_from_sellers_and_payer: separate,
+    other_roles: known,
+    fee_payer_for_x402: SPONSOR_ADDRESS,
+    balance,
+    balance_floor_ccd: Number(SPONSOR_FLOOR_MICROCCD / 1_000_000n),
+    safeguards: { entrypoints: cfg.entrypoints, limits: cfg.limits, token: cfg.token?.id ?? null },
+    as_of: new Date().toISOString(),
+  };
+}
+
 export const relayer = createRelayer({
   grpc: async () => vClient(),
-  sponsor: async () => (await signers()).owner,
+  sponsor: async () => sponsorSigner(),
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
   moduleSchemaBase64,
 });
@@ -151,7 +179,7 @@ export const vopDemo = createVopService({
   grpc: async () => retryingReads(vClient()), kv: { get: kvGet, put: kvPut }, verifyPresentation: verifyPresentationKeyless, network: 'Testnet', book: DEMO_V3,
 });
 export const relayerDemo = createRelayer({
-  grpc: async () => vClient(), sponsor: async () => (await signers()).owner,
+  grpc: async () => vClient(), sponsor: async () => sponsorSigner(),
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit), moduleSchemaBase64, book: DEMO_V3,
 });
 let payCcdSchemaB64 = null;
@@ -552,8 +580,8 @@ const ownFacilitator = () => (facilitatorP ??= (async () => {
   const { BACKEND_DIR } = await import('./backend.mjs');
   const { pathToFileURL } = await import('node:url');
   const { createFacilitator } = await import(pathToFileURL(`${BACKEND_DIR}src/facilitator/scheme.mjs`).href);
-  const { owner } = await signers();
-  const f = createFacilitator({ sponsorAddress: owner.address, sponsorSigner: owner.signer });
+  const sp = await sponsorSigner();
+  const f = createFacilitator({ sponsorAddress: sp.address, sponsorSigner: sp.signer });
   return { verify: (p, r) => f.scheme.verify(p, r), settle: (p, r) => f.scheme.settle(p, r) };
 })().catch((e) => { facilitatorP = null; throw e; }));
 // R22: read back a payment the facilitator submitted but could not confirm itself (its finalization wait hit a node 429).
@@ -582,7 +610,7 @@ const sellerBase = () => process.env.PAYONCE_PUBLIC_API ?? 'https://payonce-api-
 const buyerGate = (mode) => createBuyerGate({ mode, mandates: { verifyForSale: async (a) => (await mandates()).verifyForSale(a) }, checkBuyer: async ({ tokenId, payer }) => merchantCheckBuyer({ grpcClient: await chainGrpc(), tokenId, expectedOwner: payer }) });
 export const x402Seller = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
-  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('optional'), confirmPayment: confirmX402Payment,
+  check: (i) => runCheck(i), payTo: OWNER_ADDRESS, feePayer: SPONSOR_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('optional'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -591,7 +619,7 @@ export const x402Seller = createX402Seller({
 export const x402SellerAgents = createX402Seller({
   facilitator: { verify: async (p, r) => (await ownFacilitator()).verify(p, r), settle: async (p, r) => (await ownFacilitator()).settle(p, r) },
   // payTo = devmo (Test IDP (Business), self-bound on the live book <13172,0>): a buyer's check_payee on this payTo is MATCH and payable.
-  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: OWNER_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('required'), confirmPayment: confirmX402Payment,
+  check: (i) => runCheck(i), payTo: DEVMO_ADDRESS, feePayer: SPONSOR_ADDRESS, seen: sellerSeen, seenStore: sellerSeenStore, gate: buyerGate('required'), confirmPayment: confirmX402Payment,
   resourceUrl: (q) => `${sellerBase()}/api/x402/agent-check-payee?${new URLSearchParams({ payee: String(q.payee ?? ''), name: String(q.name ?? q.legal_name ?? '') })}`,
   record: async (rec) => { await kvPut('x402_sale', `${rec.at}-${rec.tx_hash}`.slice(0, 120), rec); },
 });
@@ -770,6 +798,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/p\/([1-9A-HJ-NP-Za-km-z]{50})\/badge\.svg$/, wrapSvg(async (req, m) => { await limited('p:badge', 60)(req); return badgeFor(m[1], qs(req)); })],
     ['GET', /^\/api\/demo\/run$/, wrap(async (req) => { await limited('demo:run', 30)(req); return demoRun(); })],
     ['GET', /^\/api\/relay\/config$/, wrap((req) => (isDemoBook(qs(req).book) ? relayerDemo : relayer).config())],
+    ['GET', /^\/api\/sponsor$/, wrap(async () => sponsorInfo())],
     ['POST', /^\/api\/relay\/prepare$/, wrap(async (req) => { await relayLimited(req); const b = await readBody(req); return (isDemoBook(b?.book) ? relayerDemo : relayer).prepare(b); })],
     // ---- visitor-wallet 18+ proof (the visitor's own credential) ----
     ['POST', /^\/api\/wallet\/age-proof\/request$/, wrap(async (req) => walletAge.request(await readBody(req, 4096), clientIp(req)))],

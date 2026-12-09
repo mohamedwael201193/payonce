@@ -44,6 +44,19 @@ import { resolvePayableOrNull, paymentTxMatches } from './payable-resolve.mjs';
 import { withRetry, isTransient } from './node-retry.mjs';
 
 /** The account that paid, plus a short label only when it is the seeded test payer. */
+/** ISO block time of the payment transaction (the Payment or Transfer entry), or null when the node cannot answer now. */
+async function paymentBlockTime(txs) {
+  try {
+    const pay = (txs ?? []).find(([label]) => /^(payment|transfer)$/i.test(String(label)));
+    if (!pay) return null;
+    const c = await grpc();
+    const st = await getTx(c, pay[1]);
+    if (!st?.blockHash) return null;
+    const t = await getBlockTime(c, st.blockHash);
+    return t?.slotTime ? new Date(t.slotTime).toISOString() : null;
+  } catch { return null; }
+}
+
 export const SEEDED_PAYER_LABEL = 'PayOnce test payer';
 
 /** When the node is unreachable, a just-verified after_pay can still be returned as paid. */
@@ -512,6 +525,8 @@ export async function buildReceiptFor(payableId, seller = SELLER, opts = {}) {
   // inherit the other's Art. 12 core (agent token, badge, anchor). The
   // consent lookup is keyed the same way.
   const stored = (await loadReceipts())[receiptKey(view.seller, payableId)];
+  // Payment time for the Art. 12 event timestamp: the block time of the payment transaction, read once and stored.
+  receipt.payment_at = stored?.payment_at ?? (await paymentBlockTime(txs));
   const consents = await loadConsents();
   const consent = consents[consentKey(view.seller, payableId)] ?? null;
   const { receiptBuild } = await backend();

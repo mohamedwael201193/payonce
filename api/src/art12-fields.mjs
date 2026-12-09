@@ -41,12 +41,18 @@ function liveVerifierDecision(decisions, verifier) {
 export function art12SiblingForReceipt(receipt) {
   const a = receipt?.art12 ?? {};
   const txs = Array.isArray(receipt?.txs) ? receipt.txs : [];
-  const eventAt = a.anchor_verified_at ?? receipt?.verifier?.checked_at ?? txs[0]?.block_time ?? null;
+  // The event is the payment: its time is the block time of the payment transaction (`payment_at`, read once from the chain and
+  // stored). The re-verification time is a separate field, so reading a receipt never changes the event time.
+  const reverifiedAt = a.anchor_verified_at ?? receipt?.verifier?.checked_at ?? null;
+  const paymentAt = receipt?.payment_at ?? txs[0]?.block_time ?? null;
+  const eventAt = paymentAt ?? reverifiedAt;
   const agent = a.agent ?? null;
   return {
     schema: 'payonce-art12/2',
     event_timestamp: eventAt,
-    event_timestamp_source: a.anchor_verified_at ? 'Art. 12 anchor verified on chain' : (receipt?.verifier?.checked_at ? 'after-pay verifier run' : null),
+    event_timestamp_source: paymentAt ? 'block time of the payment transaction' : (a.anchor_verified_at ? 'Art. 12 anchor verified on chain' : (receipt?.verifier?.checked_at ? 'after-pay verifier run' : null)),
+    reverified_at: reverifiedAt,
+    reverified_source: a.anchor_verified_at ? 'Art. 12 anchor re-verified on chain' : (receipt?.verifier?.checked_at ? 'after-pay verifier run' : null),
     provider: ART12_PROVIDER,
     agent,
     owner_account: agent?.owner ?? OWNER_ADDRESS,

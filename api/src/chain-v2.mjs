@@ -16,6 +16,9 @@ import {
   Parameter,
   SequenceNumber,
   BlockHash,
+  ConcordiumHdWallet,
+  buildBasicAccountSigner,
+  getAccountAddress,
 } from '@concordium/web-sdk';
 import { Transaction, Payload } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
@@ -25,6 +28,10 @@ import {
   OWNER_ADDRESS,
   SELLER2_ADDRESS,
   PAYER_ADDRESS,
+  SPONSOR_ADDRESS,
+  SPONSOR_CRED,
+  SPONSOR_SEPARATE,
+  ENV,
 } from './config.mjs';
 
 export const SELLER = OWNER_ADDRESS;
@@ -185,6 +192,28 @@ export async function signers() {
     signersCache = sendMod.loadSigners();
   }
   return signersCache;
+}
+
+let sponsorCache = null;
+/** The fee sponsor {address, signer}: the dedicated sponsor account when configured, else the owner account.
+ *  Loaded lazily, in-process only; the signing material is never logged or returned. The configured address is
+ *  checked against the credential slot once, so a mismatched setting fails closed instead of signing for the wrong account. */
+export async function sponsorSigner() {
+  if (!SPONSOR_SEPARATE) return (await signers()).owner;
+  if (!sponsorCache) {
+    const phrase = String(process.env.CONCORDIUM_WALLET_SEED_PHRASE || ENV.CONCORDIUM_WALLET_SEED_PHRASE || ENV.seed_phares || '').trim();
+    if (!phrase) throw new Error('sponsor account is configured but its signing material is not loaded');
+    const hd = ConcordiumHdWallet.fromSeedPhrase(phrase, 'Testnet');
+    try {
+      const g = (await (await fetch('https://wallet-proxy.testnet.concordium.com/v0/global', { signal: AbortSignal.timeout(8000) })).json()).value;
+      const derived = getAccountAddress(Buffer.from(hd.getCredentialId(0, 1, SPONSOR_CRED, g)).toString('hex')).address;
+      if (derived !== SPONSOR_ADDRESS) throw new Error('sponsor address does not match its credential slot');
+    } catch (e) {
+      if (/does not match/.test(String(e?.message))) throw e; // a lookup failure alone does not block sponsoring
+    }
+    sponsorCache = { address: SPONSOR_ADDRESS, signer: buildBasicAccountSigner(hd.getAccountSigningKey(0, 1, SPONSOR_CRED).toString('hex')) };
+  }
+  return sponsorCache;
 }
 
 export async function nextNonce(c, address) {

@@ -61,6 +61,12 @@ export const SELLER2_AGENT_CARD_URL =
 //   payee   = per-invoice (payee1 for CCD, payee2 for EUDemo in the demo;
 //             seller 2's own payables pay seller 2 itself)
 export const OWNER_ADDRESS = env.PAYONCE_OWNER ?? '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB';
+// Fee sponsor (relayer co-signer and x402 fee payer). A dedicated account that is none of the seller, payer or payee
+// accounts; set PAYONCE_SPONSOR (its address) and PAYONCE_SPONSOR_CRED (its credential slot) in the host environment.
+// Unset: the sponsor falls back to the owner account, which is how the lab ran before the split.
+export const SPONSOR_ADDRESS = env.PAYONCE_SPONSOR || OWNER_ADDRESS;
+export const SPONSOR_CRED = env.PAYONCE_SPONSOR_CRED != null && env.PAYONCE_SPONSOR_CRED !== '' ? Number(env.PAYONCE_SPONSOR_CRED) : null;
+export const SPONSOR_SEPARATE = Boolean(env.PAYONCE_SPONSOR) && SPONSOR_ADDRESS !== OWNER_ADDRESS && Number.isInteger(SPONSOR_CRED);
 // devmo: Test IDP (Business) identity (provider 2), business-owned registry agent #1714; bound as its own payee on the live book <13172,0> (tx 1946b8c3…).
 export const DEVMO_ADDRESS = env.PAYONCE_DEVMO ?? '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
 export const PAYER_ADDRESS = env.PAYONCE_PAYER ?? '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs';

@@ -16,13 +16,13 @@
 // hash. No auto-top-up runs on the server (deliberate: an automatic
 // drain of the owner account is worse than a manual top-up).
 import { AccountAddress, Transaction, Payload, TransactionExpiry, CcdAmount, SequenceNumber } from '@concordium/web-sdk';
-import { OWNER_ADDRESS, PAYER_ADDRESS, PAYEE_EUDEMO, txUrl } from './config.mjs';
+import { OWNER_ADDRESS, SPONSOR_ADDRESS, PAYER_ADDRESS, PAYEE_EUDEMO, txUrl } from './config.mjs';
 import { getAccount, microCcdOf, grpc, nextNonce } from './chain-v2.mjs';
 
 export const BALANCE_OK_MICROCCD = 50_000_000n; // 50 CCD
 export const BALANCE_WATCH = {
   payer: PAYER_ADDRESS,
-  sponsor: OWNER_ADDRESS,
+  sponsor: SPONSOR_ADDRESS,
   eudemoWallet: PAYEE_EUDEMO,
 };
 

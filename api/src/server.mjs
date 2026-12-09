@@ -75,7 +75,7 @@ import {
 } from './age-proof.mjs';
 import {
   REGISTRY, CIS8004_OFFICIAL, RESERVATION_SECS, CO_SIGNER_MARGIN_SECS,
-  OWNER_TOKEN, OWNER_ADDRESS, PAYER_ADDRESS, PAYEE_CCD, PAYEE_EUDEMO, BUYER_TOKEN_ID,
+  OWNER_TOKEN, OWNER_ADDRESS, SPONSOR_ADDRESS, SPONSOR_SEPARATE, PAYER_ADDRESS, PAYEE_CCD, PAYEE_EUDEMO, BUYER_TOKEN_ID,
   SELLER2_ADDRESS, SELLER2_TOKEN, SELLER2_BADGE, SELLER2_AGENT_CARD_URL, SELLER2_FRESH_ID_START,
   FRESH_CCD_MICRO, FRESH_EUDEMO_BASE, FRESH_DUE_HOURS, FRESH_ID_START,
   LIMITS, PORT, HOST, NETWORK, EXPLORER_TX, EXPLORER_INSTANCE,
@@ -720,7 +720,7 @@ async function handleConfig(req, res) {
       eudemo: { decimals: 6, label: 'EUDemo (testnet demo token, not a euro stablecoin)' },
     },
     payer_label: SEEDED_PAYER_LABEL,
-    sponsor_label: 'Lab seller account (pays agent-wallet gas)',
+    sponsor_label: SPONSOR_SEPARATE ? 'Dedicated fee sponsor account (pays energy for buyer transactions)' : 'Lab seller account (pays agent-wallet gas)',
     explorer: { tx: EXPLORER_TX, instance: EXPLORER_INSTANCE },
     vendor_list: live.vendorList,
     sellers: [
@@ -786,24 +786,34 @@ async function handleConfig(req, res) {
     mcp: { url: MCP_URL, network: 'testnet', tools: 41, note: 'network=testnet is passed on every call; the server default is mainnet' },
     buyer_agent: (await loadBuyerAgent()) ?? { account: BUYER_ACCOUNT, token_id: BUYER_TOKEN_ID, status: 'registered', registry: '<12802,0>', agent_card_url: 'https://payonce-tau.vercel.app/.well-known/registry/payonce-buyer.v4.json', note: 'CIS-8004 token on the official registry; owner and agentWallet are the paying account; its agent card is published and the badge check passes.' },
     fee_peg: { per_transaction_eur: 0.01, basis: 'Concordium fee peg (W1 §1.2): €0.01 per transaction; see the fee table on the judge page' },
-    balance_watch: { ok_threshold_micro_ccd: BALANCE_OK_MICROCCD.toString(), accounts: ['payer (seller B)', 'sponsor (owner)', 'EUDemo wallet'] },
+    balance_watch: { ok_threshold_micro_ccd: BALANCE_OK_MICROCCD.toString(), accounts: ['payer (seller B)', SPONSOR_SEPARATE ? 'sponsor (dedicated account)' : 'sponsor (owner)', 'EUDemo wallet'] },
     as_of: new Date().toISOString(),
   });
 }
 
+let healthLast = null; // last balances read while the node answered
 async function handleHealth(req, res) {
   const ip = clientIp(req);
   const c = await grpc();
+  // The public node answers 429/UNAVAILABLE in bursts: a short retry with backoff separates a busy node from a down one.
   let chainOk = false;
-  try {
-    await c.getConsensusStatus();
-    chainOk = true;
-  } catch { chainOk = false; }
+  for (let attempt = 0; attempt < 3 && !chainOk; attempt++) {
+    try {
+      await c.getConsensusStatus();
+      chainOk = true;
+    } catch {
+      chainOk = false;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
   const { chain } = await backend();
-  let payer = { status: 'empty' };
-  let sponsor = { status: 'empty' };
-  let walletEudemo = { status: 'low' };
+  // While the node is busy, show the last balances read within 10 minutes instead of a misleading "empty".
+  const last = healthLast && Date.now() - healthLast.at < 600_000 ? healthLast : null;
+  let payer = last ? { ...last.payer, stale: true } : { status: 'empty' };
+  let sponsor = last ? { ...last.sponsor, stale: true } : { status: 'empty' };
+  let walletEudemo = last ? { ...last.walletEudemo, stale: true } : { status: 'low' };
   if (chainOk) {
+    payer = { status: 'empty' }; sponsor = { status: 'empty' }; walletEudemo = { status: 'low' };
     try {
       const info = await getAccount(c, PAYER_ADDRESS);
       const available = BigInt(microCcdOf(info.accountAvailableBalance ?? info.accountAmount));
@@ -812,10 +822,11 @@ async function handleHealth(req, res) {
       walletEudemo = { status: eudemo > 0n ? 'ok' : 'low' };
     } catch { /* balances stay at the safe defaults */ }
     try {
-      const info = await getAccount(c, OWNER_ADDRESS);
+      const info = await getAccount(c, SPONSOR_ADDRESS);
       const available = BigInt(microCcdOf(info.accountAvailableBalance ?? info.accountAmount));
       sponsor = { status: available >= 50_000_000n ? 'ok' : available > 0n ? 'low' : 'empty' };
     } catch { /* keep empty */ }
+    if (payer.status !== 'empty' || sponsor.status !== 'empty') healthLast = { at: Date.now(), payer: { ...payer }, sponsor: { ...sponsor }, walletEudemo: { ...walletEudemo } };
   }
   const guard = await guardHealth();
   // A low payer while the guard works is a short, named state, not a failure.
