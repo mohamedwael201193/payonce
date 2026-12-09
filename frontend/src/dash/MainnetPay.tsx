@@ -68,6 +68,25 @@ export function MainnetPay({ payableId, invoiceUrl }: { payableId: number; invoi
       await check()
     } catch (e) { setErr(String((e as Error)?.message ?? e)) } finally { setBusy(null) }
   }
+  const [again, setAgain] = useState<{ s: 'idle' | 'busy' | 'done'; refused?: boolean; text?: string }>({ s: 'idle' })
+  /** Paid invoice: ask the contract with a dry run (the co-signer check simulates pay_ccd) and show its refusal.
+      The wallet is never asked to sign a second payment of the same invoice. */
+  const dryRunAgain = async () => {
+    if (!session) return
+    setAgain({ s: 'busy' })
+    try {
+      const r = await fetch(`${API}/api/mainnet/pay/check?payer=${encodeURIComponent(session.account)}`)
+      const b = await r.json()
+      const code = b?.dry_run?.reject_code
+      const refused = b?.dry_run?.outcome === 'refused' || b?.decision === 'refuse'
+      const why = code === -5 ? 'this invoice is already paid, so a second payment is impossible' : 'the contract would refuse this payment'
+      setAgain({ s: 'done', refused, text: refused
+        ? `Refused by the contract${code != null ? ` (reject code ${code})` : ''}: ${why}. Dry run on mainnet: nothing was signed or sent.`
+        : 'The dry run did not refuse. Nothing was sent; please report this.' })
+    } catch (e) {
+      setAgain({ s: 'done', refused: false, text: `The mainnet dry run did not answer. Nothing was signed or sent. ${String((e as Error)?.message ?? e)}` })
+    }
+  }
   const paid = tx?.payable?.status?.tag && tx.payable.status.tag !== 'Unpaid'
   const okVerdict = tx && (tx.check.verdict === 'MATCH' || tx.check.verdict === 'CLOSE_MATCH')
   return (
@@ -94,8 +113,9 @@ export function MainnetPay({ payableId, invoiceUrl }: { payableId: number; invoi
           <div className="mn-actions">
             {tx.acknowledge ? <button className="ds-btn" type="button" disabled={!!busy || chainOk === false} onClick={() => void send('acknowledge_payee', tx.acknowledge)} data-testid="mainnet-pay-ack">{busy === 'acknowledge_payee' ? 'Waiting for the wallet and the chain…' : 'Acknowledge the Match'}</button> : null}
             {tx.acknowledged ? <p className="ds-note">Match acknowledged on chain for this payee version.</p> : null}
-            {tx.pay && tx.acknowledged ? <button className="ds-btn" type="button" disabled={!!busy || chainOk === false} onClick={() => void send(paid ? 'pay_ccd again' : 'pay_ccd', tx.pay)} data-testid="mainnet-pay-pay">{busy?.startsWith('pay_ccd') ? 'Waiting for the wallet and the chain…' : paid ? 'Pay the same invoice again' : `Pay ${(Number(tx.pay.amount_micro) / 1e6).toLocaleString('en-US')} CCD`}</button> : null}
+            {tx.pay && tx.acknowledged ? <button className="ds-btn" type="button" disabled={!!busy || again.s === 'busy' || chainOk === false} onClick={() => (paid ? void dryRunAgain() : void send('pay_ccd', tx.pay))} data-testid="mainnet-pay-pay">{busy?.startsWith('pay_ccd') || again.s === 'busy' ? (paid ? 'Asking the contract, as a dry run…' : 'Waiting for the wallet and the chain…') : paid ? 'Pay the same invoice again' : `Pay ${(Number(tx.pay.amount_micro) / 1e6).toLocaleString('en-US')} CCD`}</button> : null}
             {paid ? <p className="ds-note">Invoice #{payableId}: <b>{tx.payable?.status?.tag}</b>.</p> : null}
+            {paid && again.s === 'done' ? <p className={again.refused ? 'ds-note' : 'mn-err'} data-testid="mainnet-pay-again-result">{again.text}</p> : null}
           </div>
         </div>
       ) : null}
