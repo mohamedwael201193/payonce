@@ -380,7 +380,7 @@ function RunFlow() {
 
       <p className="rn-foot">
         Want to be paid instead? <Link className="rn-a" to="/app/get-paid/sell">Become a verified payee</Link>.{' '}
-        Testnet only: test CCD, test identities; “{RUN_NAME}” is a PayOnce test name. Every step above is a real transaction you can{' '}
+        On Concordium testnet: test CCD, test identities; “{RUN_NAME}” is a PayOnce test name. Every step above is a real transaction you can{' '}
         <Link className="rn-a" to="/app/proof/judges#verify-it">verify yourself</Link>. More evidence: <Link className="rn-a" to="/app/proof">Proof</Link>.
       </p>
     </div>

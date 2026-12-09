@@ -1,7 +1,7 @@
 // /for-judges opens here: the failure case in about 60 seconds, no wallet, testnet only.
 //   1  an impostor payee is checked against the invoice name: NO MATCH
 //   2  a real finalized contract refusal (-28) on the explorer; the step is absent when no such transaction is on record
-//   3  the real payee is paid once (one throttled live run: 1 per 3 minutes, 30 per day, the last run shown when throttled)
+//   3  the real payee is paid once (the shared live run; the newest run is shown)
 //   4  the newest post-quantum signed record is verified in this browser
 //   5  one byte is changed in that record and the same check fails
 import { useQuery } from '@tanstack/react-query'
@@ -80,7 +80,7 @@ export function FailureCase() {
           ) : null}
           <li className="fc__step" data-testid="fc-pay">
             <h3><span>{++n}</span> The real payee is paid once</h3>
-            <p>One real testnet payment from PayOnce’s buyer agent to devmo. The payee check runs first. Limited to one run every 3 minutes (30 a day); when the limit applies, the last run is shown.</p>
+            <p>One real testnet payment from PayOnce’s buyer agent to devmo. The payee check runs first. Each press shows the newest run with its transactions.</p>
             <RunItLive />
           </li>
           <li className="fc__step" data-testid="fc-verify">

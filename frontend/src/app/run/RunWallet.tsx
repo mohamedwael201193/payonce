@@ -41,7 +41,7 @@ export function RunConnect() {
           <a className="rn-a rn-mono" href={EXPLORER_ACCOUNT + s.account} target="_blank" rel="noreferrer" title={s.account}>{midTruncate(s.account, 6, 6)}</a>
         </div>
         <button className="rn-link" onClick={() => void w.disconnect()}>Disconnect</button>
-        {s.chainOk === false && <p className="rn-failed rn-acct__warn">Your wallet is on another network. Switch it to <b>Testnet</b> in the wallet’s settings; PayOnce runs on testnet only.</p>}
+        {s.chainOk === false && <p className="rn-failed rn-acct__warn">Your wallet is on another network. Switch it to <b>Testnet</b> in the wallet’s settings; PayOnce runs on Concordium testnet.</p>}
       </div>
     )
   }

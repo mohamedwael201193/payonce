@@ -77,7 +77,7 @@ export function Closer() {
         <motion.div className="po-final__card" style={still ? undefined : { clipPath: clip }} data-dark>
           <div className="po-final__in">
             <Rise as="h2" text={'Check who it pays.\nThen pay once.'} className="po-final__h" />
-            <p className="po-final__p">Testnet only. Watch the agent check that the receiving account belongs to the name on the invoice, and pay once on a Match.</p>
+            <p className="po-final__p">On Concordium testnet. Watch the agent check that the receiving account belongs to the name on the invoice, and pay once on a Match.</p>
             <div className="po-cta-row">
               <Magnetic>
                 <Link to="/app/pay" className="po-btn po-btn--light">
@@ -107,7 +107,7 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
               <span>PayOnce</span>
             </a>
             <p>
-              Testnet only. Test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet token
+              On Concordium testnet with test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet token
               with no value. A receipt is not a legal invoice or a tax document. Nothing here is financial advice.
             </p>
           </div>

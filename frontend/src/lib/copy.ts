@@ -51,7 +51,7 @@ export const COPY = {
   buildStatusLine:
     'Build status loads live from /api/config — never a stale claim.',
   footer:
-    'Testnet only. The lab keys sit on one machine. Details: For judges.',
+    'Runs on Concordium testnet. Details: For judges.',
   chainRefused: (code: number, name: string, plain: string, fee: string | null) =>
     `Refused by the chain (code ${code}, ${name}). ${plain} Nothing moved.${
       fee ? ` The chain still charged a fee of ${fee} testnet CCD.` : ''
@@ -61,7 +61,7 @@ export const COPY = {
   appRefused: (plain: string) =>
     `Refused by this app: ${plain} Nothing was sent to the chain.`,
   reserved: 'Reserved for this payment. The policy gate approved the reservation and the transfer.',
-  labInvoiceLabel: 'Lab invoice (testnet, not a real invoice)',
+  labInvoiceLabel: 'Lab invoice (testnet)',
   dropInvoice: 'Drop the invoice file to check its hash against the chain',
   dropInvoiceHint: 'Hashed in this browser, then compared to the on-chain document hash. Nothing is uploaded.',
 } as const
@@ -134,7 +134,7 @@ export function reservationDefinition(reservationSecs: number | undefined): stri
 export function buildStatusText(loading: boolean, error: boolean, value: boolean | undefined): string {
   if (loading) return 'Loading…'
   if (error || value === undefined) return 'Could not load — the test API did not answer.'
-  return value ? 'Yes' : 'Not yet (planned)'
+  return value ? 'Yes' : 'Planned'
 }
 
 /** Same loading rule for a build-status string value (e.g. "Confirm by"). */

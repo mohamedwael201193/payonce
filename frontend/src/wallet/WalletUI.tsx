@@ -50,7 +50,7 @@ export function ConnectWallet({ purpose }: { purpose: string }) {
             <Button small variant="ghost" onClick={() => void w.disconnect()}>Disconnect</Button>
           </ButtonRow>
         </div>
-        {s.chainOk === false ? <Notice tone="warn">Your wallet is on another network. Switch it to <strong>Testnet</strong> in the wallet’s network settings; PayOnce runs on testnet only.</Notice> : null}
+        {s.chainOk === false ? <Notice tone="warn">Your wallet is on another network. Switch it to <strong>Testnet</strong> in the wallet’s network settings; PayOnce runs on Concordium testnet.</Notice> : null}
       </Card>
     )
   }

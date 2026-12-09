@@ -93,7 +93,7 @@ export function JudgesLandingPage() {
           </div>
           <div className="fd-jhead__cta">
             <a href="#sixty" className="po-btn po-btn--solid" data-testid="run-everything">Run the 60-second check <ArrowRight size={16} aria-hidden /></a>
-            <small>No wallet. One tiny testnet payment, rate limited.</small>
+            <small>No wallet. One real testnet payment, about 60 seconds.</small>
           </div>
         </div>
       </section>

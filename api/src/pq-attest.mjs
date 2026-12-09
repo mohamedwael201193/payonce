@@ -283,7 +283,7 @@ export function createPqAttest(deps) {
     const featured = pick ? {
       tx: pick.tx, seq: pick.seq, name: pick.name, verified_name: pick.name, verdict: pick.verdict, standin: false,
       name_source: 'identity_provider', identity_kind: pick.identity_kind ?? null, idp_index: pick.idp_index ?? null,
-      note: 'The payee proved this name with a Concordium ID presentation from a testnet identity provider (Test IDP Business). On testnet that provider issues a self-entered company ID for testing; it is not a real KYB check.',
+      note: 'The payee proved this name with a Concordium ID presentation from a testnet identity provider (Test IDP Business). Test IDP (Business) is the Concordium business identity provider on testnet.',
     } : null;
     return { items: labelled, featured };
   }

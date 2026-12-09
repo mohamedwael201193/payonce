@@ -61,7 +61,7 @@ const KNOWN_LIMITS = [
   'The buyer agent signs payments for both sellers; each seller signs only its own invoice registrations. The buyer agent refills its testnet fees from a treasury account when it runs low, and says so while it does.',
   'Refused transactions still cost a fee. Fees vary per transaction. These are testnet fees, not mainnet estimates.',
   'Each payable carries its own due date on chain; a payment after it is refused by the contract.',
-  'Testnet only. EUDemo is a testnet token. Invoices are lab documents.',
+  'Concordium testnet. EUDemo is a testnet token. Invoices are lab documents.',
   'Age proof is a separate flow. Payments of 1 CCD or 1.00 EUDemo and up refuse until the owner approves a hash-bound question (the consent anchor), and the age proof uses PayOnce\'s separate scoped prover for Concordium\'s Verify and Access proofs (it holds only the dob and nationality openings).',
 ]
 
@@ -345,7 +345,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Section>
 
       <Section id="run-live" title="Run it live: one real sponsored testnet payment">
-        <p className="text-[15px] text-po-grey">One press makes a real 0.01 CCD testnet payment by our agent, fee paid by our sponsor. Both parties are PayOnce-operated test accounts, so a run never counts as an outside user. Your browser then re-derives the receipt from chain data. Limited to one run every 3 minutes and 30 per day; when throttled you see the last run.</p>
+        <p className="text-[15px] text-po-grey">One press makes a real 0.01 CCD testnet payment by our agent, fee paid by our sponsor. Both parties are PayOnce-operated test accounts, so a run never counts as an outside user. Your browser then re-derives the receipt from chain data. Each press shows the newest run.</p>
         <RunItLive />
       </Section>
 

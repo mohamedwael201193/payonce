@@ -496,7 +496,7 @@ export const PAGES: DocPage[] = [
           [<C>GET /api/health</C>, 'Health'],
         ]} />
         <H2 id="errors">Errors</H2>
-        <p>Errors are JSON: <C>{'{ "error": { "code", "layer", "message", "retryable" } }'}</C>. Read endpoints are rate-limited per IP (for example 30 per minute on <C>/api/cpqr/verify</C>); a <C>429</C> means wait and retry.</p>
+        <p>Errors are JSON: <C>{'{ "error": { "code", "layer", "message", "retryable" } }'}</C>. An answer with <C>"retryable": true</C> can be asked again a moment later.</p>
       </>
     ),
   },
