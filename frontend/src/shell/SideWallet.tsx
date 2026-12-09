@@ -1,4 +1,5 @@
 // Wallet status and connect button at the top of the app sidebar. One session for the whole app (the shell's WalletProvider).
+import { useNetwork } from '../net/network'
 import { Link } from 'react-router-dom'
 import { Wallet } from 'lucide-react'
 import { useWallet } from '../wallet/WalletContext'
@@ -6,13 +7,14 @@ import { midTruncate } from '../app/Address'
 
 export function SideWallet({ onNavigate }: { onNavigate?: () => void }) {
   const w = useWallet()
+  const net = useNetwork()
   if (w.session) {
     const s = w.session
     return (
       <div className="sw sw--on" data-testid="side-wallet" data-state="connected">
         <span className="sw__dot" aria-hidden />
         <span className="sw__txt">
-          <small>{s.kind === 'browser' ? 'Concordium Wallet' : 'Phone wallet'}{s.chainOk === false ? ' · wrong network' : ' · testnet'}</small>
+          <small>{s.kind === 'browser' ? 'Concordium Wallet' : 'Phone wallet'}{s.chainOk === false ? ' · wrong network' : net === 'mainnet' ? ' · mainnet' : ' · testnet'}</small>
           <b title={s.account}>{midTruncate(s.account, 6, 4)}</b>
         </span>
         <button type="button" className="sw__x" onClick={() => void w.disconnect()} title="Disconnect the wallet">Disconnect</button>
