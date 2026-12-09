@@ -564,4 +564,4 @@ textarea.po-input {
   font-size: 13px;
   line-height: 1.6;
 }
-.po-ink-btn, .po-ink-btn:hover { color: #fff !important; }
+.po-ink-btn, .po-ink-btn:hover { color: var(--po-white) !important; }
