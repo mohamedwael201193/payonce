@@ -53,15 +53,25 @@ const hexOf = (h) => (typeof h === 'string' ? h : (h?.toJSON?.() ?? Buffer.from(
 async function checkpoint() {
   const c = retryingReads(vClient());
   const cs = await c.getConsensusStatus();
-  const height = String(cs.lastFinalizedBlockHeight);
-  const block_hash = String(hexOf(cs.lastFinalizedBlock)).toLowerCase();
-  let confirmed_by = null;
-  for (let i = 0; i < 3 && !confirmed_by; i++) {
-    const b = await ccdscanBlock(block_hash).catch(() => null);
-    if (b && String(b.blockHeight) === height && b.finalized) confirmed_by = { source: 'CCDScan indexer (api-ccdscan.testnet.concordium.com)', height, finalized: true };
-    else await new Promise((r) => setTimeout(r, 4000));
+  let height = String(cs.lastFinalizedBlockHeight);
+  let block_hash = String(hexOf(cs.lastFinalizedBlock)).toLowerCase();
+  let read_from = 'Concordium testnet node (getConsensusStatus, last finalized block)';
+  const confirm = async (tries) => {
+    for (let i = 0; i < tries; i++) {
+      const b = await ccdscanBlock(block_hash).catch(() => null);
+      if (b && String(b.blockHeight) === height && b.finalized) return { source: 'CCDScan indexer (api-ccdscan.testnet.concordium.com)', height, finalized: true };
+      if (i < tries - 1) await new Promise((r) => setTimeout(r, 5000));
+    }
+    return null;
+  };
+  let confirmed_by = await confirm(4);
+  if (!confirmed_by) {
+    // The indexer trails the node by a few blocks: take a finalized block 30 heights back and confirm that one.
+    const h2 = BigInt(cs.lastFinalizedBlockHeight) - 30n;
+    const hs = await c.getBlocksAtHeight(h2).catch(() => []);
+    if (hs?.[0]) { height = String(h2); block_hash = String(hexOf(hs[0])).toLowerCase(); read_from = 'Concordium testnet node (getBlocksAtHeight, 30 below the last finalized block)'; confirmed_by = await confirm(3); }
   }
-  return { height, block_hash, read_from: 'Concordium testnet node (getConsensusStatus)', confirmed_by };
+  return { height, block_hash, read_from, confirmed_by };
 }
 
 async function leafRows(after) {
@@ -111,7 +121,7 @@ export const PVOK2_AGENTS = [
   { agent_id: 1714, role: 'business-owned agent (devmo, Test IDP Business)', owner: '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue' },
 ];
 /** registerData "PVOK2" + sha256(statement), each sent once by the agent's registry owner account. */
-export const PVOK2_ANCHORS = { 1488: null, 1714: null };
+export const PVOK2_ANCHORS = { 1488: '08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca', 1714: '048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658' };
 
 export function pvok2Statement({ agent_id, owner, fp }) {
   return `PVOK2|testnet|registry:${REGISTRY}|agent:${agent_id}|owner:${owner}|ML-DSA-65:${fp.ml}|SLH-DSA-SHA2-128f:${fp.slh128}|SLH-DSA-SHA2-192s:${fp.slh192}`;
