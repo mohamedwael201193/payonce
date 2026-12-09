@@ -51,6 +51,15 @@ npx payonce-check-payee 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB "PayO
 
 Both call the live PayOnce check and print one coloured verdict line with the reasons. Exit codes: 0 Match, 2 Close match, 3 No match, 4 Verification not possible; the Action passes the job only on Match. Add `--network mainnet` to read an account's identity on Concordium mainnet.
 
+**In agent code** (`payonce-check-payee` 0.4.0): `await guard(account, "Acme ApS")` runs the live check and throws before any payment code unless the answer is Match (a Close match passes only with `{ approve: true }` from a person); `protect(pay, { payee: account, name: "Acme ApS" })` wraps any payment function the same way.
+
+**In CI**: re-run every post-quantum and chain check on each push.
+
+```yaml
+- uses: mohamedwael201193/payonce/.github/actions/payonce-verify@main   # runs npx payonce-pq-verify all, fails the job on any failed check
+  # with: { command: cosign }                                          # or demo, attacks, reconcile, head
+```
+
 ---
 
 ### Live on Concordium mainnet and testnet
