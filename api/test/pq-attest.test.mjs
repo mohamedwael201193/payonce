@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as m from '../src/pq-receipt.mjs';
-import { createPqAttest, parsePayment, parseBinding, PqAttestError, isFallbackRecord } from '../src/pq-attest.mjs';
+import { createPqAttest, payableIdOfPayment, parsePayment, parseBinding, PqAttestError, isFallbackRecord } from '../src/pq-attest.mjs';
 import { verifyReceipt, survivesQDay } from '../src/pq-verify.mjs';
 import { createLedger } from '../src/vop-ledger.mjs';
 
@@ -174,4 +174,26 @@ test('attest supersede keeps the fallback record and issues a new one', async ()
   const no = await svc.attest({ payment_tx: PAY, name: 'other', supersede: 'fallback' });
   assert.equal(no.existing, true);
   assert.equal(no.record_sha256, fresh.record_sha256);
+});
+
+test('payableIdOfPayment reads the payable id from the pay_ccd parameter', () => {
+  const ws = { trace: [{ type: 'updated', receiveName: 'payable_registry_v3.pay_ccd', message: '8f069b2c09e479346bcf3a5a3d580fc33e26152da60a7d8a332c67e7d81b210664dd1062ed000000' }] };
+  assert.equal(payableIdOfPayment(ws), '1019552521572');
+  assert.equal(payableIdOfPayment({ trace: [] }), null);
+  assert.equal(payableIdOfPayment({ trace: [{ type: 'updated', receiveName: 'x.pay_ccd', message: 'abcd' }] }), null);
+});
+
+test('a record that took the verdict of another payment link is re-issued from the link of the payable it paid', async () => {
+  const { kv, ledger, keys, slh, chain } = setup();
+  let ctx = { verdict: 'CLOSE_MATCH', name: 'devmo', check: null };
+  const svc = createPqAttest({ pq: async () => ({ keys, slh, m }), txStatus: chain, check: async () => check, findBindTx: async () => BIND, ledger, kv, books: BOOKS, paymentContext: async () => ctx, now: () => Date.parse('2026-12-03T19:00:00Z') });
+  const wrong = await svc.attest({ payment_tx: PAY, name: 'devmo', supersede: 'fallback' });
+  assert.equal(wrong.record.verdict.verdict, 'CLOSE_MATCH');
+  ctx = { verdict: 'MATCH', name: 'devmo', check: null };
+  const fixed = await svc.attest({ payment_tx: PAY, name: 'devmo', supersede: 'fallback' });
+  assert.equal(fixed.record.verdict.verdict, 'MATCH');
+  assert.equal(fixed.supersedes, wrong.record_sha256);
+  assert.equal((await svc.get(PAY, { record: wrong.record_sha256 })).superseded_by, fixed.record_sha256);
+  const again = await svc.attest({ payment_tx: PAY, name: 'devmo', supersede: 'fallback' });
+  assert.equal(again.existing, true);
 });

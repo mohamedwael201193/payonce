@@ -39,6 +39,14 @@ export function memoText(memo) {
 }
 
 /** Parse a wallet-proxy submissionStatus of a PayOnce payment (pay_ccd on a book, or an EUDemo transfer whose memo names a payable). Returns null when it is not a successful one. */
+/** The payable id a pay_ccd transaction paid: the last 8 bytes (u64 LE) of its 40-byte parameter (seller account + id). */
+export function payableIdOfPayment(ws) {
+  const t = (Array.isArray(ws?.trace) ? ws.trace : []).find((x) => x.type === 'updated' && String(x.receiveName ?? '').endsWith('.pay_ccd'));
+  const hex = String(t?.message ?? '');
+  if (!/^[0-9a-f]{80}$/i.test(hex)) return null;
+  return Buffer.from(hex.slice(64), 'hex').readBigUInt64LE(0).toString();
+}
+
 export function parsePayment(ws, books) {
   if (!ws || ws.status !== 'finalized' || ws.outcome !== 'success') return null;
   const trace = Array.isArray(ws.trace) ? ws.trace : [];

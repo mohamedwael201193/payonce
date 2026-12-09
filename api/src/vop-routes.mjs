@@ -91,7 +91,7 @@ import { verifyReceipt as verifyPqReceipt } from './pq-verify.mjs';
 import { LEDGER_NS } from './vop-ledger.mjs';
 import { createXBind, XBindError, verifyForeign, xbindAnchorHex, evmAddress, b58encode } from './xchain-bind.mjs';
 import { verifyMessageSignature, TransactionHash as TransactionHashV } from '@concordium/web-sdk';
-import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs, SCOPE } from './pq-attest.mjs';
+import { createPqAttest, PqAttestError, createKeyAnchor, createPqSweep, ccdscanPayTxs, payableIdOfPayment, SCOPE } from './pq-attest.mjs';
 import { createAttackCatalogue, aliasOf } from './vop-attacks.mjs';
 import { applyLastGood, LAST_GOOD_KEY } from './attack-last-good.mjs';
 import { createFees } from './fees.mjs';
@@ -386,11 +386,15 @@ export async function pqNameFor(payee, extra = {}) {
 export const pqAttest = createPqAttest({
   pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
   check: ({ payee, name }) => cards.check(payee, name, {}),
-  // The dashboard's payment link for this payer, payee and amount holds the verdict the payment was issued on.
+  // The payment link of the payable this transaction paid holds the verdict that payment was issued on.
+  // Looked up by payable id: a payer who pays the same payee several times gets a new link each time, and a later link must never relabel an earlier payment.
   paymentContext: async (pay) => {
     if (!pay?.payer || !pay?.payee || !pay?.amount_micro) return null;
-    const link = await kvGet('dash_paylink', `${pay.payee}:${pay.payer}:${pay.amount_micro}:${pay.entrypoint === 'token_transfer' ? 'eudemo' : 'ccd'}`).catch(() => null);
-    return link?.verdict ? { verdict: link.verdict, name: link.name ?? null, check: link.check ?? null } : null;
+    const pid = pay.payable_id ?? payableIdOfPayment(pay.tx ? await wpStatus(pay.tx).catch(() => null) : null);
+    if (pid == null) return null;
+    const link = await kvGet('dash_paylink_by_payer', `${pay.payer}:${pid}`).catch(() => null);
+    if (!link?.verdict || String(link.payable_id) !== String(pid) || (link.payee && link.payee !== pay.payee) || (link.amount_micro != null && String(link.amount_micro) !== String(pay.amount_micro))) return null;
+    return { verdict: link.verdict, name: link.name ?? null, check: link.check ?? null };
   },
   kv: { get: kvGet, put: kvPut }, books: PQ_BOOKS,
   featuredTx: '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc', // devmo (agent #1714 owner, Test IDP Business)
