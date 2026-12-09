@@ -174,10 +174,22 @@ export function createX402Client(deps) {
     return { ...base, selected: { amount: requirement.amount, amount_ccd: microToCcd(requirement.amount), pay_to: payTo, network: requirement.network }, check: summarize(check), decision: decide(check), _requirement: requirement, _resource: pr.resource, _check: check };
   }
 
-  async function buy({ url, method = 'GET', body, name, approved = false, buyer = null }) {
+  async function buy({ url, method = 'GET', body, name, approved = false, buyer = null, require_pq_record = false }) {
     const p = await probe({ url, method, body, name });
     const strip = ({ _requirement, _resource, _check, ...rest }) => rest;
     if (!p.requires_payment || !p._requirement) return strip(p);
+    // Optional mandate rule require_pq_record (off by default): buyer-agent policy, checked before anything is signed.
+    let pqRule = null;
+    if (require_pq_record === true && deps.pqReady) {
+      const payTo = p.pay_to ?? p._requirement.payTo;
+      const rr = await deps.pqReady(payTo).catch((e) => ({ ready: false, checks: [], error: String(e?.message ?? e).slice(0, 160) }));
+      pqRule = { rule: 'require_pq_record', required: true, satisfied: rr.ready === true, account: payTo, checks: rr.checks ?? [], root: rr.root ?? null, enforced_by: 'buyer agent (signer policy), before signing; not a contract' };
+      if (!pqRule.satisfied) {
+        const rec = { at: new Date(now()).toISOString(), url: p.url, name: p.name, pay_to: payTo, amount_ccd: microToCcd(p._requirement.amount), outcome: 'refused_by_mandate_rule', mandate_rule: pqRule, paid: false, buyer };
+        await deps.record?.(rec);
+        return { ...strip(p), decision: { action: 'refuse', human_can_override: false, code: 'require_pq_record', why: 'The payee has no verifiable post-quantum signed record inside a signed history root.' }, paid: false, refused_by: 'mandate_rule', mandate_rule: pqRule, record: rec, note: 'Nothing was signed and nothing was sent: the mandate rule require_pq_record refused this purchase.' };
+      }
+    }
     const d = decide(p._check, { approved: approved === true });
     if (d.action !== 'pay') return { ...strip(p), decision: d, paid: false, note: d.action === 'ask_human' ? 'Nothing was paid. A person must approve this seller, account and amount.' : 'Nothing was paid.' };
     // The buyer's own signed spend mandate decides next. A person's "yes" never lifts it.
@@ -202,10 +214,10 @@ export function createX402Client(deps) {
     if (ph) { try { settlement = b64json(ph); } catch { settlement = null; } }
     const tx = settlement?.transaction ?? settlement?.txHash ?? settlement?.transactionHash ?? null;
     const delivered = second.res.status >= 200 && second.res.status < 300;
-    const rec = { at: new Date(now()).toISOString(), url: p.url, name: p.name, pay_to: p.pay_to, amount_ccd: p.selected.amount_ccd, outcome: d.outcome, verdict: p.check?.verdict ?? null, evidence_hash: p.check?.evidence_hash ?? null, approved_by_human: approved === true && d.human_can_override, http_status: second.res.status, tx_hash: tx, delivered, buyer };
+    const rec = { at: new Date(now()).toISOString(), url: p.url, name: p.name, pay_to: p.pay_to, amount_ccd: p.selected.amount_ccd, outcome: d.outcome, verdict: p.check?.verdict ?? null, evidence_hash: p.check?.evidence_hash ?? null, approved_by_human: approved === true && d.human_can_override, http_status: second.res.status, tx_hash: tx, delivered, buyer, ...(pqRule ? { mandate_rule: pqRule } : {}) };
     if (auth?.reservation) await deps.mandate.settle(auth.reservation, { tx_hash: tx, released: !tx && second.res.status === 402 });
     await deps.record?.(rec);
-    return { ...strip(p), ...(auth ? { mandate: auth.mandate } : {}), decision: d, paid: delivered || Boolean(tx), settlement, tx_hash: tx, explorer_url: tx ? `https://ccdexplorer.io/testnet/transaction/${tx}` : null, http_status: second.res.status, delivered, response_preview: second.bodyText.slice(0, 1500), record: rec };
+    return { ...strip(p), ...(auth ? { mandate: auth.mandate } : {}), ...(pqRule ? { mandate_rule: pqRule } : {}), decision: d, paid: delivered || Boolean(tx), settlement, tx_hash: tx, explorer_url: tx ? `https://ccdexplorer.io/testnet/transaction/${tx}` : null, http_status: second.res.status, delivered, response_preview: second.bodyText.slice(0, 1500), record: rec };
   }
 
   const publicProbe = async (args) => { const { _requirement, _resource, _check, ...rest } = await probe(args); return rest; };

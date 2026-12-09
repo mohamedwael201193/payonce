@@ -394,6 +394,18 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
     inputSchema: { type: 'object', properties: { account: { type: 'string' } }, required: ['account'], additionalProperties: false },
     async handler(args = {}) { return (await client.request('GET', `/api/pq/verify-binding/${encodeURIComponent(String(args.account ?? ''))}`)).body; },
   });
+  tools.push({
+    name: 'check_pq_readiness',
+    description: 'PayOnce History Witness: before paying a counterparty under the optional mandate rule require_pq_record, check that it is ready. For an account or agent_id: (1) a post-quantum key is bound to it (PVOPB1 payee binding or PVOK2 owner binding, anchored on chain), (2) its latest post-quantum signed payment record (ML-DSA-65 + SLH-DSA) verifies, (3) that record is inside a signed history root (RFC 6962 inclusion proof; roots are signed with ML-DSA-65 + SLH-DSA-SHA2-192s and embed the last finalized Concordium block). For a url: reads <origin>/.well-known/agent-keys.json and verifies possession signatures and the owner anchors. Returns ready true/false and the checks. Always pass network (testnet). Read-only; nothing is signed or sent.',
+    inputSchema: { type: 'object', properties: { network: { type: 'string', enum: ['testnet'] }, account: { type: 'string', description: 'Concordium account to be paid' }, agent_id: { type: 'integer', description: 'CIS-8004 agent token id with a published PVOK2 binding (e.g. 1488, 1714)' }, url: { type: 'string', description: 'Agent origin that publishes /.well-known/agent-keys.json' } }, required: ['network'], additionalProperties: false },
+    async handler(args = {}) {
+      const q = new URLSearchParams({ network: String(args.network ?? 'testnet') });
+      if (args.account) q.set('account', String(args.account));
+      if (args.agent_id != null) q.set('agent_id', String(args.agent_id));
+      if (args.url) q.set('url', String(args.url));
+      return (await client.request('GET', `/api/pq/readiness?${q}`)).body;
+    },
+  });
   // Agent-to-agent identity (CIS-8004 + Concordium Badge), through the official registry MCP. Read-only.
   tools.push({
     name: 'check_agent_badge',

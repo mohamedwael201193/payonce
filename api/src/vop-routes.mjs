@@ -473,6 +473,7 @@ const lazyMandate = { authorize: async (a) => (await mandates()).authorize(a), s
 
 export const x402 = createX402Client({
   mandate: lazyMandate,
+  pqReady: (account) => import('./history-wiring.mjs').then((m) => m.pqReadiness({ account, network: 'testnet' })),
   checkPayee: (i) => runCheck(i),
   buildPayload,
   record: async (rec) => { await kvPut('x402_purchase', `${rec.at}-${rec.tx_hash ?? 'none'}`.slice(0, 120), rec); },
@@ -719,7 +720,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (!w.allowed || !d.allowed) throw new VopError(429, 'rate_limited', 'Purchase limit reached (a few per hour per visitor, a small daily total). Try the probe, which is free, or come back later.');
       const body = await readBody(req, 16 * 1024);
       const known = X402_SELLERS.find((s) => s.id === body.seller_id);
-      const input = known ? { url: known.url, method: known.method, body: known.body, name: body.name ?? known.name, approved: body.approved === true } : { url: body.url, method: body.method, body: body.body, name: body.name, approved: body.approved === true };
+      const input = known ? { url: known.url, method: known.method, body: known.body, name: body.name ?? known.name, approved: body.approved === true, require_pq_record: body.require_pq_record === true } : { url: body.url, method: body.method, body: body.body, name: body.name, approved: body.approved === true, require_pq_record: body.require_pq_record === true };
       return x402.buy({ ...input, buyer: 'payonce_reference_buyer' });
     })],
     ['POST', /^\/a2a$/, async (req, res) => {

@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { grpcWebProxy } from '../../tools/grpcweb-proxy/server.mjs';
 import { cpqrRoutes } from './cpqr.mjs';
+import { historyRoutes, startHistoryLoop } from './history-wiring.mjs';
 import { readFileSync } from 'node:fs';
 import { CredentialRegistrationId } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
@@ -2108,6 +2109,7 @@ const routes = [
   ...openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
+  ...historyRoutes({ sendJson, apiError }),
 ];
 
 const server = createServer(async (req, res) => {
@@ -2152,6 +2154,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     server.listen(PORT, HOST, () => {
       void startScanLoop();
       startGuardLoop();
+      startHistoryLoop();
       void maybeApplyKnownLedgerRepair({ ledger, pq, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }).catch((e) => {
         console.error(`[ledger] PVOR1 repair not applied: ${String(e?.message ?? e).slice(0, 200)}`);
       });
