@@ -19,7 +19,7 @@ const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/
 type Read = {
   id: string; label: string; payee: string; invoice_name: string; verdict?: string; mode?: string; identity_kind?: string
   identity_providers?: { index: number; name: string }[]; source?: string | null; registry_agents_owned?: number | null
-  evidence_hash?: string; checked_at?: string; verified_name?: string | null; book?: { version: number | null; status: string | null; proof_anchor: string | null } | null; checks?: { id: string; ok: boolean; detail: string }[]; endpoint?: string; unavailable?: string
+  evidence_hash?: string; checked_at?: string; verified_name?: string | null; payable?: boolean; book?: { version: number | null; status: string | null; proof_anchor: string | null } | null; checks?: { id: string; ok: boolean; detail: string }[]; endpoint?: string; unavailable?: string
 }
 type Overview = {
   generated_at: string
@@ -202,6 +202,7 @@ function ReadCard({ r }: { r: Read }) {
       <dl className="mn-kv">
         <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · {r.mode === 'payee_book' ? 'mainnet payee book <10115,0>' : 'mainnet identity read'}</dd>
         {r.verified_name ? <><dt>Verified name</dt><dd data-testid="mn-verified-name"><b>{r.verified_name}</b></dd></> : null}
+        {r.payable ? <><dt>Payable</dt><dd data-testid="mn-payable">yes: acknowledge the payee once from your wallet, then pay invoice #2 below</dd></> : null}
         {r.book?.version ? <><dt>Payee binding</dt><dd>{r.book.status} · version {r.book.version}{r.book.proof_anchor ? <> · proof <code>{short(r.book.proof_anchor, 8)}</code></> : null}</dd></> : null}
         <dt>Identity provider</dt><dd>{(r.identity_providers ?? []).map((p) => `${p.name} (mainnet provider ${p.index})`).join(', ') || '–'}</dd>
         <dt>Registry agents owned</dt><dd>{n(r.registry_agents_owned)}</dd>
