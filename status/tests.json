@@ -1,7 +1,7 @@
 {
   "total": 1395,
-  "passing": 1387,
-  "failing": 0,
+  "passing": 1386,
+  "failing": 1,
   "skipped": 8,
   "suites": [
     {
@@ -16,8 +16,8 @@
       "suite": "api",
       "runner": "node",
       "tests": 380,
-      "pass": 378,
-      "fail": 0,
+      "pass": 377,
+      "fail": 1,
       "skipped": 2
     },
     {
@@ -77,9 +77,101 @@
       "skipped": 0
     }
   ],
-  "commit": "9368d58445c4ef0ce5e38f90d036e9fe40fa5694",
-  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/48260783751",
+  "commit": "2cb1e90a48af6b312d7b421baa77c58664987f70",
+  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/48262019374",
   "generated_at": "2026-12-09T08:30:16.954Z",
-  "ci_status": "success",
-  "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)"
+  "ci_status": "failure",
+  "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)",
+  "failed_jobs": [
+    "api"
+  ],
+  "checked_commit": "2cb1e90a48af6b312d7b421baa77c58664987f70",
+  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48262019374",
+  "checked_at": "2026-12-09T08:37:49.796Z",
+  "red_run_counts": {
+    "total": 1395,
+    "passing": 1386,
+    "failing": 1,
+    "skipped": 8,
+    "suites": [
+      {
+        "suite": "agent",
+        "runner": "node",
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "api",
+        "runner": "node",
+        "tests": 380,
+        "pass": 377,
+        "fail": 1,
+        "skipped": 2
+      },
+      {
+        "suite": "backend",
+        "runner": "node",
+        "tests": 210,
+        "pass": 204,
+        "fail": 0,
+        "skipped": 6
+      },
+      {
+        "suite": "contracts-v2",
+        "runner": "cargo",
+        "tests": 80,
+        "pass": 80,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "contracts-v2_1",
+        "runner": "cargo",
+        "tests": 83,
+        "pass": 83,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "contracts-v3",
+        "runner": "cargo",
+        "tests": 104,
+        "pass": 104,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "cosigner",
+        "runner": "node",
+        "tests": 35,
+        "pass": 35,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "frontend",
+        "runner": "vitest",
+        "tests": 436,
+        "pass": 436,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "packages",
+        "runner": "node",
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "last_green": {
+    "commit": "9368d58445c4ef0ce5e38f90d036e9fe40fa5694",
+    "run": "https://github.com/mohamedwael201193/payonce/actions/runs/48260783751",
+    "passing": 1387,
+    "total": 1395
+  }
 }
