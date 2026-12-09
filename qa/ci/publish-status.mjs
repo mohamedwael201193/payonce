@@ -14,8 +14,13 @@ export function failedJobs(needs) {
 export function redStatus(previous, { sha, runUrl, failed, counts, now }) {
   const base = previous ?? { total: 0, passing: 0, failing: 0, skipped: 0, suites: [] };
   const lastGreen = base.ci_status === 'failure' ? base.last_green ?? null : { commit: base.commit ?? null, run: base.run ?? null, passing: base.passing, total: base.total };
+  // The headline numbers always come from the latest run: a red run never shows failing: 0 next to ci_status: failure.
+  const head = counts ? { total: counts.total, passing: counts.passing, failing: counts.failing, skipped: counts.skipped, suites: counts.suites } : { failing: Math.max(1, base.failing ?? 0) };
   return {
     ...base,
+    ...head,
+    commit: sha,
+    run: runUrl,
     ci_status: 'failure',
     failed_jobs: failed,
     checked_commit: sha,

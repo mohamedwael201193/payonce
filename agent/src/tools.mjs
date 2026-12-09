@@ -379,7 +379,7 @@ export function buildTools({ client, canPay = false, exec = null, buyerTokenId =
   // PayOnce PQ Bridge (app-level PQC attestations until Concordium's native PQC Attestation Layer). Read-only.
   tools.push({
     name: 'verify_pq_receipt',
-    description: 'PayOnce PQ Bridge: verify the post-quantum payee-proof receipt (PVOPQ2) of a PayOnce payment: ML-DSA-65 + SLH-DSA signatures, the hash-chained ledger entry, and the payment and payee-binding blocks re-read from Concordium testnet. Each check says what it rests on and whether it survives Q-day. Concordium transfers stay Ed25519: this proves the record, it does not make the payment quantum-safe. For zero trust, run `npx payonce-pq-verify receipt --tx <tx>` locally.',
+    description: 'PayOnce PQ Bridge: verify the post-quantum payee-proof receipt (PVOPQ2) of a PayOnce payment: ML-DSA-65 + SLH-DSA signatures, the hash-chained ledger entry, and the payment and payee-binding blocks re-read from Concordium testnet. Each check says what it rests on and whether it survives Q-day. Concordium transfers stay Ed25519: this proves the record, the Ed25519 signature on the payment itself is unchanged. For zero trust, run `npx payonce-pq-verify receipt --tx <tx>` locally.',
     inputSchema: { type: 'object', properties: { payment_tx: { type: 'string', description: '64-hex Concordium payment tx hash' }, tx: { type: 'string', description: 'alias of payment_tx' }, tx_hash: { type: 'string', description: 'alias of payment_tx' } }, additionalProperties: false },
     async handler(args = {}) {
       const r = resolvePqReceiptTx(args);

@@ -19,7 +19,7 @@ const HASH = /^[0-9a-f]{64}$/;
 export class AnchorError extends Error { constructor(status, code, message, extra = {}) { super(message); this.status = status; this.code = code; Object.assign(this, extra); } }
 
 /** The part of a check result the evidence_hash covers (same fields as evidenceHash() in vop.mjs). */
-export const evidenceOf = ({ verdict, verified_name, verified_country, identity_kind, standin, checks, subject }) => ({ verdict, verified_name, verified_country, identity_kind, standin, checks, subject });
+export const evidenceOf = ({ verdict, verified_name, verified_country, declared_name, declared_country, identity_kind, standin, checks, subject }) => ({ verdict, verified_name: verified_name ?? declared_name ?? null, verified_country: verified_country ?? declared_country ?? null, identity_kind, standin, checks, subject });
 export const recomputeEvidenceHash = (evidence) => sha256Hex(canonicalJson(evidence));
 
 /**

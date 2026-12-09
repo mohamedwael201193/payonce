@@ -152,7 +152,7 @@ node api/scripts/baselines.mjs            # -> docs/proof/baselines-<date>.json 
 node api/scripts/verify-pq.mjs --pin f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985   # key pinned 3 Dec 2026
 ```
 
-## 9. Quantum-durable payee proofs (PVOPQ2)
+## 9. Post-quantum signed payee records (PVOPQ2)
 
 ```sh
 # One payment record: re-hash it, verify ML-DSA-65 AND SLH-DSA-SHA2-128f, find it in the hash-chained ledger,
@@ -160,12 +160,12 @@ node api/scripts/verify-pq.mjs --pin f20389a34b2616911b3b1d741b478c0cf8a9e7e9c61
 node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc \
   --pin-ml f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985 \
   --pin-slh 3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759            # both keys pinned 3 Dec 2026
-# Expected: QUANTUM-DURABLE RECEIPT OK (13/13)
+# Expected: POST-QUANTUM SIGNED RECEIPT OK (13/13)
 node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc --q-day    # assume Ed25519 + discrete-log ZK broken: 6 of 11 checks still stand, all pass
 node api/scripts/verify-pq-receipt.mjs --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc --tamper   # edit the payee inside the record: FAILS
 ```
 
-Signed message: `PVOPQ2|<sha256(canonicalJson(record))>|<ledger seq>|<payment block hash>|<binding block hash>`. Both PQ keys derive (HKDF-SHA256) from one server secret; if it changes, both pins change and this file is updated. The browser does the same checks at [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) (signatures verified client-side with @noble/post-quantum; blocks re-read from wallet-proxy, which allows CORS).
+Signed message: `PVOPQ2|<sha256(canonicalJson(record))>|<ledger seq>|<payment block hash>|<binding block hash>`. Both public keys are pinned on chain (PVOK1); a key change would change both pins and this file. The browser does the same checks at [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/quantum) (signatures verified client-side with @noble/post-quantum; blocks re-read from wallet-proxy, which allows CORS).
 
 ## 10. PayOnce PQ Bridge: key anchor, payee binding, open verifier
 
@@ -182,7 +182,7 @@ npx -y payonce-pq-verify@0.1.0 head                                             
 curl -s "https://payonce-api-n98a.onrender.com/api/check-payee?payee=42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB&legal_name=PayOnce%20Labs&require_pq=1"
 ```
 
-Live claims L36 and L37 in `node tools/census/check-live.mjs` re-check both anchors (38/38 on 3 Dec 2026).
+Live claims L36 and L37 in `node tools/census/check-live.mjs` re-check both anchors.
 
 ## 11. Cross-chain payee binding (PVOXB1, optional)
 
@@ -192,7 +192,7 @@ node api/scripts/verify-xchain.mjs 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNC
 node api/scripts/verify-xchain.mjs 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue solana   # 4/4, anchor 52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7
 ```
 
-Spec: [PQ_SPEC.md](PQ_SPEC.md#optional-cross-chain-payee-address-binding-pvoxb1). Live claim L38 in `check-live` (38/38 on 3 Dec 2026).
+Spec: [PQ_SPEC.md](PQ_SPEC.md#optional-cross-chain-payee-address-binding-pvoxb1). Live claim L38 in `check-live`.
 
 ## What the keyless verifier checks
 

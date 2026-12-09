@@ -4,8 +4,8 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 // Concordium TESTNET. Formats: PVOPQ1 (ledger head), PVOPQ2 (payee-proof record), PVOK1 (key anchor),
 // PVOPB1 (payee PQ-key binding), PVOPC1 (PQ challenge-response), PVOR1 (ledger chain_repair). Spec: PQ_SPEC.md in the PayOnce repo.
-// Honest scope: these are quantum-durable RECORDS. Concordium transfers are Ed25519 signed; nothing here makes a
-// payment itself quantum-safe.
+// Honest scope: these are post-quantum signed RECORDS. Concordium transfers are Ed25519 signed; nothing here makes a
+// payment itself post-quantum signed.
 import { createHash } from 'node:crypto';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { slh_dsa_sha2_128f } from '@noble/post-quantum/slh-dsa.js';

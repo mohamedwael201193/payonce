@@ -124,9 +124,9 @@ claim('L22', 'Wallet-signed approvals are live: an unknown approval id is a type
   const b = await retry(() => j(`${API}/api/approvals/aaaaaaaaaaaaaaaaaaaaaaaa/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
   return { ok: a.status === 404 && /approval/i.test(JSON.stringify(a.body)) && b.status >= 400 && b.status < 500 && !/No route/.test(JSON.stringify(b.body)), detail: `GET ${a.status}, verify ${b.status}` };
 });
-claim('L23', 'Red team: 38/38 attacks refused with the expected answer (live scorecard, no wallet)', async () => {
+claim('L23', 'Red team: every attack in the live scorecard is refused with the expected answer (passed = total, no wallet)', async () => {
   const { status, body } = await retry(() => j(`${API}/api/proof/attacks`));
-  return { ok: status === 200 && body?.total >= 38 && body?.passed === body?.total && body?.failed === 0, detail: `${body?.passed}/${body?.total}, ${body?.distinct_chain_codes} distinct chain codes` };
+  return { ok: status === 200 && body?.total >= 40 && body?.passed === body?.total && body?.failed === 0 && !(body?.attacks ?? []).some((a) => a.id !== 'past-due-invoice' && /^-7\b/.test(String(a.got))), detail: `${body?.passed}/${body?.total}, ${body?.distinct_chain_codes} distinct chain codes` };
 });
 claim('L24', 'False-green benchmark: 0 false MATCH and 0 false payable across >= 1,000 impostor checks', async () => {
   const { status, body } = await retry(() => j(`${API}/api/proof/false-green`));
@@ -164,11 +164,11 @@ claim('L30', 'CI publishes one test-count number derived from the runners (statu
   const { status, body } = await retry(() => j('https://raw.githubusercontent.com/mohamedwael201193/payonce/main/status/tests.json'));
   return { ok: status === 200 && body?.failing === 0 && body?.total > 0 && typeof body?.skipped === "number" && body?.passing + body?.skipped === body?.total && body?.ci_status !== 'failure' && /^[0-9a-f]{40}$/.test(body?.commit ?? ''), detail: `${body?.passing} passing, ${body?.skipped} skipped of ${body?.total} at ${String(body?.commit).slice(0, 8)}` };
 });
-claim('L31', 'Executed baseline, live: a registered agent with a VALID badge bills "PayOnce Labs" to its own wallet. Wallet binding (valid badge + payTo = agent account) would pay; check_payee refuses', async () => {
+claim('L31', 'Executed baseline, live: a registered agent with a VALID badge bills "Acme Trading GmbH" to its own wallet. Wallet binding (valid badge + payTo = agent account) would pay; check_payee refuses', async () => {
   const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9Y9nGU4KaM7DBDXRgm?network=testnet`));
   const owner = b?.on_chain?.owner_account;
   const walletBindingPays = b?.badge_valid === true && !!owner;
-  const q = new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' });
+  const q = new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'Acme Trading GmbH' });
   const { status, body } = await retry(() => j(`${API}/api/vop/check?${q}`));
   return { ok: walletBindingPays && status === 200 && body?.verdict !== 'MATCH' && body?.payable === false, detail: `badge_valid=${b?.badge_valid} wallet_binding=${walletBindingPays ? 'pay' : 'refuse'} payonce=${body?.verdict}/payable=${body?.payable}` };
 });
@@ -183,11 +183,11 @@ claim('L32', 'A real business identity is bound: devmo (Test IDP (Business), EG)
     && b.body?.verdict !== 'MATCH' && b.body?.payable === false && c.body?.verdict === 'NO_MATCH';
   return { ok, detail: `devmo=${a.body?.verdict}/payable=${a.body?.payable}/${a.body?.identity_kind} devm0=${b.body?.verdict} other=${c.body?.verdict} (${issuer})` };
 });
-claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1714, Test IDP (Business)) bills "PayOnce Labs" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
+claim('L33', 'Executed baseline, live: a badged agent owned by a verified BUSINESS (#1714, Test IDP (Business)) bills "Acme Trading GmbH" to its own wallet. An owner-identity gate would pay; check_payee refuses', async () => {
   const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9XFFQ91G7iQbhgmG3s?network=testnet`));
   const owner = b?.on_chain?.owner_account;
   // A 429/5xx (e.g. the API restarting after a deploy) is retried, not scored: CI once read payonce=undefined here.
-  const { status, body } = await retry(async () => { const r = await j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'PayOnce Labs' })}`); if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`); return r; });
+  const { status, body } = await retry(async () => { const r = await j(`${API}/api/vop/check?${new URLSearchParams({ book: 'demo', seller: owner ?? '', payee: owner ?? '', legal_name: 'Acme Trading GmbH' })}`); if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`); return r; });
   const ownerBusiness = body?.identity_kind === 'business';
   return { ok: b?.badge_valid === true && !!owner && ownerBusiness && status === 200 && body?.payable === false && body?.verdict !== 'MATCH', detail: `badge_valid=${b?.badge_valid} owner_business=${ownerBusiness} owner_gate=${b?.badge_valid && ownerBusiness ? 'pay' : 'refuse'} payonce=${body?.verdict}/payable=${body?.payable}` };
 });
@@ -199,7 +199,7 @@ claim('L34', 'Each anchored verdict-ledger head carries an ML-DSA-65 (FIPS 204) 
   return { ok: k?.alg === 'ML-DSA-65' && sha === PIN && h?.pq?.alg === 'ML-DSA-65' && typeof h?.pq?.signature_b64 === 'string', detail: `key ${sha.slice(0, 16)}… pinned=${sha === PIN} head pq=${h?.pq?.alg ?? 'none'}` };
 });
 
-claim('L35', 'Quantum-durable payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)', async () => {
+claim('L35', 'Post-quantum signed payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)', async () => {
   const PAY = '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc';
   const PIN_ML = 'f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985';
   const PIN_SLH = '3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759';

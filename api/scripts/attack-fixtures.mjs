@@ -6,6 +6,7 @@
 //   F3     Y = an alias of X, proposed and deliberately never accepted -> -33/-34 (accept with the wrong anchor/version)
 //          and -28 (invoice to a payee that never accepted).
 //   F4/F5  X funded 1 CCD and set strict (buyer policy) -> X paying any unapproved seller is refused -19.
+//   F7-F9  invoice 777000002 to X (due 2027-12-31) with a stale payee version: replaces 123, which is past due.
 //   F6     open invoice 777000001 to the bound real payee with NO expected payer (0.01 CCD), so the strict-buyer
 //          attack reaches the strict check (-19) instead of the expected-payer check (-21).
 // Every step is guarded by chain state (re-running is a no-op), and every tx hash is stored in kv BEFORE it is sent;
@@ -160,6 +161,26 @@ try {
   }
   const op = await getPayableV3(c, OWNER.address, OPEN);
   out.open_invoice = { id: OPEN, status: op?.status?.tag ?? null, expected_payer: op?.expected_payer ?? null };
+  // F7-F9: invoice 123 passed its due date (5 Dec 2026), so every pay attempt on it now stops at -7 PastDue before the
+  //        check it is meant to show. A replacement stale-version invoice, due 31 Dec 2027: register it to X at X's
+  //        current version (F7), then re-propose (F8) and re-accept (F9) X so the invoice carries the older version.
+  const STALE = 777000002;
+  let st = await getPayableV3(c, OWNER.address, STALE);
+  if (!st) {
+    const old = await getPayableV3(c, OWNER.address, OLD_INVOICE);
+    await tracked('f7_stale_invoice_2027', () => ownTx(OWNER, 'register_payable', serRegisterPayable({ payable_id: STALE, payee: X.address, amount: BigInt(old.amount), asset: 'CCD', due_ms: Date.parse('2027-12-31T00:00:00Z'), doc_hash: createHash('sha256').update('PayOnce attack fixture: stale-version invoice to X, due 2027-12-31 (replaces invoice 123)').digest('hex'), agent_token: OWNER_TOKEN, expected_payer: old.expected_payer, legal_ref: null })));
+    st = await getPayableV3(c, OWNER.address, STALE);
+  }
+  let rx = await getPayeeRecord(c, OWNER.address, X.address);
+  if (rx.status === 'Bound' && rx.version === st.payee_version) {
+    await tracked(`f8_repropose_x_v${rx.version + 1}`, () => ownTx(OWNER, 'propose_payee', serProposePayee({ payee: X.address, agent_token: OWNER_TOKEN, identity: rx.identity })));
+    rx = await getPayeeRecord(c, OWNER.address, X.address);
+  }
+  if (rx.status === 'Proposed') {
+    await tracked(`f9_accept_x_v${rx.version}`, () => sponsoredTx(X, 'accept_payee', serAcceptPayee({ seller: OWNER.address, version: rx.version, proof_anchor: rx.identity.proof_anchor })));
+    rx = await getPayeeRecord(c, OWNER.address, X.address);
+  }
+  out.stale_invoice = { id: STALE, payee_version: st.payee_version, payee_version_now: rx.version, status: st.status.tag, due_ms: st.due_ms, expected_payer: st.expected_payer };
   out.ok = true;
 } catch (e) {
   out.ok = false; out.error = String(e?.message ?? e);

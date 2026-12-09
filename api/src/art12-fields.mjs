@@ -56,7 +56,8 @@ export function art12SiblingForReceipt(receipt) {
     provider: ART12_PROVIDER,
     agent,
     owner_account: agent?.owner ?? OWNER_ADDRESS,
-    model: ART12_MODEL_ACCURATE,
+    // One source: the model statement inside the hashed, anchored record. A sibling never restates it differently.
+    model: a.model ?? ART12_MODEL_ACCURATE,
     task: a.task ?? null,
     task_giver: a.task_giver ?? null,
     authoriser: a.authoriser ?? null,

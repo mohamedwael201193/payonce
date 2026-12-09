@@ -17,6 +17,10 @@
       "destination": "https://payonce-api-n98a.onrender.com/api/:path*"
     },
     {
+      "source": "/status/:file",
+      "destination": "https://raw.githubusercontent.com/mohamedwael201193/payonce/main/status/:file"
+    },
+    {
       "source": "/docs",
       "destination": "/index.html"
     },
@@ -231,6 +235,11 @@
     {
       "source": "/history",
       "destination": "/app/proof/history",
+      "permanent": false
+    },
+    {
+      "source": "/verify",
+      "destination": "/app/proof/judges#verify-it",
       "permanent": false
     }
   ],

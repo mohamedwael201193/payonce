@@ -149,8 +149,11 @@ export function createVopService(deps) {
     return {
       verdict: result.verdict,
       payable: result.payable,
-      verified_name: result.verified_name,
-      verified_country: result.verified_country,
+      // A stand-in is a name the seller declared for its own account: it is reported as declared_name, never verified_name.
+      verified_name: result.standin ? null : result.verified_name,
+      verified_country: result.standin ? null : result.verified_country,
+      ...(result.standin ? { declared_name: result.verified_name, declared_country: result.verified_country } : {}),
+      name_source: result.standin ? 'declared_by_seller' : (result.verified_name ? 'identity_provider' : null),
       identity_kind: result.identity_kind,
       standin: result.standin,
       reasons: result.reasons,

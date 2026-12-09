@@ -369,7 +369,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
         <OwnerProofPanel />
       </Section>
 
-      <Section id="outside-user" title="Outside users: #1 tester, #1 agent" fold hint="own wallet: claimed, paid, was paid">
+      <Section id="outside-user" title="Outside: 1 user, 1 agent" fold hint="own wallet: claimed, paid, was paid">
         <p className="text-[15px] text-po-grey" data-testid="outside-user">
           A person outside the team used the live site from their own Concordium wallet on 3 Dec 2026. The name shown on chain is the testnet identity-provider default. Counted in <code className="po-code">/api/stats</code> as <code className="po-code">headline.outside_users</code>.
         </p>
@@ -380,7 +380,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
           <li>Paid 1 CCD: <a className="underline" href="https://ccdexplorer.io/testnet/transaction/99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21" target="_blank" rel="noreferrer">99336fc9…</a></li>
         </ul>
         <p className="mt-3 text-[15px] text-po-grey" data-testid="outside-agent">
-          Outside agent #1, external project: a separate project's own wallet <a className="underline" href="https://ccdexplorer.io/testnet/account/46FcpKjf1LFJb3NSiGVZLiPGbic1U9Pztp1bBs2UfcdfJiMCXZ" target="_blank" rel="noreferrer">46FcpK…CXZ</a> paid the PayOnce seller 0.01 CCD on 5 Dec 2026: <a className="underline" href="https://ccdexplorer.io/testnet/transaction/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4" target="_blank" rel="noreferrer">837c6e49…</a>. Also counted.
+          Outside agent #1, external project: a separate project's own wallet <a className="underline" href="https://ccdexplorer.io/testnet/account/46FcpKjf1LFJb3NSiGVZLiPGbic1U9Pztp1bBs2UfcdfJiMCXZ" target="_blank" rel="noreferrer">46FcpK…CXZ</a> paid the PayOnce seller 0.01 CCD on 5 Dec 2026 (counted as <code className="po-code">headline.outside_agents</code>): <a className="underline" href="https://ccdexplorer.io/testnet/transaction/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4" target="_blank" rel="noreferrer">837c6e49…</a>. Also counted.
         </p>
       </Section>
 

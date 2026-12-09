@@ -249,7 +249,10 @@ export function createLedger(deps) {
 
   async function status() {
     const h = await head();
-    return { head: h, last_anchor: await deps.kv.get(LEDGER_NS, 'anchor:last'), anchor_every_hours: gapMs / 3_600_000, format: { entry: 'sha256("PVOPL1|seq|prev|canonicalJson(entry)")', anchor: 'registerData PVOH1+seq+head', repair: 'PVOR1 chain_repair, dual-signed, registerData PVOR1+break_seq+left+right' } };
+    const last = await deps.kv.get(LEDGER_NS, 'anchor:last');
+    const signed = last?.seq != null ? { seq: Number(last.seq), as_of: last.at ?? null, anchor_tx: last.tx_hash ?? null, entries_after: h?.seq != null ? Math.max(0, Number(h.seq) - Number(last.seq)) : null,
+      label: `Signed and anchored as of entry #${last.seq}${last.at ? ` (${last.at})` : ''}. Later entries are covered by the next anchor.` } : null;
+    return { head: h, signed_as_of: signed, last_anchor: last, anchor_every_hours: gapMs / 3_600_000, format: { entry: 'sha256("PVOPL1|seq|prev|canonicalJson(entry)")', anchor: 'registerData PVOH1+seq+head', repair: 'PVOR1 chain_repair, dual-signed, registerData PVOR1+break_seq+left+right' } };
   }
 
   /**

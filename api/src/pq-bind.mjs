@@ -9,7 +9,7 @@
 // forges the Ed25519 wallet signature still cannot (a) back-date a binding past the anchor, or (b) answer a PVOPC1
 // challenge, which needs the ML-DSA secret key. Agents call check_payee (pq_bound) and verify a fresh PVOPC1 answer
 // before paying. Limits: Concordium transfers themselves remain Ed25519; this is a payee-authenticity layer, not a
-// quantum-safe payment.
+// post-quantum signed payment.
 import { createHash, randomBytes } from 'node:crypto';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 

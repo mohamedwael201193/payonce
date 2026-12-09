@@ -1,4 +1,4 @@
-// Keyless check of a quantum-durable payee proof (PVOPQ2): ML-DSA-65 + SLH-DSA over a record that pins the payment and
+// Keyless check of a post-quantum signed payee record (PVOPQ2): ML-DSA-65 + SLH-DSA over a record that pins the payment and
 // the payee binding to their Concordium blocks.
 //   node api/scripts/verify-pq-receipt.mjs [--tx <payment tx>] [--api URL] [--pin-ml <sha256>] [--pin-slh <sha256>] [--q-day] [--tamper]
 // --q-day   assume Ed25519 and discrete-log ZK are broken: show which checks still stand (only SHA-256 + PQ signatures).
@@ -31,5 +31,5 @@ if (has('--q-day')) {
   process.exit(okKept ? 0 : 1);
 }
 const n = res.rows.filter((r) => r.ok).length;
-console.log(res.ok ? `\nQUANTUM-DURABLE RECEIPT OK (${n}/${res.rows.length})` : `\n${n} of ${res.rows.length} checks passed`);
+console.log(res.ok ? `\nPOST-QUANTUM SIGNED RECEIPT OK (${n}/${res.rows.length})` : `\n${n} of ${res.rows.length} checks passed`);
 process.exit(res.ok ? 0 : 1);

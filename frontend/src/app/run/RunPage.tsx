@@ -511,7 +511,7 @@ function Mono({ children }: { children: React.ReactNode }) {
 const STATION = [0, 0, 1, 3, 4] as const
 /** Hairline status diagram of where this run is, plus crisp live numbers. */
 function RunOverview({ step, paid }: { step: number; paid: boolean }) {
-  const head = useQuery({ queryKey: ['ledger-head'], queryFn: () => walletApi<{ head: { seq: number } }>('/api/vop/ledger/head'), staleTime: 60_000, retry: 0 })
+  const head = useQuery({ queryKey: ['ledger-head'], queryFn: () => walletApi<{ head: { seq: number }; signed_as_of?: { seq: number; as_of: string | null } | null }>('/api/vop/ledger/head'), staleTime: 60_000, retry: 0 })
   const pq = useQuery({ queryKey: ['pq-receipts'], queryFn: () => walletApi<{ items: { tx: string }[] }>('/api/pq/receipts'), staleTime: 60_000, retry: 0 })
   const s = baselines.score
   return (
@@ -520,7 +520,7 @@ function RunOverview({ step, paid }: { step: number; paid: boolean }) {
       <StatTiles items={[
         { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `next best ${s.business_owner.scenarios_correct}/12`, tone: 'ok' },
         { k: 'Wrong-payee payments', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} live runs`, tone: 'ok' },
-        { k: 'Verdict ledger', v: head.data ? `#${head.data.head.seq}` : '…', sub: 'hash-chained, anchored' },
+        { k: 'Verdict ledger', v: head.data ? `#${head.data.head.seq}` : '…', sub: head.data?.signed_as_of ? `hash-chained; signed and anchored as of #${head.data.signed_as_of.seq}` : 'hash-chained, anchored' },
         { k: 'PQ records', v: pq.data ? String(pq.data.items.length) : '…', sub: <Link to="/app/proof/quantum">latest, verify in browser</Link>, tone: 'accent' },
       ]} />
     </section>

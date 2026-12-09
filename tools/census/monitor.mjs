@@ -21,14 +21,27 @@ async function get(url, tries = 5) {
   }
   return { status: 0, error: last };
 }
-const [site, st] = await Promise.all([get(`${SITE}/app`, 3), get(`${API}/api/status`)]);
-const checks = st.body?.checks ?? [];
-const rows = [{ id: 'site', required: true, ok: site.status === 200, detail: `HTTP ${site.status || site.error}` }, ...(st.status ? checks : [{ id: 'api', required: true, ok: false, detail: `/api/status unreachable: ${st.error}` }])];
-const ok = rows.filter((r) => r.required).every((r) => r.ok);
+async function probe() {
+  const [site, st] = await Promise.all([get(`${SITE}/app`, 3), get(`${API}/api/status`)]);
+  const checks = st.body?.checks ?? [];
+  const rows = [{ id: 'site', required: true, ok: site.status === 200, detail: `HTTP ${site.status || site.error}` }, ...(st.status ? checks : [{ id: 'api', required: true, ok: false, detail: `/api/status unreachable: ${st.error}` }])];
+  return { rows, ok: rows.filter((r) => r.required).every((r) => r.ok), badges: st.body?.badges ?? [] };
+}
+// A required check is marked failing only after two consecutive failed reads with backoff (a single slow badge-check
+// or rate-limited read is a checker error, not an incident). The API caches /api/status for 60 s, so wait past it.
+let p = await probe();
+for (const waitMs of [75_000, 150_000]) {
+  if (p.ok) break;
+  console.log(`not ok on this read; re-reading in ${waitMs / 1000} s`);
+  await sleep(waitMs);
+  const again = await probe();
+  if (again.ok) { p = again; break; }
+  p = again;
+}
+const { rows, ok, badges } = p;
 const degraded = rows.some((r) => !r.required && !r.ok);
-const badges = st.body?.badges ?? [];
 for (const r of rows) console.log(`${r.ok ? 'OK  ' : r.required ? 'FAIL' : 'WARN'}  ${r.id.padEnd(13)} ${r.detail ?? ''}`);
-for (const b of badges) console.log(`      badge ${b.token_id} (${b.role}): ${b.valid === true ? 'valid' : `NOT VALID ${b.issues.join(',')}`}`);
+for (const b of badges) console.log(`      badge ${b.token_id} (${b.role}): ${b.valid === true ? 'valid' : b.checker_error ? `checker error ${b.issues.join(',')}` : `NOT VALID ${b.issues.join(',')}`}`);
 const state = ok ? (degraded ? 'degraded' : 'ok') : 'down';
 console.log(`state=${state}`);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### PayOnce status: ${state}\n\n| check | result | detail |\n|---|---|---|\n${rows.map((r) => `| ${r.id} | ${r.ok ? 'ok' : r.required ? '**FAIL**' : 'warn'} | ${String(r.detail ?? '').replace(/\|/g, '/')} |`).join('\n')}\n\n${badges.map((b) => `- badge ${b.token_id} (${b.role}): ${b.valid === true ? 'valid' : '**NOT VALID** ' + b.issues.join(',')}`).join('\n')}\n`);

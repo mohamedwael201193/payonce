@@ -25,7 +25,8 @@ import {
   getVendor, getAccount, getTx, getRegistryBalance, getBlockTime, microCcdOf,
   sendUpdate, waitFinalized, signers, updatedEvent, SELLER, SELLER2, PAYER,
 } from './chain-v2.mjs';
-import { verifyBeforePay, verifyCcdV2, verifyPltV2 } from './verifier-v2.mjs';
+import { verifyBeforePay, verifyCcdV2, verifyPltV2, pltReceiptExtraChecks } from './verifier-v2.mjs';
+import { DEMO_V3, v3Label } from './vop-chain.mjs';
 import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { createOrReturnJob, runJob, subscribeJob, unsubscribeJob, rejectInfo, rejectOf, feeOf } from './jobs.mjs';
 import { attackPayTwice, attackWrongAmount, attackUnlistedSeller } from './attacks.mjs';
@@ -708,8 +709,10 @@ async function handleConfig(req, res) {
   const live = await liveConfig(c);
   sendJson(res, 200, {
     network: NETWORK,
-    registry: { index: REGISTRY.index, subindex: REGISTRY.subindex, module_ref: REGISTRY.moduleRef },
-    books: knownBooks().map((b) => ({ book: b.label, kind: b.kind, name: b.name, module_ref: b.moduleRef ? String(b.moduleRef) : null })),
+    // The current payable registry is the v3 demo book; v2 stays listed as legacy (its receipts still verify).
+    registry: { index: Number(DEMO_V3.index), subindex: Number(DEMO_V3.subindex), module_ref: String(DEMO_V3.moduleRef), name: DEMO_V3.name, kind: 'v3', status: 'current' },
+    legacy_registries: [{ index: REGISTRY.index, subindex: REGISTRY.subindex, module_ref: REGISTRY.moduleRef, name: REGISTRY.name, kind: 'v2', status: 'legacy' }],
+    books: knownBooks().map((b) => ({ book: b.label, kind: b.kind, name: b.name, module_ref: b.moduleRef ? String(b.moduleRef) : null, status: b.label === v3Label(DEMO_V3) ? 'current' : b.kind === 'v2' ? 'legacy' : 'active' })),
     cis8004_test_instance: {
       index: CIS8004_OFFICIAL.index,
       subindex: CIS8004_OFFICIAL.subindex,
@@ -1264,6 +1267,15 @@ async function handleVerify(req, res, id) {
     if (result.allPass) counters.verifierPassed += 1; else counters.verifierFailed += 1;
     counters.lastVerifierRunAt = new Date().toISOString();
   });
+  // The receipt verifier adds one receipt-binding row for EUDemo payments (stored_tx_hash); run the same list here so
+  // the browser and the receipt API show the same checks and the same total.
+  if (view.asset !== 'CCD' && payHash) {
+    const extras = pltReceiptExtraChecks(view, payHash, pltEvidence.confirm, { reserve: pltEvidence.reserve }).filter((ch) => ch.id === 'stored_tx_hash');
+    result.checks = [...result.checks, ...extras];
+    result.passed += extras.filter((ch) => ch.status === 'ok').length;
+    result.total += extras.length;
+    result.allPass = result.allPass && extras.every((ch) => ch.status === 'ok');
+  }
   const failed = result.checks.find((ch) => ch.status === 'fail');
   sendJson(res, 200, {
     payable_id: id, mode, verdict: result.allPass ? 'paid' : 'blocked',
@@ -1272,9 +1284,7 @@ async function handleVerify(req, res, id) {
     checks: result.checks,
     checked_at: new Date().toISOString(), read_ms: Date.now() - started,
   });
-  if (result.allPass && payHash) {
-    void pqNameFor(view.payee, { seller: view.seller, payable_id: id }).then((who) => pqAttest.attest({ payment_tx: payHash, name: who.name, name_source: who.source, supersede: 'fallback' })).catch(() => {});
-  }
+  // Reading or re-verifying never issues a post-quantum record: records are issued at pay time by the watcher.
   } catch (e) {
     if (!isNodeError(e)) throw e;
     const stored = (await loadReceipts())[receiptKey(seller, id)];
@@ -1719,14 +1729,38 @@ async function handleReceipt(req, res, id) {
     if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
     return notFound(res, `Payable ${id} is ${view.status} — no receipt exists yet.`);
   }
-  sendJson(res, 200, await withChainEvidence(receipt));
+  sendJson(res, 200, { ...(await withChainEvidence(receipt)), pq: await pqPointerFor(receipt) });
+}
+
+/** Read-only pointer from a receipt to its post-quantum signed record(s). Never issues a record: records are issued
+ *  at pay time only, so a payment without one gets null plus the reason. */
+async function pqPointerFor(receipt) {
+  const legs = (receipt?.txs ?? []).filter((t) => /^(Payment|Transfer)$/i.test(t?.label ?? '')).map((t) => t.tx_hash);
+  for (const tx of legs) {
+    let r = null;
+    try { r = await pqAttest.get(tx); } catch { r = null; }
+    if (!r) continue;
+    let head = null;
+    try { head = await ledger.status(); } catch { head = null; }
+    const seq = r.ledger?.seq ?? null;
+    const anchor = head?.last_anchor && seq != null && Number(head.last_anchor.seq) >= Number(seq) ? head.last_anchor : null;
+    return {
+      record_url: `/api/pq/receipt/${tx}`, payment_tx: tx, record_sha256: r.record_sha256 ?? null, ledger_seq: seq,
+      anchor_tx: anchor?.tx_hash ?? null,
+      anchor_note: anchor ? `ledger head anchored at seq ${anchor.seq} (covers this entry)` : 'this entry is covered by the next ledger head anchor (every 6 h)',
+      signatures: ['ML-DSA-65', 'SLH-DSA-SHA2-128f'],
+      verify: `npx -y payonce-pq-verify receipt --tx ${tx}`,
+    };
+  }
+  return { record_url: null, reason: 'No post-quantum signed record exists for this payment. Records are issued when a PayOnce payment finalizes; reading a receipt never issues one.' };
 }
 
 async function handleRecorded(req, res, id) {
   const seller = resolveSellerStrict(req, res);
   if (!seller) return;
   const run = recordedRunFor(id, seller);
-  if (!run) return notFound(res, `No recorded run exists for payable ${id}${seller === SELLER2 ? ' (seller 2)' : ''}.`);
+  // Payables without a v2 recorded run answer with their live receipt (same JSON as /api/receipts/:id).
+  if (!run) return handleReceipt(req, res, id);
   sendJson(res, 200, run);
 }
 

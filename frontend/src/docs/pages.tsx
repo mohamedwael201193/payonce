@@ -130,7 +130,7 @@ export const PAGES: DocPage[] = [
         <p>Both run module <Ext href="https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946"><code>8641046e…</code></Ext>, a verifiable build shown as Verified on CCDExplorer. The chain enforces the payee's signature, the cooling-off, the book version, the buyer acknowledgment and pay-once; reject codes -28 … -36.</p>
         <H2 id="proof">Proof</H2>
         <ul>
-          <li>40/40 live attacks refused with the expected answer: {API('/api/proof/attacks')}</li>
+          <li>Every attack in the live catalogue refused with the expected answer (live count): {API('/api/proof/attacks')}</li>
           <li>0 false MATCH in 1,060 impostor checks: {API('/api/proof/false-green')}</li>
           <li>Executed baselines: PayOnce 12/12 scenarios, 0 wrong-payee payments in 36 runs.</li>
         </ul>

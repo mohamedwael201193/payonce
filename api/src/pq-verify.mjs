@@ -1,4 +1,4 @@
-// Keyless verification of a quantum-durable payee proof (PVOPQ2). Used by api/scripts/verify-pq-receipt.mjs and tests.
+// Keyless verification of a post-quantum signed payee record (PVOPQ2). Used by api/scripts/verify-pq-receipt.mjs and tests.
 // Every row says which cryptography it rests on, so "Q-day mode" can show what still stands when Ed25519 and
 // discrete-log ZK are assumed broken.
 import { createHash } from 'node:crypto';

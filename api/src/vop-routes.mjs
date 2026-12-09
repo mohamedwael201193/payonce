@@ -192,7 +192,7 @@ async function payCcdSchema() {
 }
 // ---- G16 hash-chained receipts (anchored head) + G11 wallet-signed approvals ----
 let pqCache;
-/** ML-DSA-65 key for receipt co-signatures: PQ_SEED_HEX, else derived (HKDF) from the server's owner key. Never served.
+/** ML-DSA-65 key for receipt co-signatures: loaded in-process. Never served.
  *  Loaded lazily so a missing optional module can never take the API down. */
 export async function pq() {
   if (pqCache === undefined) {
@@ -252,11 +252,11 @@ const ATTACK_X = '3GPTo1LQbwHcsxPLBmWAVAA4RF6FvbDkzbf7DvLkEKpxWMboHq';
 let attackCache = null; let attackRun = null;
 function attackCatalogue() {
   return createAttackCatalogue({
-    client: () => vClient(), book: DEMO_V3, seller: OWNER_ADDRESS, // the payer named on invoice 123 (registered before the demo buyer moved to the badged agent 1488)
+    client: () => vClient(), book: DEMO_V3, seller: OWNER_ADDRESS, // the payer named on stale invoice 777000002 (re-issued 9 Dec 2026, due 2027-12-31; invoice 123 is past due)
     buyer: '3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr', token: BigInt(OWNER_TOKEN),
     moduleRef: '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946',
     fixtures: {
-      X: ATTACK_X, Y: aliasOf(ATTACK_X, 1), stranger: '3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt', staleInvoice: 123, paidInvoice: 122, openInvoice: 777000001,
+      X: ATTACK_X, Y: aliasOf(ATTACK_X, 1), stranger: '3LgPU9K2WFg3ghFHXjm2r2Mizi2eqY71ENTWqHZL98h9ueFKMt', staleInvoice: [777000002, 123], paidInvoice: 122, openInvoice: 777000001,
       recorded: { notMature: '6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced', payTwice: 'd91e7611d894d88092d600e97c83e3c9c08cc9d94a8ca0e423348b92f9ccb021' },
     },
     check: (input) => vopDemo.check(input), payTx: async (payee, q, ip) => (await dashboard()).payTx(payee, q, ip), approvals,
@@ -343,6 +343,7 @@ export const pqAttest = createPqAttest({
   pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
   check: ({ payee, name }) => cards.check(payee, name, {}),
   kv: { get: kvGet, put: kvPut }, books: PQ_BOOKS,
+  featuredTx: '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc', // devmo (agent #1714 owner, Test IDP Business)
 });
 /** Both PQ key fingerprints, anchored once on chain (registerData PVOK1); a claimed/unknown anchor is never resent. */
 export const pqKeyAnchor = createKeyAnchor({
@@ -838,7 +839,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
         key_anchor: await pqKeyAnchor.ensure().then((r) => r && { state: r.state, tx_hash: r.tx_hash, data_hex: r.data_hex, format: 'registerData "PVOK1" + sha256(ML-DSA-65 pk) + sha256(SLH-DSA pk)' }).catch(() => null),
         receipts: { signs: 'PVOPQ2|<record sha256>|<ledger seq>|<payment block hash>|<binding block hash or ->', algs: ['ML-DSA-65 (FIPS 204)', 'SLH-DSA-SHA2-128f (FIPS 205)'], verify: 'node api/scripts/verify-pq-receipt.mjs --tx <payment tx>' } };
     })],
-    // ---- quantum-durable payee proofs (PVOPQ2, pq-attest.mjs) ----
+    // ---- post-quantum signed payee records (PVOPQ2, pq-attest.mjs) ----
     ['POST', /^\/api\/pq\/bind\/request$/, wrap(async (req) => { await limited('pq:bindreq', 6)(req); return pqBind.request(await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['POST', /^\/api\/pq\/bind\/([0-9a-f]{24})\/verify$/, wrap(async (req, res, m) => { await limited('pq:bindverify', 6)(req); return pqBind.verify(m[1], await readBody(req, 32 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/payee\/([1-9A-HJ-NP-Za-km-z]{50})$/, wrap(async (req, res, m) => { await limited('pq:payee', 60)(req); return pqBind.get(m[1]).catch(pqErr); })],
@@ -854,7 +855,10 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
           const d = await deliveryRefs.get(m[1]).catch(() => null);
           const listed = r && !r.superseded_by ? await pqAttest.priors(m[1]).catch(() => null) : null;
           const { limits, ...rest } = r ?? {};
-          return { ...rest, scope: SCOPE, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
+          const v = r?.record?.verdict;
+          // The signed bytes keep the record's field names; this label says what the name is.
+          const name_label = v ? (v.standin ? { field: 'declared_name', declared_name: v.verified_name ?? v.invoice_name ?? null, name_source: 'declared_by_seller', note: 'A name the seller declared for its own account and bound on chain with the account signature. It is not an identity-provider attribute; in the signed record it sits in the verified_name field with standin: true.' } : (v.verified_name ? { field: 'verified_name', verified_name: v.verified_name, name_source: 'identity_provider', idp_index: v.idp_index ?? null, identity_kind: v.identity_kind ?? null } : null)) : null;
+          return { ...rest, name_label, scope: SCOPE, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
         };
         if (q.record || q.seq) return withExtras(await pqAttest.get(m[1], { record: q.record, seq: q.seq }));
         // Read-only: records are issued when the payment finalizes (pay-time watcher), never by reading.

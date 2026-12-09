@@ -286,7 +286,7 @@ export function createDashboard(deps) {
       if (r2.ok) {
         await save(j, { stage: 'paid', pay_tx: r2.hash });
         await addRecord(j.payee, { at: iso(now()), role: 'received', counterparty: payer, amount_display: microToDisplay(j.amount_micro), verdict: 'MATCH', tx_hash: r2.hash });
-        // quantum-durable receipt (PVOPQ2) with the verdict the agent acted on; never blocks or fails the payment
+        // post-quantum signed receipt (PVOPQ2) with the verdict the agent acted on; never blocks or fails the payment
         if (deps.onPaid) Promise.resolve().then(() => deps.onPaid({ payee: j.payee, name: j.name, tx_hash: r2.hash, check, extra: { buyer_acknowledge: j.ack_tx, register_payable: r1.hash } })).catch(() => {});
       } else {
         const refusal = { code: r2.reject, name: ERR_NAMES[String(r2.reject)] ?? 'Rejected', tx_hash: r2.hash };

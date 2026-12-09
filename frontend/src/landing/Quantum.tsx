@@ -1,5 +1,5 @@
 // Landing: the PayOnce PQ Bridge, an application-level PQC attestation layer for Concordium until its native layer
-// ships (Jan 2027). Copy states only what ships; payments are never called quantum-safe.
+// ships (Jan 2027). Copy states only what ships; payments keep Concordium's Ed25519 signatures.
 import { Link } from 'react-router-dom'
 import { BridgeFigure } from '../figures/Hairline'
 import { Rise } from './bits'

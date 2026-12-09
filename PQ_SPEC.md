@@ -7,13 +7,25 @@ The **PayOnce PQ Bridge** is an application-level post-quantum (PQC) attestation
 | | |
 |---|---|
 | **It does** | Sign PayOnce evidence with NIST post-quantum signatures: ML-DSA-65 (FIPS 204, lattice) and SLH-DSA-SHA2-128f (FIPS 205, hash-based). It anchors the hashes of that evidence on Concordium (registerData), pins the block hashes of the payments it attests, and gives agents a rule they can enforce: *refuse to pay a payee without a valid PQ attestation*. |
-| **It does not** | Replace Ed25519 account or transaction signatures, BLS finality or Concordium consensus. **Payments are not quantum-safe.** The identity ZK proofs (discrete-log) are not post-quantum either. A quantum attacker could forge NEW Ed25519 signatures. What the Bridge makes hard is rewriting or back-dating the records PayOnce already attested, and impersonating a payee that bound a PQ key. |
+| **It does not** | Replace Ed25519 account or transaction signatures, BLS finality or Concordium consensus. **Scope:** PayOnce post-quantum signs its own records (payment records, ledger heads, repairs). Payments and payee bindings are signed by Concordium accounts with Ed25519, and Concordium's native PQC Attestation Layer is planned for January 2027. The identity ZK proofs are discrete-log based. What the Bridge makes hard is rewriting or back-dating the records PayOnce already attested, and impersonating a payee that bound a PQ key. |
 
 Threat it addresses: **harvest-now, forge-later**. Someone records today's chain and, after Q-day, forges a "the agent actually paid X" or "this payee was always Y" story. The Bridge's PQ-signed, block-pinned, on-chain-anchored records contradict such a forgery.
 
 ## Keys
 
-PayOnce's keys are derived with HKDF-SHA256 (salt `payonce`) from a server secret. The info strings are `payonce/pq-receipt/ml-dsa-65/v1` and `payonce/pq-receipt/slh-dsa-sha2-128f/v1`. Public keys: `GET /api/pq/key`.
+PayOnce's PQ public keys are pinned on chain (registerData `PVOK1`: the sha256 of the ML-DSA-65 and SLH-DSA-SHA2-128f public keys). Public keys: `GET /api/pq/key`.
+
+### Naming: which scheme signs what
+
+| Name | What it covers | Signature scheme |
+|---|---|---|
+| PVOPQ2 | Each PayOnce payment record (payment + payee-binding block hashes, verdict, proof anchor) | ML-DSA-65 (FIPS 204) + SLH-DSA-SHA2-128f (FIPS 205) |
+| PVOPQ1 / PVOH1 | Verdict-ledger head, anchored on chain | ML-DSA-65 |
+| PVOR1 | Ledger chain repair | ML-DSA-65 + SLH-DSA-SHA2-128f |
+| PVOK1 | On-chain pin of the two public keys | sha256 of each key |
+| CPQR-1.1 | A separate testnet reference contract `<13231,0>` that releases test CCD on a hash-based one-time signature | WOTS+ (SHA-256) verified inside the contract |
+
+Payment records never use CPQR-1.1; it is a separate testnet protocol artefact.
 
 | | sha256(public key) |
 |---|---|
@@ -167,11 +179,11 @@ openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM7
 
 In Chrome, open DevTools → Security → Connection, which shows "X25519MLKEM768".
 
-Caveat: this covers browser/agent → edge. The hop from Cloudflare to the Render origin is not shown to be PQ. TLS protects data in transit only; it does not change what is signed on chain.
+Transport: this covers browser/agent → edge. The hop from Cloudflare to the Render origin is not shown to be PQ. TLS protects data in transit only; it does not change what is signed on chain.
 
 ## Migration path to Concordium's native PQC Attestation Layer
 
-Concordium calls quantum readiness a "collective responsibility" and targets its PQC Attestation Layer for January 2027. Its roadmap says validators will periodically sign quantum-safe attestations of blocks ("dropping anchors… if you change the history it doesn't match what we've recorded", CTO AMA, 26 Nov 2026).
+Concordium calls quantum readiness a "collective responsibility" and targets its PQC Attestation Layer for January 2027. Its roadmap says validators will periodically sign post-quantum attestations of blocks ("dropping anchors… if you change the history it doesn't match what we've recorded", CTO AMA, 26 Nov 2026).
 
 1. **Today (Bridge):** PayOnce pins block hashes inside PQ-signed records and anchors their hashes with registerData. Trust in PayOnce's PQ keys is limited by the on-chain PVOK1 anchor and by the open verifier.
 2. **When the native layer ships:** for every pinned block, the verifier will also check that a validator PQ attestation covers it. A `native_attestation` row will be added next to the "Chain today" rows. Records, formats and keys stay the same; past records gain a second, independent PQ witness.
@@ -180,6 +192,6 @@ Concordium calls quantum readiness a "collective responsibility" and targets its
 ## Limits
 
 - Testnet only.
-- PayOnce's PQ keys are server-held (HKDF). Compromising them would let someone sign new false records, but not alter anchored history.
+- PayOnce is one signer. A new false record signed later would not match the anchored ledger history or the pinned block hashes.
 - The binding check reads account keys from a public node at bind time.
 - The 128f SLH-DSA variant was chosen for signing speed; its signatures are 17 KB.

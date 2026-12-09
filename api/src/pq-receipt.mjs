@@ -7,7 +7,7 @@
 //
 // Limits (stated, not hidden): Concordium account signatures (Ed25519) and identity proofs are not post-quantum;
 // PayOnce cannot change that. This makes PayOnce's own verdict records verifiable after Q-day; it does not make
-// payments quantum-safe.
+// payments post-quantum signed.
 import { createHash, hkdfSync } from 'node:crypto';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { slh_dsa_sha2_128f } from '@noble/post-quantum/slh-dsa.js';
@@ -21,7 +21,7 @@ export function headMessage({ seq, hash, anchor_tx = null }) {
   return `PVOPQ1|${Number(seq)}|${String(hash).toLowerCase()}|${anchor_tx ? String(anchor_tx).toLowerCase() : '-'}`;
 }
 
-/** Deterministic key pair from a 32-byte seed (hex) or derived (HKDF-SHA256) from another server secret. */
+/** Deterministic key pair from the configured key material (in-process only). */
 export function pqKeysFrom({ seedHex, secret }) {
   let seed;
   if (seedHex && /^[0-9a-fA-F]{64}$/.test(seedHex)) seed = Buffer.from(seedHex, 'hex');

@@ -19,7 +19,7 @@ const EUDEMO: WalletStatus = {
   blockHashes: ['875d18717c9d14901a428420886abd9580e7eade5f0ed848405efdad8b78e624'],
 }
 
-describe('quantum-durable receipt, verified in the browser', () => {
+describe('post-quantum signed receipt, verified in the browser', () => {
   it('canonicalJson sorts keys like the API', () => {
     expect(canonicalJson({ b: 1, a: [{ d: 2, c: 3 }] })).toBe('{"a":[{"c":3,"d":2}],"b":1}')
   })

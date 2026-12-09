@@ -60,7 +60,10 @@ export function createAttackCatalogue(deps) {
     const t0 = now();
     const fx = deps.fixtures;
     const R = (f) => retrying(f, deps.retry);
-    const inv = await R(() => getPayableV3(deps.client(), seller, fx.staleInvoice, book));
+    // staleInvoice may list candidates (newest fixture first); the first one that exists on chain is used.
+    let inv = null; let staleId = null;
+    for (const id of [].concat(fx.staleInvoice)) { inv = await R(() => getPayableV3(deps.client(), seller, id, book)); if (inv) { staleId = id; break; } }
+    if (staleId == null) staleId = [].concat(fx.staleInvoice)[0];
     const paid = await R(() => getPayableV3(deps.client(), seller, fx.paidInvoice, book));
     const open = fx.openInvoice ? await R(() => getPayableV3(deps.client(), seller, fx.openInvoice, book)) : null;
     const ownerRec = await R(() => getPayeeRecord(deps.client(), seller, seller, book));
@@ -71,7 +74,7 @@ export function createAttackCatalogue(deps) {
     const freshId = () => 9_000_000_000_000n + BigInt(`0x${randomBytes(4).toString('hex')}`);
     const reg = (payee, extra = {}) => serRegisterPayable({ payable_id: freshId(), payee, amount: 10_000n, asset: 'CCD', due_ms: now() + 7 * 864e5, doc_hash: sha(`doc ${payee}`), agent_token: deps.token, expected_payer: null, legal_ref: null, ...extra });
     const fixtureFacts = {
-      stale_invoice: inv && { id: fx.staleInvoice, payee: inv.payee, payee_version_on_invoice: inv.payee_version, payee_version_now: xRec?.version ?? null, status: inv.status.tag },
+      stale_invoice: inv && { id: staleId, payee: inv.payee, payee_version_on_invoice: inv.payee_version, payee_version_now: xRec?.version ?? null, status: inv.status.tag, due_ms: inv.due_ms != null ? String(inv.due_ms) : null, past_due: inv.due_ms != null ? Number(inv.due_ms) < now() : null },
       proposed_never_accepted: yRec && { payee: fx.Y, status: yRec.status, version: yRec.version },
       strict_buyer: fx.X,
       open_invoice: open && { id: fx.openInvoice, expected_payer: open.expected_payer, status: open.status.tag },
@@ -81,13 +84,13 @@ export function createAttackCatalogue(deps) {
     const chain = (id, title, attacker, expect, fn, plain) => A.push({ id, layer: 'chain', method: 'node dry run (InvokeInstance), nothing sent', title, attacker, expect, fn, plain });
     // --- payment attacks ---
     chain('pay-twice', 'Pay an invoice that is already paid', 'buyer agent', [-5], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: fx.paidInvoice }), BigInt(paid?.amount ?? 1)), 'A paid invoice cannot be paid again.');
-    chain('wrong-amount', 'Pay a different amount than the invoice', 'buyer agent', [-6], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: fx.staleInvoice }), BigInt(inv?.amount ?? 0) + 1n), 'The amount must equal the invoice exactly.');
+    chain('wrong-amount', 'Pay a different amount than the invoice', 'buyer agent', [-6], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: staleId }), BigInt(inv?.amount ?? 0) + 1n), 'The amount must equal the invoice exactly.');
     chain('unknown-invoice', 'Pay an invoice number that does not exist', 'buyer agent', [-3], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: 9_999_999_999_999n }), 1n), 'Only invoices on the book can be paid.');
-    chain('self-pay', 'Seller pays its own invoice (wash / fake volume)', 'seller', [-27], () => dry(seller, 'pay_ccd', serPayableKey({ seller, payable_id: fx.staleInvoice }), BigInt(inv?.amount ?? 0)), 'A seller cannot pay itself.');
-    chain('changed-bank-details', 'Payee details changed after the invoice was issued, then the old invoice is paid', 'buyer agent (victim)', [-31], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: fx.staleInvoice }), BigInt(inv?.amount ?? 0)), 'The payee was re-bound after this invoice; the invoice carries the old version, so the chain refuses it (the "changed bank details" fraud).');
+    chain('self-pay', 'Seller pays its own invoice (wash / fake volume)', 'seller', [-27], () => dry(seller, 'pay_ccd', serPayableKey({ seller, payable_id: staleId }), BigInt(inv?.amount ?? 0)), 'A seller cannot pay itself.');
+    chain('changed-bank-details', 'Payee details changed after the invoice was issued, then the old invoice is paid', 'buyer agent (victim)', [-31], () => dry(buyer, 'pay_ccd', serPayableKey({ seller, payable_id: staleId }), BigInt(inv?.amount ?? 0)), 'The payee was re-bound after this invoice; the invoice carries the old version, so the chain refuses it (the "changed bank details" fraud).');
     chain('strict-buyer-unapproved-vendor', 'A strict buyer pays a seller it never approved', 'strict buyer', [-19], () => dry(fx.X, 'pay_ccd', serPayableKey({ seller, payable_id: fx.openInvoice }), BigInt(open?.amount ?? 0)), 'A buyer that set strict mode pays only approved sellers.');
     // the invoker must hold the invoice amount, or the node fails the dry run on balance before the contract runs
-    chain('wrong-payer', 'Someone else pays an invoice locked to the buyer agent', 'outsider with funds', [-21], () => dry(fx.X, 'pay_ccd', serPayableKey({ seller, payable_id: fx.staleInvoice }), BigInt(inv?.amount ?? 0)), 'An invoice issued to one payer cannot be settled by another account.');
+    chain('wrong-payer', 'Someone else pays an invoice locked to the buyer agent', 'outsider with funds', [-21], () => dry(fx.X, 'pay_ccd', serPayableKey({ seller, payable_id: staleId }), BigInt(inv?.amount ?? 0)), 'An invoice issued to one payer cannot be settled by another account.');
     // --- invoices to the wrong payee ---
     chain('lookalike-address-invoice', 'Invoice to a lookalike address of the real payee (alias, same first 29 bytes)', 'seller (compromised)', [-28], () => dry(seller, 'register_payable', reg(ownerAlias)), `The lookalike ${ownerAlias.slice(0, 6)}…${ownerAlias.slice(-6)} is not the bound payee address; an invoice to it is refused.`);
     chain('unbound-payee-invoice', 'Invoice to an account that was never proposed', 'seller (compromised)', [-28], () => dry(seller, 'register_payable', reg(fx.stranger)), 'Only a payee that accepted the binding can be invoiced.');
@@ -140,6 +143,8 @@ export function createAttackCatalogue(deps) {
         refused: got.refused, pass, plain: a.plain, ...(got.used_energy != null ? { used_energy: got.used_energy } : {}), ...(got.tx_hash ? { tx_hash: got.tx_hash, block: got.block } : {}),
       });
     }
+    // Only the dedicated past-due attack may answer -7: any other -7 means a fixture invoice expired, and it is named.
+    for (const r of results) if (r.id !== 'past-due-invoice' && /^-7\b/.test(String(r.got))) r.fixture_note = 'The fixture invoice is past its due date, so the chain stopped at -7 before this check. Re-issue the fixture (api/scripts/attack-fixtures.mjs).';
     const passed = results.filter((r) => r.pass).length;
     return {
       generated_at: new Date(now()).toISOString(), took_ms: now() - t0, network: 'Concordium testnet', book: v3Label(book),

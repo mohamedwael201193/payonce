@@ -1,4 +1,4 @@
-// Browser-side check of a quantum-durable payee proof (PVOPQ2). Mirrors api/src/pq-verify.mjs and
+// Browser-side check of a post-quantum signed payee record (PVOPQ2). Mirrors api/src/pq-verify.mjs and
 // payonce-pq-verify@0.3.2: the record is re-hashed, both post-quantum signatures are verified here
 // (no server trusted), CIS-2 / EUDemo transfers parse the same way as pay_ccd, and a well-formed
 // recorded verdict holds (MATCH still needs a verified name). Each row names the cryptography it

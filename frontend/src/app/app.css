@@ -392,7 +392,7 @@ textarea.po-input {
 .pq2-card__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .pq2-h2 { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; color: var(--po-ink); margin: 0; }
 .pq2-sub { font-size: 14px; color: var(--po-grey); margin: 6px 0 0; overflow-wrap: anywhere; }
-.pq2-sub a, .pq2-caveat a, .pq2-bridge a { color: var(--po-ink); text-decoration: underline; text-underline-offset: 2px; }
+.pq2-sub a, .pq2-note a, .pq2-bridge a { color: var(--po-ink); text-decoration: underline; text-underline-offset: 2px; }
 .pq2-mono { font-family: var(--po-mono); font-size: 0.92em; }
 .pq2-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .pq2-qday { display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 18px 8px 10px; border-radius: 999px; border: 1.5px solid var(--po-ink); background: var(--po-surface); color: var(--po-ink); cursor: pointer; text-align: left; transition: background 0.25s var(--po-ease), color 0.25s var(--po-ease); }
@@ -441,7 +441,7 @@ textarea.po-input {
 .pq2-pins dt { font: 600 11px/1.2 var(--po-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--po-grey); }
 .pq2-pins dd { margin: 3px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
 .pq2-pins a { color: var(--po-ink); text-decoration: underline; text-underline-offset: 2px; }
-.pq2-caveat { font-size: 13px; color: var(--po-grey); margin: 0; }
+.pq2-note { font-size: 13px; color: var(--po-grey); margin: 0; }
 .pq2-bridge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: center; background: var(--po-surface); border: 1px solid var(--po-line); border-radius: var(--po-r-3); padding: clamp(18px, 3.4vw, 30px); }
 .pq2-bridge__copy { display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: var(--po-ink); }
 .pq2-bridge__copy p { margin: 0; }

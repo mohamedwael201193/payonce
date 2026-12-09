@@ -19,7 +19,7 @@ PayOnce moves the rules out of the text and out of the model:
 - **EUDemo token (Rail B):** the chain reserves the payable first, a pre-sign policy gate signs only a transfer to the stored payee with the canonical memo, and the payer confirms. Contracts cannot move or see tokens, so here the guard precedes the payment and the keyless verifier is the check to trust.
 - **Agents:** the sellers and the payer are registered on Concordium's official CIS-8004 Agent Registry and checked in both directions before money moves. An MCP server and an autonomous agent (planner: NEAR AI `z-ai/glm-5.3-flash`) pay invoices; every safety rule runs outside the model.
 
-Concordium **testnet only**. No mainnet, no real money. See [Operating scope](#operating-scope).
+Payments run on Concordium **testnet** (test CCD). Mainnet: agent #5729 is registered with a valid badge; mainnet reads are read-only. See [Operating scope](#operating-scope).
 
 ## What this submission is
 

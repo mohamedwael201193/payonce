@@ -1,7 +1,7 @@
 // /app/proof/quantum: the PayOnce PQ Bridge, an application-level post-quantum attestation layer for Concordium until
 // Concordium's native PQC Attestation Layer ships (roadmap: Jan 2027). A real payment record is verified in the
 // browser with two post-quantum signature families; the Q-day switch shows what still stands when Ed25519 and
-// discrete-log ZK fall; the tamper switch shows a rejected record. Never claims quantum-safe payments.
+// discrete-log ZK fall; the tamper switch shows a rejected record. Payments keep their Ed25519 signatures.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -165,7 +165,7 @@ export function QuantumPage() {
             ))}
           </dl>
         ) : null}
-        <p className="pq2-caveat" data-testid="pq-limits">Scope: the post-quantum signature covers the record of who was paid, and why. It sits alongside Concordium's Ed25519 transaction and consensus signatures and the discrete-log ZK identity proof, as an application-level record signed by PayOnce.</p>
+        <p className="pq2-note" data-testid="pq-limits">Scope: the post-quantum signature covers the record of who was paid, and why. It sits alongside Concordium's Ed25519 transaction and consensus signatures and the discrete-log ZK identity proof, as an application-level record signed by PayOnce.</p>
       </section>
 
       <section className="pq2-bridge" aria-labelledby="pq-what">
@@ -179,7 +179,7 @@ export function QuantumPage() {
             <li><b>Ledger head</b> · the hash-chained verdict ledger is co-signed with both families.</li>
             <li><b>Agent rule</b> · <code>require_pq=1</code> makes a check not payable unless the payee bound a PQ key.</li>
           </ul>
-          <p className="pq2-caveat">It works alongside Ed25519 transaction signatures and consensus. When the native layer ships, the verifier adds its validator attestations as a second witness; nothing here needs to change.</p>
+          <p className="pq2-note">It works alongside Ed25519 transaction signatures and consensus. When the native layer ships, the verifier adds its validator attestations as a second witness; nothing here needs to change.</p>
         </div>
       </section>
 
@@ -212,7 +212,7 @@ export function QuantumPage() {
         <pre className="pq2-pre">{npx}</pre>
         <div className="pq2-row-btns"><CopyButton value={npx} label="command" /></div>
         <p className="pq2-sub">From the repo: <code className="pq2-mono">{repo}</code>. Agents: the MCP tool <code>verify_pq_receipt</code> (hosted <code>/mcp</code>, or locally with <code>payonce-pq-mcp</code>). Keys: <a href={`${API}/api/pq/key`} target="_blank" rel="noreferrer">/api/pq/key</a>, both fingerprints anchored in <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer" className="pq2-mono">{short(KEY_ANCHOR_TX)}</a>. Spec: <a href="https://github.com/mohamedwael201193/payonce/blob/main/PQ_SPEC.md" target="_blank" rel="noreferrer">PQ_SPEC.md</a>.</p>
-        <p className="pq2-caveat">Sources: <a href="https://www.concordium.com/roadmap" target="_blank" rel="noreferrer">Concordium roadmap</a> · <a href="https://youtu.be/NGkM5ZhC3Uk?t=1348" target="_blank" rel="noreferrer">CTO AMA, 26 Nov 2026 (22:28)</a> · <a href="https://docs.concordium.com/governance/bluepaper/concordium-bluepaper.pdf" target="_blank" rel="noreferrer">Cryptographic Bluepaper</a>.</p>
+        <p className="pq2-note">Sources: <a href="https://www.concordium.com/roadmap" target="_blank" rel="noreferrer">Concordium roadmap</a> · <a href="https://youtu.be/NGkM5ZhC3Uk?t=1348" target="_blank" rel="noreferrer">CTO AMA, 26 Nov 2026 (22:28)</a> · <a href="https://docs.concordium.com/governance/bluepaper/concordium-bluepaper.pdf" target="_blank" rel="noreferrer">Cryptographic Bluepaper</a>.</p>
       </section>
     </div>
   )

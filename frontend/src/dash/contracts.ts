@@ -15,6 +15,9 @@ export interface CheckPayee {
   verdict: Verdict
   payable: boolean
   verified_name: string | null
+  /** A name the seller declared for its own account (testnet stand-in); never an identity-provider attribute. */
+  declared_name?: string | null
+  name_source?: 'identity_provider' | 'declared_by_seller' | null
   identity_kind: 'person' | 'business' | null
   standin: boolean
   reasons: string[]

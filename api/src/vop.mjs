@@ -250,6 +250,8 @@ export function testnetNameRecordReason() {
 }
 
 export function evidenceHash(result) {
-  const { verdict, verified_name, verified_country, identity_kind, standin, checks, subject } = result;
+  const { verdict, identity_kind, standin, checks, subject } = result;
+  const verified_name = result.verified_name ?? result.declared_name ?? null;
+  const verified_country = result.verified_country ?? result.declared_country ?? null;
   return sha256Hex(canonicalJson({ verdict, verified_name, verified_country, identity_kind, standin, checks, subject }));
 }

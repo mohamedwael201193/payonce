@@ -365,7 +365,7 @@ export function VerdictBlock({ check, onDismiss }: { check: CheckPayee; onDismis
           {compare ? (
             <dl className="ds-compare" data-testid="verdict-compare">
               <div><dt>On the invoice</dt><dd>{invoiceName}</dd></div>
-              <div><dt>Registered name</dt><dd>{check.verified_name ?? 'none proven'}</dd></div>
+              <div><dt>{check.verified_name ? 'Verified name' : check.declared_name ? 'Declared name' : 'Registered name'}</dt><dd>{check.verified_name ?? (check.declared_name ? `${check.declared_name} (declared by the seller, not an identity-provider attribute)` : 'none proven')}</dd></div>
             </dl>
           ) : null}
         </div>
@@ -903,7 +903,7 @@ function Flow() {
                       why={c.verdict === 'CLOSE_MATCH' ? 'The agent stops here. Only you can approve a close match, with your wallet signature.' : (reasonFor(c) ?? 'The agent cannot confirm this payee on its own.')}
                       facts={[
                         { label: 'Name on invoice', value: payName.trim() },
-                        { label: 'Proven name', value: c.verified_name ?? 'none' },
+                        { label: c.verified_name ? 'Proven name' : c.declared_name ? 'Declared name' : 'Proven name', value: c.verified_name ?? (c.declared_name ? `${c.declared_name} (declared)` : 'none') },
                         { label: 'Account', value: short(payTo.trim()) },
                         { label: 'Amount', value: `${amountLabelOf(payRail, payCcdMicro)}, once` },
                       ]}

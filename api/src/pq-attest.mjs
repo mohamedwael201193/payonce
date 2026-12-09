@@ -1,4 +1,4 @@
-// Quantum-durable payee proofs (PVOPQ2). Testnet.
+// Post-quantum signed payee records (PVOPQ2). Testnet.
 //
 // Concordium's roadmap (PQC Attestation Layer, Jan 2027; CTO AMA 26 Nov 2026) has validators sign post-quantum
 // attestations of blocks, so a future quantum computer cannot rewrite history without contradicting them. PayOnce does
@@ -193,7 +193,7 @@ export function createPqAttest(deps) {
         invoice_name: nm || verdictRaw.subject?.invoice_name || null,
         ...(name_source ? { name_source } : {}),
         verdict: verdictRaw.verdict, payable: !!verdictRaw.payable,
-        verified_name: verdictRaw.verified_name ?? null, verified_country: verdictRaw.verified_country ?? null,
+        verified_name: verdictRaw.verified_name ?? verdictRaw.declared_name ?? null, verified_country: verdictRaw.verified_country ?? verdictRaw.declared_country ?? null,
         identity_kind: verdictRaw.identity_kind ?? null, standin: !!verdictRaw.standin,
         idp_index: verdictRaw.subject?.book?.idp_index ?? null, proof_anchor: proofAnchor,
         evidence_hash: verdictRaw.evidence_hash ?? null, checked_at: verdictRaw.checked_at ?? null,
@@ -266,8 +266,26 @@ export function createPqAttest(deps) {
     const all = (await deps.kv.get('pq_attest_index', 'latest').catch(() => null))?.items ?? [];
     const seen = new Set();
     const items = [...(named ?? []), ...all].filter((x) => x?.name && !seen.has(x.tx) && seen.add(x.tx)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    const match = items.find((x) => x.verdict === 'MATCH') ?? null;
-    return { items, featured: match ? { tx: match.tx, seq: match.seq, name: match.name, verdict: match.verdict } : null };
+    // Label each listed name by where it comes from: an identity-provider attribute (verified_name) or a name the seller
+    // declared for its own account (declared_name). The signed record bytes are not changed.
+    const labelled = [];
+    for (const x of items) {
+      const v = (await deps.kv.get('pq_attest', x.tx).catch(() => null))?.record?.verdict ?? null;
+      const standin = v ? !!v.standin : null;
+      labelled.push({ ...x, standin, name_field: standin === false ? 'verified_name' : 'declared_name', ...(standin === false ? { verified_name: x.name } : { declared_name: x.name }), identity_kind: v?.identity_kind ?? null, idp_index: v?.idp_index ?? null });
+    }
+    let pick = labelled.find((x) => x.verdict === 'MATCH' && x.standin === false) ?? null;
+    if (!pick && deps.featuredTx) {
+      const r = await deps.kv.get('pq_attest', deps.featuredTx).catch(() => null);
+      const v = r?.record?.verdict;
+      if (v?.verdict === 'MATCH' && v.standin === false) pick = { tx: deps.featuredTx, seq: r.ledger?.seq ?? null, name: v.verified_name, verdict: v.verdict, identity_kind: v.identity_kind, idp_index: v.idp_index, standin: false };
+    }
+    const featured = pick ? {
+      tx: pick.tx, seq: pick.seq, name: pick.name, verified_name: pick.name, verdict: pick.verdict, standin: false,
+      name_source: 'identity_provider', identity_kind: pick.identity_kind ?? null, idp_index: pick.idp_index ?? null,
+      note: 'The payee proved this name with a Concordium ID presentation from a testnet identity provider (Test IDP Business). On testnet that provider issues a self-entered company ID for testing; it is not a real KYB check.',
+    } : null;
+    return { items: labelled, featured };
   }
 
   return { attest, get, priors, latest };

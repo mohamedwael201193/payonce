@@ -22,12 +22,17 @@ const attempt = async (id, fn, required = true) => {
 };
 const getJson = async (fetchImpl, url, ms = 20_000) => { const r = await fetchImpl(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); };
 
-export function createStatus({ fetchImpl = fetch, loadCensus, testnetNode, mainnetNode, now = Date.now, ttlMs = 60_000 } = {}) {
+export function createStatus({ fetchImpl = fetch, loadCensus, testnetNode, mainnetNode, now = Date.now, ttlMs = 60_000, badgeRetryMs = [1500, 4000], sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   let cache = null; let inflight = null;
   async function compute() {
     const badges = await Promise.all(AGENTS.map(async (a) => {
-      try { const j = await getJson(fetchImpl, CHECK_BADGE(a.token_address)); const g = j?.agents?.[0] ?? j; return { ...a, valid: g?.badge_valid === true, issues: (g?.issues ?? []).map((i) => i.field ?? String(i)).slice(0, 5) }; }
-      catch (e) { return { ...a, valid: null, issues: [`unreadable: ${String(e?.message ?? e).slice(0, 60)}`] }; }
+      // A checker error (timeout, rate limit) is retried with backoff and reported as checker_error, never as an invalid badge.
+      let lastErr = null;
+      for (let i = 0; i <= badgeRetryMs.length; i++) {
+        try { const j = await getJson(fetchImpl, CHECK_BADGE(a.token_address)); const g = j?.agents?.[0] ?? j; return { ...a, valid: g?.badge_valid === true, issues: (g?.issues ?? []).map((i) => i.field ?? String(i)).slice(0, 5), checked_via: 'Concordium badge-check', attempts: i + 1 }; }
+        catch (e) { lastErr = e; if (i < badgeRetryMs.length) await sleep(badgeRetryMs[i]); }
+      }
+      return { ...a, valid: null, checker_error: true, issues: [`checker error: ${String(lastErr?.message ?? lastErr).slice(0, 60)}`], checked_via: 'Concordium badge-check' };
     }));
     const checks = await Promise.all([
       attempt('api', async () => ({ detail: 'answering' })),
