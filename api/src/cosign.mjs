@@ -169,9 +169,22 @@ export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }
       return d ? sendJson(res, 200, { ...withCheck(d), ...(await ledgerContext(d)) }) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
     }],
     ['GET', /^\/api\/cosign\/latest$/, async (req, res) => {
+      // The newest approval a signed history root already covers, so a verifier never races the next root.
+      // ?include_pending=1 returns the newest approval even while its root is pending.
       const ref = unwrap(await kvGet('cosign', 'latest').catch(() => null));
       const d = ref?.id ? unwrap(await kvGet('cosign', `a:${ref.id}`).catch(() => null)) : null;
-      return d ? sendJson(res, 200, { ...withCheck(d), ...(await ledgerContext(d)) }) : apiError(res, 404, 'no_approval', 'app', 'No co-signer approval yet.');
+      if (!d) return apiError(res, 404, 'no_approval', 'app', 'No co-signer approval yet.');
+      const ctx = await ledgerContext(d);
+      const pendingOk = /[?&]include_pending=1\b/.test(req.url ?? '');
+      if (ctx.root || pendingOk) {
+        if (ctx.root) await kvPut('cosign', 'latest_covered', { id: d.id, seq: d.ledger?.seq ?? null }).catch(() => {});
+        return sendJson(res, 200, { ...withCheck(d), ...ctx, selected: ctx.root ? 'newest approval, covered by a signed root' : 'newest approval, root pending' });
+      }
+      const cref = unwrap(await kvGet('cosign', 'latest_covered').catch(() => null));
+      const d2 = cref?.id ? unwrap(await kvGet('cosign', `a:${cref.id}`).catch(() => null)) : null;
+      const ctx2 = d2 ? await ledgerContext(d2) : null;
+      if (d2 && ctx2?.root) return sendJson(res, 200, { ...withCheck(d2), ...ctx2, selected: 'newest approval covered by a signed root', newer_pending: { id: d.id, seq: d.ledger?.seq ?? null, root_status: 'the next history root covers it (cut within a minute)' } });
+      return sendJson(res, 200, { ...withCheck(d), ...ctx, selected: 'newest approval, root pending' });
     }],
     ['GET', /^\/api\/cosign\/refusals$/, async (req, res) => sendJson(res, 200, { refusals: unwrap(await kvGet('cosign', 'refusals').catch(() => null)) ?? [], note: 'Refused intents: nothing was signed. GET /api/cosign/refusal/{id} for what the co-signer read.' })],
     ['GET', /^\/api\/cosign\/refusal\/([0-9a-f]{32})$/, async (req, res, m) => {
