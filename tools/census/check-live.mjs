@@ -252,13 +252,13 @@ claim('L38', 'Optional cross-chain binding (PVOXB1): devmo bound an EVM and a So
   return { ok: res.every(Boolean), detail: `evm=${res[0]} solana=${res[1]} foreign signatures ${sigs}` };
 });
 
-claim('L39', 'Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned by setAgentURI 616bb141… (register tx ffe7d177…)', async () => {
+claim('L39', 'Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned on chain: the on-chain metadata hash equals sha256 of docs/registry/payonce-devmo-business.v2.json (register tx ffe7d177…)', async () => {
   const M = 'https://agent-registry-mcp.concordium.com/mcp';
   const call = async (name, args) => { const r = await fetch(M, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { network: 'testnet', ...args } } }), signal: AbortSignal.timeout(30000) }); const b = await r.json(); return JSON.parse(b.result.content[0].text); };
   const a = await call('agent_of', { token_id: 1714 });
   const { body: b } = await retry(() => j(`${REG}/v1/badge-check/JyP9XFFQ91G7iQbhgmG3s?network=testnet`));
   const bv = b?.agents?.[0]?.badge_valid ?? b?.badge_valid;
-  const ok = a?.owner_account === '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue' && a?.status === 'Active' && bv === true && a?.metadata_hash_hex === '5d7672e476084f6d8bc547828fba7d16b0b3b47bd794f108f4c164a92148c3af';
+  const ok = a?.owner_account === '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue' && a?.status === 'Active' && bv === true && a?.metadata_hash_hex === 'faf7599eeec3b4b63a06188b1feb5e8a18e03bfb760f2d0e0297a7e503c123a2';
   return { ok, detail: `owner ${String(a?.owner_account).slice(0, 6)} status ${a?.status} badge_valid=${bv}` };
 });
 

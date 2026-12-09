@@ -195,6 +195,7 @@ export function createLedger(deps) {
   }
 
   /** Recompute the whole chain and read every anchor back from the chain. A prev-link break is accepted only with a valid PVOR1 repair. */
+  const finalizedAnchors = new Map();
   async function verify() {
     const { all, rows, h, headMatches } = await loadVerifySnapshot();
     const problems = [];
@@ -211,7 +212,19 @@ export function createLedger(deps) {
     const anchors = [];
     for (const a of all.filter((r) => /^anchor:\d{10}$/.test(r.key)).map((r) => r.value).sort((x, y) => x.seq - y.seq)) {
       let onChain = null;
-      if (a.tx_hash) { try { const st = await deps.status(a.tx_hash); onChain = { status: st.status, ...(parseHeadBytes(st.dataHex) ?? {}) }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; } }
+      if (a.tx_hash) {
+        // A finalized anchor never changes, so it is read once and kept. A node read that fails (rate limit, dropped
+        // connection) is retried with a short backoff and reported as a read error, never as a mismatch.
+        const cached = finalizedAnchors.get(a.tx_hash);
+        if (cached) onChain = cached;
+        else {
+          for (let n = 0; n < 4 && !onChain?.status; n += 1) {
+            if (n) await new Promise((r) => setTimeout(r, deps.anchorRetryMs ?? 700 * n));
+            try { const st = await deps.status(a.tx_hash); onChain = { status: st.status, ...(parseHeadBytes(st.dataHex) ?? {}) }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; }
+          }
+          if (onChain?.status === 'finalized' && onChain.seq === a.seq && onChain.head === bySeq.get(a.seq)) finalizedAnchors.set(a.tx_hash, onChain);
+        }
+      }
       const matches = onChain?.seq === a.seq && onChain?.head === bySeq.get(a.seq);
       if (onChain?.status === 'finalized' && !matches) problems.push(`anchor seq ${a.seq}: chain data does not match the ledger`);
       anchors.push({ seq: a.seq, head: a.head, tx_hash: a.tx_hash, state: a.state, on_chain: onChain, matches_ledger: a.tx_hash ? matches : null });
