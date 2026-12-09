@@ -134,6 +134,8 @@ export function createMainnetOverview(deps = {}) {
     });
     if (bm?.r) {
       const v = bm.r;
+      // The book read covers the same account with its proven name; the name-only agent read would contradict it.
+      if (v.verdict === 'MATCH') { const i = reads.findIndex((x) => x.id === 'payonce_agent'); if (i >= 0) reads.splice(i, 1); }
       reads.unshift({
         id: 'payonce_book', label: 'PayOnce, bound in the mainnet payee book <10115,0> by its identity name proof', payee: MAINNET_AGENT.owner, invoice_name: bm.name,
         verdict: v.verdict, payable: v.payable === true, mode: v.mode, identity_kind: v.identity_kind, verified_name: v.verified_name ?? null,

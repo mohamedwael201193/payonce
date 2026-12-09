@@ -78,7 +78,7 @@ claim('L11', `Census: the served agent totals are at most 14 h old and within ${
 claim('L12', 'Mainnet check_payee: PayOnce\u2019s seller is a Match in the mainnet payee book <10115,0> (identity name proof, bound by its own signature), and an account outside the book is not payable', async () => {
   const q = new URLSearchParams({ network: 'mainnet', payee: '4VgCemxxqBmz5nzxPWYQUqFgKtLkecFb6Jdx4D73bBTCfiQXEc', name: 'Check Live Test' });
   const [o, mn] = [await retry(() => j(`${API}/api/vop/check?${q}`)), await retry(() => j(`${API}/api/mainnet`))];
-  const book = (mn.body?.reads ?? []).find((r) => r.id === 'payonce_book');
+  const book = (mn.body?.live_reads ?? mn.body?.reads ?? []).find((r) => r.id === 'payonce_book');
   const outside = o.status === 200 && o.body?.payable === false && o.body?.verdict !== 'MATCH' && /^[0-9a-f]{64}$/.test(o.body?.evidence_hash ?? '');
   const bound = mn.status === 200 && book?.verdict === 'MATCH' && book?.payable === true && book?.book?.status === 'Bound' && /^[0-9a-f]{64}$/.test(book?.evidence_hash ?? '');
   return { ok: outside && bound, detail: `book seller ${book?.verdict}/payable=${book?.payable} (${book?.book?.status} v${book?.book?.version}); outside account ${o.body?.verdict}/payable=${o.body?.payable}` };
