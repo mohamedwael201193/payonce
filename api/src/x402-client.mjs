@@ -161,7 +161,7 @@ export function createX402Client(deps) {
     const payTo = (requirement ?? shown)?.payTo;
     const base = { ...out, requires_payment: true, x402_version: pr.version, resource: pr.resource, accepts: pr.accepts.map((a) => ({ scheme: a.scheme, network: a.network, asset: a.asset, amount: a.amount, amount_ccd: /^\d+$/.test(a.amount) ? microToCcd(a.amount) : null, pay_to: a.payTo })), pay_to: payTo ?? null };
     if (!requirement) {
-      // A Concordium MAINNET payTo: PayOnce never pays on mainnet, but the receiving account can still be checked (identity-only).
+      // A Concordium MAINNET payTo: the receiving account gets the mainnet identity check.
       const mn = pr.accepts.find((a) => String(a.network).startsWith('ccd:9dd9ca4d') && /^[1-9A-HJ-NP-Za-km-z]{50}$/.test(String(a.payTo ?? '')));
       if (mn) {
         const mcheck = await deps.checkPayee({ network: 'mainnet', payee: mn.payTo, legal_name: claimed });

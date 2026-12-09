@@ -48,7 +48,7 @@ invoice identity which no other agent has). We also report the looser counts so 
   If the page layout changes, the run fails the sanity check in `.github/workflows/census.yml` instead of publishing wrong numbers. **Sample verification:** see below.
 - Cards on unreachable hosts (timeouts, circuit breaker after 6 failures per host) count as "card not fetched", hence badge not valid. A transient outage can lower the badge count for one run.
 - Snapshot: the registry grows daily; every figure carries its `generated_at_utc` and `/api/census` adds `served.age_hours` and `served.stale`.
-- Mainnet `check_payee` is identity-only (`mode: identity_only`): never MATCH, never `payable`, because the payee book (v3) exists on testnet only.
+- Mainnet `check_payee` (`mode: identity_only` in the census rows) reads each registry account's identity provider live from a mainnet node. The mainnet payee book `<10115,0>` (same v3 module) is live: PayOnce is bound as payee and payable #1 is open; a MATCH comes from a payee-signed binding in that book (`GET /api/mainnet/book`).
 
 ## Sample verification (how the scrape is cross-checked against a node)
 The identity-provider attribution comes from CCDExplorer's public page. It is cross-checked against a Concordium node by **the same code in three places**:

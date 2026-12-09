@@ -118,4 +118,4 @@ Both key fingerprints are anchored on Concordium testnet in one registerData tx:
 - SLH-DSA-SHA2-128f (FIPS 205): `3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759`
 - SLH-DSA-SHA2-192s (FIPS 205, history roots): `89065c0fcb6464e3e5a29a95f0401aed7410b6a62b969a8dcde9adc8c4dfb128` (also bound by the agent owners in PVOK2 txs `08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca` and `048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658`)
 
-Formats and the migration path to the native layer are in [PQ_SPEC.md](https://github.com/mohamedwael201193/payonce/blob/main/PQ_SPEC.md). Testnet only. Apache-2.0.
+Formats and the migration path to the native layer are in [PQ_SPEC.md](https://github.com/mohamedwael201193/payonce/blob/main/PQ_SPEC.md). Testnet and mainnet (`--network mainnet`). Apache-2.0.

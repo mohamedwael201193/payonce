@@ -191,7 +191,7 @@ Concordium calls quantum readiness a "collective responsibility" and targets its
 
 ## Limits
 
-- Testnet only.
+- Vault: testnet reference contract. History roots: anchored on testnet and on mainnet (agent #5729, `pq-verify history --network mainnet`).
 - PayOnce is one signer. A new false record signed later would not match the anchored ledger history or the pinned block hashes.
 - The binding check reads account keys from a public node at bind time.
 - The 128f SLH-DSA variant was chosen for signing speed; its signatures are 17 KB.

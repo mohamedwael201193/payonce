@@ -52,7 +52,7 @@ npx payonce-check-payee x402 https://web-gilt-phi-11.vercel.app/api/packs/rehear
 npx payonce-check-payee card 3okVZTaSqFtzNMZfbst1pyweWMQZBkgTWSp5fqnJTkDtxRLMYJ
 ```
 
-`--network mainnet` (or `CHECK_PAYEE_NETWORK=mainnet`) runs the read-only identity check of a mainnet account: it can never return a match, and nothing is payable from it. Default is `testnet` (full check).
+`--network mainnet` (or `CHECK_PAYEE_NETWORK=mainnet`) runs the identity check of a mainnet account: it names the identity provider and returns `payable: false` (mainnet payment goes through the mainnet payee book `<10115,0>`). Default is `testnet` (full check).
 `--json` prints the full result. `--api <url>` or `CHECK_PAYEE_API` points at another API (default: the hosted PayOnce API).
 The name can also be passed with `--name "..."`.
 The CLI prints one coloured verdict line (green Match, amber Close match, red No match, purple Verification not possible), the names compared and the reasons. Colours are on in a terminal; `NO_COLOR` turns them off, `FORCE_COLOR` or `--color` turns them on.
@@ -62,7 +62,7 @@ Exit codes: 0 match, 2 close match, 3 no match, 4 verification not possible, 64 
 
 ```js
 import { checkPayee, probeX402 } from 'payonce-check-payee';
-const r = await checkPayee({ payee: account, name: 'Acme ApS' });          // { network: 'mainnet' } for the identity-only check
+const r = await checkPayee({ payee: account, name: 'Acme ApS' });          // { network: 'mainnet' } for the mainnet identity check
 if (r.action === 'pay') { /* MATCH: pay once */ } else if (r.action === 'ask_human') { /* ask a person */ } else { /* refuse */ }
 ```
 

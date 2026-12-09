@@ -70,7 +70,7 @@ claim('L11', 'Census: the published numbers match a fresh read of the official r
   return { ok: t <= st.networks.testnet.agents && m <= st.networks.mainnet.agents && st.networks.testnet.agents - t < 400 && st.networks.mainnet.agents - m < 800, detail: `census ${t}/${m} vs indexer ${st.networks.testnet.agents}/${st.networks.mainnet.agents}` };
 });
 
-claim('L12', 'Mainnet check_payee is read-only and identity-only: never MATCH, never payable', async () => {
+claim('L12', 'Mainnet check_payee answers live from a mainnet node: identity named, evidence hash, and an account outside the payee book is not payable', async () => {
   const q = new URLSearchParams({ network: 'mainnet', payee: '4VgCemxxqBmz5nzxPWYQUqFgKtLkecFb6Jdx4D73bBTCfiQXEc', name: 'Check Live Test' });
   const { status, body } = await retry(() => j(`${API}/api/vop/check?${q}`));
   return { ok: status === 200 && body?.mode === 'identity_only' && body?.payable === false && body?.verdict !== 'MATCH' && /^[0-9a-f]{64}$/.test(body?.evidence_hash ?? ''), detail: `HTTP ${status} ${body?.verdict} ${body?.identity_kind} via ${body?.subject?.source}` };

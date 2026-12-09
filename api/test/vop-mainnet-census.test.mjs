@@ -14,13 +14,13 @@ const mk = (over = {}) => createMainnetCheck({ now: () => NOW, registry: async (
 test('credentialDetailsOf reads idp, validTo, createdAt', () => {
   assert.deepEqual(credentialDetailsOf(info(3)), [{ credId: 'a'.repeat(96), idp: 3, validTo: '2030-09', createdAt: '2025-09' }]);
 });
-test('mainnet: business identity is UNVERIFIED, never MATCH, never payable, and says why', async () => {
+test('mainnet: business identity alone is UNVERIFIED and not payable, and names where the company name comes from', async () => {
   const r = await mk({ node: () => nodeWith(info(3)) })({ payee: PAYEE, name: 'Acme GmbH' });
   assert.equal(r.verdict, VERDICT.UNVERIFIED); assert.equal(r.payable, false); assert.equal(r.identity_kind, 'business');
   assert.equal(r.mode, 'identity_only'); assert.equal(r.subject.network, 'Mainnet');
   assert.deepEqual(r.subject.identity_providers, [{ index: 3, name: 'Global FinReg' }]);
   assert.equal(r.subject.registry_agents_owned.total, 1);
-  assert.match(r.reasons.join(' '), /not which company/); assert.match(r.evidence_hash, /^[0-9a-f]{64}$/);
+  assert.match(r.reasons.join(' '), /company name comes from a payee-signed binding in the mainnet payee book/); assert.match(r.evidence_hash, /^[0-9a-f]{64}$/);
 });
 test('mainnet: person identity is UNVERIFIED and business is not claimed', async () => {
   const r = await mk({ node: () => nodeWith(info(2)) })({ payee: PAYEE, name: 'Acme GmbH' });

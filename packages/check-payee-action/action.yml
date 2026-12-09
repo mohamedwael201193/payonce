@@ -18,7 +18,7 @@ inputs:
     description: A Concordium account address to check (instead of url)
     default: ""
   network:
-    description: testnet (default, full check) or mainnet (read-only identity check of a mainnet account; never a match, nothing can be paid). With `url`, a mainnet payTo is detected from the 402 automatically.
+    description: testnet (default, full check) or mainnet (identity check of a mainnet account; payment goes through the mainnet payee book <10115,0>). With `url`, a mainnet payTo is detected from the 402 automatically.
     default: testnet
   name:
     description: Who you meant to pay (the name on the invoice or in your instructions)

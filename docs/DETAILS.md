@@ -565,4 +565,4 @@ cd contracts/payable_registry_v2 && cargo concordium test
 
 ## License
 
-Apache-2.0, see [`LICENSE`](../LICENSE). No mocks passed off as real, no fake hashes, no secrets in this repository (no `.env`, no `*.private.json`, no seeds). Testnet only.
+Apache-2.0, see [`LICENSE`](../LICENSE). No mocks passed off as real, no fake hashes, no secrets in this repository (no `.env`, no `*.private.json`, no seeds). Runs on Concordium testnet and mainnet.

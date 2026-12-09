@@ -7,13 +7,13 @@ function Net({ network }: { network: 'testnet' | 'mainnet' }) {
   const q = useApi(path)
   return (
     <section className="ig-card">
-      <h2>{network === 'mainnet' ? 'Mainnet, read-only' : 'Testnet'}</h2>
+      <h2>{network === 'mainnet' ? 'Mainnet' : 'Testnet'}</h2>
       <p>Source: <Src path={path} /></p>
       <Loading q={q} what={`the ${network} registry`} />
       <div className="ig-grid">
         {(q.data?.agents ?? []).map((a: J) => (
           <div key={a.token_id} className="ig-card" style={{ boxShadow: 'none' }}>
-            <h3>Agent #{a.token_id} · {a.role} {network === 'mainnet' ? <Pill ok={null}>read-only</Pill> : null}</h3>
+            <h3>Agent #{a.token_id} · {a.role} {network === 'mainnet' ? <Pill ok={null}>mainnet</Pill> : null}</h3>
             <Controls controls={a.controls ?? []} />
             <details style={{ marginTop: 10 }}><summary><strong>Five registry checks</strong></summary><FiveChecks checks={a.five_checks ?? []} /></details>
           </div>

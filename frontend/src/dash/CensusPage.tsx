@@ -116,7 +116,7 @@ export function CensusPage() {
             {live ? (
               <section className="ds-card">
                 <h2 className="ds-h2">We ran the check on them</h2>
-                <p className="ds-note">PayOnce’s <code>check_payee</code> on {n(live.accounts_checked)} {net} payee accounts, using each agent’s card name as the invoice name.{net === 'mainnet' ? ' Mainnet is identity-only: it can never answer Match.' : ''}</p>
+                <p className="ds-note">PayOnce’s <code>check_payee</code> on {n(live.accounts_checked)} {net} payee accounts, using each agent’s card name as the invoice name.{net === 'mainnet' ? ' On mainnet a Match comes from a payee-signed binding in the live mainnet payee book <10115,0>; these registry accounts answer from their identity provider.' : ''}</p>
                 <ul className="ds-verdicts">
                   {Object.entries(live.verdicts).map(([v, k]) => (
                     <li key={v}><b className="tabular">{n(k)}</b><span>{VERDICT_TEXT[v as keyof typeof VERDICT_TEXT]?.word ?? v}</span></li>

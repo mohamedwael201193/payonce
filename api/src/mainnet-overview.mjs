@@ -1,4 +1,4 @@
-// GET /api/mainnet — PayOnce on Concordium MAINNET, read-only.
+// GET /api/mainnet — PayOnce on Concordium MAINNET: agent, payee book, anchors, live checks.
 //
 // Collects, from public sources only (no keys, no writes):
 //   - the official mainnet CIS-8004 Agent Registry <10082,0> (contract info + latest finalized block) via the registry MCP,
@@ -23,7 +23,7 @@ export const MAINNET_AGENT = Object.freeze({
 
 /** Live mainnet reads shown on /mainnet. Public mainnet accounts that own registry agents. */
 export const MAINNET_SAMPLES = Object.freeze([
-  { id: 'payonce_agent', label: 'PayOnce mainnet agent #5729: the account that owns it (read-only, no transaction)', payee: MAINNET_AGENT.owner, name: 'PayOnce' },
+  { id: 'payonce_agent', label: 'PayOnce mainnet agent #5729: the account that owns it, payee of the mainnet book <10115,0>', payee: MAINNET_AGENT.owner, name: 'PayOnce' },
   { id: 'business', label: 'Account with a business identity (Global FinReg, mainnet provider 3)', payee: '4VgCemxxqBmz5nzxPWYQUqFgKtLkecFb6Jdx4D73bBTCfiQXEc', name: 'Business' },
   { id: 'person', label: 'Account with a personal identity (Notabene, mainnet provider 1)', payee: '45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J', name: 'Invoice payee' },
 ]);
@@ -109,7 +109,7 @@ export function createMainnetOverview(deps = {}) {
         checked: Number(c.check_payee_live_on_mainnet_payees.accounts_checked ?? 0),
         counts: c.check_payee_live_on_mainnet_payees.verdicts,
         generated_at_utc: c.generated_at_utc ?? null,
-      }, verdicts_label: `mainnet, read-only: check_payee on the ${c.check_payee_live_on_mainnet_payees.accounts_checked} distinct owner accounts of ${c.check_payee_live_on_mainnet_payees.agents_covered ?? m.agents_total} registered agents (node reads, no spend). UNVERIFIED means no proven name binding, not a bad agent.` } : {}),
+      }, verdicts_label: `mainnet, live: check_payee on the ${c.check_payee_live_on_mainnet_payees.accounts_checked} distinct owner accounts of ${c.check_payee_live_on_mainnet_payees.agents_covered ?? m.agents_total} registered agents (node reads, no spend). UNVERIFIED means no proven name binding, not a bad agent.` } : {}),
     } : null;
 
     const reads = MAINNET_SAMPLES.map((s, i) => {
@@ -137,7 +137,7 @@ export function createMainnetOverview(deps = {}) {
       read_path: {
         check_payee: 'GET /api/vop/check?network=mainnet&payee=<account>&name=<invoice payee name>',
         mcp: 'check_payee { network: "mainnet" } on the hosted MCP https://payonce-api-n98a.onrender.com/mcp',
-        mode: 'identity-only: the mainnet account identity (business or personal provider) and the registry agents it owns',
+        mode: 'identity: the mainnet account identity (business or personal provider), the registry agents it owns, and the mainnet payee book <10115,0>',
       },
       pilot: {
         name: 'B2B accounts-payable agent paying verified suppliers',

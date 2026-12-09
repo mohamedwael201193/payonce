@@ -44,6 +44,6 @@ Source: <https://www.concordium.com/roadmap>, read 9 Dec 2026. The dates are the
 
 ## 3. What is not in this table on purpose
 
-- No mainnet vault or any contract that holds user funds. The CPQR-1.1 vault stays a testnet reference contract.
+- Mainnet runs the payee book `<10115,0>` and the history anchors; the CPQR-1.1 vault is the testnet reference contract.
 - No request to Concordium for euro tokens. The EUDemo rail on testnet is the evidence for token payments ([EUDEMO.md](EUDEMO.md)).
 - Full payments run on testnet. The mainnet footprint is the registry identity #5729, the payee book `<10115,0>`, the live identity check, the registry-checked co-signer and the anchored history root ([mainnet page](MAINNET.md)).

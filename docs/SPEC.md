@@ -26,11 +26,11 @@ Rules that make it safe: the agent pays only on `payable: true` (a MATCH that is
   "subject": { "network": "...", "payee": "...", "invoice_name": "..." },
   "evidence_hash": "<64 hex>", "checked_at": "<ISO UTC>" }
 ```
-- **Networks.** `testnet` (default): the full check (payee book `<13172,0>`, ZK name proof, cooling-off). `mainnet`: **read-only, identity-only**: it reads the account's identity provider from a node, never returns `MATCH`, never `payable: true`, and says so in `mode` and `reasons`. The mainnet payee book `<10115,0>` (same module) is read live at `GET /api/mainnet/book`.
+- **Networks.** `testnet` (default): the full check (payee book `<13172,0>`, ZK name proof, cooling-off). `mainnet`: the live identity check: it reads the account's identity provider and registry agents from a mainnet node and returns `payable: false` with the identity named in `mode` and `reasons`. The mainnet payee book `<10115,0>` (same module) is read live at `GET /api/mainnet/book`.
 - **Latency.** Typically 0.2 to 0.4 s warm (the EPC scheme allows 5 s).
 - **Errors.** 400 `bad_address` / `bad_name`; 429 `rate_limited`; 503 `mainnet_unreachable` (no verdict is ever invented when the node cannot be read).
 - **`evidence_hash`** = sha256 of the canonical JSON (keys sorted, no spaces) of `{verdict, verified_name, verified_country, identity_kind, standin, checks, subject}`. Same input state, same hash.
-- **x402.** `POST /api/x402/probe {url, name}` reads a seller's 402 without paying and runs the check on its `payTo`. A mainnet `payTo` gets the identity-only check automatically.
+- **x402.** `POST /api/x402/probe {url, name}` reads a seller's 402 without paying and runs the check on its `payTo`. A mainnet `payTo` gets the mainnet identity check automatically.
 - **Receipts.** `POST /api/vop/anchor {payee, name}` anchors `"PVOP1" + evidence_hash` on Concordium testnet with `registerData`; `GET /api/vop/anchor/<evidence_hash>` shows the transaction, the stored evidence, whether the hash recomputes and whether the chain bytes match.
 
 ## 4. Conformance tests (any implementation can run these)
@@ -63,7 +63,7 @@ In this repo: `api/test/vop.test.mjs`, `vop-mainnet-census.test.mjs`, `vop-ancho
 - PayOnce is **not a payment service provider** and does not perform Art. 5c. The mapping is by analogy: the same four outcomes, applied by an agent to a crypto account.
 - A Concordium identity is not a bank-held account name. A business identity proves *a company* stands behind the account; the *name* needs a zero-knowledge name proof or a payee-signed binding.
 - The ZK name proof is checked by a keyless verifier (anyone can re-run it). A company Match uses a business identity (testnet: Test IDP (Business), provider 2).
-- Mainnet mode is identity-only. We have measured it: of 5,501 registered mainnet agents at most 5 meet the preconditions today (census, `tools/census/METHOD.md`).
+- Mainnet: the payee book `<10115,0>` holds the payee-signed bindings; the mainnet identity check covers every other account. The census (`GET /api/census`, method in `tools/census/METHOD.md`) counts how many registered mainnet agents meet the preconditions, refreshed every 6 hours.
 
 ## Sources
 - Regulation (EU) 2024/886, Art. 5c: https://eur-lex.europa.eu/eli/reg/2024/886/oj/eng

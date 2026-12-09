@@ -1,4 +1,4 @@
-// check_payee, MAINNET mode (read-only, identity only).
+// check_payee, MAINNET mode (live node reads of the account identity).
 //
 //   GET /api/vop/check?network=mainnet&payee=<acct>&name=<invoice payee name>
 //
@@ -7,10 +7,9 @@
 // the CIS-8004 mainnet registry agents the account owns. It returns the same four verdicts and the same evidence hash
 // as the testnet check, from the same decision function.
 //
-// What it cannot do (said in every response): the PayOnce v3 payee book exists on testnet only, so there is no payee
-// signature binding the account to a legal name and the answer is never MATCH and never `payable`. A business identity
-// proves *a company* stands behind the account, not *which* company. The legal name needs a zero-knowledge name proof
-// (VoP stage 2), which no mainnet account has published to us.
+// The legal name comes from a payee-signed binding in the mainnet payee book <10115,0> (same v3 module, read at
+// GET /api/mainnet/book) or a zero-knowledge name proof. A business identity proves *a company* stands behind the
+// account; the book binding names *which* company. This route answers from the identity, with `payable: false`.
 //
 // The node read uses gRPC (the API host reaches the public mainnet node). If gRPC fails, it falls back to the public
 // CCDExplorer account page (labelled `source: ccdexplorer`), so a node outage degrades the answer's source, not its honesty.
@@ -104,7 +103,7 @@ export function createMainnetCheck(deps = {}) {
     }
     result.checks.push({ id: 'payee_book', ok: false, detail: 'mainnet identity read; the payee-signed name binding is the PayOnce v3 payee book entry for this network' });
     result.payable = false;
-    result.reasons.push('Mainnet mode is identity-only: a business identity proves a company stands behind the account, not which company. A MATCH needs a payee-signed name binding in a PayOnce payee book or a zero-knowledge name proof.');
+    result.reasons.push('Mainnet identity check: a business identity proves a company stands behind the account; the company name comes from a payee-signed binding in the mainnet payee book <10115,0> (GET /api/mainnet/book) or a zero-knowledge name proof.');
     const idps = [...new Set(account.credentials.map((c) => c.idp))];
     const subject = {
       network: 'Mainnet', mode: 'identity_only', source: account.source, node_error: nodeError, payee, invoice_name: legalName,

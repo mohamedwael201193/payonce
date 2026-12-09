@@ -12,7 +12,7 @@ const HELP = `check-payee: Verification of Payee for AI agents (Concordium testn
   check-payee x402 <https url> --name "<who you meant to pay>" [--method GET|POST] [--body <json>] [--json]
   check-payee card <account> [--json]
 
-  --network     testnet (default, full check) or mainnet (read-only identity check: never a match, nothing payable)
+  --network     testnet (default, full check) or mainnet (identity check of a mainnet account)
   --api <url>   default ${DEFAULT_API}  (or env CHECK_PAYEE_API)
 
 Exit: 0 match (pay once) | 2 close match (ask a person) | 3 no match (pay nothing) | 4 verification not possible (ask a person) | 64 usage | 70 error

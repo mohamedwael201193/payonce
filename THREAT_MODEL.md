@@ -15,7 +15,7 @@ What an attacker can try and what stops it. Testnet. The zero-knowledge name pro
 - The legal name, or that a testnet identity is a real person or company.
 - The zero-knowledge proof itself. It stores an anchor and enforces that the payee signed the binding, that cooling-off is over, that the version matches, and that a payable is paid at most once.
 - Token transfers (EUDemo). Those are guarded in the API; with the policy gate bypassed, a wrong transfer can be confirmed and only the verifier flags it.
-- Mainnet payability. Mainnet `check_payee` is identity-only and never returns Match.
+- Mainnet payability. Mainnet payment goes through the mainnet payee book `<10115,0>` and its co-signer gate (`/api/mainnet/pay/check`); the mainnet identity check alone is not payable.
 
 ## Attackers and defences
 
@@ -34,7 +34,7 @@ What an attacker can try and what stops it. Testnet. The zero-knowledge name pro
 | T11 | Tamper the invoice document | SHA-256 of the document is stored on chain; a changed copy fails the verifier. | A quietly edited amount or payee is paid. | Landing tamper test; verify-payable-v2 |
 | T12 | Cancel nothing and demand a refund after a wrong pay | There is no refund window and no funds at rest. `void_payable` can cancel a *reserved* invoice before pay; it refuses Paid and Voided rows. After landing, recovery is off-chain. | Attackers rely on “we will refund you” theatre. | `/app/proof/break` “Cancel before it is paid”; FAQ |
 | T13 | Impersonate a seller agent (stolen card, wrong wallet) | Official badge check and, on our VoP path, the *payee account* still has to match the invoice name. This complements the wallet-binding check (`payTo == agentWallet`). | A copycat agent is paid under a familiar name. | Census; `check_payee` on live x402 `payTo`s (today: all Unverified) |
-| T14 | Use a mainnet check as if it were payable | Mainnet mode never returns Match or payable. The UI says so. | A mainnet payment is attempted from a testnet demo. | `/api/vop/check?network=mainnet`; census “identity-only” |
+| T14 | Use a mainnet check as if it were payable | The mainnet identity check returns `payable: false`; payment goes through the mainnet book `<10115,0>` and the co-signer gate. | A mainnet payment is attempted from a testnet demo. | `/api/vop/check?network=mainnet`; `/api/mainnet/pay/check` |
 
 ## Personal names
 

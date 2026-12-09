@@ -70,7 +70,7 @@
   "answered_from": {
    "node": 117
   },
-  "note": "mainnet mode is identity-only: never MATCH, never payable. The payee book is testnet-only, so no mainnet account is bound to a legal name by its own signature"
+  "note": "mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. The mainnet payee book <10115,0> is live (PayOnce bound as payee, payable #1 open): a MATCH comes from a payee-signed name binding in that book, and these registry accounts answer from their identity"
  },
  "x402_sellers": {
   "concordium_endpoints_checked": 10,

@@ -29,9 +29,9 @@ The repo's own CI runs this action against another team's live seller (Oracle Sc
 honest answer is `not_possible`, and the CI step asserts exactly that.
 
 ## `network: mainnet`
-`network: mainnet` with `payee:` runs a **read-only identity check** of a Concordium mainnet account (default is `testnet`, the full check).
-It names the identity provider and never returns a match (there is no mainnet payee book yet), so with the default `fail-on` the step fails unless you
-set `fail-on: no_match` (fail only on accounts that do not exist). With `url:`, a mainnet `payTo` in the 402 is detected automatically.
+`network: mainnet` with `payee:` runs the **mainnet identity check** of a Concordium mainnet account (default is `testnet`, the full check).
+It names the identity provider and returns `payable: false` (mainnet payments go through the mainnet payee book `<10115,0>`), so set
+`fail-on: no_match` to fail only on accounts that do not exist. With `url:`, a mainnet `payTo` in the 402 is detected automatically.
 
 ## `require-agent: true` (registry gate)
 Also checks that the account to be paid is the **payment wallet of an Active agent** on the official Concordium registry, with its card hash

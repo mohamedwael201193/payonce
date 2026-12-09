@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 //   GET  /api/vop/proofs/:anchor                                  the stored presentation (re-verifiable)
 //   GET  /api/vop/payee?seller=&payee=                            the raw payee-book record
 //   GET  /api/vop/payable?seller=&id=                             a v3 payable (payee + payee_version from chain)
-//   GET  /api/vop/check?network=mainnet&payee=&name=              mainnet mode: identity-only (never MATCH, never payable), see vop-mainnet.mjs
+//   GET  /api/vop/check?network=mainnet&payee=&name=              mainnet mode: live identity check, see vop-mainnet.mjs; mainnet book at /api/mainnet/book
 //   GET  /api/census/verify                                       re-reads a sample of census accounts from a node (read-only, cached 30 min, 6/min/IP)
 //   POST /api/vop/anchor {payee,name}  GET /api/vop/anchor/<evidence_hash>   verdict receipt: the evidence_hash anchored by registerData (testnet, 3/h/IP, 60/day), see vop-anchor.mjs
 //   GET  /api/status                                              public status: api, census freshness, badge continuity, registry, nodes (cached 60 s)
@@ -598,7 +598,7 @@ async function demoRun() {
   return { ...latest, live: age <= 3_600_000 && latest.live === true, refreshing, progress, age_secs: Math.round(age / 1000), last_error, demo_book: DEMO_BOOK };
 }
 
-/** network=mainnet -> identity-only mainnet mode; anything else -> the testnet v3 check. */
+/** network=mainnet -> mainnet identity check; anything else -> the testnet v3 check. */
 const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
 const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
 const previewSvc = createPreview({

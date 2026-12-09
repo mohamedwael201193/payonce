@@ -24,7 +24,7 @@ export function PllMigration() {
           </ul>
         </div>
       </div>
-      <p className="pll-box__fine">No mainnet vault and no new funds are involved. The lock fields listed are the ones Concordium has published: recipients, PLTs only, expiry, grants.</p>
+      <p className="pll-box__fine">This runs on the testnet reference vault. The lock fields listed are the ones Concordium has published: recipients, PLTs only, expiry, grants.</p>
     </aside>
   )
 }

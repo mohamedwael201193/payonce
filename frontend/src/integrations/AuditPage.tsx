@@ -29,7 +29,7 @@ function Agents() {
                   return (
                     <tr key={`${a.network}${a.token_id}`}>
                       <td><a href={`${import.meta.env.VITE_API_BASE ?? ''}/api/agents/audit/${a.network}/${a.token_id}`} target="_blank" rel="noreferrer">#{a.token_id}</a> {a.role}</td>
-                      <td>{a.network === 'mainnet' ? 'mainnet, read-only' : 'testnet'}</td>
+                      <td>{a.network === 'mainnet' ? 'mainnet' : 'testnet'}</td>
                       <td><Pill ok={a.badge?.valid}>{a.badge?.valid ? 'valid' : 'check'}</Pill></td>
                       <td>{five}/{(a.five_checks ?? []).length}</td>
                       <td>{card.filter((c: J) => c.status === 'ok').length}/{card.length}</td>

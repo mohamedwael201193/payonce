@@ -1,6 +1,6 @@
 # PayOnce for judges
 
-Concordium testnet only. Every claim below is something you can open or run. A fuller threat list is in [THREAT_MODEL.md](THREAT_MODEL.md). The README is the live-state table.
+Concordium testnet and mainnet. Every claim below is something you can open or run. A fuller threat list is in [THREAT_MODEL.md](THREAT_MODEL.md). The README is the live-state table.
 
 **The idea.** Before an agent pays anyone, it checks that the *receiving account* belongs to the *name on the invoice*. The four outcomes are Match, Close match, No match, and Not possible (EU VoP, Reg 2024/886). The agent itself pays only on Match, and only once.
 

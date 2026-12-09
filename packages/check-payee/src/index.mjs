@@ -36,7 +36,7 @@ async function getJson(url, { fetchImpl = fetch, timeoutMs = 60_000, retries = 2
 const qs = (o) => Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 /** check_payee: who is this account, and does it match the name you were given?
- *  network 'testnet' (default): full check. 'mainnet': read-only identity check, never MATCH, nothing is payable from it. */
+ *  network 'testnet' (default): full check. 'mainnet': identity check of a mainnet account (payable: false; payment goes through the mainnet book). */
 export async function checkPayee({ payee, name, seller, country, network, api = DEFAULT_API, ...opts }) {
   if (network != null && !['testnet', 'mainnet'].includes(String(network).toLowerCase())) throw new CheckPayeeError('network must be testnet or mainnet');
   if (!payee) throw new CheckPayeeError('payee (a Concordium account address) is required');
