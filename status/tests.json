@@ -1,6 +1,6 @@
 {
-  "total": 1402,
-  "passing": 1394,
+  "total": 1404,
+  "passing": 1396,
   "failing": 0,
   "skipped": 8,
   "suites": [
@@ -71,15 +71,15 @@
     {
       "suite": "packages",
       "runner": "node",
-      "tests": 20,
-      "pass": 20,
+      "tests": 22,
+      "pass": 22,
       "fail": 0,
       "skipped": 0
     }
   ],
-  "commit": "1448d1448b6434bd624d80230950c7da336cd000",
-  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/48325770241",
-  "generated_at": "2026-12-09T14:40:41.898Z",
+  "commit": "69664b8acd6bb0811e5911ecfc753b500e4ccc2b",
+  "run": "https://github.com/mohamedwael201193/payonce/actions/runs/48350273667",
+  "generated_at": "2026-12-09T16:38:14.405Z",
   "ci_status": "success",
   "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)"
 }
