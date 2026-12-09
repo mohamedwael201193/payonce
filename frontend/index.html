@@ -19,27 +19,26 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>PayOnce: your AI agent checks who it’s paying (Concordium testnet)</title>
     <style>
-      #po-boot{position:absolute;top:0;left:0;right:0;z-index:50;min-height:100vh;min-height:100svh;overflow:hidden;color:#fff;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif;background:radial-gradient(60% 55% at 82% 38%,rgba(255,160,90,.35),transparent 70%),linear-gradient(168deg,#a81800 0%,#c42200 30%,#d42c02 55%,#e2420a 78%,#ee5a14 100%);--gut:clamp(16px,4vw,40px)}
+      #po-boot{position:absolute;top:0;left:0;right:0;z-index:50;min-height:100vh;min-height:100svh;overflow:hidden;color:#fff;font-family:'Inter','Inter Fallback',ui-sans-serif,system-ui,sans-serif;background:radial-gradient(70% 45% at 50% 0%,rgba(255,170,100,.28),transparent 70%),linear-gradient(180deg,#b81c00 0%,#d02a00 28%,#e4450a 55%,#f26a22 78%,#f79a5a 100%);--gut:clamp(16px,4vw,40px)}
       #po-boot[hidden]{display:none}
       #po-boot .b-nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px var(--gut)}
       #po-boot .b-brand{color:#fff;font-weight:600;font-size:20px;text-decoration:none;line-height:44px}
       #po-boot .b-open{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;background:#0e1219;color:#fff;font-weight:600;font-size:15px;text-decoration:none}
-      #po-boot .b-in{width:min(1260px,100%);margin:0 auto;padding:clamp(96px,8vw,116px) var(--gut) 40px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);grid-template-areas:'head head' 'copy check';gap:26px clamp(32px,4vw,72px);align-items:start}
-      #po-boot .b-head{grid-area:head}
-      #po-boot .b-copy2{grid-area:copy}
-      #po-boot .b-card{grid-area:check;height:470px;border-radius:24px;background:#fff;box-shadow:0 50px 110px -30px rgba(70,8,0,.75)}
+      #po-boot .b-in{width:100%;margin:0 auto;padding:clamp(104px,9vw,128px) var(--gut) 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center}
+      #po-boot .b-head{display:flex;flex-direction:column;align-items:center}
+      #po-boot .b-copy2{display:flex;flex-direction:column;align-items:center}
+      #po-boot .b-card{display:none}
       #po-boot .b-eye{display:inline-flex;align-items:center;gap:10px;min-height:32px;padding:0 14px 0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(60,8,0,.32);font-size:14px;font-weight:600;margin:0}
       #po-boot .b-eye i{width:7px;height:7px;border-radius:50%;background:#fff}
-      #po-boot h1{margin:18px 0 0;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:clamp(34px,4.15vw,64px);line-height:1.03;letter-spacing:-.038em;color:#fff}
+      #po-boot h1{margin:22px 0 0;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:clamp(36px,5.6vw,84px);line-height:1.02;letter-spacing:-.04em;color:#fff}
       #po-boot h1 span{display:block}
-      #po-boot .b-pq{display:inline-flex;align-items:center;margin:4px 0 0;padding:10px 18px 10px 56px;min-height:34px;border-radius:18px;background:#0e1219;color:#fff;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:700;font-size:clamp(21px,2.05vw,30px);letter-spacing:-.02em;line-height:1.1}
-      #po-boot .b-hook{margin:20px 0 0;max-width:58ch;font-size:clamp(16.5px,1.3vw,19px);line-height:1.5;font-weight:500;color:#fff}
-      #po-boot .b-cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+      #po-boot .b-pq{display:inline-flex;align-items:center;margin:22px auto 0;padding:10px 18px 10px 54px;min-height:34px;border-radius:18px;background:#0e1219;color:#fff;font-family:'Inter Tight','Inter Tight Fallback',ui-sans-serif,system-ui,sans-serif;font-weight:700;font-size:clamp(21px,1.8vw,27px);letter-spacing:-.02em;line-height:1.1}
+      #po-boot .b-hook{margin:18px auto 0;max-width:46ch;font-size:clamp(17px,1.45vw,21px);line-height:1.45;font-weight:500;color:#fff}
+      #po-boot .b-cta{margin-top:28px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
       #po-boot .b-btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 26px;border-radius:999px;font-weight:700;font-size:16.5px;line-height:1;text-decoration:none;white-space:nowrap;box-sizing:border-box}
-      #po-boot .b-btn1{background:#0e1219;color:#fff}
+      #po-boot .b-btn1{background:linear-gradient(180deg,#ff8a3d,#f2540f);color:#fff}
       #po-boot .b-btn2{background:#fff;color:#0e1219}
-      @media (max-width:1100px){#po-boot .b-in{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'copy' 'check'}#po-boot .b-card{height:440px;max-width:560px;width:100%}}
-      @media (max-width:760px){#po-boot .b-nav{padding:10px var(--gut)}#po-boot .b-in{padding-top:88px}#po-boot h1{font-size:clamp(31px,8.6vw,42px)}#po-boot .b-pq{font-size:21px}#po-boot .b-cta{flex-direction:column;align-items:stretch}#po-boot .b-net{display:none}}
+      @media (max-width:760px){#po-boot .b-nav{padding:10px var(--gut)}#po-boot .b-in{padding-top:92px}#po-boot h1{font-size:clamp(34px,9.4vw,48px)}#po-boot .b-pq{font-size:17px;padding-left:14px}#po-boot .b-net{display:none}}
       /* First-paint hero: plain HTML + CSS, painted before any script runs, with the same geometry as the landing
          hero (copy, actions and the product frame), so the swap to the live page moves nothing. */
       /* Metric-matched fallbacks (Arial resized to Inter / Inter Tight widths): the text keeps its line breaks when the web
@@ -81,7 +80,7 @@
         </div>
         <div class="b-copy2">
           <p class="b-pq">Post-quantum signed receipt.</p>
-          <p class="b-hook">Paid exactly once, only to a verified match. PayOnce is Verification of Payee for AI agents on Concordium: every payment leaves a receipt signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify.</p>
+          <p class="b-hook">Paid exactly once, only to a verified match: Verification of Payee for AI agents on Concordium.</p>
           <div class="b-cta"><a class="b-btn b-btn1" href="/try">Try without wallet</a><a class="b-btn b-btn2" href="/app/pay">Connect wallet</a></div>
         </div>
         <div class="b-card"></div>

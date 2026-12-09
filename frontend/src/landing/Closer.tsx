@@ -50,8 +50,8 @@ export function Faq({ snapshot }: { snapshot: Snapshot }) {
       <div className="po-wrap po-faq__grid">
         <Rise as="h2" text={'Questions a\nsceptic asks'} className="po-h2" />
         <div className="po-faq__list">
-          {items.map((it, i) => (
-            <details key={it.q} className="po-faq__item" {...(i === 0 ? { open: true } : {})}>
+          {items.map((it) => (
+            <details key={it.q} className="po-faq__item">
               <summary>
                 <span>{it.q}</span>
                 <i aria-hidden />

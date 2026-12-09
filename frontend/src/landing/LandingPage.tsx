@@ -6,7 +6,7 @@ import { Hero } from './Hero'
 import { LiveStrip } from './LiveStrip'
 import { goTo } from './scroll'
 import { Nav } from './Nav'
-import { TrySection } from './TryCheck'
+import { TrySection, TryCheck } from './TryCheck'
 import { warmDemoRun } from '../demo/demoData'
 import { setLenis } from './scroll'
 import { useLandingData, type Snapshot } from './data'
@@ -60,9 +60,10 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
               controls, the post-quantum signed receipt, how it works, the whole flow, head-to-head, questions, deeper
               pages, the closing CTA. Each block reveals as it comes into view. */}
           <Hero data={data} />
+          <Reveal className="lx-band lx-band--white"><TryLive /></Reveal>
           <Reveal className="lx-band lx-band--live"><LiveStrip /></Reveal>
-          <Reveal className="lx-band lx-band--white"><Problem /></Reveal>
-          <Reveal className="lx-band lx-band--warm"><TrySection /></Reveal>
+          <Reveal className="lx-band lx-band--warm"><Problem /></Reveal>
+          <Reveal className="lx-band lx-band--white"><TrySection /></Reveal>
           <Reveal className="lx-band lx-band--white"><Strip /></Reveal>
           <Reveal className="lx-band lx-band--ink"><PqReceipt /></Reveal>
           <Reveal className="lx-band lx-band--warm"><HowTeaser /></Reveal>
@@ -75,6 +76,27 @@ export default function LandingPage({ snapshot }: { snapshot?: Snapshot }) {
         <Footer snapshot={data.snapshot} />
       </div>
     </MotionConfig>
+  )
+}
+
+/** "Try a check": the live payee check form (moved here from the hero so the hero stays one centred idea). */
+export function TryLive() {
+  return (
+    <section className="tl po-section" id="try-check" aria-labelledby="tl-h">
+      <div className="po-wrap tl-grid">
+        <div className="tl-copy">
+          <p className="lx-kicker">Try a check</p>
+          <h2 id="tl-h" className="po-h2">Check who is behind the account, live.</h2>
+          <p className="lx-lead">Type the name on the invoice and pick the receiving account. PayOnce reads the Concordium testnet and answers Match, Close match, No match or Not possible. Only a Match pays, exactly once.</p>
+          <ul className="tl-list">
+            <li><b>Match</b><span>The agent pays, exactly once.</span></li>
+            <li><b>Close match</b><span>The agent stops and asks you.</span></li>
+            <li><b>No match</b><span>The agent pays nothing.</span></li>
+          </ul>
+        </div>
+        <div className="tl-form"><TryCheck variant="hero" /></div>
+      </div>
+    </section>
   )
 }
 

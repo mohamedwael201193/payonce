@@ -10,7 +10,7 @@ export const NAV_LINKS: readonly [string, string, ('wide' | undefined)?][] = [
   ['How it works', '/how'],
   ['Try a check', '/#try'],
   ['Proof', '/proof'],
-  ['Q-day', '/proof#quantum', 'wide'],
+  ['For judges', '/for-judges'],
 ]
 
 export function Mark({ size = 30 }: { size?: number }) {
@@ -62,7 +62,7 @@ export function Nav({ solid = false }: { solid?: boolean }) {
         </nav>
         <div className="po-nav__end">
           <a href="/llms.txt" className="po-nav__judges po-nav__agents" data-testid="nav-agents">For agents</a>
-          <Link to="/for-judges" className="po-nav__judges" data-testid="nav-judges">
+          <Link to="/for-judges" className="po-nav__judges po-nav__judges--end" data-testid="nav-judges">
             <i aria-hidden />
             For judges
           </Link>

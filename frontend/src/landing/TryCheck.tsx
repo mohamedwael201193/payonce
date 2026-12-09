@@ -3,6 +3,7 @@
 import { brandName } from '../lib/brand'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
+import { bringIntoView } from './scroll'
 import { Link } from 'react-router-dom'
 import { dashApi, type CheckPayee, type Verdict } from '../dash/contracts'
 import { midTruncate } from '../app/Address'
@@ -80,6 +81,13 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
     dashApi.payeeCheck(REAL_ACCOUNT, REAL_NAME).then((r) => { if (live && r && isRealBusiness(r)) setRealReady(true) }).catch(() => {})
     return () => { live = false }
   }, [])
+  // Hero only: once the answer is in, keep the result card fully on screen (the frame grows by its height).
+  const resRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (st.s !== 'done') return
+    const t = window.setTimeout(() => { if (resRef.current) bringIntoView(resRef.current, 24) }, 180)
+    return () => window.clearTimeout(t)
+  }, [hero, st])
   const pick = (p: Payee) => { setPayee(p); setName(p.registered); setSt({ s: 'idle' }) }
   const ACC = payee.account
   const EXAMPLES = examplesFor(payee)
@@ -131,7 +139,7 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
           {st.s === 'busy' ? 'Checking the chain…' : 'Check payee'}
         </button>
       </div>
-      <div className="po-try__result" aria-live="polite">
+      <div ref={resRef} className="po-try__result" aria-live="polite">
         {st.s === 'idle' ? <p className="po-try__hint">{hero ? 'Pick an example. The answer comes from the Concordium testnet, live.' : 'Pick an example. The agent checks the name against the account on the Concordium test network, then says what it would do.'}</p> : null}
         {st.s === 'busy' ? <p className="po-try__hint" role="status">{slow ? 'Waking the test-network API. The first check can take up to 20 seconds.' : 'Asking the registry…'}</p> : null}
         {st.s === 'error' ? (
@@ -231,7 +239,7 @@ export function TrySection() {
     <section className="po-tryse po-section" id="verdicts" aria-labelledby="po-verdicts-h">
       <div className="po-wrap">
         <Rise as="h2" text={'Four answers.\nOnly one of them pays.'} className="po-h2" id="po-verdicts-h" />
-        <p className="po-sec-lead">Every payment starts with one check: the name on the invoice against the account’s proven owner, read from the Concordium chain. <a href="#try" onClick={(e) => { const el = document.getElementById('try'); if (el) { e.preventDefault(); el.scrollIntoView({ block: 'center' }) } }}>Try it at the top</a>, no wallet needed.</p>
+        <p className="po-sec-lead">Every payment starts with one check: the name on the invoice against the account’s proven owner, read from the Concordium chain. <a href="#try" onClick={(e) => { const el = document.getElementById('try'); if (el) { e.preventDefault(); el.scrollIntoView({ block: 'center' }) } }}>Try a check above</a>, no wallet needed.</p>
         <VerdictCards />
       </div>
     </section>

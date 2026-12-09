@@ -23,3 +23,15 @@ export function goTo(hash: string): boolean {
   history.replaceState(null, '', hash === '#top' ? window.location.pathname + window.location.search : hash)
   return true
 }
+
+/** Bring an element fully into view (through Lenis when it runs), gliding unless reduced motion is on. */
+export function bringIntoView(el: HTMLElement, margin = 20) {
+  const r = el.getBoundingClientRect()
+  if (r.top >= 0 && r.bottom <= window.innerHeight - margin) return
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const docTop = r.top + window.scrollY
+  // Taller than the viewport: align its top. Otherwise align its bottom with the viewport bottom.
+  const target = Math.max(0, r.height + margin * 2 > window.innerHeight ? docTop - margin : docTop + r.height - window.innerHeight + margin)
+  if (instance) { instance.scrollTo(target, { duration: reduce ? 0 : 0.9 }); return }
+  window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' })
+}
