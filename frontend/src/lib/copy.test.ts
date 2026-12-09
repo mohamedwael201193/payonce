@@ -89,11 +89,11 @@ describe('reservation + build status (fix-back-6 B4/B5)', () => {
     expect(reservationDefinition(300)).toBe('the payable is reserved for one payer for 300 s (5 minutes)')
     expect(reservationDefinition(undefined)).not.toMatch(/\d+ s/)
   })
-  it('build status never says "Not yet" before the config has answered', () => {
+  it('build status never says "Planned" before the config has answered', () => {
     expect(buildStatusText(true, false, undefined)).toBe('Loading…')
     expect(buildStatusText(false, true, undefined)).toContain('Could not load')
     expect(buildStatusText(false, false, true)).toBe('Yes')
-    expect(buildStatusText(false, false, false)).toBe('Not yet (planned)')
+    expect(buildStatusText(false, false, false)).toBe('Planned')
     expect(buildStatusString(true, false, undefined)).toBe('Loading…')
     expect(buildStatusString(false, false, 'payer (the reserving payer)')).toBe('payer (the reserving payer)')
     expect(buildStatusString(false, false, undefined)).toContain('Could not load')

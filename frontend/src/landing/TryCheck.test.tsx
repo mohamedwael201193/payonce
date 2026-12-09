@@ -73,7 +73,7 @@ describe('JudgePath', () => {
   it('lists the steps with real links', () => {
     render(<MemoryRouter><JudgePath /></MemoryRouter>)
     expect(screen.getByRole('link', { name: /watch the live run/ })).toHaveAttribute('href', '/demo')
-    expect(screen.getByRole('link', { name: /Run everything/ })).toHaveAttribute('href', '/app/proof/judges#run-live')
+    expect(screen.getByRole('link', { name: /Run everything/ })).toHaveAttribute('href', '/app/proof/judges#break-it')
     expect(screen.getByRole('link', { name: /take the 60 s tour/ })).toHaveAttribute('href', '/try')
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
