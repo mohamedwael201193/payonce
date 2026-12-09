@@ -140,6 +140,19 @@ export function createLedger(deps) {
   }
 
   async function entries({ from = 1, limit = 100 } = {}) {
+    // A short window is read by exact key (one consistent get per row): a list that lags a fresh append or the head swing
+    // can otherwise return the next row instead of the one asked for, which a verifier reads as a broken link.
+    const want = Math.min(Number(limit) || 100, 500);
+    const start = Math.max(1, Number(from) || 1);
+    if (want <= 25) {
+      const head0 = await head();
+      const out = [];
+      for (let sq = start; sq < start + want && sq <= head0.seq; sq++) {
+        const r = await deps.kv.get(LEDGER_NS, key(sq));
+        if (r) out.push(r);
+      }
+      if (out.length || start > head0.seq) return out;
+    }
     const rows = (await deps.kv.list(LEDGER_NS)).filter((r) => String(r.key).startsWith('e:')).map((r) => r.value).sort((a, b) => a.seq - b.seq);
     return rows.filter((r) => r.seq >= Number(from)).slice(0, Math.min(Number(limit) || 100, 500));
   }

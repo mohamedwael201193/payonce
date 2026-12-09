@@ -139,6 +139,6 @@
         "anchor_tx": "048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658"
       }
     ],
-    "verify": "npx payonce-pq-verify@0.5.1 history"
+    "verify": "npx payonce-pq-verify@0.5.2 history"
   }
 }

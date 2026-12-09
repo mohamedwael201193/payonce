@@ -106,7 +106,7 @@ export function QuantumPage() {
   const all = rows.data ?? []
   const kept = all.filter(survives)
   const holds = kept.every((r) => r.ok)
-  const npx = `npx payonce-pq-verify@0.5.1 receipt --tx ${tx ?? '<payment tx>'} --q-day`
+  const npx = `npx payonce-pq-verify@0.5.2 receipt --tx ${tx ?? '<payment tx>'} --q-day`
   const repo = `node api/scripts/verify-pq-receipt.mjs --tx ${tx ?? '<payment tx>'} --q-day`
   const amount = rec ? paymentAmountLabel(rec.payment) : '…'
   const who = rec ? payeeHeading(rec.verdict) : ''
