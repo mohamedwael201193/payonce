@@ -151,14 +151,17 @@ export async function recoverCcdPaymentTx(payableId, seller = SELLER) {
           if (n) return n;
         }
       } catch (e) {
-        if (!isTransient(e)) throw e;
-        // Public node often drops GetBlockTransactionEvents; CCDScan is the fallback.
+        // The node did not serve block events (transient, gateway or rate-limit error); the indexer is the fallback.
       }
     }
-  } catch (e) {
-    if (!isTransient(e)) throw e;
+  } catch {
+    // The block-time search needs the node; when it does not answer, the indexer is the fallback.
   }
-  return recoverFromCcdscan(view);
+  try {
+    return await recoverFromCcdscan(view);
+  } catch {
+    return null;
+  }
 }
 
 /** When the node will not serve block events (or its block-time search misses), match the payable against
