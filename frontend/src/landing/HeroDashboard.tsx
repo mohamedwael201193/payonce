@@ -117,7 +117,7 @@ export function HeroDashboard() {
         <div className="hd-ws">
           <Mark size={22} />
           <span className="hd-ws__name">PayOnce</span>
-          <span className="hd-ws__env">Demo</span>
+          <span className="hd-ws__env" data-testid="hd-env">{live ? "Live data" : "Recorded run"}</span>
         </div>
         <div className="hd-search"><Ico d={I.search} /> Search payees <kbd>/</kbd></div>
         <ul className="hd-nav">
