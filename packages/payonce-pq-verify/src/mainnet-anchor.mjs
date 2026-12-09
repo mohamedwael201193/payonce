@@ -6,6 +6,8 @@
 // locally by checkHistory). All hashing runs locally.
 import { createHash } from 'node:crypto';
 import { checkHistory } from './history.mjs';
+import { fetchKeys, verifyReceipt, entryHash } from './index.mjs';
+import { leafHash, verifyInclusion } from './history-merkle.mjs';
 
 export const MAINNET = Object.freeze({ registry: { index: 10082, subindex: 0 }, token_id: 5729, key: 'payonce.pq_history_root', wallet_proxy: 'https://wallet-proxy.mainnet.concordium.software', registry_mcp: 'https://agent-registry-mcp.concordium.com/mcp' });
 const sha256hex = (s) => createHash('sha256').update(s).digest('hex');
@@ -69,6 +71,24 @@ export async function checkMainnetAnchor({ api, tx = null, fetchImpl = fetch, hi
   let h = null;
   try { h = await history({ api, root: String(anchor.root), fetchImpl }); } catch (e) { h = { ok: false, error: e.message }; }
   row(!!h?.ok, `History root ${anchor.root}: ML-DSA-65 + SLH-DSA signatures and root chain verify locally`, ['sha256', 'ml-dsa', 'slh-dsa'], h?.error ?? `${h?.passed}/${h?.total} history checks`);
+
+  // 4. A mainnet payment recorded in this root: its PVOPQ2 record verifies against the mainnet chain and sits inside the root.
+  for (const inc of anchor.includes ?? []) {
+    const label = `Mainnet payment ${String(inc.tx).slice(0, 8)}…`;
+    try {
+      const keys = await fetchKeys({ api, fetchImpl });
+      const receipt = await getJson(fetchImpl, `${api}/api/pq/receipt/${inc.tx}`);
+      const led = (await getJson(fetchImpl, `${api}/api/vop/ledger?from=${receipt.ledger.seq}&limit=1`)).entries?.[0] ?? null;
+      const mainnetChain = (h) => getJson(fetchImpl, `${MAINNET.wallet_proxy}/v0/submissionStatus/${h}`);
+      const v = await verifyReceipt(receipt, keys, { chain: mainnetChain, ledgerEntry: led, books: ['<10115,0>'] });
+      row(receipt.record?.network === 'mainnet' && receipt.record?.payment?.tx === inc.tx && receipt.record?.payment?.book === '<10115,0>' && v.ok, `${label}: PVOPQ2 record is labelled mainnet; ML-DSA-65 + SLH-DSA signatures and the mainnet chain re-check pass`, ['ml-dsa', 'slh-dsa', 'sha256', 'concordium-mainnet'], `${v.passed}/${v.total} checks, ledger seq ${receipt.ledger.seq}`);
+      const incl = await getJson(fetchImpl, `${api}/api/history/inclusion/${inc.tx}?root=${anchor.root}`);
+      const lr = incl.ledger_row;
+      const eh = lr ? entryHash(lr.seq, lr.prev, lr.entry) : null;
+      const ok = !!eh && eh === lr.hash && lr.entry?.record_sha256 === receipt.record_sha256 && verifyInclusion({ leaf: leafHash(eh).toString('hex'), index: incl.seq - 1, size: anchor.tree_size, path: incl.proof?.path, root: anchor.merkle_root });
+      row(ok, `${label}: its record (ledger seq ${incl.seq}) is inside anchored root ${anchor.root} (RFC 6962 inclusion, ${incl.proof?.path?.length ?? 0} hashes)`, ['sha256'], `tree of ${anchor.tree_size}`);
+    } catch (e) { row(false, `${label}: record and inclusion in root ${anchor.root}`, ['sha256'], String(e?.message ?? e).slice(0, 140)); }
+  }
 
   const passed = rows.filter((x) => x.ok).length;
   return { ok: passed === rows.length, passed, total: rows.length, rows, network: 'mainnet', root: anchor.root, tx: anchor.tx, ccdscan: `https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=${anchor.tx}` };

@@ -9,6 +9,10 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.6.5
+
+- `history --network mainnet` also verifies the mainnet payment that an anchored root contains: its PVOPQ2 record (network `mainnet`) with both post-quantum signatures, a re-check against the mainnet chain, and its RFC 6962 inclusion in the anchored root.
+
 ## 0.6.4
 
 - `all` and `cosign` check the newest co-signer approval that a signed history root already covers, so a run never races the next root; an approval newer than the latest root reports that the next root covers it.

@@ -52,7 +52,7 @@ function TxLink({ tx }: { tx: string }) {
   return <a href={`https://ccdexplorer.io/mainnet/transaction/${tx}`} target="_blank" rel="noreferrer"><code>{short(tx, 8)}</code></a>
 }
 
-type Anchor = { root: number; tree_size: number; merkle_root: string; statement_sha256: string; tx: string; block_height: number; at: string; key: string; contract: string; token_id: number; links: { ccdscan: string; explorer: string } }
+type Anchor = { root: number; tree_size: number; merkle_root: string; statement_sha256: string; tx: string; block_height: number; at: string; key: string; contract: string; token_id: number; links: { ccdscan: string; explorer: string }; includes?: { kind: string; tx: string; ledger_seq: number }[] }
 type MainnetHistory = { anchors: Anchor[]; live: { value_text?: string | null; matches_latest_anchor?: boolean; error?: string } | null; verify: { cli: string; mcp: string } }
 
 type BookTx = { step: string; tx: string; links: { ccdscan: string; explorer: string } }
@@ -133,6 +133,7 @@ function HistoryAnchor() {
           <dt>Merkle root</dt><dd><code>{short(a.merkle_root, 16)}</code></dd>
           <dt>Signed statement</dt><dd><code>sha256 {short(a.statement_sha256, 16)}</code></dd>
           <dt>Mainnet transaction</dt><dd><a href={a.links.explorer} target="_blank" rel="noreferrer"><code>{short(a.tx, 8)}</code></a> · <a href={a.links.ccdscan} target="_blank" rel="noreferrer">CCDScan</a> {a.block_height ? ` · block ${a.block_height.toLocaleString('en-US')}` : ''} · {utcStamp(a.at)}</dd>
+          {a.includes?.length ? <><dt>Contains</dt><dd data-testid="mainnet-anchor-includes">{a.includes.map((i) => <span key={i.tx}>the post-quantum signed record of the mainnet test payment <a href={`${API}/api/pq/receipt/${i.tx}`} target="_blank" rel="noreferrer"><code>{short(i.tx, 8)}</code></a> (ledger entry {i.ledger_seq.toLocaleString('en-US')})</span>)}</dd></> : null}
           <dt>Where</dt><dd><code>{a.contract}</code> agent #{a.token_id}, key <code>{a.key}</code> (CIS-8004 setMetadata, fee sponsored by the registry)</dd>
           <dt>Read back now</dt><dd data-testid="mainnet-anchor-live">{h?.live?.matches_latest_anchor ? <><span className="mn-ok" aria-hidden>✓ </span><b>matches</b> the value on mainnet</> : h?.live?.error ? 'reading the registry again in a moment' : '–'}</dd>
           {(h?.anchors?.length ?? 0) > 1 ? (<><dt>Earlier anchors</dt><dd><ul className="mn-txs">{h!.anchors.slice(1).map((x) => <li key={x.tx}>root #{x.root}: <a href={x.links.ccdscan} target="_blank" rel="noreferrer"><code>{short(x.tx, 8)}</code></a></li>)}</ul></dd></>) : null}

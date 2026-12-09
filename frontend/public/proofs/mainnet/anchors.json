@@ -49,6 +49,22 @@
       "at": "2026-12-09T21:11:19.526Z",
       "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=fefb401461ca9a781c6dd49faabe0cead68742a444ffa4a516c7fbfcdf36316d",
       "explorer": "https://ccdexplorer.io/mainnet/transaction/fefb401461ca9a781c6dd49faabe0cead68742a444ffa4a516c7fbfcdf36316d"
+    },
+    {
+      "key": "payonce.pq_history_root",
+      "value": "PVOHR1 root=34 size=30694 merkle=be3000e064cfaf28e6d1e49e81bce4920944a07a45e368134458e938a7667016 stmt=aa9e49dd75be0e2c8ebd9ccfe6eabedbccd13be58713133316f3292626e803f3",
+      "tx": "0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d",
+      "block": "979367a4c7a5700ef6bdb2eb086141a93bbacecb5aee075f470dee20d0f79a25",
+      "at": "2026-12-09T21:53:16.437Z",
+      "includes": [
+        {
+          "kind": "mainnet_payment",
+          "tx": "d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3",
+          "ledger_seq": 30694
+        }
+      ],
+      "ccdscan": "https://ccdscan.io/?dcount=1&dnetwork=mainnet&dentity=transaction&dhash=0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d",
+      "explorer": "https://ccdexplorer.io/mainnet/transaction/0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d"
     }
   ]
 }
