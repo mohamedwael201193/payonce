@@ -197,3 +197,25 @@ test('a record that took the verdict of another payment link is re-issued from t
   const again = await svc.attest({ payment_tx: PAY, name: 'devmo', supersede: 'fallback' });
   assert.equal(again.existing, true);
 });
+
+test('a mainnet payment gets a PVOPQ2 record labelled mainnet, signed and verifiable against the mainnet book', async () => {
+  const T = 'd605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3';
+  const kv = memKv();
+  const ledger = createLedger({ kv, send: async () => ({ txHash: 'aa'.repeat(32) }), status: async () => ({}) });
+  const keys = m.pqKeysFrom({ secret: 'test-only' }); const slh = m.slhKeysFrom({ secret: 'test-only' });
+  const seen = [];
+  const svc = createPqAttest({
+    pq: async () => ({ keys, slh, m }), txStatus: async () => { throw new Error('testnet reader must not be used'); }, check: async () => { throw new Error('testnet check must not be used'); },
+    findBindTx: async () => null, ledger, kv, books: BOOKS,
+    mainnet: { txStatus: async (h) => { seen.push(h); return fx(h); }, books: ['<10115,0>'], check: async () => check, findBindTx: async () => null },
+  });
+  const rec = await svc.attest({ payment_tx: T, name: 'x', network: 'mainnet' });
+  assert.equal(rec.record.network, 'mainnet');
+  assert.equal(rec.record.payment.book, '<10115,0>');
+  assert.equal(rec.record.payment.amount_micro, '10000');
+  assert.equal((await svc.get(T)).record_sha256, rec.record_sha256);
+  const pk = { ml_b64: m.publicKeyInfo(keys).public_key_b64, slh_b64: m.slhPublicKeyInfo(slh).public_key_b64 };
+  const v = await verifyReceipt(rec, { ...pk, pin_ml: m.publicKeyInfo(keys).public_key_sha256, pin_slh: m.slhPublicKeyInfo(slh).public_key_sha256 }, { chain: async (h) => fx(h), books: ['<10115,0>'] });
+  assert.equal(v.ok, true, JSON.stringify(v.rows?.filter((r) => !r.ok)));
+  await assert.rejects(() => createPqAttest({ pq: async () => ({ keys, slh, m }), txStatus: async () => fx(T), check: async () => check, findBindTx: async () => null, ledger, kv: memKv(), books: BOOKS }).attest({ payment_tx: T, name: 'x', network: 'mainnet' }), (e) => e.code === 'network_unsupported');
+});

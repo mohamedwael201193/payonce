@@ -116,7 +116,7 @@ import { grpc as chainGrpc } from './chain-v2.mjs';
 import { createPayeeCards } from './payee-card.mjs';
 import { badgeKind, badgeSvg } from './badge-svg.mjs';
 import { checkMainnet } from './vop-mainnet.mjs';
-import { mainnetBookCheck } from './mainnet-book.mjs';
+import { mainnetBookCheck, MAINNET_BOOK } from './mainnet-book.mjs';
 import { loadCensus } from './census.mjs';
 import { loadAndVerify } from './census-verify.mjs';
 import { createAnchorService, AnchorError } from './vop-anchor.mjs';
@@ -397,6 +397,13 @@ export const pqAttest = createPqAttest({
     return { verdict: link.verdict, name: link.name ?? null, check: link.check ?? null };
   },
   kv: { get: kvGet, put: kvPut }, books: PQ_BOOKS,
+  // A payment on the mainnet payee book <10115,0>: read from the mainnet wallet-proxy, checked with the mainnet book check.
+  mainnet: {
+    txStatus: async (hash) => { const r = await fetch(`https://wallet-proxy.mainnet.concordium.software/v0/submissionStatus/${hash}`, { signal: AbortSignal.timeout(15_000) }); if (!r.ok) throw new Error(`wallet-proxy mainnet ${r.status}`); return r.json(); },
+    books: ['<10115,0>'],
+    check: ({ payee, name }) => runCheck({ network: 'mainnet', payee, name }),
+    findBindTx: async () => null,
+  },
   featuredTx: '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc', // devmo (agent #1714 owner, Test IDP Business)
 });
 /** Both PQ key fingerprints, anchored once on chain (registerData PVOK1); a claimed/unknown anchor is never resent. */
@@ -900,7 +907,12 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge$/, wrap(async (req) => { await limited('pq:chal', 12)(req); return pqBind.challenge(await readBody(req, 4096)).catch(pqErr); })],
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
-    ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name, supersede: 'fallback' }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { if (String(b?.network ?? '').toLowerCase() === 'mainnet') {
+            const pin = (re) => MAINNET_BOOK.txs.find((t) => re.test(t.step))?.tx;
+            const extra = Object.fromEntries([['payee_binding_proposal', pin(/^propose_payee v2/)], ['acknowledge_payee', pin(/^acknowledge_payee/)]].filter(([, h]) => h));
+            return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name, network: 'mainnet', extra, supersede: 'fallback' });
+          }
+          return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name, supersede: 'fallback' }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => {
       await limited('pq:receipt', 60)(req);
       const q = qs(req);

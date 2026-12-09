@@ -162,18 +162,22 @@ export function createPqAttest(deps) {
     };
   }
 
-  async function build({ payment_tx, name, check: atPayment, extra, name_source, store = true }) {
+  async function build({ payment_tx, name, check: atPayment, extra, name_source, store = true, network = 'testnet' }) {
+    const net = network === 'mainnet' ? 'mainnet' : 'testnet';
+    // A mainnet payment is read from the mainnet node/wallet-proxy and its book; everything else (keys, ledger, signatures) is the same service.
+    const env = net === 'mainnet' ? deps.mainnet : deps;
+    if (!env) throw new PqAttestError(400, 'network_unsupported', 'Mainnet records are not configured on this server.');
     const p = await deps.pq();
     if (!p?.keys) throw new PqAttestError(503, 'no_pq_key', 'The post-quantum key is not configured on this server.');
-    const ws = await deps.txStatus(payment_tx);
-    const pay = parsePayment(ws, deps.books);
+    const ws = await env.txStatus(payment_tx);
+    const pay = parsePayment(ws, env.books);
     if (!pay) throw new PqAttestError(422, 'not_a_payment', 'That transaction is not a finalized, successful PayOnce payment.');
     pay.tx ??= payment_tx;
     const nm = String(name ?? '').trim().slice(0, 140);
     // A payment made through a PayOnce payment link: the link holds the verdict it was issued on (e.g. a wallet-approved Close match).
-    const ctx = atPayment ? null : await deps.paymentContext?.(pay).catch(() => null);
+    const ctx = atPayment || net === 'mainnet' ? null : await deps.paymentContext?.(pay).catch(() => null);
     if (ctx?.check) { atPayment = ctx.check; }
-    const fresh = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : (name_source === 'invoice_has_no_legal_name' ? {
+    const fresh = atPayment ?? (nm ? await env.check({ payee: pay.payee, name: nm }) : (name_source === 'invoice_has_no_legal_name' ? {
       verdict: 'UNVERIFIED', payable: false, verified_name: null, verified_country: null, identity_kind: null, standin: false,
       subject: { invoice_name: null }, evidence_hash: null, checked_at: new Date(now()).toISOString(),
     } : null));
@@ -183,24 +187,24 @@ export function createPqAttest(deps) {
     if (ctx && !atPayment && ctx.verdict) atPayment = verdictRaw;
     if (!verdictRaw) throw new PqAttestError(400, 'name_required', 'Give the invoice name the agent paid (name).');
     const proofAnchor = verdictRaw.subject?.book?.proof_anchor ?? verdictRaw.subject?.proof_anchor ?? null;
-    const booksToTry = pay.book ? [pay.book] : (deps.books ?? []);
+    const booksToTry = pay.book ? [pay.book] : (env.books ?? []);
     let bindTx = null, binding = null;
     for (const b of booksToTry) {
-      bindTx = await deps.findBindTx(pay.payee, b).catch(() => null);
+      bindTx = await env.findBindTx(pay.payee, b).catch(() => null);
       if (!bindTx) continue;
-      binding = parseBinding(await deps.txStatus(bindTx).catch(() => null), { payee: pay.payee, book: b, proofAnchor });
+      binding = parseBinding(await env.txStatus(bindTx).catch(() => null), { payee: pay.payee, book: b, proofAnchor });
       if (binding) { binding.tx ??= bindTx; break; }
     }
     const pins = [{ of: 'payment', tx: pay.tx, block_hash: pay.block_hash }];
     if (binding) pins.push({ of: 'payee_binding', tx: binding.tx, block_hash: binding.block_hash });
     for (const [of, h] of Object.entries(extra ?? {})) {
       if (!HEX64.test(String(h ?? ''))) continue;
-      const s = await deps.txStatus(h).catch(() => null);
+      const s = await env.txStatus(h).catch(() => null);
       if (s?.status === 'finalized' && s.blockHashes?.[0]) pins.push({ of, tx: h, block_hash: s.blockHashes[0] });
     }
     const info = { ml_dsa_65: p.m.publicKeyInfo(p.keys).public_key_sha256, slh_dsa_sha2_128f: p.slh ? p.m.slhPublicKeyInfo(p.slh).public_key_sha256 : null };
     const record = {
-      v: PVOPQ2, network: 'testnet', attested_at: new Date(now()).toISOString(),
+      v: PVOPQ2, network: net, attested_at: new Date(now()).toISOString(),
       payment: pay,
       payee_binding: binding,
       verdict: {
@@ -229,7 +233,8 @@ export function createPqAttest(deps) {
     };
     if (store) {
       await deps.kv.put('pq_attest', pay.tx, out);
-      await indexPut({ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq });
+      // The public receipts list stays a testnet list; a mainnet record is read by its transaction hash and shows up in the history root it is included in.
+      if (net === 'testnet') await indexPut({ tx: pay.tx, payee: pay.payee, verdict: record.verdict.verdict, name: record.verdict.verified_name, at: record.attested_at, seq: led.seq });
     }
     deps.ledger.anchorHead({ urgent: true }).catch(() => {});
     return out;
@@ -238,7 +243,7 @@ export function createPqAttest(deps) {
   /** Create (once) the receipt for a payment; a second call returns the stored one.
    *  supersede: 'fallback' issues a NEW record only when the stored one used the invoice_fallback name.
    *  The old record is kept at GET /api/pq/receipt/:tx?record=<sha256> and marked superseded_by; it is never rewritten. */
-  async function attest({ payment_tx, name, check, extra, name_source, supersede } = {}) {
+  async function attest({ payment_tx, name, check, extra, name_source, supersede, network } = {}) {
     const h = String(payment_tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
     const have = await deps.kv.get('pq_attest', h).catch(() => null);
@@ -249,7 +254,7 @@ export function createPqAttest(deps) {
     const key = canSupersede ? `${h}:supersede` : h;
     if (!inflight.has(key)) {
       inflight.set(key, (async () => {
-        const built = await build({ payment_tx: h, name, check, extra, name_source, store: !canSupersede });
+        const built = await build({ payment_tx: h, name, check, extra, name_source, store: !canSupersede, network });
         if (!canSupersede) return built;
         const prior = { ...have, superseded_by: built.record_sha256, superseded_by_seq: built.ledger?.seq ?? null, superseded_at: new Date(now()).toISOString() };
         await deps.kv.put('pq_attest_prior', `${h}:${have.record_sha256}`, prior);
