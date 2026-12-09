@@ -83,15 +83,16 @@
   "ci_status": "failure",
   "source": "parsed from the test runners’ own summaries in the CI run above (node --test, vitest, cargo concordium test)",
   "failed_jobs": [
-    "api"
+    "api",
+    "frontend"
   ],
-  "checked_commit": "b25ca4e388854e2a67f80b998a3f973b8ea26964",
-  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48249447440",
-  "checked_at": "2026-12-09T07:13:05.957Z",
+  "checked_commit": "45f29c781b35bc817e47ddcc044fcaad24fd7f54",
+  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48250233472",
+  "checked_at": "2026-12-09T07:19:09.069Z",
   "red_run_counts": {
     "total": 1388,
-    "passing": 1379,
-    "failing": 1,
+    "passing": 1377,
+    "failing": 3,
     "skipped": 8,
     "suites": [
       {
@@ -154,8 +155,8 @@
         "suite": "frontend",
         "runner": "vitest",
         "tests": 432,
-        "pass": 432,
-        "fail": 0,
+        "pass": 430,
+        "fail": 2,
         "skipped": 0
       },
       {
