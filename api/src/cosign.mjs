@@ -174,8 +174,10 @@ export function cosignRoutes({ sendJson, apiError, readBody, resolveRef = null }
       const d = unwrap(await kvGet('cosign', `r:${m[1]}`).catch(() => null));
       return d ? sendJson(res, 200, d) : apiError(res, 404, 'no_refusal', 'app', 'No co-signer refusal with that id.');
     }],
-    ['GET', /^\/api\/cosign\/for\/([1-9A-HJ-NP-Za-km-z]{50}:\d{1,19}|\d{1,19}|[0-9a-fA-F]{64})$/, async (req, res, m) => {
-      const k = await (resolveRef ?? (async () => null))(m[1]).catch(() => null);
+    ['GET', /^\/api\/cosign\/for\/([1-9A-HJ-NP-Za-km-z]{50}(?::|%3A|%3a)\d{1,19}|\d{1,19}|[0-9a-fA-F]{64})$/, async (req, res, m) => {
+      // Clients that percent-encode the seller:payable separator (encodeURIComponent) reach the same lookup.
+      const ref = m[1].replace(/%3A/i, ':');
+      const k = await (resolveRef ?? (async () => null))(ref).catch(() => null);
       if (!k) return apiError(res, 404, 'no_approval', 'app', 'Could not resolve that reference to a payable.');
       const d = await approvalByPayable(k.seller, k.payable_id);
       if (!d) return apiError(res, 404, 'no_approval', 'app', 'No co-signer approval is stored for that payable.');
