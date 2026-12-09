@@ -116,8 +116,8 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
               <span>PayOnce</span>
             </a>
             <p>
-              On Concordium testnet with test identities and test tokens: CCD here is testnet CCD and EUDemo is a testnet token
-              with no value. A receipt is not a legal invoice or a tax document. Nothing here is financial advice.
+              Testnet pages use test identities and tokens (testnet CCD, and EUDemo, a testnet token with no value); the network switch opens
+              PayOnce on Concordium’s live network. A receipt is not a legal invoice or a tax document. Nothing here is financial advice.
             </p>
           </div>
           <nav aria-label="Product">

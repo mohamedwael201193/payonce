@@ -9,7 +9,7 @@ export function HirePayOnce({ compact = false }: { compact?: boolean }) {
       <div className="hire__head">
         <p className="hire__k">Hire PayOnce</p>
         <h2 id="hire-h">Let your agent check the payee before it pays</h2>
-        <p className="hire__lead">Three ways in, all on Concordium testnet. Each answers with one of four verdicts: Match, Close match, No match, Not possible.</p>
+        <p className="hire__lead">Three ways in, on either Concordium network. Each answers with one of four verdicts: Match, Close match, No match, Not possible.</p>
       </div>
       <ul className="hire__grid">
         <li>
