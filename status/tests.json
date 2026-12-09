@@ -85,12 +85,12 @@
   "failed_jobs": [
     "api"
   ],
-  "checked_commit": "ff5c1a081204e9cf340a4fc64ee52b3c1984be12",
-  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48248718835",
-  "checked_at": "2026-12-09T07:07:09.239Z",
+  "checked_commit": "b25ca4e388854e2a67f80b998a3f973b8ea26964",
+  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48249447440",
+  "checked_at": "2026-12-09T07:13:05.957Z",
   "red_run_counts": {
-    "total": 1378,
-    "passing": 1369,
+    "total": 1388,
+    "passing": 1379,
     "failing": 1,
     "skipped": 8,
     "suites": [
@@ -161,8 +161,8 @@
       {
         "suite": "packages",
         "runner": "node",
-        "tests": 10,
-        "pass": 10,
+        "tests": 20,
+        "pass": 20,
         "fail": 0,
         "skipped": 0
       }
