@@ -1,5 +1,5 @@
 // /mainnet and /app/mainnet: PayOnce on Concordium mainnet, read-only. Light, high contrast.
-// Data: GET /api/mainnet (registry <10082,0>, PayOnce mainnet agent, census, two live identity reads) and a live
+// Data: GET /api/mainnet/book (payee book <10115,0>, live), GET /api/mainnet/pay/check (co-signer checks), GET /api/mainnet (registry <10082,0>, PayOnce mainnet agent, census, two live identity reads) and a live
 // mainnet check_payee the visitor runs on any mainnet account.
 import { utcStamp } from '../lib/utc'
 import { useState } from 'react'
