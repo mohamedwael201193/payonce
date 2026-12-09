@@ -22,6 +22,7 @@ import { AGENTS } from '../identity'
 import { HoldPreview } from '../../dash/DashPage'
 import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
+import { RunItLive } from '../ProofScoreboard'
 import { walletApi } from '../../wallet/api'
 import { FigLens } from '../../design/Figures'
 import baselines from '../../landing/baselines.json'
@@ -343,6 +344,11 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       <Section id="break-it" title="Try to break it: no wallet, live answers">
         <p className="text-[15px] text-po-grey">Every attack below runs against the live system each time you press the button. Contract attacks are the exact transactions an attacker would send, executed by a Concordium node as dry runs on contract v3. Payee-check, agent and PQ Bridge attacks run the production code. You see the real refusal code from the chain.</p>
         <BreakItLive />
+      </Section>
+
+      <Section id="run-live" title="Run it live: one real sponsored testnet payment">
+        <p className="text-[15px] text-po-grey">One press makes a real 0.01 CCD testnet payment by our agent, fee paid by our sponsor. Both parties are PayOnce-operated test accounts, so a run never counts as an outside user. Your browser then re-derives the receipt from chain data. Limited to one run every 3 minutes per visitor and 30 per day; when throttled you see the last run.</p>
+        <RunItLive />
       </Section>
 
       <Section id="recheck" title="Re-check the chain with one command" fold hint="Two npx commands, no clone and no account">

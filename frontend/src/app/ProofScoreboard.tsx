@@ -26,7 +26,7 @@ export function BadgeBoundary({ b }: { b: Board['boundary'] }) {
   )
 }
 
-function RunItLive() {
+export function RunItLive() {
   const [busy, setBusy] = useState(false)
   const [run, setRun] = useState<LiveRun | null>(null)
   const [note, setNote] = useState<string | null>(null)

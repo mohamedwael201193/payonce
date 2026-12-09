@@ -1694,7 +1694,9 @@ async function handleAttack(req, res, kind) {
 async function withChainEvidence(receipt) {
   try {
     const tx = (receipt?.txs ?? []).find((t) => /payment|transfer/i.test(t.label))?.tx_hash ?? receipt?.txs?.[0]?.tx_hash;
-    const ev = await chainEvidence(tx, receipt?.verifier?.checks ?? []);
+    // Never hold the receipt on the node: evidence that is not ready in 3 s fills its cache in the background.
+    const pending = chainEvidence(tx, receipt?.verifier?.checks ?? []).catch(() => null);
+    const ev = await Promise.race([pending, new Promise((r) => setTimeout(() => r(null), 3000).unref?.())]);
     return ev ? { ...receipt, ...ev } : receipt;
   } catch { return receipt; }
 }
