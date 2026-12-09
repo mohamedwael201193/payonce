@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="PayOnce: before an AI agent pays, PayOnce checks who gets the money. Every payment leaves a post-quantum signed record anyone can verify." width="100%">
+  <img src="docs/assets/banner.png" alt="PayOnce: Invoices can name anyone. PayOnce checks who’s behind the account. Only a verified match is paid, exactly once, and every payment leaves a post-quantum signed record anyone can verify." width="100%">
 </p>
 
 <p align="center">
@@ -13,7 +13,9 @@
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0E1219"></a>
 </p>
 
-<h3 align="center">Verification of Payee for AI agents on Concordium.<br>The agent pays only the account that belongs to the name on the invoice, exactly once, and every payment leaves a post-quantum signed record anyone can verify.</h3>
+<h3 align="center">Invoices can name anyone. PayOnce checks who’s behind the account.</h3>
+
+<p align="center"><b>Only a verified match is paid, exactly once, and every payment leaves a post-quantum signed record anyone can verify.</b><br>Verification of Payee for AI agents on Concordium: the name on the invoice must match the identity-backed owner of the receiving account (CIS-8004 registry badge). The record is signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) and anchored on chain.</p>
 
 <p align="center">
   <a href="https://payonce-tau.vercel.app/try"><b>▶ Try it with no wallet</b></a> &nbsp;·&nbsp;

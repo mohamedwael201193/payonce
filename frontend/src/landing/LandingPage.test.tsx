@@ -28,7 +28,7 @@ const mountDeep = () => render(<QueryClientProvider client={new QueryClient({ de
 describe('landing', () => {
   it('renders the light hero with the live check, the two doors and the short landing', () => {
     mount()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Before an AI agent pays, PayOnce checks who gets the money.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Invoices can name anyone. PayOnce checks who’s behind the account.')
     expect(screen.getByTestId('hero-check')).toBeInTheDocument()
     expect(screen.getByTestId('live-strip')).toBeInTheDocument()
     expect(document.getElementById('how')).not.toBeNull()

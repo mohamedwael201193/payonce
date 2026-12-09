@@ -5,8 +5,8 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import type { LandingData } from './data'
 import { TryCheck } from './TryCheck'
 
-export const HERO_H1 = 'Before an AI agent pays,\nPayOnce checks who gets the money.'
-export const HERO_HOOK = 'Every payment leaves a post-quantum signed record anyone can verify.'
+export const HERO_H1 = 'Invoices can name anyone.\nPayOnce checks who’s behind the account.'
+export const HERO_HOOK = 'Only a verified match is paid, exactly once, and every payment leaves a post-quantum signed record anyone can verify.'
 // Hero (doctrine judge D1): line 1 = the payee check (h1), line 2 = the post-quantum signed record (hook). Keep both in sync with index.html #po-boot.
 export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks that the receiving account belongs to the name on it. Only a match is paid, and only once.'
 export const IC3_2025_URL = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'
