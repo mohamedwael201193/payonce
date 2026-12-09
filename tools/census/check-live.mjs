@@ -300,6 +300,17 @@ claim('L41', 'Hosted /mcp offers check_agent_badge and verify_agent_card; agent-
   return { ok, detail: `tools ${names.length}; badge tool=${names.includes('check_agent_badge')} card tool=${names.includes('verify_agent_card')}; 1488 verdict ${a?.verdict}, finalized ${(a?.finalized_block ?? '').slice(0, 8)}, wallet=payTo ${a?.payment_wallet_matches_pay_to}` };
 });
 
+claim('L42', 'Mainnet payment: payable #2 on the mainnet book <10115,0> is Paid by a test payment from a separate account (pay_ccd d6055022…, finalized, success), and a second pay_ccd on the same invoice is refused (contract -5, co-signer refuse)', async () => {
+  const PAY = 'd605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3';
+  const PAYER = '2wkGgsDmdmXjfKEn1y35kAFAfNL84HD8kzhwSFqG1HvBAcdWn3';
+  const [b, t, c] = [await retry(() => j(`${API}/api/mainnet/book`)), await retry(() => j(`${API}/api/mainnet/tx/${PAY}`)), await retry(() => j(`${API}/api/mainnet/pay/check?payer=${PAYER}`))];
+  const st = b.body?.live?.payable_1?.value?.status;
+  const paid = b.status === 200 && st?.tag === 'Paid' && st?.payer === PAYER;
+  const txOk = t.status === 200 && t.body?.status === 'finalized' && t.body?.outcome === 'success';
+  const refused = c.status === 200 && c.body?.decision === 'refuse' && c.body?.dry_run?.reject_code === -5;
+  return { ok: paid && txOk && refused, detail: `payable #2 ${st?.tag} by ${String(st?.payer ?? '').slice(0, 4)}…; payment tx ${t.body?.status}/${t.body?.outcome}; co-signer ${c.body?.decision}, dry run ${c.body?.dry_run?.reject_code}` };
+});
+
 const out = [];
 for (const c of claims) {
   let r; try { r = await c.fn(); } catch (e) { r = { ok: false, detail: `error: ${e.message}` }; }

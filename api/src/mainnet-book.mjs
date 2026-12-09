@@ -34,6 +34,8 @@ export const MAINNET_BOOK = Object.freeze({
     { step: 'name proof request anchored (V&A V1, identity name proof)', tx: '819e8f5ee4d85e86ceccfa9e232158e451f04322bd4a5fcd88a60402dfbfcc82', block: 'aa48b9b3ef1ddf873c4967f63c9a675b7a94cd82a2db436adbd43ba88d6c6ac7', cost_micro_ccd: '6137706' },
     { step: 'propose_payee v2 (payee bound by its identity name proof)', tx: 'a6b746f649224bb1e0534d94c146f15c57b9d50764ca5829f3817745d27838f1', block: '93279263225fb8b80bf539003d290b2be693c5be3707728d901666b1a4d4b7e4', cost_micro_ccd: '24409026' },
     { step: 'register_payable #2 (0.01 CCD)', tx: '96c5855ddefe75286258b2db0d9052ecd132d0f93b50c56e88ef90e815e2e0f2', block: 'd44682baa46061131218312a85af82bb746b6f094156182a6fb7ec8dcb31592e', cost_micro_ccd: '22363125' },
+    { step: 'acknowledge_payee (payer 2wkG…, invoice #2 gate)', tx: 'cbb9ff9e667e8a33f5dd8a250a995030223031ed945a357eb41e1681bad09e60', block: 'e878d9d62990a635babc751d00baccbd25013be7366d521c500bae262008b3df', cost_micro_ccd: '14855654' },
+    { step: 'pay_ccd invoice #2, 0.01 CCD: test payment from a separate account (payer 2wkG…)', tx: 'd605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3', block: 'b4669c032734116e5d2c256460bdae16b2dacb2fff246c96bbcc089691f911cf', cost_micro_ccd: '24918833' },
   ].map((t) => Object.freeze({ ...t, links: txLinks('mainnet', t.tx) }))),
   instance_url: 'https://ccdexplorer.io/mainnet/instance/10115/0',
 });
