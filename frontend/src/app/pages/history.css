@@ -3,17 +3,17 @@
 .hw-revert:disabled { opacity: .45; cursor: default; }
 .hw-diff { display: grid; gap: 8px; margin: 0; }
 .hw-diff div { display: grid; gap: 2px; }
-.hw-diff dt { font-size: 13px; color: var(--po-ink-2, #3b4252); }
+.hw-diff dt { font-size: 13px; color: var(--po-ink); }
 .hw-diff dd { margin: 0; word-break: break-all; }
 .hw-byte { padding: 0 2px; border-radius: 3px; }
-.hw-byte.is-edited { background: var(--po-bad, #b42318); color: var(--po-white, #fff); }
+.hw-byte.is-edited { background: var(--po-bad); color: var(--po-white); }
 .hw-timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
 .hw-timeline button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--po-line); border-radius: 10px; background: var(--po-surface); cursor: pointer; font: inherit; color: inherit; }
 .hw-timeline span { font-size: 13px; }
 .hw-timeline .is-chosen button { border-color: var(--po-ink); box-shadow: 0 0 0 1px var(--po-ink); }
 .hw-state { font-weight: 600; }
 .hw-state.is-finalized { color: var(--po-ok); }
-.hw-state.is-unknown, .hw-state.is-failed_not_sent { color: var(--po-bad, #b42318); }
+.hw-state.is-unknown, .hw-state.is-failed_not_sent { color: var(--po-bad); }
 .hw-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hw-table th, .hw-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--po-line); vertical-align: top; }
 .hw-table th { font-weight: 600; }

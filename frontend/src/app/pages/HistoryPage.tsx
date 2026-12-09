@@ -188,7 +188,7 @@ export function HistoryPage() {
         <h2 id="hw-cli" className="pq2-h2">Check it without us</h2>
         <pre className="pq2-pre">{npx}</pre>
         <div className="pq2-row-btns"><CopyButton value={npx} label="command" /></div>
-        <p className="pq2-sub">Pinned fingerprints (also in the verifier package and the repo): ML-DSA-65 <code className="pq2-mono">{short(HISTORY_PINS.ml_dsa_65)}</code>, SLH-DSA-SHA2-192s <code className="pq2-mono">{short(HISTORY_PINS.slh_dsa_sha2_192s)}</code>. Keys and owner bindings: <a href="/.well-known/agent-keys.json" target="_blank" rel="noreferrer">/.well-known/agent-keys.json</a>. API: <a href={`${API}/api/history/roots`} target="_blank" rel="noreferrer">/api/history/roots</a>. Agents: MCP tool <code>check_pq_readiness</code>. Payment records: <Link to="/app/proof/quantum">PQ Bridge</Link>.</p>
+        <p className="pq2-sub">Pinned fingerprints (also in the verifier package and the repo): ML-DSA-65 <code className="pq2-mono">{short(HISTORY_PINS.ml_dsa_65)}</code>, SLH-DSA-SHA2-192s <code className="pq2-mono">{short(HISTORY_PINS.slh_dsa_sha2_192s)}</code>. Keys and owner bindings: <a href={`${API}/.well-known/agent-keys.json`} target="_blank" rel="noreferrer">/.well-known/agent-keys.json</a>. API: <a href={`${API}/api/history/roots`} target="_blank" rel="noreferrer">/api/history/roots</a>. Agents: MCP tool <code>check_pq_readiness</code>. Payment records: <Link to="/app/proof/quantum">PQ Bridge</Link>.</p>
       </section>
     </div>
   )
