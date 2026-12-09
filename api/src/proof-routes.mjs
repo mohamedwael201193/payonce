@@ -69,7 +69,7 @@ export async function chainReceipts() {
   const live = await liveReceipts();
   const all = [...f.receipts.map((r) => ({ ...r, source: 'backfill' })), ...live.map((r) => ({ ...r, source: 'live run' }))];
   return { v: 'payonce-chain-receipts/1', anchor_account: SPONSOR, format: f.format, head: all.at(-1)?.anchor_tx ?? null, count: all.length,
-    receipts: all.map((r) => ({ ...r, verify_url: `${APP}/verify/${r.payment_tx}?a=${r.anchor_tx}`, anchor_url: EXPLORER(r.anchor_tx) })) };
+    receipts: all.map((r) => ({ ...r, fee_paid_by: r.fee_paid_by ?? (r.sponsor ? 'sponsor' : 'sender'), verify_url: `${APP}/verify/${r.payment_tx}?a=${r.anchor_tx}`, anchor_url: EXPLORER(r.anchor_tx) })) };
 }
 export async function chainReceiptFor(tx) {
   const t = String(tx).toLowerCase();

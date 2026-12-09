@@ -1,3 +1,4 @@
+import { withNextStep } from './next-step.mjs';
 import { art12SiblingForPqReceipt, art12RowForLedgerEntry, rowsToCsv, ART12_EXPORT_COLUMNS, ART12_PROVIDER, ART12_MODEL_ACCURATE, ART12_RETENTION_MIN, ART12_OWNER_ROUTE } from './art12-fields.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 // PayOnce API — Verification of Payee + sponsored relayer routes.
@@ -706,10 +707,10 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       check: 'GET /api/vop/check?seller=<acct>&payee=<acct>&name=<invoice payee name>[&buyer=<acct>][&network=mainnet]',
       rule: 'An agent pays only when payable=true: verdict MATCH, payee bound by its own signature, cooling-off over, proof anchored and re-verified with the node.',
     }))],
-    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('vop-check', input, () => runCheck(input)); })],
+    ['GET', /^\/api\/vop\/check$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.name ?? q.legal_name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return withNextStep(await cachedCheck('vop-check', input, () => runCheck(input)), input); })],
     // Alias for the interface the MCP / npm / GitHub Action packaging codes against (handoff V11): same service,
     // EPC lower-case vocabulary added as `epc_verdict`.
-    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return cachedCheck('check-payee', input, async () => { const r = await runCheck(input); return { ...r, epc_verdict: r.verdict.toLowerCase() }; }); })],
+    ['GET', /^\/api\/check-payee$/, wrap(async (req) => { await limited('vop:check', 60)(req); const q = qs(req); const input = { network: q.network, book: q.book, seller: q.seller, payee: q.payee, legal_name: q.legal_name ?? q.name, country: q.country, buyer: q.buyer, require_pq: q.require_pq }; return withNextStep(await cachedCheck('check-payee', input, async () => { const r = await runCheck(input); return { ...r, epc_verdict: r.verdict.toLowerCase() }; }), input); })],
     // ---- preview before you pay (R21): verdict + what the contract would do, as node dry runs; nothing signed or sent ----
     ['GET', /^\/api\/vop\/preview$/, wrap(async (req) => {
       await limited('vop:preview', 30)(req); const q = qs(req);
@@ -789,7 +790,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       await kvPut('x402_sale', tx, row);
       return { delivered: true, tx_hash: tx, explorer_url: `https://ccdexplorer.io/testnet/transaction/${tx}`, block: rb.block ?? null, result: row.result };
     })],
-    ['GET', /^\/api\/x402\/sales$/, wrap(async () => { const rows = (await kvList('x402_sale')).map((r) => r.value).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50); return { count: rows.length, price_ccd: '0.01', pay_to: OWNER_ADDRESS, sales: rows }; })],
+    ['GET', /^\/api\/x402\/sales$/, wrap(async () => { const rows = (await kvList('x402_sale')).map((r) => ({ ...r.value, fee_paid_by: r.value?.fee_paid_by ?? 'sponsor' })).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50); return { count: rows.length, price_ccd: '0.01', pay_to: OWNER_ADDRESS, sales: rows }; })],
     ['GET', /^\/api\/x402\/purchases$/, wrap(async () => { const rows = (await kvList('x402_purchase')).map((r) => r.value).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50); return { count: rows.length, purchases: rows }; })],
     ['POST', /^\/api\/invoices\/parse$/, wrap(async (req) => { await limited('invoice:parse', 30)(req); const b = await readBody(req, 64 * 1024); return parseInvoice(b?.text); })],
     // ---- payee links ----
@@ -858,7 +859,8 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
           const v = r?.record?.verdict;
           // The signed bytes keep the record's field names; this label says what the name is.
           const name_label = v ? (v.standin ? { field: 'declared_name', declared_name: v.verified_name ?? v.invoice_name ?? null, name_source: 'declared_by_seller', note: 'A name the seller declared for its own account and bound on chain with the account signature. It is not an identity-provider attribute; in the signed record it sits in the verified_name field with standin: true.' } : (v.verified_name ? { field: 'verified_name', verified_name: v.verified_name, name_source: 'identity_provider', idp_index: v.idp_index ?? null, identity_kind: v.identity_kind ?? null } : null)) : null;
-          return { ...rest, name_label, scope: SCOPE, delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
+          const sp = r?.record?.payment?.sponsored;
+          return { ...rest, name_label, scope: SCOPE, ...(typeof sp === 'boolean' ? { fee_paid_by: sp ? 'sponsor' : 'sender' } : {}), delivery_ref: d?.delivery_ref ?? null, art12: art12SiblingForPqReceipt(r), ...(listed && listed.items?.length ? { priors: listed.items } : {}) };
         };
         if (q.record || q.seq) return withExtras(await pqAttest.get(m[1], { record: q.record, seq: q.seq }));
         // Read-only: records are issued when the payment finalizes (pay-time watcher), never by reading.

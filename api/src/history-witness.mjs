@@ -9,7 +9,8 @@
 //              pinned in the verifier package and the repo, and bound on chain by the agent owners (PVOK2)
 //   anchor     registerData "PVOHR1" | u32 n | u64 tree_size | merkle_root | sha256(statement)  (82 bytes)
 //              claimed in the store before it is sent; an anchor whose send status is unknown is never resent
-//   issued     every hour, and after a payment's PQ record is issued (debounced). Reading never issues anything.
+//   issued     a root is cut after each PQ-signed payment record, at most one per minute (60 s debounce), and every hour.
+//              Reading never issues anything.
 //
 // It is a second, application-level witness to the blocks our agents relied on, post-quantum signed with two signature
 // families. It is complementary to Concordium's planned PQC Attestation Layer (January 2027) and does not replace
@@ -22,6 +23,8 @@ import {
 
 export const NS = 'history_root';
 export const HOUR_MS = 3_600_000;
+export const PAY_DAILY_CAP = 288;
+export const ROOT_POLICY = 'a root is cut after each PQ-signed payment record, at most one per minute, and every hour';
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const HEX64 = /^[0-9a-f]{64}$/;
 const rkey = (n) => `r:${String(n).padStart(8, '0')}`;
@@ -58,6 +61,7 @@ export function createHistoryWitness(deps) {
   const entryHashes = [];
   const bySha = new Map(); // record_sha256 | entry_hash | payment_tx -> seq
   const byPayee = new Map(); // payee -> latest pq_attest seq
+  let latestPq = null; // newest pq_attest ledger entry { seq, payment_tx }
   let loading = null;
   function refresh() {
     loading ??= (async () => {
@@ -72,6 +76,7 @@ export function createHistoryWitness(deps) {
         if (r.record_sha256) bySha.set(String(r.record_sha256).toLowerCase(), seq);
         if (r.payment_tx) bySha.set(String(r.payment_tx).toLowerCase(), seq);
         if (r.kind === 'pq_attest' && r.payee) byPayee.set(String(r.payee), seq);
+        if (r.kind === 'pq_attest') latestPq = { seq, payment_tx: r.payment_tx ?? null };
       }
       return leaves.length;
     })().finally(() => { loading = null; });
@@ -141,7 +146,7 @@ export function createHistoryWitness(deps) {
   function onPayRecord() {
     const day = new Date(now()).toISOString().slice(0, 10);
     if (day !== payDay) { payDay = day; payCount = 0; }
-    if (payTimer || payCount >= (deps.payDailyCap ?? 48)) return false;
+    if (payTimer || payCount >= (deps.payDailyCap ?? PAY_DAILY_CAP)) return false;
     payTimer = setTimeout(() => { payTimer = null; payCount++; issue('pay').then(() => reconcileLater()).catch((e) => console.error(`[history] pay root not issued: ${String(e?.message ?? e).slice(0, 160)}`)); }, deps.payDebounceMs ?? 60_000);
     payTimer.unref?.();
     return true;
@@ -159,12 +164,26 @@ export function createHistoryWitness(deps) {
   }
 
   // ---- reads (pure: no chain writes, no PQ records) ----
+  /** Where the newest PQ-signed payment record stands: inside root n (with its anchor), or pending root. */
+  async function latestRecord(h) {
+    try { await refresh(); } catch { /* the cached leaves still answer */ }
+    if (!latestPq) return null;
+    if (h && latestPq.seq <= h.tree_size) {
+      let n = h.n; let r = await root(n);
+      while (n > 1) { const p = await root(n - 1); if (!p || p.tree_size < latestPq.seq) break; n -= 1; r = p; }
+      return { seq: latestPq.seq, payment_tx: latestPq.payment_tx, state: 'in_root', root: r.n, anchor_tx: r.anchor?.tx_hash ?? null, anchor_state: r.anchor?.state ?? null,
+        line: `newest record is inside root ${r.n}${r.anchor?.tx_hash ? `, anchored tx ${r.anchor.tx_hash}` : ''}` };
+    }
+    return { seq: latestPq.seq, payment_tx: latestPq.payment_tx, state: 'pending_root', root: null, anchor_tx: null, next_root_scheduled: !!payTimer,
+      line: `newest record (seq ${latestPq.seq}) is pending root: ${ROOT_POLICY}` };
+  }
+
   async function list({ limit = 200 } = {}) {
     const h = await head();
     if (!h) return { format: ROOT_FORMAT, network, count: 0, roots: [] };
     const out = [];
     for (let n = h.n; n >= 1 && out.length < Math.min(Number(limit) || 200, 500); n--) { const r = await root(n); if (r) out.push(summarize(r)); }
-    return { format: ROOT_FORMAT, network, count: h.n, head: { n: h.n, tree_size: h.tree_size, issued_at: h.issued_at }, roots: out };
+    return { format: ROOT_FORMAT, network, count: h.n, head: { n: h.n, tree_size: h.tree_size, issued_at: h.issued_at }, policy: ROOT_POLICY, latest_record: await latestRecord(h), roots: out };
   }
 
   async function full(nRaw) {
@@ -195,7 +214,7 @@ export function createHistoryWitness(deps) {
     }
     const r = await latest();
     if (!r) throw new HistoryError(404, 'no_root', 'No history root has been issued yet.');
-    if (r.tree_size < seq) throw new HistoryError(409, 'not_in_root_yet', `Entry ${seq} is newer than the latest root (${r.n}, ${r.tree_size} entries). It will be covered by the next root (hourly, or after the next payment).`, { latest_root: r.n });
+    if (r.tree_size < seq) throw new HistoryError(409, 'not_in_root_yet', `Entry ${seq} is newer than the latest root (${r.n}, ${r.tree_size} entries). It is pending root: the next root covers it (a root is cut after each PQ-signed payment record, at most one per minute, and every hour).`, { latest_root: r.n });
     return r;
   }
 

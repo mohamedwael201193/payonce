@@ -72,5 +72,9 @@ test('witness: chained dual-signed roots, inclusion, consistency, never resends 
   const c = await w.consistency({ from: 1, to: 2 }); assert.ok(c.verifies);
   assert.equal(await w.latestPqSeqFor('P'), 5);
   const l = await w.list(); assert.equal(l.count, 2); assert.equal(l.roots[0].n, 2);
+  assert.equal(l.latest_record.state, 'in_root'); assert.equal(l.latest_record.root, 1); assert.equal(l.latest_record.seq, 5); assert.match(l.policy, /at most one per minute/);
+  rows.push({ seq: 12, hash: H(11), kind: 'pq_attest', payment_tx: 'a'.repeat(64), payee: 'P' });
+  const lp = await w.list(); assert.equal(lp.latest_record.state, 'pending_root'); assert.equal(lp.latest_record.seq, 12); assert.match(lp.latest_record.line, /pending root/);
+  rows.pop();
   await assert.rejects(() => w.inclusion('99'), /newer|not loaded/);
 });
