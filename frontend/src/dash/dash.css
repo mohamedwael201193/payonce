@@ -321,7 +321,7 @@
 .ds-hero__top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .ds-hero__kicker { font-size: 15px; color: rgba(255, 255, 255, .86); }
 .ds-back, .ds-reset { min-height: 40px; padding: 0 16px; border-radius: 999px; font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; transition: background-color .2s ease, transform .15s ease; }
-.ds-back { border: 0; background: rgba(255, 255, 255, .95); color: var(--po-ink); }
+.ds-back { display: inline-flex; align-items: center; justify-content: center; line-height: 1; text-decoration: none; border: 0; background: rgba(255, 255, 255, .95); color: var(--po-ink); }
 .ds-reset { border: 1px solid rgba(255, 255, 255, .55); background: rgba(14, 18, 25, .18); color: #fff; }
 .ds-back:hover, .ds-reset:hover { transform: translateY(-1px); }
 .ds-back:focus-visible, .ds-reset:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

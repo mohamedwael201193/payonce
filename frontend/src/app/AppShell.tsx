@@ -94,16 +94,44 @@ function MainnetStatus() {
 
 const MAINNET_NAV = [
   { id: 'mn-top', label: 'Mainnet home', icon: Globe2 },
-  { id: 'mn-live', label: 'Check a payee', icon: Fingerprint },
+  { id: 'mn-reads', label: 'Check a payee', icon: Fingerprint },
   { id: 'mn-anchor', label: 'History anchor', icon: Anchor },
   { id: 'mn-agent', label: 'Mainnet agent', icon: BadgeCheck },
 ] as const
 
-function jumpTo(id: string) {
+function jumpTo(id: string, tries = 0) {
   window.setTimeout(() => {
-    const el = id === 'mn-top' ? document.getElementById('main') : document.getElementById(id)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, 60)
+    const el = id === 'mn-top' ? null : document.getElementById(id)
+    if (id === 'mn-top') { window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    else if (tries < 40) jumpTo(id, tries + 1)
+  }, tries === 0 ? 60 : 100)
+}
+
+/** Which mainnet section is on screen: the last nav target whose top has passed the upper part of the viewport. */
+function useMainnetSpy(enabled: boolean) {
+  const [active, setActive] = useState<string>('mn-top')
+  useEffect(() => {
+    if (!enabled) return
+    const order = MAINNET_NAV.map((n) => n.id)
+    const read = () => {
+      let cur = 'mn-top'
+      let best = -Infinity
+      for (const id of order) {
+        if (id === 'mn-top') continue
+        const el = document.getElementById(id)
+        if (!el) continue
+        const t = el.getBoundingClientRect().top
+        if (t <= window.innerHeight * 0.5 && t > best) { best = t; cur = id }
+      }
+      setActive(cur)
+    }
+    read()
+    window.addEventListener('scroll', read, { passive: true })
+    const timer = window.setInterval(read, 800)
+    return () => { window.removeEventListener('scroll', read); window.clearInterval(timer) }
+  }, [enabled])
+  return [active, setActive] as const
 }
 
 function NetStatus() {
@@ -136,6 +164,7 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
   const { pathname } = useLocation()
   const here = sectionFor(pathname)
   const net = useNetwork()
+  const [spy, setSpy] = useMainnetSpy(net === 'mainnet' && isMainnetRoute(pathname))
   const reset = () => {
     resetDemoStorage()
     onNavigate?.()
@@ -152,10 +181,10 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
         {net === 'mainnet' ? (
           <ul data-testid="mainnet-nav">
             {MAINNET_NAV.map((n) => {
-              const on = n.id === 'mn-top' && isMainnetRoute(pathname)
+              const on = isMainnetRoute(pathname) && spy === n.id
               return (
                 <li key={n.id}>
-                  <Link to="/app/mainnet?network=mainnet" className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => { onNavigate?.(); jumpTo(n.id) }} data-section={n.id}>
+                  <Link to="/app/mainnet?network=mainnet" className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => { onNavigate?.(); setSpy(n.id); jumpTo(n.id) }} data-section={n.id}>
                     <n.icon size={18} strokeWidth={1.9} aria-hidden />
                     <span>{n.label}</span>
                   </Link>

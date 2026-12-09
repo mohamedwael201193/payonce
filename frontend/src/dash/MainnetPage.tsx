@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
+import { Stamp, CheckTicks } from './motion'
+import { VERDICT_TEXT, type Verdict } from './contracts'
 import './dash.css'
 import './mainnet.css'
 import '../net/network.css'
@@ -96,16 +98,17 @@ function MainnetBook() {
           <dt>Mainnet transactions</dt><dd><ul className="mn-txs">{b.book.txs.map((t) => <li key={t.tx}>{t.step}: <a href={t.links.ccdscan} target="_blank" rel="noreferrer"><code>{short(t.tx, 8)}</code></a></li>)}</ul></dd>
         </dl>
       ) : null}
-      <form className="mn-form" onSubmit={runGate} data-testid="mainnet-gate-form">
-        <label htmlFor="mn-payer">Co-signer check for a mainnet payer</label>
-        <input id="mn-payer" value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="Payer account on mainnet" spellCheck={false} autoComplete="off" />
+      <form className="mn-form mn-form--gate" onSubmit={runGate} data-testid="mainnet-gate-form">
+        <label htmlFor="mn-payer">Co-signer check for a mainnet payer
+          <input id="mn-payer" value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="Payer account on mainnet" spellCheck={false} autoComplete="off" />
+        </label>
         <button className="ds-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Run the co-signer checks'}</button>
       </form>
-      {gateErr ? <p role="alert">{gateErr}</p> : null}
+      {gateErr ? <p className="mn-err" role="alert">{gateErr}</p> : null}
       {gate ? (
-        <div data-testid="mainnet-gate-result">
-          <p><b>{gate.decision === 'approve' ? 'Co-signer approves' : 'Co-signer refuses'}</b>. {gate.note}</p>
-          <ul className="mn-checks">{gate.checks.map((c) => <li key={c.id}><span aria-hidden>{c.ok ? '✓' : '✗'} </span>{c.label}{c.detail ? <> · <code>{c.detail}</code></> : null}</li>)}</ul>
+        <div className={`ds-verdict ds-verdict--${gate.decision === 'approve' ? 'ok' : 'warn'} mn-read`} data-testid="mainnet-gate-result">
+          <p className="ds-verdict__line"><b>{gate.decision === 'approve' ? 'Co-signer approves' : 'Co-signer refuses'}</b>. {gate.note}</p>
+          <ul className="ds-ticks">{gate.checks.map((c) => <li key={c.id} className={c.ok ? 'is-ok' : 'is-skip'}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden><circle cx="10" cy="10" r="9" fill="none" strokeWidth="1.6" /><path d={c.ok ? 'M5.5 10.5l3 3 6-7' : 'M5.5 10h9'} fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><span>{c.label}{c.detail ? <> · <code>{c.detail}</code></> : null}</span></li>)}</ul>
         </div>
       ) : null}
     </section>
@@ -168,7 +171,7 @@ function LiveCheck() {
       <form className="mn-form" onSubmit={run}>
         <label>Mainnet account<input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="Mainnet account address" spellCheck={false} autoComplete="off" /></label>
         <label>Payee name on the invoice<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. the supplier’s legal name" /></label>
-        <button className="mn-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Check on mainnet'}</button>
+        <button className="ds-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Check on mainnet'}</button>
       </form>
       {err ? <p className="mn-err" role="alert">{err}</p> : null}
       {res ? <ReadCard r={res} /> : null}
@@ -179,25 +182,28 @@ function LiveCheck() {
 function ReadCard({ r }: { r: Read }) {
   if (r.unavailable) return <p className="ds-note">{r.label}: reading mainnet again in a moment.</p>
   const kind = r.identity_kind === 'business' ? 'Business identity' : r.identity_kind === 'person' ? 'Personal identity' : 'Identity'
+  const v: Verdict = r.verdict === 'MATCH' || r.verdict === 'CLOSE_MATCH' || r.verdict === 'NO_MATCH' ? r.verdict : 'UNVERIFIED'
+  const ticks = (r.checks ?? []).filter((c) => c.id !== 'payee_book' && !/not readable/.test(c.detail)).map((c) => ({ ok: c.ok, notice: !c.ok, text: c.detail }))
   return (
-    <div className="mn-read" data-testid={`mn-read-${r.id}`}>
-      <div className="mn-read__head">
-        <b>{r.label}</b>
-        <span className={`mn-pill mn-pill--${r.identity_kind === 'business' ? 'biz' : 'person'}`}>{kind}</span>
+    <div className={`ds-verdict ds-verdict--${VERDICT_TEXT[v].tone} mn-read`} data-testid={`mn-read-${r.id}`}>
+      <div className="ds-verdict__stamp">
+        <div className="ds-stamp-slot"><Stamp verdict={v} /></div>
+        <div className="ds-verdict__text">
+          <p className="ds-verdict__line">{r.label}</p>
+          <p className="mn-read__sub"><span className={`mn-pill mn-pill--${r.identity_kind === 'business' ? 'biz' : 'person'}`}>{kind}</span></p>
+          <dl className="ds-compare">
+            <div><dt>Account</dt><dd><a href={`https://ccdexplorer.io/mainnet/account/${r.payee}`} target="_blank" rel="noreferrer">{short(r.payee, 8)}</a></dd></div>
+            <div><dt>Invoice name</dt><dd>{r.invoice_name}</dd></div>
+          </dl>
+        </div>
       </div>
       <dl className="mn-kv">
-        <dt>Account</dt><dd><a href={`https://ccdexplorer.io/mainnet/account/${r.payee}`} target="_blank" rel="noreferrer"><code>{short(r.payee, 8)}</code></a></dd>
-        <dt>Invoice name</dt><dd>{r.invoice_name}</dd>
         <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · mainnet identity read</dd>
         <dt>Identity provider</dt><dd>{(r.identity_providers ?? []).map((p) => `${p.name} (mainnet provider ${p.index})`).join(', ') || '–'}</dd>
         <dt>Registry agents owned</dt><dd>{n(r.registry_agents_owned)}</dd>
         <dt>Evidence hash</dt><dd><code>{short(r.evidence_hash, 12)}</code></dd>
       </dl>
-      {r.checks?.length ? (
-        <ul className="mn-checks">
-          {r.checks.filter((c) => c.id !== 'payee_book' && !/not readable/.test(c.detail)).map((c) => <li key={c.id}><span className={c.ok ? 'mn-ok' : 'mn-no'} aria-hidden>{c.ok ? '✓' : '•'}</span>{c.detail}</li>)}
-        </ul>
-      ) : null}
+      {ticks.length ? <CheckTicks items={ticks} /> : null}
     </div>
   )
 }
