@@ -311,8 +311,11 @@ export const payeeProofs = createPayeeProofs({
     } finally { clearTimeout(t); }
   },
   async holderAccount(credIdHex) {
-    const info = await vClient().getAccountInfo(CredentialRegistrationId.fromHexString(credIdHex));
-    return jsonSafe(info)?.accountAddress ?? null;
+    // Reads with retry for the public node's 429s; the SDK's AccountAddress object is turned into its base58 string.
+    const info = await retryingReads(vClient()).getAccountInfo(CredentialRegistrationId.fromHexString(credIdHex));
+    const a = info?.accountAddress;
+    if (!a) return null;
+    return typeof a === 'string' ? a : String(a.address ?? a);
   },
 });
 
@@ -323,7 +326,7 @@ export function openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }
     } catch (e) {
       if (e instanceof OpenError) return apiError(res, e.status, e.code, 'app', e.message, e.extra);
       if (/body too large|invalid JSON/.test(e?.message ?? '')) return apiError(res, 400, 'bad_request', 'app', e.message);
-      return apiError(res, 502, 'open_upstream', 'node', `The chain or the registry service did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+      return apiError(res, 502, 'open_upstream', 'node', `The chain or the registry service did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.message ?? e).slice(0, 200))}.`, { retryable: true });
     }
   };
   const limited = (key, perMin) => async (req) => {

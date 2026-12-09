@@ -139,8 +139,10 @@ export function createPayeeProofs(deps) {
       if (r.ok) add('challenge', 'The presentation answers this request’s one-time challenge', r.challenge === rec.challenge, r.challenge === rec.challenge ? 'challenge matches' : 'challenge differs');
     }
     const credId = extractCredId(pres);
-    const holder = credId ? await deps.holderAccount(credId).catch(() => null) : null;
-    add('holder', 'The proof comes from a credential of the connected account', holder === rec.account, holder ? (holder === rec.account ? 'holder account matches' : `holder is ${holder.slice(0, 10)}…`) : 'holder could not be resolved');
+    let lookupErr = null;
+    const holder = credId ? await deps.holderAccount(credId).catch((e) => { lookupErr = e; return null; }) : null;
+    const why = !credId ? 'no account credential in the presentation' : `the node did not answer the credential lookup${lookupErr ? `: ${String(lookupErr?.message ?? lookupErr).slice(0, 80) || 'no detail'}` : ''}; try again`;
+    add('holder', 'The proof comes from a credential of the connected account', holder === rec.account, holder ? (holder === rec.account ? 'holder account matches' : `holder is ${String(holder).slice(0, 10)}…`) : `holder not resolved: ${why}`);
     if (rec.kind === 'business') {
       const idp = idpIndexOf(pres);
       add('business_idp', 'The proof comes from a business identity provider', idp != null && TESTNET_BUSINESS_IDPS.includes(idp), idp != null ? `identity provider ${idp}` : 'identity provider not stated');
@@ -179,7 +181,9 @@ function extractCredId(p) {
     const m = /cred:([0-9a-fA-F]{96})/.exec(id);
     if (m) return m[1].toLowerCase();
   }
-  return null;
+  // Wallet versions differ in where the account credential's DID sits; take the first did:ccd:<net>:cred:<id> anywhere.
+  const any = /did:ccd:(?:testnet|mainnet):cred:([0-9a-fA-F]{96})/.exec(JSON.stringify(p ?? {}));
+  return any ? any[1].toLowerCase() : null;
 }
 function idpIndexOf(p) {
   const m = /did:ccd:(?:testnet|mainnet):idp:(\d+)/.exec(JSON.stringify(p?.verifiableCredential ?? []));
