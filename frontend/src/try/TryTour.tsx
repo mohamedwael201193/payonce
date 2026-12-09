@@ -124,7 +124,7 @@ function LivePreview({ pick, setPick, onPending }: { pick: number; setPick: (n: 
           { k: 'Invoice name', v: ex.name },
           { k: 'Verdict', v: d?.verdict?.replace('_', ' ') ?? '…', tone: d?.verdict === 'MATCH' ? 'ok' : 'bad' },
           { k: 'Decision', v: dec?.label ?? '…' },
-          ...((d?.contract?.dry_runs ?? []).map((r, n) => { const o = outcomeText(r); return { k: `${n + 1}. ${STEP_LABEL[r.step] ?? r.step}`.slice(0, 26), v: o.text, tone: (o.tone === 'ok' ? 'ok' : 'bad') as 'ok' | 'bad' } })),
+          ...((d?.contract?.dry_runs ?? []).map((r, n) => { const o = outcomeText(r); return { k: `${n + 1}. ${(STEP_LABEL[r.step] ?? r.step).replace(/^(Registering|Recording) the /, '')}`.slice(0, 26), v: o.text, tone: (o.tone === 'ok' ? 'ok' : 'bad') as 'ok' | 'bad' } })),
           { k: 'Book', v: d?.contract?.book ?? '…' },
           { k: 'Signed or sent', v: 'nothing', tone: 'ok' },
         ]} />
