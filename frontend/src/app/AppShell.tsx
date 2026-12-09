@@ -180,7 +180,7 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
         )}
       </nav>
       <div className="sx-foot">
-        <SideWallet onNavigate={onNavigate} />
+        {net === 'mainnet' ? null : <SideWallet onNavigate={onNavigate} />}
         <NetStatus />
         {mobile ? (
           <div className="sx-foot__row">
