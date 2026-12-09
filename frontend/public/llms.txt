@@ -22,7 +22,7 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - GitHub Action: - uses: mohamedwael201193/payonce@main / with: { account: <account>, name: "<name>" } (passes only on Match)
 - Network switch: Testnet (default) | Mainnet on the site header and in /app; links carry ?network=mainnet. Mainnet view: https://payonce-tau.vercel.app/app/mainnet?network=mainnet
 - Mainnet API: GET /api/network, GET /api/vop/check?network=mainnet&payee=&name= (live mainnet registry <10082,0> + mainnet node), GET /api/history?network=mainnet (history root anchored on mainnet); a testnet route asked with network=mainnet answers 400 with the mainnet route list, never testnet data
-- Mainnet history anchor: PVOHR1 root 14 written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1 (finalized). Verify: npx payonce-pq-verify history --network mainnet
+- Mainnet history anchor: PVOHR1 root 14 written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1 (finalized). Verify: npx payonce-pq-verify@0.6.2 history --network mainnet (8/8)
 
 ## Docs
 
