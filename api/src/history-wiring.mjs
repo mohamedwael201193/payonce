@@ -7,6 +7,7 @@
 //   GET /api/pq/readiness?account=|agent_id=|url=&network=testnet   check_pq_readiness (read-only)
 import { createHash } from 'node:crypto';
 import { createHistoryWitness, HistoryError, HOUR_MS } from './history-witness.mjs';
+import { cosignHooks } from './cosign.mjs';
 import { verifyInclusion } from './history-merkle.mjs';
 import { slh192KeysFrom, publicInfo, sign2, verify2, ML_ALG, SLH192_ALG } from './history-keys.mjs';
 import { kvGet, kvPut, kvPutIfAbsent, kvList } from './store.mjs';
@@ -108,6 +109,9 @@ pqAttest.attest = async (...a) => {
   if (s > lastPqSeq) { lastPqSeq = s; if (!r?.existing) history.onPayRecord(); }
   return r;
 };
+
+// A co-signer approval is a ledger leaf too: it schedules the same debounced root, so the newest approval is covered within a minute.
+cosignHooks.onLedger = () => history.onPayRecord();
 
 let loop = null;
 export function startHistoryLoop() {

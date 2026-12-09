@@ -46,6 +46,9 @@ export function payableKeyOf(parameterHex) {
 }
 
 /** Sign an approval over `intent`. Stored under its id and (when the payable is known) under the payable. */
+/** Set by the history wiring: a new co-signer ledger entry schedules the next signed history root (debounced). */
+export const cosignHooks = { onLedger: null };
+
 export async function approveIntent(intent, { checks = [], key = cosignKey(), now = () => new Date(), kv = { put: kvPut }, ledger = null } = {}) {
   if (!key) throw Object.assign(new Error('The co-signer key is not configured.'), { code: 'cosigner_unavailable' });
   const signed_at = now().toISOString();
@@ -63,6 +66,7 @@ export async function approveIntent(intent, { checks = [], key = cosignKey(), no
   if (ledger) {
     const led = await ledger.append({ kind: 'cosign_approval', format: COSIGN_FORMAT, approval_id: id, approval_sha256: doc.approval_sha256, key_id: key.key_id, payer: intent.payer ?? null, seller: intent.seller ?? null, payable_id: intent.payable_id ?? null, reads_sha256: intent.registry_reads?.reads_sha256 ?? null }).catch(() => null);
     if (led) doc.ledger = { seq: led.seq, entry_hash: led.entry_hash, inclusion: `/api/history/inclusion/${led.seq}` };
+    if (led) { try { cosignHooks.onLedger?.(); } catch { /* root scheduling is best effort */ } }
   }
   await kv.put('cosign', `a:${id}`, doc);
   if (intent.seller && intent.payable_id) await kv.put('cosign', `p:${intent.seller}:${intent.payable_id}`, { id, signed_at });

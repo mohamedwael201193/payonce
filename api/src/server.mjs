@@ -2229,7 +2229,7 @@ const routes = [
   ...openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
-  ...mainnetBookRoutes({ sendJson, readBody }),
+  ...mainnetBookRoutes({ sendJson, readBody, hitWindow, clientIp, rateLimited }),
   ...networkRoutes({ sendJson }),
   ...historyRoutes({ sendJson, apiError }),
   ...cosignRoutes({ sendJson, apiError, readBody, resolveRef: cosignRef }),
