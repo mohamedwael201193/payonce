@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-09T06:42:44.414Z",
- "pass": 39,
+ "checked_at": "2026-12-09T08:00:25.817Z",
+ "pass": 40,
  "total": 41,
  "claims": [
   {
@@ -60,14 +60,14 @@
   {
    "id": "L10",
    "claim": "Live stats are consistent (paid ≤ total, none stale)",
-   "result": "PASS",
-   "detail": "235/502 stale=false"
+   "result": "FAIL",
+   "detail": "235/502 stale=true"
   },
   {
    "id": "L11",
    "claim": "Census: the published numbers match a fresh read of the official registry total",
    "result": "PASS",
-   "detail": "census 2052/5888 vs indexer 2085/5888"
+   "detail": "census 2085/5888 vs indexer 2102/5888"
   },
   {
    "id": "L12",
@@ -79,13 +79,13 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 5 h"
+   "detail": "HTTP 200 source github age 0.1 h"
   },
   {
    "id": "L14",
    "claim": "npm: payonce-check-payee and payonce-mcp are published (>= 0.1.2)",
    "result": "PASS",
-   "detail": "payonce-check-payee 0.1.2, payonce-mcp 0.2.2"
+   "detail": "payonce-check-payee 0.2.0, payonce-mcp 0.3.0"
   },
   {
    "id": "L15",
@@ -103,19 +103,19 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "26875 entries, 64 anchors"
+   "detail": "27741 entries, 66 anchors"
   },
   {
    "id": "L18",
    "claim": "PayOnce sells check_payee over x402: 402 with 0.01 CCD to the seller account, fee sponsored",
    "result": "PASS",
-   "detail": "HTTP 402 10000 micro CCD, feePayer 42jaZZgd"
+   "detail": "HTTP 402 10000 micro CCD, feePayer 3Fue7Dp3"
   },
   {
    "id": "L19",
    "claim": "Every recorded x402 sale is a finalized, successful transaction on testnet",
    "result": "PASS",
-   "detail": "6 sales, 6 finalized"
+   "detail": "11 sales, 11 finalized"
   },
   {
    "id": "L20",
@@ -137,9 +137,9 @@
   },
   {
    "id": "L23",
-   "claim": "Red team: 38/38 attacks refused with the expected answer (live scorecard, no wallet)",
-   "result": "FAIL",
-   "detail": "36/40, 15 distinct chain codes"
+   "claim": "Red team: every attack in the live scorecard is refused with the expected answer (passed = total, no wallet)",
+   "result": "PASS",
+   "detail": "40/40, 18 distinct chain codes"
   },
   {
    "id": "L24",
@@ -163,13 +163,13 @@
    "id": "L27",
    "claim": "A gated sale settled for a verified buyer: payer = agent #1488, mandate recorded, tx finalized",
    "result": "PASS",
-   "detail": "d7899b4f48f9 finalized/success"
+   "detail": "17605f9ae692 finalized/success"
   },
   {
    "id": "L28",
    "claim": "The mandate is ENFORCED: spend is within the cap and a person approving an over-cap buy does not change that (read-only: the 2 CCD purchase is refused before any payment)",
    "result": "PASS",
-   "detail": "spent 110000 of 1000000 micro, 4 settled"
+   "detail": "spent 160000 of 1000000 micro, 9 settled"
   },
   {
    "id": "L29",
@@ -180,12 +180,12 @@
   {
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
-   "result": "FAIL",
-   "detail": "1370 passing, 8 skipped of 1378 at e59165d1"
+   "result": "PASS",
+   "detail": "1384 passing, 8 skipped of 1392 at a3c01c79"
   },
   {
    "id": "L31",
-   "claim": "Executed baseline, live: a registered agent with a VALID badge bills \"PayOnce Labs\" to its own wallet. Wallet binding (valid badge + payTo = agent account) would pay; check_payee refuses",
+   "claim": "Executed baseline, live: a registered agent with a VALID badge bills \"Acme Trading GmbH\" to its own wallet. Wallet binding (valid badge + payTo = agent account) would pay; check_payee refuses",
    "result": "PASS",
    "detail": "badge_valid=true wallet_binding=pay payonce=UNVERIFIED/payable=false"
   },
@@ -197,7 +197,7 @@
   },
   {
    "id": "L33",
-   "claim": "Executed baseline, live: a badged agent owned by a verified BUSINESS (#1714, Test IDP (Business)) bills \"PayOnce Labs\" to its own wallet. An owner-identity gate would pay; check_payee refuses",
+   "claim": "Executed baseline, live: a badged agent owned by a verified BUSINESS (#1714, Test IDP (Business)) bills \"Acme Trading GmbH\" to its own wallet. An owner-identity gate would pay; check_payee refuses",
    "result": "PASS",
    "detail": "badge_valid=true owner_business=true owner_gate=pay payonce=NO_MATCH/payable=false"
   },
@@ -209,7 +209,7 @@
   },
   {
    "id": "L35",
-   "claim": "Quantum-durable payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)",
+   "claim": "Post-quantum signed payee proof: the devmo payment 15e1c963… has a PVOPQ2 record pinned to the blocks Concordium still reports, chained in the ledger, signed with ML-DSA-65 + SLH-DSA from the pinned keys (signature verify: node api/scripts/verify-pq-receipt.mjs)",
    "result": "PASS",
    "detail": "record 6a970a6a933d… seq 6893 pins pay=true bind=true sigs=ML-DSA-65+SLH-DSA-SHA2-128f verdict=MATCH/devmo"
   },
@@ -233,7 +233,7 @@
   },
   {
    "id": "L39",
-   "claim": "Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned by setAgentURI 616bb141… (register tx ffe7d177…)",
+   "claim": "Business-owned registry agent #1714: owned by devmo (business identity, Test IDP (Business)), Active on <12802,0>, valid official badge; card pinned on chain: the on-chain metadata hash equals sha256 of docs/registry/payonce-devmo-business.v2.json (register tx ffe7d177…)",
    "result": "PASS",
    "detail": "owner 3vfVqd status Active badge_valid=true"
   },
@@ -247,9 +247,9 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 14; badge tool=true card tool=true; 1488 verdict pass, finalized f505be23, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 515f5028, wallet=payTo true"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48245854316",
- "commit": "f5d342f2b6bbdc164968a3a906be55aa1e838ea4"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48256757179",
+ "commit": "3d3a553f3f047978eb1eedf7d1647bcc8bfecd20"
 }
