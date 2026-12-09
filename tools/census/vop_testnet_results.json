@@ -135,11 +135,11 @@
   "network": "testnet",
   "payee": "2z8naD6nBRhyKWaXTvk1xS68EbjEUyhgFWbkDFbWWjCmUKQH2U",
   "agents": 1,
-  "invoice_name_used": "VerifiedAnswers",
+  "invoice_name_used": "Paid service 17",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VerifiedAnswers\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 17\".",
   "evidence_hash": "67ab3927f23551c69ea778c2f064af0cb7855159e1b1f905e0cffcf967757d48"
  },
  {
@@ -223,11 +223,11 @@
   "network": "testnet",
   "payee": "318D53C2iF9ycmzK3QuTBZUjPw8hBLMYdRwAhBQXjiqipPGJV7",
   "agents": 1,
-  "invoice_name_used": "CiteFlow",
+  "invoice_name_used": "Paid service 16",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"CiteFlow\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 16\".",
   "evidence_hash": "4d245c1e3ca5365d5a11425dd68afa2e8d13e1b818a2fd9bb596fcf8c1851d6e"
  },
  {
@@ -762,7 +762,7 @@
   "network": "testnet",
   "payee": "39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg",
   "agents": 1,
-  "invoice_name_used": "Stubborn Box Office",
+  "invoice_name_used": "Paid service 22",
   "verdict": "UNVERIFIED",
   "identity_kind": "business",
   "book_status": "NotBound",
@@ -1356,11 +1356,11 @@
   "network": "testnet",
   "payee": "3MCdY7giMDgcEgYwoVrcvHk1EuMpKgAreMsKiy7cLJFRfhcn44",
   "agents": 1,
-  "invoice_name_used": "SettleSafe Sentinel",
+  "invoice_name_used": "Paid service 19",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"SettleSafe Sentinel\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 19\".",
   "evidence_hash": "38a28e3ec3f967d770b5e972b2b176c554d9d61af1dbc8c20bb36c91f5b4e8ca"
  },
  {
@@ -1631,11 +1631,11 @@
   "network": "testnet",
   "payee": "3REb8j7oM7dtDZeuazSdHrqAWi7jCXvVHhuerHjX65h66pfbah",
   "agents": 1,
-  "invoice_name_used": "AgentSettle Seller Agent",
+  "invoice_name_used": "Paid service 21",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"AgentSettle Seller Agent\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 21\".",
   "evidence_hash": "9490de1323d9cf0c864a589255fea6074d4bd9274d4a28907db9e682cac3b948"
  },
  {
@@ -2401,11 +2401,11 @@
   "network": "testnet",
   "payee": "3eAzyCorFN1Sib4SG9kghjBpcHHz6L3ugMcvS6rCL7G2Y93eVN",
   "agents": 1,
-  "invoice_name_used": "QHands reference worker-agent (TEAM)",
+  "invoice_name_used": "Paid service 15",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"QHands reference worker-agent (TEAM)\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 15\".",
   "evidence_hash": "2f8036daaf719559d232f0a789077c04abf35bd640d6cc61c61c9d5d3afef6d8"
  },
  {
@@ -2896,11 +2896,11 @@
   "network": "testnet",
   "payee": "3mkc5oTo5knbG3dKfvvumkUL4DbV4KZo8XsdszcNs9qV5SzjYZ",
   "agents": 1,
-  "invoice_name_used": "Vouch",
+  "invoice_name_used": "Paid service 23",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Vouch\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 23\".",
   "evidence_hash": "316d17e03f2ae5031ee5b61f13e65c4f5927c01ed38bbd33f1797d6f06ec1057"
  },
  {
@@ -3127,11 +3127,11 @@
   "network": "testnet",
   "payee": "3phKp6hd4vJU3WHexeVrc7mrkFbx3S9UtAxxsPEwE7S6rmNq7x",
   "agents": 1,
-  "invoice_name_used": "Countercheck Buyer Gate",
+  "invoice_name_used": "Paid service 18",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Countercheck Buyer Gate\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 18\".",
   "evidence_hash": "992bd2a8b2e458d633dd695a3a1fc8bb57165b6eee7d0fbe360adb295d487c79"
  },
  {
@@ -3567,11 +3567,11 @@
   "network": "testnet",
   "payee": "3vnoVgNk65yhpMM811gwXf7AMzY8xF3CQqENK9j7k74doKALYJ",
   "agents": 1,
-  "invoice_name_used": "Accountable Listings Desk",
+  "invoice_name_used": "Paid service 20",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Accountable Listings Desk\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 20\".",
   "evidence_hash": "bcfe09d537f05f2756232850db82f5fcd9ad38f26c2f8ccfdd3f77d4c4a30072"
  },
  {
@@ -3820,11 +3820,11 @@
   "network": "testnet",
   "payee": "3zLzwFcYBkRE4LhWabzBtrBwo9nN8BY7eJqhHoUii5LgGVFLVG",
   "agents": 2,
-  "invoice_name_used": "ShopBot (naive) \u2014 Vouch demo target",
+  "invoice_name_used": "ShopBot (naive) \u2014 paid-service-23 demo target",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"ShopBot (naive) \u2014 Vouch demo target\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"ShopBot (naive) \u2014 paid-service-23 demo target\".",
   "evidence_hash": "4be4699a2ac185210b73d5c595e8d9ba2b4bc7ec773b1cc0f58c1ec80ac3d39c"
  },
  {
@@ -4183,11 +4183,11 @@
   "network": "testnet",
   "payee": "44khdNXk2yBn8PvJYFYNsKuZrV8oUvdHo23bL6dA7YyEYGkEF7",
   "agents": 2,
-  "invoice_name_used": "Countercheck Test Seller 1146",
+  "invoice_name_used": "Paid service 18",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Countercheck Test Seller 1146\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 18\".",
   "evidence_hash": "1b423297aae4f6df2e71251bcae471556aab57cc04243b755666718a02e53cdb"
  },
  {
@@ -6867,11 +6867,11 @@
   "network": "testnet",
   "payee": "4oxgZoYZcjBmqJ5HBcUeZXE8A53zrNqRropQvbux5485RQWRRo",
   "agents": 1,
-  "invoice_name_used": "QHands",
+  "invoice_name_used": "Paid service 15",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"QHands\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 15\".",
   "evidence_hash": "b0c98a2293b18bc74abc56e8a0496e2f74d4ec1aecccb48e7e1ecb70e264df72"
  },
  {
@@ -6944,11 +6944,11 @@
   "network": "testnet",
   "payee": "4qAqMRZYDDgNFuctczXicn4Uq3uVUUMSJT4BZu2uBXVe4FHFHM",
   "agents": 1,
-  "invoice_name_used": "AgentSettle Buyer Agent",
+  "invoice_name_used": "Paid service 21",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"AgentSettle Buyer Agent\".",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 21\".",
   "evidence_hash": "7563b68bcdadb98c03157b63d103615d07f855121493949df843e17f3dd626bf"
  },
  {
