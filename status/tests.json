@@ -86,12 +86,12 @@
     "api",
     "frontend"
   ],
-  "checked_commit": "abeb020cb9812a4237fbae99530e141f96efe58e",
-  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48251002107",
-  "checked_at": "2026-12-09T07:23:53.895Z",
+  "checked_commit": "93537937c94da3e68c4c52a18e453261c2f14df4",
+  "checked_run": "https://github.com/mohamedwael201193/payonce/actions/runs/48252132154",
+  "checked_at": "2026-12-09T07:33:21.324Z",
   "red_run_counts": {
-    "total": 1388,
-    "passing": 1377,
+    "total": 1392,
+    "passing": 1381,
     "failing": 3,
     "skipped": 8,
     "suites": [
@@ -154,8 +154,8 @@
       {
         "suite": "frontend",
         "runner": "vitest",
-        "tests": 432,
-        "pass": 430,
+        "tests": 436,
+        "pass": 434,
         "fail": 2,
         "skipped": 0
       },
