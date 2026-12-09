@@ -144,7 +144,7 @@ export function CensusPage() {
 
             <Definitions c={c} net={net} />
             <p className="ds-note ds-foot">
-              Method and limits: <a href={METHOD_URL} target="_blank" rel="noreferrer">METHOD.md</a> · Data: <a href="/api/census">/api/census</a> · Read-only, public data, no keys.
+              Method: <a href={METHOD_URL} target="_blank" rel="noreferrer">METHOD.md</a> · Data: <a href="/api/census">/api/census</a> · Read-only, public data, no keys.
             </p>
           </>
         ) : null}

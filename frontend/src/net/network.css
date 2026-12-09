@@ -18,3 +18,4 @@
 .nw-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #0b0f19; color: #fff; font: 600 12px/1 Inter, system-ui, sans-serif; }
 .nw-badge i { width: 7px; height: 7px; border-radius: 50%; background: #2ee6a6; }
 .nw-wrongnet { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fff4e5; border: 1px solid #c25e00; color: #3d1d00; font-weight: 600; }
+.nw-badge--testnet i { background: #f5a524; }

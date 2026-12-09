@@ -2,7 +2,7 @@
 
 **Live on Concordium mainnet and testnet.** PayOnce has a live agent, a live payee book, a live co-signer check and an anchored post-quantum history root on Concordium mainnet, a test payment from a separate account that paid invoice #2 on the mainnet book, and the full payment flow on Concordium testnet. One switch (site header, app sidebar, `?network=` on every API route) changes the network; every mainnet artefact is labelled mainnet. As of 9 Dec 2026, 20:30 Cairo.
 
-**Production path for fees.** Mainnet payments use sponsored transactions, as on testnet: the sponsor co-signs the network fee, so the payer pays only the invoice amount. The mainnet history anchors already work this way (sender cost 0 CCD).
+**Fees.** Mainnet fees can be registry-sponsored, as the mainnet root anchors already are (sender cost 0 CCD).
 
 ## 1. State
 
@@ -16,7 +16,7 @@
 | 6 | Payee binding | Bound by the seller's own signature; payee record [`docs/mainnet/payee_record_3zs9.json`](mainnet/payee_record_3zs9.json) (sha256 `b617e0a8…`); invoice [`docs/mainnet/invoice_1.txt`](mainnet/invoice_1.txt) (sha256 `f65d8ded…`) | devmo (Test IDP (Business)) bound and paid |
 | 7 | Payee check | Live: `GET /api/vop/check?network=mainnet&payee=…&name=…`, `npx payonce-check-payee --network mainnet`; reads the identity provider from a mainnet node | Full check: payee book, name proof, cooling-off, acknowledgment |
 | 8 | Co-signer | `GET /api/mainnet/pay/check?payer=…`: agent #5729 Active and owned by the seller on `<10082,0>`, payee Bound and mature, payable open, `pay_ccd` simulated at the last finalized block; refuses before anything is signed | PVOCS1 approvals with the registry reads inside; `npx payonce-pq-verify cosign` |
-| 9 | Post-quantum history | Root 31 anchored on mainnet (cut after the mainnet test payment; earlier roots 20 and 14 stay listed): [`fefb4014…`](https://ccdexplorer.io/mainnet/transaction/fefb401461ca9a781c6dd49faabe0cead68742a444ffa4a516c7fbfcdf36316d), `payonce.pq_history_root` on agent #5729; `npx payonce-pq-verify history --network mainnet` 8/8 | signed roots, each anchored on testnet; `npx payonce-pq-verify history` |
+| 9 | Post-quantum history | Root 31 anchored on mainnet (anchored after the test payment was finalized; earlier roots 20 and 14 stay listed): [`fefb4014…`](https://ccdexplorer.io/mainnet/transaction/fefb401461ca9a781c6dd49faabe0cead68742a444ffa4a516c7fbfcdf36316d), `payonce.pq_history_root` on agent #5729; `npx payonce-pq-verify history --network mainnet` 8/8 | signed roots, each anchored on testnet; `npx payonce-pq-verify history` |
 | 10 | Business identity providers | mainnet `[3]` (Global FinReg) | `[2, 4]` (Test IDP (Business)) |
 | 11 | Custody | Nothing holds funds: `pay_ccd` forwards the amount in the same transaction; the contract balance is read live and is 0 CCD (`GET /api/mainnet/book`) | same |
 | 12 | Euro token | n/a | EUDemo PLT: reserve, transfer, confirm ([EUDEMO.md](EUDEMO.md)) |

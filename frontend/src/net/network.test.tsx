@@ -48,3 +48,14 @@ describe('network mode', () => {
     expect(spy).toHaveBeenCalled()
   })
 })
+
+describe('mainnet mode and receipts', () => {
+  it('a specific receipt link is never redirected; only the generic page has a mainnet equivalent', async () => {
+    const { isTestnetReceipt, mainnetEquivalent } = await import('./network')
+    expect(isTestnetReceipt('/app/receipt/11')).toBe(true)
+    expect(isTestnetReceipt('/app/receipt/3ARQvcV/187742641995')).toBe(true)
+    expect(isTestnetReceipt('/app/receipt')).toBe(false)
+    expect(mainnetEquivalent('/app/receipt/11')).toBeNull()
+    expect(mainnetEquivalent('/app/receipt')?.id).toBe('receipt')
+  })
+})

@@ -22,7 +22,7 @@ import { Globe2, Fingerprint, Anchor, BadgeCheck } from 'lucide-react'
 import { NetworkSwitch } from '../net/NetworkSwitch'
 import { MainnetGate } from '../net/MainnetGate'
 import { ErrorBoundary } from '../components/ErrorBoundary'
-import { isMainnetRoute, MAINNET_APP_ROUTE, mainnetEquivalent, useNetwork } from '../net/network'
+import { isMainnetRoute, isTestnetReceipt, MAINNET_APP_ROUTE, mainnetEquivalent, useNetwork } from '../net/network'
 
 function PageFallback() {
   return (
@@ -247,7 +247,8 @@ function AppShellInner() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
   const net = useNetwork()
-  const gated = net === 'mainnet' && !isMainnetRoute(pathname)
+  const testnetReceipt = net === 'mainnet' && isTestnetReceipt(pathname)
+  const gated = net === 'mainnet' && !isMainnetRoute(pathname) && !testnetReceipt
   const title = net === 'mainnet' && MAINNET_APP_ROUTE.test(pathname) ? 'Mainnet' : titleFor(pathname)
   // Every app page gets its own tab title (parent effects run after the page's own, so this wins on shared pages).
   useEffect(() => { if (!/^\/app\/receipt\//.test(pathname)) document.title = `${isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)} · PayOnce` }, [pathname])
@@ -283,6 +284,7 @@ function AppShellInner() {
           {net === 'mainnet' ? null : <div className="sx-tabs"><SubTabs /></div>}
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
+              {testnetReceipt ? <p style={{ margin: '0 0 14px' }}><span className="nw-badge nw-badge--testnet" data-testid="testnet-receipt-badge"><i aria-hidden />Testnet receipt</span> <span className="sx-muted">This receipt is a Concordium testnet payment.</span></p> : null}
               <ErrorBoundary resetKey={`${pathname}|${net}`}>{gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : mainnetEquivalent(pathname) ? <Navigate to={mainnetEquivalent(pathname)!.to} replace /> : <MainnetGate />) : <Outlet />}</ErrorBoundary>
             </Suspense>
           </main>

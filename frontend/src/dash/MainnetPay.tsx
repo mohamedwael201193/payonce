@@ -185,7 +185,7 @@ function PaidInvoice({ payableId, f }: { payableId: number; f: PaidFacts }) {
     <section className="ds-card mn-card" aria-labelledby="mn-pay" id="mn-pay-card" data-testid="mainnet-pay" data-paid="true">
       <h2 className="ds-h2" id="mn-pay">Invoice #{payableId}: <span data-testid="mainnet-pay-status">{f.status}</span></h2>
       <p className="ds-note">Paid on Concordium mainnet by a test payment from a separate account. The contract forwarded the amount to the bound payee inside the same transaction, so the contract holds no funds, and it read the seller agent from the registry in the same call.</p>
-      <p className="ds-note" data-testid="mainnet-sponsored-line">Production path: mainnet payments use sponsored transactions, as on testnet. The sponsor co-signs the network fee, so the payer pays only the invoice amount.</p>
+      <p className="ds-note" data-testid="mainnet-sponsored-line">Mainnet fees can be registry-sponsored, as the mainnet root anchors already are.</p>
       <dl className="mn-kv" data-testid="mainnet-receipt">
         <dt>Status</dt><dd><b>{f.status}</b>{f.outcome ? ` · ${f.outcome === 'success' ? 'finalized' : f.outcome}` : ''}</dd>
         {f.amount_micro ? <><dt>Amount</dt><dd>{(Number(f.amount_micro) / 1e6).toLocaleString('en-US')} CCD</dd></> : null}

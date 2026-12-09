@@ -2173,6 +2173,7 @@ const routes = [
   })],
   ['GET', /^\/api\/config$/, handleConfig],
   ['GET', /^\/api\/live$/, (req, res) => sendJson(res, 200, { ok: true, at: new Date().toISOString() })],
+  ['GET', /^\/api\/version$/, (req, res) => sendJson(res, 200, { service: 'payonce-api', commit: process.env.RENDER_GIT_COMMIT ?? null, commit_short: (process.env.RENDER_GIT_COMMIT ?? '').slice(0, 7) || null, repo: 'https://github.com/mohamedwael201193/payonce' })],
   ['GET', /^\/api\/health$/, handleHealth],
   ['GET', /^\/api\/stats$/, handleStats],
   ['GET', /^\/api\/stats\/refusals$/, handleStatsRefusals],

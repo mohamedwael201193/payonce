@@ -69,6 +69,9 @@ export const isMainnetRoute = (pathname: string) => MAINNET_APP_ROUTE.test(pathn
 export const MAINNET_EQUIVALENTS: { re: RegExp; to: string; id: string; label: string; testnetPath: string }[] = [
   { re: /^\/app\/agents\/tools/, to: '/app/mainnet?network=mainnet&from=tools#mn-agent', id: 'tools', label: 'Agent tools', testnetPath: '/app/agents/tools' },
   { re: /^\/app\/agents\/x402/, to: '/app/mainnet?network=mainnet&from=x402#mn-pay-card', id: 'x402', label: 'x402 payments', testnetPath: '/app/agents/x402' },
-  { re: /^\/app\/receipt(\/|$)/, to: '/app/mainnet?network=mainnet&from=receipt#mn-pay-card', id: 'receipt', label: 'Receipts', testnetPath: '/app/receipt' },
+  // A generic receipts page has a mainnet equivalent (the paid invoice card); a specific receipt link never redirects (see isTestnetReceipt).
+  { re: /^\/app\/receipt\/?$/, to: '/app/mainnet?network=mainnet&from=receipt#mn-pay-card', id: 'receipt', label: 'Receipts', testnetPath: '/app/receipt' },
 ]
+/** A specific receipt link (/app/receipt/<seller>/<id> or /app/receipt/<id>) is always shown, with a "Testnet receipt" badge in mainnet mode. */
+export const isTestnetReceipt = (pathname: string) => /^\/app\/receipt\/[^/]+/.test(pathname)
 export const mainnetEquivalent = (pathname: string) => MAINNET_EQUIVALENTS.find((e) => e.re.test(pathname)) ?? null
