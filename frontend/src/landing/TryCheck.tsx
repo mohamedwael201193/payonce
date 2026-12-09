@@ -107,8 +107,8 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
       if (my === gen.current) setSt({ s: 'done', name: asked, r })
     } catch (e) {
       if (my !== gen.current) return
-      const busy = e instanceof WalletApiError && /busy|429|rate/i.test(e.message)
-      setSt({ s: 'error', name: asked, msg: busy ? 'The test network is busy for a moment. Your check was not run.' : 'Could not reach the test-network API just now. No result was invented.' })
+      const busy = e instanceof WalletApiError && /busy|slow|429|rate/i.test(e.message)
+      setSt({ s: 'error', name: asked, msg: busy ? 'Concordium testnet is slow to answer for a moment. Your check was not run.' : 'Could not reach the test-network API just now. No result was invented.' })
     } finally {
       window.clearTimeout(t)
     }

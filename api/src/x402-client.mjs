@@ -140,7 +140,7 @@ export function createX402Client(deps) {
       return { res, bodyText: await readCapped(res, X402_POLICY.maxBodyBytes) };
     } catch (e) {
       if (e instanceof X402Error) throw e;
-      throw new X402Error(502, 'seller_unreachable', `The seller did not answer (${String(e?.name === 'AbortError' ? 'timeout' : e?.message ?? e).slice(0, 100)}).`);
+      throw new X402Error(502, 'seller_unreachable', `The seller did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.name === 'AbortError' ? 'timeout' : e?.message ?? e).slice(0, 100))}.`);
     } finally { clearTimeout(t); }
   }
 

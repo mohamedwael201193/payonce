@@ -70,7 +70,7 @@ function OwnPayeeForm() {
       setLive({ s: 'done', v })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      setLive({ s: 'error', msg: /429|busy|503/i.test(msg) ? 'The test network is busy for a moment. Try again.' : msg })
+      setLive({ s: 'error', msg: /429|busy|slow|503/i.test(msg) ? 'Concordium testnet is slow to answer for a moment. Try again.' : msg })
     }
   }
   return (
@@ -124,7 +124,7 @@ export function CheckPage() {
       setLive({ s: 'done', v })
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
-      setLive({ s: 'error', msg: /429|busy|503/i.test(msg) ? 'The test network is busy for a moment. Press Check it live again.' : msg })
+      setLive({ s: 'error', msg: /429|busy|slow|503/i.test(msg) ? 'Concordium testnet is slow to answer for a moment. Press Check it live again.' : msg })
     }
   }
 

@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 
 export class BusyError extends Error {
-  constructor(message = 'The test network is busy right now. Try again in a few seconds.', retryAfterS = 3) {
+  constructor(message = 'Concordium testnet is slow to answer right now. Try again in a few seconds.', retryAfterS = 3) {
     super(message);
     this.name = 'BusyError';
     this.status = 503;

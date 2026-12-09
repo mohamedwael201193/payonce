@@ -596,7 +596,7 @@ function Flow() {
     } catch (e) {
       if (my !== checkGen.current) return
       const a = errOf(e)
-      setOutCheck(a.s === 'error' && /429|busy|did not answer|rate/i.test(a.msg) ? { s: 'error', msg: 'The test network is busy for a moment. Your check was not run; press Retry.' } : a)
+      setOutCheck(a.s === 'error' && /429|busy|slow|did not answer|rate/i.test(a.msg) ? { s: 'error', msg: 'Concordium testnet is slow to answer for a moment. Your check was not run; press Retry.' } : a)
     }
   }
   function dismissCheck() {

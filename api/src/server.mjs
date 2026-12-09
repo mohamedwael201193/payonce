@@ -1985,7 +1985,7 @@ async function handleMcpTools(req, res) {
     const out = await mcpToolsList();
     return sendJson(res, 200, { url: MCP_URL, network: 'testnet', ...out });
   } catch (e) {
-    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.message ?? e).slice(0, 200))}.`, { retryable: true });
   }
 }
 
@@ -2008,7 +2008,7 @@ async function handleMcpAgentCard(req, res, id) {
     const out = await mcpVerifyAgentCard({ tokenId: Number(id) });
     return sendJson(res, 200, out);
   } catch (e) {
-    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.message ?? e).slice(0, 200))}.`, { retryable: true });
   }
 }
 
@@ -2025,7 +2025,7 @@ async function handleMcpBadge(req, res, id) {
     const out = await mcpCheckBadge({ id: tokenAddress });
     return sendJson(res, 200, { ...out, token_id: /^\d+$/.test(id) ? Number(id) : undefined });
   } catch (e) {
-    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+    return apiError(res, 502, 'mcp_unreachable', 'node', `The registry MCP did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.message ?? e).slice(0, 200))}.`, { retryable: true });
   }
 }
 

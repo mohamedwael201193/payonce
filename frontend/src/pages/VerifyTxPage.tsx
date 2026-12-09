@@ -40,7 +40,7 @@ export function VerifyTxPage() {
           if (d?.prev_anchor_tx) rows.push({ label: 'Previous receipt anchor', ok: null, detail: d.prev_anchor_tx })
         }
         if (live) setS({ busy: false, rows, receipt: r, hash: h, anchor: a?.anchor_tx ?? null, error: null })
-      } catch (e) { if (live) setS({ busy: false, rows, receipt: null, hash: null, anchor: null, error: `The public chain service did not answer (${String((e as Error)?.message ?? e)}). Try again.` }) }
+      } catch (e) { if (live) setS({ busy: false, rows, receipt: null, hash: null, anchor: null, error: `The public chain service did not answer${(e as Error)?.message ? ` (${(e as Error).message})` : ''}. Try again.` }) }
     })()
     return () => { live = false }
   }, [t, params])
