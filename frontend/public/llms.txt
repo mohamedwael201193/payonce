@@ -1,6 +1,6 @@
 # PayOnce
 
-> Verification of Payee for AI agents. Live on Concordium mainnet and testnet (one switch, ?network=mainnet on every API). Testnet: the full payment flow, post-quantum signed receipts, co-signed payments, 41 live attacks, 19+ anchored history roots. Mainnet: payee book <10115,0>, agent #5729 on the official CIS-8004 registry <10082,0>, a live payee check, the registry-checked co-signer and the history root anchored on mainnet.
+> Verification of Payee for AI agents. Live on Concordium mainnet and testnet (one switch, ?network=mainnet on every API). Testnet: the full payment flow, post-quantum signed receipts, co-signed payments, 41 live attacks, 28 anchored history roots. Mainnet: payee book <10115,0>, agent #5729 on the official CIS-8004 registry <10082,0>, a live payee check, the registry-checked co-signer and the history root anchored on mainnet.
 
 An agent checks that the receiving account belongs to the name on the invoice before any money moves, and pays exactly once. Outcomes: Match, Close match, No match, Not possible (EU VoP, Reg 2024/886). The agent itself pays only on Match.
 
@@ -22,9 +22,9 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - GitHub Action: - uses: mohamedwael201193/payonce@main / with: { account: <account>, name: "<name>" } (passes only on Match)
 - Network switch: Testnet (default) | Mainnet on the site header and in /app; links carry ?network=mainnet. Mainnet view: https://payonce-tau.vercel.app/app/mainnet?network=mainnet
 - Mainnet API: GET /api/network, GET /api/vop/check?network=mainnet&payee=&name= (live mainnet registry <10082,0> + mainnet node), GET /api/history?network=mainnet (history root anchored on mainnet); a testnet route asked with network=mainnet answers 400 with the mainnet route list, never testnet data
-- Mainnet payee book: v3 <10115,0> on Concordium mainnet (module 8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946, registry <10082,0>, payee bound, payable #1 0.01 CCD, contract balance 0). GET /api/mainnet/book, GET /api/mainnet/pay/check?payer=<account> (co-signer checks, read-only), GET /api/mainnet/tx/<hash>
-- History roots: GET /api/history/roots (count read live; 19+ on testnet), GET /api/history?network=mainnet
-- Mainnet history anchor: PVOHR1 root 14 written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 24a6965da61f232b6a25354fc3481a9e190d5d1b6ef5372e1f07260ab28b34a1 (finalized). Verify: npx payonce-pq-verify history --network mainnet (8/8)
+- Mainnet payee book: v3 <10115,0> on Concordium mainnet (module 8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946, registry <10082,0>, payee bound v2 by an identity name proof so its legal-name check is a Match, payable #2 0.01 CCD, contract balance 0). GET /api/mainnet/book, GET /api/mainnet/pay/check?payer=<account> (co-signer checks, read-only), GET /api/mainnet/tx/<hash>
+- History roots: GET /api/history/roots (count read live; 28 on testnet on 9 Dec 2026), GET /api/history?network=mainnet
+- Mainnet history anchor: PVOHR1 root 20 written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f (finalized). Verify: npx payonce-pq-verify history --network mainnet (8/8)
 
 ## Docs
 
@@ -40,7 +40,7 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - Cross-chain payee binding (optional, PVOXB1; an EVM/Solana address bound to the Concordium payee by both keys, anchored on chain): POST /api/xchain/bind/request, POST /api/xchain/bind/:id/verify, GET /api/xchain/payee/:acc, GET /api/xchain/verify/:acc/:chain; every check carries cross_chain. Re-check: node api/scripts/verify-xchain.mjs <account> <evm|solana>. Anchors c92fb9522e67a5bae8f96f87db4234a1482ae02d4a9e505d5e457a045a65810d (EVM), 52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7 (Solana).
 - Try to break it (no wallet): GET /api/proof/attacks (41 live attacks; ?fresh=1 re-runs) and /app/proof/judges#break-it
 - Post-quantum signed payee records (PVOPQ2, ML-DSA-65 + SLH-DSA-SHA2-128f): POST /api/pq/attest {payment_tx, name}; GET /api/pq/receipt/:tx; GET /api/pq/receipts; keys GET /api/pq/key (ML-DSA-65 sha256 f20389a3…, SLH-DSA-SHA2-128f sha256 3b947c31…). Record pins the payment and binding block hashes; signed by both. Payments keep their Concordium Ed25519 signatures. Verify: node api/scripts/verify-pq-receipt.mjs --tx <tx> [--q-day]. Page: /app/proof/quantum
-- status/check-live.json — 35 public claims re-checked by GitHub Actions every 6 hours
+- status/check-live.json — 41 public claims re-checked by GitHub Actions every 6 hours
 - docs/proof/baselines-latest.json — executed baselines (12 live scenarios, 6 policies): naive 2/12, wallet-binding policy (badge + payTo is the agent’s wallet) 4/12, business-owner gate 9/12, escrow + payout hold 8/12 (vetted suppliers, best case) and 4/12 (open onboarding), PayOnce 12/12 (node api/scripts/baselines.mjs)
 - THREAT_MODEL.md — attackers, defences, what the chain does not verify
 - docs/DETAILS.md — full details and verify steps
