@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// PayOnce live claims checker: every public claim -> PASS / FAIL against the live testnet. Read-only, no keys.
+// PayOnce live claims checker: every public claim -> PASS / FAIL against live testnet and mainnet. Keyless; L22 files one short-lived approval request.
 //   node tools/census/check-live.mjs [--json] [--api https://...] [--site https://...]
-// 35 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
+// 41 claims. Uses only HTTP (wallet-proxy, official Agent Registry service, PayOnce API), so it also works behind networks that block gRPC.
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const API = arg('--api', 'https://payonce-api-n98a.onrender.com');
 const SITE = arg('--site', 'https://payonce-tau.vercel.app');
@@ -19,9 +19,12 @@ claim('L1', 'The app and the proof page are live (HTTP 200)', async () => {
   const r = await Promise.all([`${SITE}/app`, `${SITE}/app/proof`].map((u) => retry(() => fetch(u, { signal: AbortSignal.timeout(30000) }))));
   return { ok: r.every((x) => x.status === 200), detail: r.map((x) => x.status).join(',') };
 });
-claim('L2', 'The API is up and runs on testnet only', async () => {
-  const { status, body } = await retry(() => j(`${API}/api/config`));
-  return { ok: status === 200 && !/mainnet/i.test(JSON.stringify(body.network ?? body.chain ?? 'testnet')), detail: `HTTP ${status}` };
+claim('L2', 'The API is up and serves both Concordium networks: testnet (default) and mainnet with the payee book <10115,0>', async () => {
+  const [c, n] = [await retry(() => j(`${API}/api/config`)), await retry(() => j(`${API}/api/network`))];
+  const m = n.body?.networks?.mainnet, t = n.body?.networks?.testnet;
+  const ok = c.status === 200 && n.status === 200 && n.body?.default === 'testnet' && t?.id === 'testnet' && m?.id === 'mainnet'
+    && m?.genesis_hash === '9dd9ca4d19e9393877d2c44b70f89acbfc0883c2243e5eeaecc0d1cd0503f478' && (m?.books ?? []).includes('<10115,0>');
+  return { ok, detail: `config HTTP ${c.status}; networks ${Object.keys(n.body?.networks ?? {}).join('+')}; mainnet book ${(m?.books ?? []).join(',')}` };
 });
 claim('L3', 'Payable registry v3 is <13172,0> and answers the four VoP verdicts', async () => {
   const { status, body } = await retry(() => j(`${API}/api/vop/config`));
@@ -61,19 +64,24 @@ claim('L10', 'Live stats are consistent (paid ≤ total, none stale)', async () 
   const { body: s } = await retry(() => j(`${API}/api/stats`));
   return { ok: s.paid_total <= s.payables_total && s.stale === false, detail: `${s.paid_total}/${s.payables_total} stale=${s.stale}` };
 });
-claim('L11', 'Census: the published numbers match a fresh read of the official registry total', async () => {
-  let pub = await j(`${SITE}/census.json`).catch(() => ({ status: 0 }));
-  if (pub.status !== 200) pub = await retry(() => j('https://raw.githubusercontent.com/mohamedwael201193/payonce/main/tools/census/census_public.json'));
-  const st = (await retry(() => j('https://agent-registry-indexer.concordium.com/status'))).body;
-  if (pub.status !== 200) return { ok: false, detail: 'census_public.json not reachable' };
-  const t = pub.body?.networks?.testnet?.agents_total, m = pub.body?.networks?.mainnet?.agents_total;
-  return { ok: t <= st.networks.testnet.agents && m <= st.networks.mainnet.agents && st.networks.testnet.agents - t < 400 && st.networks.mainnet.agents - m < 800, detail: `census ${t}/${m} vs indexer ${st.networks.testnet.agents}/${st.networks.mainnet.agents}` };
+const CENSUS_TOLERANCE = 0.03; // the census refreshes every 6 h; the registry keeps growing in between
+claim('L11', `Census: the served agent totals are at most 14 h old and within ${CENSUS_TOLERANCE * 100}% of a fresh read of the official registry indexer, on both networks`, async () => {
+  const [c, st] = [await retry(() => j(`${API}/api/census`)), (await retry(() => j('https://agent-registry-indexer.concordium.com/status'))).body];
+  if (c.status !== 200) return { ok: false, detail: `/api/census HTTP ${c.status}` };
+  const within = (pub, live) => Number.isFinite(pub) && Number.isFinite(live) && pub <= live && (live - pub) <= Math.ceil(live * CENSUS_TOLERANCE);
+  const t = c.body?.networks?.testnet?.agents_total, m = c.body?.networks?.mainnet?.agents_total;
+  const lt = st?.networks?.testnet?.agents, lm = st?.networks?.mainnet?.agents;
+  const fresh = c.body?.served?.stale === false && Number(c.body?.served?.age_hours) <= 14;
+  return { ok: fresh && within(t, lt) && within(m, lm), detail: `census ${t}/${m} vs indexer ${lt}/${lm} (gap ${lt - t}/${lm - m}, tolerance ${CENSUS_TOLERANCE * 100}%), age ${c.body?.served?.age_hours} h` };
 });
 
-claim('L12', 'Mainnet check_payee answers live from a mainnet node: identity named, evidence hash, and an account outside the payee book is not payable', async () => {
+claim('L12', 'Mainnet check_payee: PayOnce\u2019s seller is a Match in the mainnet payee book <10115,0> (identity name proof, bound by its own signature), and an account outside the book is not payable', async () => {
   const q = new URLSearchParams({ network: 'mainnet', payee: '4VgCemxxqBmz5nzxPWYQUqFgKtLkecFb6Jdx4D73bBTCfiQXEc', name: 'Check Live Test' });
-  const { status, body } = await retry(() => j(`${API}/api/vop/check?${q}`));
-  return { ok: status === 200 && body?.mode === 'identity_only' && body?.payable === false && body?.verdict !== 'MATCH' && /^[0-9a-f]{64}$/.test(body?.evidence_hash ?? ''), detail: `HTTP ${status} ${body?.verdict} ${body?.identity_kind} via ${body?.subject?.source}` };
+  const [o, mn] = [await retry(() => j(`${API}/api/vop/check?${q}`)), await retry(() => j(`${API}/api/mainnet`))];
+  const book = (mn.body?.reads ?? []).find((r) => r.id === 'payonce_book');
+  const outside = o.status === 200 && o.body?.payable === false && o.body?.verdict !== 'MATCH' && /^[0-9a-f]{64}$/.test(o.body?.evidence_hash ?? '');
+  const bound = mn.status === 200 && book?.verdict === 'MATCH' && book?.payable === true && book?.book?.status === 'Bound' && /^[0-9a-f]{64}$/.test(book?.evidence_hash ?? '');
+  return { ok: outside && bound, detail: `book seller ${book?.verdict}/payable=${book?.payable} (${book?.book?.status} v${book?.book?.version}); outside account ${o.body?.verdict}/payable=${o.body?.payable}` };
 });
 claim('L13', 'GET /api/census serves the census and it is fresh (refreshed within 14 h)', async () => {
   const { status, body } = await retry(() => j(`${API}/api/census`));
@@ -121,10 +129,12 @@ claim('L21', 'The A2A agent card is served from the site', async () => {
   const { status, body } = await retry(() => j(`${SITE}/.well-known/agent.json`));
   return { ok: status === 200 && typeof body === 'object' && /check_payee/i.test(body?.name ?? ''), detail: `HTTP ${status} ${body?.name}` };
 });
-claim('L22', 'Wallet-signed approvals are live: an unknown approval id is a typed 404 from the approvals service, and a bad signature is refused', async () => {
+claim('L22', 'Wallet-signed approvals are live: an unknown approval id is a typed 404, and a forged signature on a real approval request is refused with 422 bad_signature', async () => {
   const a = await retry(() => j(`${API}/api/approvals/aaaaaaaaaaaaaaaaaaaaaaaa`));
-  const b = await retry(() => j(`${API}/api/approvals/aaaaaaaaaaaaaaaaaaaaaaaa/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
-  return { ok: a.status === 404 && /approval/i.test(JSON.stringify(a.body)) && b.status >= 400 && b.status < 500 && !/No route/.test(JSON.stringify(b.body)), detail: `GET ${a.status}, verify ${b.status}` };
+  const req = await retry(() => j(`${API}/api/approvals/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payer: LABS, payee: DEVMO, name: 'devmo', amount_micro: '1', reference: 'check-live L22' }) }));
+  const id = req.body?.approval_id;
+  const b = id ? await retry(() => j(`${API}/api/approvals/${id}/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ signature: { 0: { 0: '00'.repeat(64) } } }) })) : { status: req.status, body: req.body };
+  return { ok: a.status === 404 && a.body?.error?.code === 'not_found' && b.status === 422 && b.body?.error?.code === 'bad_signature', detail: `GET ${a.status} ${a.body?.error?.code}; request ${req.status}; forged signature ${b.status} ${b.body?.error?.code}` };
 });
 claim('L23', 'Red team: every attack in the live scorecard is refused with the expected answer (passed = total, no wallet)', async () => {
   const { status, body } = await retry(() => j(`${API}/api/proof/attacks`));
