@@ -1,0 +1,7 @@
+PayOnce mainnet invoice 1
+Seller: PayOnce (agent #5729, Concordium mainnet registry <10082,0>)
+Payee account: 3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo
+Payee name: PayOnce
+Amount: 0.01 CCD
+Book: payable_registry_v3 <10115,0> (Concordium mainnet)
+Pay once. A second payment is refused by the contract.

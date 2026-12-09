@@ -51,6 +51,67 @@ function TxLink({ tx }: { tx: string }) {
 type Anchor = { root: number; tree_size: number; merkle_root: string; statement_sha256: string; tx: string; block_height: number; at: string; key: string; contract: string; token_id: number; links: { ccdscan: string; explorer: string } }
 type MainnetHistory = { anchors: Anchor[]; live: { value_text?: string | null; matches_latest_anchor?: boolean; error?: string } | null; verify: { cli: string; mcp: string } }
 
+type BookTx = { step: string; tx: string; links: { ccdscan: string; explorer: string } }
+type Live<T> = { ok: boolean; value?: T; error?: string }
+type MainnetBookRead = {
+  read_at: string
+  book: { contract: string; module_ref: string; registry: string; agent_token: number; seller: string; instance_url: string; payable: { payable_id: number; amount_micro_ccd: string; doc: string; doc_sha256: string }; payee_record: { url: string; sha256: string }; txs: BookTx[] }
+  live: {
+    payee_binding: Live<{ status: string; version: number } | null>
+    payable_1: Live<{ status: { tag: string } } | null>
+    seller_agent: Live<{ status: string; owner: string } | null>
+    instance: Live<{ amount_micro_ccd: string }>
+  }
+}
+type GateRead = { decision: string; checks: { id: string; ok: boolean; label: string; detail?: string }[]; note: string; dry_run?: { outcome: string; reject_code?: number | null } }
+
+function MainnetBook() {
+  const q = useQuery({ queryKey: ['mainnet-book'], queryFn: () => getJson<MainnetBookRead>('/api/mainnet/book'), staleTime: 30_000 })
+  const b = q.data
+  const [payer, setPayer] = useState('')
+  const [gate, setGate] = useState<GateRead | null>(null)
+  const [gateErr, setGateErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const runGate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setGate(null); setGateErr(null)
+    if (!ADDR.test(payer.trim())) { setGateErr('Enter a Concordium mainnet account address (50 characters).'); return }
+    setBusy(true)
+    try { setGate(await getJson<GateRead>(`/api/mainnet/pay/check?payer=${payer.trim()}`)) } catch { setGateErr('Reading mainnet again in a moment. Try once more.') } finally { setBusy(false) }
+  }
+  const ccd = (m?: string) => (m == null ? '–' : `${(Number(m) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })} CCD`)
+  return (
+    <section className="ds-card mn-card" aria-labelledby="mn-book" id="mn-book-card">
+      <h2 className="ds-h2" id="mn-book">PayOnce payee book on mainnet</h2>
+      <p className="ds-note">The same verifiable v3 module as on testnet, live on Concordium mainnet. Every payment reads the seller’s agent from the official mainnet registry inside the same call, and the amount goes straight to the bound payee: the contract holds nothing.</p>
+      {q.isLoading ? <p role="status">Reading the mainnet book…</p> : null}
+      {q.isError ? <p role="alert">Reading mainnet again. <button className="ds-link-btn" onClick={() => void q.refetch()}>Try again</button></p> : null}
+      {b ? (
+        <dl className="mn-kv" data-testid="mainnet-book">
+          <dt>Contract</dt><dd><a href={b.book.instance_url} target="_blank" rel="noreferrer"><code>{b.book.contract}</code></a> · module <code>{short(b.book.module_ref, 8)}</code></dd>
+          <dt>Registry read</dt><dd><code>{b.book.registry}</code> agent #{b.book.agent_token}: {b.live.seller_agent.ok && b.live.seller_agent.value ? <b>{b.live.seller_agent.value.status}</b> : '–'}</dd>
+          <dt>Payee binding</dt><dd data-testid="mainnet-book-binding">{b.live.payee_binding.ok && b.live.payee_binding.value ? <><b>{b.live.payee_binding.value.status}</b> · version {b.live.payee_binding.value.version} · <a href={b.book.payee_record.url} target="_blank" rel="noreferrer">payee record</a></> : '–'}</dd>
+          <dt>Payable #{b.book.payable.payable_id}</dt><dd data-testid="mainnet-book-payable">{ccd(b.book.payable.amount_micro_ccd)} · {b.live.payable_1.ok && b.live.payable_1.value ? <b>{b.live.payable_1.value.status.tag}</b> : '–'} · <a href={b.book.payable.doc} target="_blank" rel="noreferrer">invoice</a></dd>
+          <dt>Contract balance</dt><dd data-testid="mainnet-book-balance">{b.live.instance.ok && b.live.instance.value ? <b>{ccd(b.live.instance.value.amount_micro_ccd)}</b> : '–'}</dd>
+          <dt>Mainnet transactions</dt><dd><ul className="mn-txs">{b.book.txs.map((t) => <li key={t.tx}>{t.step}: <a href={t.links.ccdscan} target="_blank" rel="noreferrer"><code>{short(t.tx, 8)}</code></a></li>)}</ul></dd>
+        </dl>
+      ) : null}
+      <form className="mn-form" onSubmit={runGate} data-testid="mainnet-gate-form">
+        <label htmlFor="mn-payer">Co-signer check for a mainnet payer</label>
+        <input id="mn-payer" value={payer} onChange={(e) => setPayer(e.target.value)} placeholder="Payer account on mainnet" spellCheck={false} autoComplete="off" />
+        <button className="ds-btn" type="submit" disabled={busy}>{busy ? 'Reading mainnet…' : 'Run the co-signer checks'}</button>
+      </form>
+      {gateErr ? <p role="alert">{gateErr}</p> : null}
+      {gate ? (
+        <div data-testid="mainnet-gate-result">
+          <p><b>{gate.decision === 'approve' ? 'Co-signer approves' : 'Co-signer refuses'}</b>. {gate.note}</p>
+          <ul className="mn-checks">{gate.checks.map((c) => <li key={c.id}><span aria-hidden>{c.ok ? '✓' : '✗'} </span>{c.label}{c.detail ? <> · <code>{c.detail}</code></> : null}</li>)}</ul>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
 function HistoryAnchor() {
   const q = useQuery({ queryKey: ['mainnet-history'], queryFn: () => getJson<MainnetHistory>('/api/history?network=mainnet'), staleTime: 60_000 })
   const h = q.data
@@ -194,6 +255,7 @@ export function MainnetPage() {
 
             <LiveCheck />
 
+            <MainnetBook />
             <HistoryAnchor />
 
             <section className="ds-card mn-card" aria-labelledby="mn-pilot">

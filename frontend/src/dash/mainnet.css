@@ -40,3 +40,4 @@
   .mn .ds-hero { padding-bottom: 120px; }
   .mn .ds-body { margin-top: -36px; }
 }
+.mn-txs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }

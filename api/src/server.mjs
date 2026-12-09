@@ -8,6 +8,7 @@
 // (POST /api/payables, POST /payables/:id/pay, live attacks); every
 // read-only endpoint works without them.
 import { networkRoutes, routeMainnet } from './network.mjs';
+import { mainnetBookRoutes } from './mainnet-book.mjs';
 import { proofRoutes, chainEvidence } from './proof-routes.mjs';
 import { x402, X402_SELLERS } from './vop-routes.mjs';
 import { sendRegisterData } from './vop-anchor-wiring.mjs';
@@ -2228,6 +2229,7 @@ const routes = [
   ...openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
+  ...mainnetBookRoutes({ sendJson, readBody }),
   ...networkRoutes({ sendJson }),
   ...historyRoutes({ sendJson, apiError }),
   ...cosignRoutes({ sendJson, apiError, readBody, resolveRef: cosignRef }),

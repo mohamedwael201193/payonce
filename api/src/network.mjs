@@ -38,15 +38,19 @@ export const NETWORKS = Object.freeze({
     genesis_hash: '9dd9ca4d19e9393877d2c44b70f89acbfc0883c2243e5eeaecc0d1cd0503f478',
     cis8004: '<10082,0>', cis8: '<10081,0>',
     business_idps: [3],
+    books: ['<10115,0>'],
     agent: { token_id: 5729, badge: 'Mf22qL3p1w4rvzDsegvv7', owner: '3zs9ScKaXWjiv3iQKTMxTPiyCRJeV4EBZd6bNs1zH8rX4ub9jo' },
     explorer: { tx: explorerTx.mainnet, instance: explorerInstance.mainnet, ccdscan_tx: scanTx.mainnet },
-    payments: 'payments settle through Protocol-Level Locks on mainnet (PLL mainnet 27 Jan 2027); today mainnet runs the payee check, the registry reads and the history anchor',
+    payments: 'v3 payee book <10115,0> (same module 8641046e…): pay_ccd forwards the amount to the bound payee in the same transaction (zero contract balance), with the seller agent read from <10082,0> in the same call',
   }),
 });
 
 export const MAINNET_ROUTES = Object.freeze([
   'GET /api/network?network=mainnet',
   'GET /api/mainnet',
+  'GET /api/mainnet/book',
+  'GET /api/mainnet/pay/check?payer=<account>',
+  'GET /api/mainnet/tx/<hash>',
   'GET /api/vop/check?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/check-payee?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/history?network=mainnet',
@@ -140,7 +144,7 @@ export function mainnetNotServed(pathname) {
 }
 
 /** Paths that answer ?network=mainnet themselves (they read the parameter). */
-const MAINNET_SELF = [/^\/api\/vop\/check$/, /^\/api\/check-payee$/, /^\/api\/mainnet$/, /^\/api\/census(\/.*)?$/, /^\/api\/cosign\/key$/, /^\/api\/network$/, /^\/api\/vop\/config$/];
+const MAINNET_SELF = [/^\/api\/vop\/check$/, /^\/api\/check-payee$/, /^\/api\/mainnet(\/.*)?$/, /^\/api\/census(\/.*)?$/, /^\/api\/cosign\/key$/, /^\/api\/network$/, /^\/api\/vop\/config$/];
 
 /** Returns a handler result for a mainnet request, or null to let the normal (testnet) routing run. */
 export async function routeMainnet(req, url, { sendJson, fetchImpl = fetch } = {}, res) {
