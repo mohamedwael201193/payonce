@@ -151,6 +151,26 @@
     {
       "source": "/receipt",
       "destination": "/index.html"
+    },
+    {
+      "source": "/audit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/controls",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/claim",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/accountability",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/accountability/:tx",
+      "destination": "/index.html"
     }
   ],
   "redirects": [
@@ -198,11 +218,6 @@
       "source": "/judges",
       "destination": "/app/proof/judges",
       "permanent": true
-    },
-    {
-      "source": "/claim",
-      "destination": "/app/guide?claim=1",
-      "permanent": false
     },
     {
       "source": "/quantum",
