@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { FigSwap } from '../design/Figures'
 import { Term } from '../design/Term'
 import { EASE, Rise } from './bits'
+import { HERO_WHY, IC3_2025_URL } from './Hero'
 
 const IC3 = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'
 
@@ -29,6 +30,18 @@ export function Problem() {
           </ol>
         </div>
         <div className="po-problem__fig"><FigSwap title="An invoice whose pay-to line was swapped" /></div>
+      </div>
+    </section>
+  )
+}
+
+// The public number behind the hook, shown on /how beside the problem.
+export function StatBand() {
+  return (
+    <section className="po-statband" aria-label="Why it matters" data-testid="stat-band">
+      <div className="po-wrap po-statband__in">
+        <p className="po-statband__why">{HERO_WHY}</p>
+        <p className="po-statband__stat" data-testid="hero-stat"><b>$3.05B</b> lost to business email compromise in 2025, from 24,768 complaints. <a href={IC3_2025_URL} target="_blank" rel="noreferrer">FBI IC3 2025 Internet Crime Report</a></p>
       </div>
     </section>
   )

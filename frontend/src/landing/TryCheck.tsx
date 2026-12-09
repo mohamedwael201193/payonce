@@ -59,7 +59,8 @@ function Stamp({ tone, glyph }: { tone: Tone; glyph: 'tick' | 'cross' | 'near' |
 type State = { s: 'idle' } | { s: 'busy'; name: string } | { s: 'done'; name: string; r: CheckPayee } | { s: 'error'; name: string; msg: string }
 
 /** One click, one real check: pick a name (or type one) and the agent says what it would do. */
-export function TryCheck() {
+export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero' }) {
+  const hero = variant === 'hero'
   const [name, setName] = useState(REGISTERED)
   const [st, setSt] = useState<State>({ s: 'idle' })
   const [slow, setSlow] = useState(false)
@@ -96,10 +97,10 @@ export function TryCheck() {
   }
   const out = st.s === 'done' ? stampText(st.r) : null
   return (
-    <div className="po-try" id="try">
+    <div className={`po-try${hero ? ' po-try--hero' : ''}`} id="try" data-testid={hero ? 'hero-check' : undefined}>
       <div className="po-try__invoice" aria-label="An invoice to check">
-        <div className="po-try__top"><b>Invoice</b><span>0.5 CCD · testnet</span></div>
-        <div className="po-try__line"><i /><i /></div>
+        <div className="po-try__top"><b>{hero ? 'Check a payee, live' : 'Invoice'}</b><span>0.5 CCD · testnet</span></div>
+        {hero ? null : <div className="po-try__line"><i /><i /></div>}
         <label className="po-try__field">
           <small>Name on the invoice</small>
           <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void run(name) }} maxLength={80} spellCheck={false} aria-label="Name on the invoice" />
@@ -121,7 +122,7 @@ export function TryCheck() {
         </button>
       </div>
       <div className="po-try__result" aria-live="polite">
-        {st.s === 'idle' ? <p className="po-try__hint">Pick an example. The agent checks the name against the account on the Concordium test network, then says what it would do.</p> : null}
+        {st.s === 'idle' ? <p className="po-try__hint">{hero ? 'Pick an example. The answer comes from the Concordium testnet, live.' : 'Pick an example. The agent checks the name against the account on the Concordium test network, then says what it would do.'}</p> : null}
         {st.s === 'busy' ? <p className="po-try__hint" role="status">{slow ? 'Waking the test-network API. The first check can take up to 20 seconds.' : 'Asking the registry…'}</p> : null}
         {st.s === 'error' ? (
           <div className="po-try__err" role="alert">
@@ -156,28 +157,30 @@ export function TryCheck() {
 }
 
 const PATH = [
-  { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name in “Four answers” above. Match, Close match or No match, from the chain.', to: '#try', label: 'Try a check' },
-  { n: 2, title: 'Watch the live run', time: 'about 40 s', text: 'A real payment, a refused second one, and a lookalike account turned away.', to: '/demo', label: 'Watch the live run' },
-  { n: 3, title: 'Re-run the proof', time: 'about 10 s', text: 'One command re-checks the chain. No account, nothing sent.', to: '/app/proof/judges', label: 'Re-run the proof' },
-  { n: 4, title: 'Then, with a wallet', time: 'optional, 3 min', text: 'Become a payee and pay 1 CCD from your own Concordium wallet.', to: '/app/pay', label: 'Use your wallet' },
+  { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name in the live check at the top of the home page. The chain answers Match, Close match or No match.', to: '/#try', label: 'Try a check', alt: { to: '/try', label: 'or take the 60 s tour' } },
+  { n: 2, title: 'Run every attack live', time: 'about 20 s', text: 'One button sends every attack to the real contract as a dry run. Nothing is signed, nothing is paid.', to: '/app/proof/judges#run-live', label: 'Run everything', alt: { to: '/demo', label: 'or watch the live run' } },
+  { n: 3, title: 'Verify it yourself', time: 'about 20 s', text: 'One command re-checks a payment and its post-quantum signed record against the chain. No account, no keys.', to: '#judges', label: 'Copy the command', alt: { to: '/app/pay', label: 'then pay from your wallet (3 min)' } },
 ] as const
 
-/** Four numbered steps. The path is the same on every device: top to bottom. */
+/** Three numbered steps. The path is the same on every device: top to bottom. */
 export function JudgePath() {
   const ref = useRef<HTMLOListElement>(null)
   const seen = useInView(ref, { once: true, amount: 0.3 })
   const still = useReducedMotion()
   return (
-    <ol className="po-path" ref={ref} aria-label="A 60-second path through PayOnce">
+    <ol className="po-path po-path--3" ref={ref} aria-label="A 60-second path through PayOnce">
       {PATH.map((p, i) => (
         <motion.li key={p.n} initial={still ? false : { opacity: 0, y: 16 }} animate={seen || still ? { opacity: 1, y: 0 } : undefined} transition={{ duration: 0.5, ease: EASE, delay: i * 0.09 }}>
           <span className="po-path__n" aria-hidden>{p.n}</span>
           <div>
             <h3>{p.title} <em>{p.time}</em></h3>
             <p>{p.text}</p>
-            {p.to.startsWith('#')
-              ? <a href={p.to} className="po-path__go">{p.label}</a>
-              : <Link to={p.to} className="po-path__go">{p.label}</Link>}
+            <p className="po-path__links">
+              {p.to.startsWith('#')
+                ? <a href={p.to} className="po-path__go">{p.label}</a>
+                : <Link to={p.to} className="po-path__go">{p.label}</Link>}
+              <Link to={p.alt.to} className="po-path__alt">{p.alt.label}</Link>
+            </p>
           </div>
         </motion.li>
       ))}
@@ -217,9 +220,8 @@ export function TrySection() {
     <section className="po-tryse po-section" id="verdicts" aria-labelledby="po-verdicts-h">
       <div className="po-wrap">
         <Rise as="h2" text={'Four answers.\nOnly one of them pays.'} className="po-h2" id="po-verdicts-h" />
-        <p className="po-sec-lead">Every payment starts with a check of the name on the invoice against the account’s proven owner, read from the Concordium chain. Try it: no wallet needed.</p>
+        <p className="po-sec-lead">Every payment starts with one check: the name on the invoice against the account’s proven owner, read from the Concordium chain. <a href="#try" onClick={(e) => { const el = document.getElementById('try'); if (el) { e.preventDefault(); el.scrollIntoView({ block: 'center' }) } }}>Try it at the top</a>, no wallet needed.</p>
         <VerdictCards />
-        <TryCheck />
       </div>
     </section>
   )

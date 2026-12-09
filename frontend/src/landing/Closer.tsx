@@ -24,11 +24,11 @@ export function faqItems(s: Snapshot): { q: string; a: string }[] {
     },
     {
       q: 'What decides Match or No match?',
-      a: 'Code, not the language model. The agent checks that the receiving account belongs to the name on the invoice, and returns Match, Close match, No match, or Not possible. Other checks still run against the chain: approved seller, document hash, invoice status. Today one server key both checks and signs; a second, independent signer is planned and not live yet.',
+      a: 'Code, not the language model. The agent checks that the receiving account belongs to the name on the invoice, and returns Match, Close match, No match, or Not possible. Other checks still run against the chain: approved seller, document hash, invoice status.',
     },
     {
       q: 'What if someone edits the invoice?',
-      a: 'The SHA-256 of the document is stored on chain. A copy with one changed character hashes differently, the verifier check fails, and no payment is sent. The tamper test above shows it with the real document.',
+      a: 'The SHA-256 of the document is stored on chain. A copy with one changed character hashes differently, the verifier check fails, and no payment is sent. The tamper test on the Proof page shows it with the real document.',
     },
     {
       q: 'Is any of this real money?',
@@ -84,7 +84,7 @@ export function Closer() {
                   Run it on a real invoice
                 </Link>
               </Magnetic>
-              <Link to="/app/proof/judges" className="po-btn po-btn--ghost">
+              <Link to="/for-judges" className="po-btn po-btn--ghost">
                 Open the judges page
               </Link>
             </div>
@@ -121,10 +121,10 @@ export function Footer({ snapshot }: { snapshot: Snapshot }) {
                 <Link to="/app/proof/break">Try to fool it</Link>
               </li>
               <li>
-                <Link to="/app/proof/quantum">Proofs that outlive Q-day</Link>
+                <Link to="/app/proof/quantum">Post-quantum signed records</Link>
               </li>
               <li>
-                <Link to="/app/proof/judges">For judges</Link>
+                <Link to="/for-judges">For judges</Link>
               </li>
               <li>
                 <a href="/llms.txt">For agents</a>

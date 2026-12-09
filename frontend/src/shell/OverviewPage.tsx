@@ -10,7 +10,25 @@ import { activityOf, useAttacks, useRun, BASELINES, stamp, type ActivityRow } fr
 import { Kpi, Stamp, ThermalPrinter, VerifyLink } from './parts'
 import { MandateCaps } from './Mandate'
 import { HirePayOnce } from './Hire'
+import { useQuery } from '@tanstack/react-query'
+import { walletApi } from '../wallet/api'
 import './shell-pages.css'
+
+type StatsHead = { served_at?: string; generated_at?: string; headline?: { paid?: number; payables?: number } }
+
+/** App-made payments first, read live from /api/stats; automated test runs are kept apart, never added in. */
+function AppPayments() {
+  const q = useQuery({ queryKey: ['stats-headline'], queryFn: () => walletApi<StatsHead>('/api/stats'), staleTime: 120_000, retry: 1 })
+  const h = q.data?.headline
+  if (!h || h.paid == null) return null
+  const at = q.data?.served_at ?? q.data?.generated_at
+  return (
+    <p className="kpi-split" data-testid="kpi-split">
+      <b>{h.paid}</b> invoices paid once through the app and demo, out of <b>{h.payables}</b> made there. Automated test runs are counted apart.
+      {at ? <> <time dateTime={at}>{stamp(at)}</time></> : null} <Link className="sx-link" to="/app/proof">See every receipt</Link>
+    </p>
+  )
+}
 
 function cumulative(rows: ActivityRow[], kind: 'paid' | 'stopped'): number[] {
   // Oldest to newest, so the line reads left to right through the run.
@@ -56,11 +74,12 @@ export function OverviewPage() {
     <div className="ovw" data-testid="overview-s1">
       <Journey />
       <div className="kpis" data-testid="kpis">
-        <Kpi value={loaded ? paid.length : null} label="paid once" tone="ok" spark={{ values: cumulative(rows, 'paid'), label: 'Invoices paid, cumulative through the run' }} sub="each invoice paid exactly once" delay={0} testid="kpi-paid" />
+        <Kpi value={loaded ? paid.length : null} label="paid once" tone="ok" spark={{ values: cumulative(rows, 'paid'), label: 'Invoices paid, cumulative through the run' }} sub="in the latest agent run, each exactly once" delay={0} testid="kpi-paid" />
         <Kpi value={loaded ? stopped.length : null} label="stopped" tone="bad" spark={{ values: cumulative(rows, 'stopped'), label: 'Invoices stopped before any money moved, cumulative' }} sub="refused before any money moved" delay={0.06} testid="kpi-stopped" />
         <Kpi value={attacks.data ? attacks.data.passed : null} total={attacks.data?.total} label="attacks refused" spark={{ values: attacks.data ? [0, attacks.data.passed] : [0] , label: 'Attacks refused' }} href="/app/proof/judges#break-it" sub="live contract dry runs" delay={0.12} testid="kpi-attacks" />
         <Kpi value={base.payonce.scenarios_correct} total={base.payonce.scenarios} label="vs baselines" spark={{ values: [base.naive.scenarios_correct, base.wallet_binding.scenarios_correct, base.escrow_payout_hold.scenarios_correct, base.payonce.scenarios_correct], label: 'Scenarios right: naive, wallet binding, payout hold, PayOnce' }} href="/#baselines" sub={`payout-hold baseline ${base.escrow_payout_hold.scenarios_correct}/12`} delay={0.18} testid="kpi-baselines" />
       </div>
+      <AppPayments />
       <PqCard />
       <div className="ovw-main">
         <section className="sx-card" aria-labelledby="act-h">

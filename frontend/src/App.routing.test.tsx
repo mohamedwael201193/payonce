@@ -230,9 +230,9 @@ describe('legacy redirects', () => {
     expect(where()).toBe('/nope')
   })
 
-  it('/faq opens the landing FAQ', async () => {
+  it('/faq opens the FAQ on /how', async () => {
     renderAt('/faq')
-    await waitFor(() => expect(where()).toBe('/#faq'))
+    await waitFor(() => expect(where()).toBe('/how#faq'))
   })
 
   it('legacyPayTarget maps every tab once', () => {
@@ -266,15 +266,16 @@ describe('shell', () => {
     expect(within(screen.getByRole('navigation', { name: 'App' })).getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('judges stays inside the shell and the sidebar marks Proof as current and Ledger and attacks marks Judges', async () => {
+  it('judges stays inside the shell, the sidebar marks Proof as current and the one-row proof tabs mark Judges', async () => {
     renderAt('/app/proof/judges')
     await screen.findByRole('heading', { level: 1, name: 'For judges' })
     expect(screen.getByTestId('app-shell')).toBeInTheDocument()
     const nav = within(screen.getByRole('navigation', { name: 'App' }))
     expect(nav.getByRole('link', { name: 'Proof' })).toHaveAttribute('aria-current', 'page')
     expect(nav.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
-    const ledger = within(screen.getByTestId('ledger-nav'))
-    expect(ledger.getByRole('link', { name: 'Judges and attacks' })).toHaveAttribute('aria-current', 'page')
+    const tabs = within(screen.getByTestId('subtabs'))
+    expect(tabs.getByRole('link', { name: 'Judges' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('ledger-nav')).toBeNull()
   })
 })
 

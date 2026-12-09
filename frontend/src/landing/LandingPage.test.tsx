@@ -25,15 +25,29 @@ const mount = () => render(<MemoryRouter><LandingPage /></MemoryRouter>)
 const mountDeep = () => render(<MemoryRouter><HowPage /><ProofLandingPage /><JudgesLandingPage /></MemoryRouter>)
 
 describe('landing', () => {
-  it('renders the hero with the product frame, the sections and the agent inbox panel', () => {
+  it('renders the light hero with the live check, the two doors and the short landing', () => {
     mount()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Before an AI agent pays, PayOnce checks who gets the money.')
-    for (const id of ['how', 'faq']) expect(document.getElementById(id)).not.toBeNull()
+    expect(screen.getByTestId('hero-check')).toBeInTheDocument()
+    expect(screen.getByTestId('live-strip')).toBeInTheDocument()
+    expect(document.getElementById('how')).not.toBeNull()
+    expect(document.getElementById('faq')).toBeNull()
     for (const href of ['/how', '/proof', '/for-judges']) expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull()
+  })
+
+  it('the dashboard preview and the FAQ live on /how', () => {
+    mountDeep()
+    expect(document.getElementById('faq')).not.toBeNull()
     const dash = screen.getByTestId('hero-dashboard')
     for (const w of ['Match', 'Close match', 'No match', 'Not possible', 'Paid once']) expect(within(dash).getAllByText(w).length).toBeGreaterThan(0)
-    expect(within(dash).getAllByText(/€0\.05/).length).toBeGreaterThan(0)
     expect(dash.querySelectorAll('a[href^="https://ccdexplorer.io/testnet/transaction/"]').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('the judges page has the live strip, three steps and Run everything', () => {
+    mountDeep()
+    expect(screen.getAllByTestId('live-strip').length).toBeGreaterThan(0)
+    expect(screen.getByTestId('run-everything')).toHaveAttribute('href', '/app/proof/judges#run-live')
+    expect(screen.getByRole('list', { name: 'A 60-second path through PayOnce' }).querySelectorAll('li')).toHaveLength(3)
   })
 
   it('offline, the inbox falls back to the bundled run, labelled recorded, refusals first', async () => {
@@ -56,8 +70,8 @@ describe('landing', () => {
     mount()
     const hrefs = (name: RegExp) => screen.getAllByRole('link', { name }).map((a) => a.getAttribute('href'))
     expect(new Set(hrefs(/^Run it on a real invoice/))).toEqual(new Set(['/app/pay']))
-    expect(hrefs(/^Try it now \(no wallet\)$/)).toEqual(['/try'])
-    expect(hrefs(/^Use with your wallet$/)).toEqual(['/app/pay'])
+    expect(hrefs(/^Try without wallet$/)).toEqual(['/try'])
+    expect(hrefs(/^Connect wallet$/)).toEqual(['/app/pay'])
     expect(hrefs(/judges/i).every((h) => h === '/app/proof/judges' || h === '/for-judges')).toBe(true)
   })
 

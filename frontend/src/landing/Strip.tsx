@@ -15,7 +15,7 @@ export function Strip() {
         <div className="po-strip__grid">
           <div className="po-strip__copy">
             <p className="po-eyebrow">The third control · Verification of Payee + PayOnce PQ Bridge</p>
-            <h2 className="po-strip__h">Check who gets paid. Pay once. Keep a record that outlives Q-day.</h2>
+            <h2 className="po-strip__h">Check who gets paid. Pay once. Keep a record anyone can verify.</h2>
             <ol className="po-strip__ctl" aria-label="Three separate controls of one AI agent">
               <li><b>Identity</b><span>Who owns the agent</span><em>Agent Registry</em></li>
               <li><b>Signing key</b><span>Who controls its key</span><em>The agent’s account</em></li>
@@ -23,7 +23,7 @@ export function Strip() {
             </ol>
             <p className="po-strip__src">Concordium’s own framing (<a href="https://x.com/i/status/2128120025957740802" target="_blank" rel="noreferrer">2 Dec 2026</a>): “On Concordium, these don’t have to be the same party.” The first two are answered by the registry and the account. PayOnce answers the third.</p>
             <p className="po-strip__lead">
-              Your agent reads an invoice, asks the chain who really owns the receiving account, and pays only on a match. Each payment is then signed with two post-quantum signature families and anchored on Concordium, so the record of who was paid, and why, still holds when today’s signatures don’t.
+              Your agent reads an invoice, asks the chain who really owns the receiving account, and pays only on a match. Each payment record is then signed with two post-quantum signature families and its fingerprint is anchored on Concordium, so anyone can check who was paid, and why.
             </p>
           </div>
           <div className="po-strip__fig"><FlowFigure active={4} /></div>
@@ -34,7 +34,7 @@ export function Strip() {
           { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 + SLH-DSA, anchored on Concordium' },
           { k: 'Keys anchored', v: 'on chain', sub: <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">tx {KEY_ANCHOR_TX.slice(0, 10)}…</a>, tone: 'accent' },
         ]} />
-        <p className="po-strip__links"><Link to="/app/pay">Run it on a real invoice</Link> · <a href="/proof#baselines">See the 12 scenarios</a> · <Link to="/app/proof/quantum">Flip the Q-day switch</Link></p>
+        <p className="po-strip__links"><Link to="/app/pay">Run it on a real invoice</Link> · <a href="/proof#baselines">See the 12 scenarios</a> · <Link to="/app/proof/quantum">See the post-quantum record</Link></p>
       </div>
     </section>
   )

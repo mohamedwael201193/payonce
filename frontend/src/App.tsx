@@ -189,7 +189,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingRoute />} />
-      <Route path="/faq" element={<Navigate to={{ pathname: '/', hash: 'faq' }} replace />} />
+      <Route path="/faq" element={<Navigate to={{ pathname: '/how', hash: 'faq' }} replace />} />
       <Route path="/how" element={<HowPage />} />
       <Route path="/proof" element={<ProofLandingPage />} />
       <Route path="/for-judges" element={<JudgesLandingPage />} />

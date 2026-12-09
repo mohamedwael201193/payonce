@@ -26,14 +26,15 @@ const STEP_TO: Record<(typeof JOURNEY)[number]['key'], string> = {
 
 const STEP_ILLO = { connect: IlloWallet, check: IlloCheck, preview: IlloPreview, pay: IlloPayOnce, receipt: IlloReceipt } as const
 
-export function JourneyStepper({ doneUpTo, compact = false, earlierSteps = [] }: { doneUpTo: number; compact?: boolean; earlierSteps?: readonly string[] }) {
+export function JourneyStepper({ doneUpTo, compact = false, earlierSteps = [], numbered = false }: { doneUpTo: number; compact?: boolean; earlierSteps?: readonly string[]; numbered?: boolean }) {
   const still = useReducedMotion()
   return (
     <ol className={`jy-steps${compact ? ' jy-steps--compact' : ''}`} aria-label="Pay an invoice safely: steps" data-testid="journey-steps">
       {JOURNEY.map((s, i) => {
         const state = i < doneUpTo ? 'done' : i === doneUpTo ? 'next' : 'todo'
         const earlier = state === 'done' && s.key !== 'connect' && earlierSteps.includes(s.key)
-        const label = state === 'done' ? (earlier ? 'Earlier on this account' : 'Done') : state === 'next' ? 'Next' : 'Remaining'
+        // A visitor exploring without a wallet sees plain step numbers, not a locked queue.
+        const label = numbered ? `Step ${i + 1}` : state === 'done' ? (earlier ? 'Earlier on this account' : 'Done') : state === 'next' ? 'Next' : 'Remaining'
         return (
           <motion.li key={s.key} className={`jy-step is-${state}${earlier ? ' is-earlier' : ''}`} initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * i, duration: 0.35 }} aria-current={state === 'next' ? 'step' : undefined}>
             <span className="jy-dot jy-dot--illo" aria-hidden>{state === 'done' ? <Check size={16} strokeWidth={3} /> : (() => { const I = STEP_ILLO[s.key]; return <I size={34} /> })()}</span>
@@ -61,7 +62,6 @@ export function Journey() {
         </div>
         <IlloInvoiceShield size={170} className="jy__illo" />
       </div>
-      <JourneyStepper doneUpTo={journeyDoneUpTo(connected, progress.done)} earlierSteps={progress.earlier} />
       <div className="jy__entries">
         <Link to="/app/pay" className="jy-entry jy-entry--primary" data-testid="entry-wallet">
           <span className="jy-entry__icon" aria-hidden><Wallet size={22} /></span>
@@ -74,6 +74,7 @@ export function Journey() {
           <ArrowRight size={20} aria-hidden className="jy-entry__arrow" />
         </Link>
       </div>
+      <JourneyStepper doneUpTo={journeyDoneUpTo(connected, progress.done)} earlierSteps={progress.earlier} numbered={!connected && progress.done.length === 0} />
       <p className="jy__seller">
         <span>Selling to agents?</span>
         <Link to="/app/get-paid" className="sx-cta sx-cta--ghost" data-testid="entry-seller">Get verified so agents can pay you <ArrowRight size={16} aria-hidden /></Link>

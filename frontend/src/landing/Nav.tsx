@@ -1,14 +1,16 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { EASE_INOUT } from './bits'
 import { goTo } from './scroll'
+import './frontdoor.css'
 
-export const NAV_LINKS: readonly [string, string][] = [
-  ['How it works', '#how'],
-  ['Try a check', '#verdicts'],
+/** Top links. A `/#id` link scrolls in place on the landing and opens the landing elsewhere. `wide` links show from 1500 px up and always in the menu. */
+export const NAV_LINKS: readonly [string, string, ('wide' | undefined)?][] = [
+  ['How it works', '/how'],
+  ['Try a check', '/#try'],
   ['Proof', '/proof'],
-  ['Q-day', '/proof#quantum'],
+  ['Q-day', '/proof#quantum', 'wide'],
 ]
 
 export function Mark({ size = 30 }: { size?: number }) {
@@ -20,46 +22,52 @@ export function Mark({ size = 30 }: { size?: number }) {
   )
 }
 
-export function Nav() {
+function NavLink({ href, label, className, onDone }: { href: string; label: string; className?: string; onDone?: () => void }) {
+  const { pathname } = useLocation()
+  if (href.startsWith('/#')) {
+    const hash = href.slice(1)
+    return (
+      <Link to={href} className={className} onClick={(e) => { if (pathname === '/' && goTo(hash)) e.preventDefault(); onDone?.() }}>
+        {label}
+      </Link>
+    )
+  }
+  return <Link to={href} className={className} onClick={onDone}>{label}</Link>
+}
+
+/** The marketing header. Light routes get a solid white bar (`solid`); the landing starts clear over its light hero
+    and turns into a floating pill once you scroll. Ink text in both, so it reads on every page. */
+export function Nav({ solid = false }: { solid?: boolean }) {
   const { scrollY } = useScroll()
   const [pill, setPill] = useState(false)
   const [open, setOpen] = useState(false)
-  useMotionValueEvent(scrollY, 'change', (y) => setPill(y > 40))
-
-  const onAnchor = (href: string) => (e: React.MouseEvent) => {
-    if (goTo(href)) e.preventDefault()
-    setOpen(false)
-  }
+  useMotionValueEvent(scrollY, 'change', (y) => setPill(!solid && y > 40))
+  const close = () => setOpen(false)
 
   return (
     <>
       <motion.header
-        className={`po-nav${pill ? ' is-pill' : ''}`}
+        className={`po-nav po-nav--fd${pill ? ' is-pill' : ''}${solid ? ' is-solid' : ''}`}
         layout
         transition={{ type: 'spring', stiffness: 300, damping: 34 }}
       >
-        <a href="#top" className="po-nav__brand" onClick={onAnchor('#top')} aria-label="PayOnce, top of page">
+        <Link to="/" className="po-nav__brand" onClick={(e) => { if (location.pathname === '/' && goTo('#top')) e.preventDefault() }} aria-label="PayOnce, home">
           <Mark />
           <span>PayOnce</span>
-        </a>
+        </Link>
         <nav className="po-nav__links" aria-label="Sections">
-          {NAV_LINKS.map(([label, href]) => (
-            <a key={href} href={href} onClick={onAnchor(href)}>
-              {label}
-            </a>
+          {NAV_LINKS.map(([label, href, wide]) => (
+            <NavLink key={href} href={href} label={label} className={wide ? 'po-nav__wide' : undefined} />
           ))}
         </nav>
         <div className="po-nav__end">
-          <a href="/llms.txt" className="po-nav__judges" data-testid="nav-agents">
-            For agents
-            <small>llms.txt and tools</small>
-          </a>
-          <Link to="/app/proof/judges" className="po-nav__judges" data-testid="nav-judges">
+          <a href="/llms.txt" className="po-nav__judges po-nav__agents" data-testid="nav-agents">For agents</a>
+          <Link to="/for-judges" className="po-nav__judges" data-testid="nav-judges">
             <i aria-hidden />
             For judges
-            <small>Try to break it</small>
           </Link>
-          <Link to="/app" className="po-btn po-btn--solid po-btn--sm">
+          <Link to="/try" className="po-btn po-btn--ghost po-btn--sm po-nav__try" data-testid="nav-try">Try it</Link>
+          <Link to="/app" className="po-btn po-btn--solid po-btn--sm po-nav__app">
             Open the app
           </Link>
           <button
@@ -86,28 +94,15 @@ export function Nav() {
             transition={{ duration: 0.55, ease: EASE_INOUT }}
           >
             {NAV_LINKS.map(([label, href], i) => (
-              <motion.a
-                key={href}
-                href={href}
-                onClick={onAnchor(href)}
-                initial={{ y: 40, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.15 + i * 0.06 }}
-              >
-                {label}
-              </motion.a>
+              <motion.div key={href} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 + i * 0.06 }}>
+                <NavLink href={href} label={label} onDone={close} />
+              </motion.div>
             ))}
-            <Link to="/app/proof/judges" onClick={() => setOpen(false)}>
-              For judges · Try to break it
-            </Link>
-            <a href="/llms.txt" onClick={() => setOpen(false)} data-testid="nav-agents-sheet">
-              For agents · llms.txt and tools
-            </a>
-            <Link to="/app" onClick={() => setOpen(false)}>
-              Open the app
-            </Link>
-            <Link to="/app" className="po-btn po-btn--solid" onClick={() => setOpen(false)}>
-              Pay a live invoice
+            <Link to="/for-judges" onClick={close}>For judges</Link>
+            <a href="/llms.txt" onClick={close} data-testid="nav-agents-sheet">For agents</a>
+            <Link to="/app" onClick={close}>Open the app</Link>
+            <Link to="/try" className="po-btn po-btn--solid" onClick={close}>
+              Try without wallet
             </Link>
           </motion.div>
         )}

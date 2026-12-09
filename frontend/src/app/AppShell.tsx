@@ -16,7 +16,6 @@ import { useStatus } from '../shell/shellData'
 import './app.css'
 import { SECTIONS, sectionFor } from '../nav/sections'
 import { SubTabs } from '../nav/SubTabs'
-import { LedgerNav } from '../nav/LedgerNav'
 import './shell.css'
 
 function PageFallback() {
@@ -42,7 +41,7 @@ export const TITLES: [RegExp, string][] = [
   [/^\/app\/agents/, 'Run an agent'],
   [/^\/app\/proof\/vault/, 'Break the Vault'],
   [/^\/app\/proof\/quantum/, 'Proof · Quantum'],
-  [/^\/app\/proof\/ledger/, 'Ledger and attacks'],
+  [/^\/app\/proof\/ledger/, 'More proof'],
   [/^\/app\/proof\/judges/, 'Proof · Judges'],
   [/^\/app\/proof\/break/, 'Proof · Try to break it'],
   [/^\/app\/proof\/agent/, 'Proof · Agent run'],
@@ -186,7 +185,7 @@ function AppShellInner() {
           {OWN_H1.test(pathname) ? null : <header className="sx-head">
               <h1 className="sx-head__title">{title}</h1>
             </header>}
-          <div className="sx-tabs"><SubTabs />{/^\/app\/proof\/(judges|break|agent|census|age)/.test(pathname) ? <LedgerNav /> : null}</div>
+          <div className="sx-tabs"><SubTabs /></div>
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
               <Outlet />

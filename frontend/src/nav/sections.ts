@@ -34,10 +34,11 @@ export const SECTIONS: Section[] = [
     id: 'proof', to: '/app/proof', label: 'Proof', icon: Receipt, match: /^\/app\/proof(\/|$)/,
     tabs: [
       { to: '/app/proof', label: 'Receipts' },
-      { to: '/app/proof/vault', label: 'Break the Vault' },
-      { to: '/app/proof/quantum', label: 'Quantum' },
+      { to: '/app/proof/judges', label: 'Judges', also: [/^\/app\/proof\/break/] },
+      { to: '/app/proof/quantum', label: 'Post-quantum' },
       { to: '/app/proof/history', label: 'History witness' },
-      { to: '/app/proof/ledger', label: 'Ledger and attacks', also: [/^\/app\/proof\/(judges|break|agent|census|age)/] },
+      { to: '/app/proof/agent', label: 'Agent run' },
+      { to: '/app/proof/ledger', label: 'More proof', also: [/^\/app\/proof\/(vault|census|age)/] },
     ],
   },
 ]
