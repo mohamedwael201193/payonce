@@ -4,7 +4,9 @@
 //   GET /api/mainnet/book                 live reads: config, payee binding, payable #1, registry agent #5729, contract balance
 //   GET /api/mainnet/tx/:hash             mainnet transaction status (wallet-proxy), for the site's wallet flow
 //   POST /api/mainnet/pay/check {payer}   the co-signer gate, read-only: mainnet registry + book reads and a pay_ccd dry run
-import { AccountAddress, BlockHash, CcdAmount, ContractAddress, Energy, Parameter, ReceiveName } from '@concordium/web-sdk';
+import { AccountAddress, BlockHash, CcdAmount, ContractAddress, Energy, Parameter, ReceiveName, VerifiablePresentationV1 } from '@concordium/web-sdk';
+import { createVopService, VopError } from './vop-service.mjs';
+import { kvGet, kvPut } from './store.mjs';
 import { mainnetGrpc } from './vop-mainnet.mjs';
 import { getConfigV3, getPayableV3, getPayeeRecord, serPayableKey, bookAt } from './vop-chain.mjs';
 import { parseAgentOf } from './badge-only.mjs';
@@ -31,6 +33,37 @@ export const MAINNET_BOOK = Object.freeze({
   instance_url: 'https://ccdexplorer.io/mainnet/instance/10115/0',
 });
 const BOOK = bookAt(10115, 0);
+
+/** Verify a V1 presentation with the MAINNET node (retries the node's busy answers; 'transient' is not a verdict). */
+export async function verifyPresentationMainnet({ version, presentation }, { grpc = mainnetGrpc } = {}) {
+  if (version === 'v0') return { ok: false, reason: 'mainnet accepts V1 presentations' };
+  let pres;
+  try { pres = VerifiablePresentationV1.fromJSON(presentation); } catch (e) { return { ok: false, reason: `malformed V1 presentation (${String(e?.message ?? e).slice(0, 80)})` }; }
+  let last = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await VerifiablePresentationV1.verifyWithNode(pres, grpc(), 'Mainnet');
+      if (r?.type === 'success') return { ok: true };
+      last = { ok: false, reason: String(r?.error?.message ?? r?.error ?? 'node verification failed').slice(0, 200) };
+    } catch (e) { last = { ok: false, reason: String(e?.message ?? e).slice(0, 200) }; }
+    if (!/429|UNAVAILABLE|RESOURCE_EXHAUSTED|ECONNRESET|ETIMEDOUT/.test(last.reason)) return last;
+    await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+  }
+  return { ...last, transient: true };
+}
+
+/** check_payee against the mainnet payee book <10115,0>: same service and decision function as testnet. */
+export const mainnetVop = createVopService({ grpc: async () => mainnetGrpc(), kv: { get: kvGet, put: kvPut }, verifyPresentation: verifyPresentationMainnet, network: 'Mainnet', book: BOOK });
+
+/** The book answer when the payee has a record in the mainnet book; null otherwise (the identity check answers). */
+export async function mainnetBookCheck(input, { grpc = mainnetGrpc } = {}) {
+  const payee = String(input?.payee ?? ''); const seller = String(input?.seller || payee);
+  if (!ADDR.test(payee) || !ADDR.test(seller)) return null;
+  const rec = await getPayeeRecord(grpc(), seller, payee, BOOK).catch(() => null);
+  if (!rec) return null;
+  const r = await mainnetVop.check({ ...input, seller, payee });
+  return { ...r, network: 'mainnet', mode: 'payee_book', book: MAINNET_BOOK.contract };
+}
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50,51}$/;
 const canon = (a) => Buffer.from(AccountAddress.fromBase58(a).decodedAddress).subarray(0, 29).toString('hex');
 const json = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? x.toString() : x)));
@@ -145,6 +178,12 @@ export function mainnetBookRoutes({ sendJson, readBody, hitWindow = null, client
     try { return await fn(req, res, m); } catch { return sendJson(res, 502, { error: 'mainnet_unavailable', message: 'The mainnet read did not answer just now. Try again.' }); }
   };
   return [
+    ['POST', /^\/api\/mainnet\/vop\/proof$/, safe(async (req, res) => {
+      if (await limited(req, res)) return;
+      const body = await readBody(req, 64 * 1024).catch(() => null);
+      try { return sendJson(res, 200, await mainnetVop.submitProof({ ...(body ?? {}), version: 'v1' })); }
+      catch (e) { if (e instanceof VopError) return sendJson(res, e.status, { error: e.code, message: e.message }); throw e; }
+    })],
     ['GET', /^\/api\/mainnet\/book$/, safe(async (req, res) => sendJson(res, 200, await mainnetBook()))],
     ['GET', /^\/api\/mainnet\/tx\/([0-9a-fA-F]{64})$/, safe(async (req, res, m) => { if (await limited(req, res)) return; const r = await cachedTx(m[1]); return sendJson(res, r.status, r.body); })],
     ['POST', /^\/api\/mainnet\/pay\/check$/, safe(async (req, res) => { if (await limited(req, res)) return; const b = await readBody(req, 4 * 1024).catch(() => ({})); const r = await cachedPayCheck(b?.payer); return sendJson(res, r.status, r.body); })],

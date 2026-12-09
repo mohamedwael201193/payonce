@@ -51,6 +51,7 @@ export const MAINNET_ROUTES = Object.freeze([
   'GET /api/mainnet/book',
   'GET /api/mainnet/pay/check?payer=<account>',
   'GET /api/mainnet/tx/<hash>',
+  'POST /api/mainnet/vop/proof {payee, presentation}',
   'GET /api/vop/check?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/check-payee?network=mainnet&payee=<account>&name=<invoice payee name>',
   'GET /api/history?network=mainnet',

@@ -116,6 +116,7 @@ import { grpc as chainGrpc } from './chain-v2.mjs';
 import { createPayeeCards } from './payee-card.mjs';
 import { badgeKind, badgeSvg } from './badge-svg.mjs';
 import { checkMainnet } from './vop-mainnet.mjs';
+import { mainnetBookCheck } from './mainnet-book.mjs';
 import { loadCensus } from './census.mjs';
 import { loadAndVerify } from './census-verify.mjs';
 import { createAnchorService, AnchorError } from './vop-anchor.mjs';
@@ -600,7 +601,7 @@ async function demoRun() {
 
 /** network=mainnet -> mainnet identity check; anything else -> the testnet v3 check. */
 const isMainnet = (v) => String(v ?? '').toLowerCase() === 'mainnet';
-const runCheck = async (input) => (isMainnet(input?.network) ? checkMainnet(input) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
+const runCheck = async (input) => (isMainnet(input?.network) ? ((await mainnetBookCheck(input)) ?? checkMainnet(input)) : withPq(logCheck(await (isDemoBook(input?.book) ? vopDemo.check(input) : vop.check(input)), input), input?.payee, input?.require_pq));
 const previewSvc = createPreview({
   client: () => retryingReads(vClient()), book: DEMO_V3, seller: OWNER_ADDRESS, token: OWNER_TOKEN,
   check: (input) => { const i = { ...input, book: 'demo' }; return cachedCheck('vop-check', i, () => runCheck(i)); }, // same book as the dry runs: the v3 demo book
