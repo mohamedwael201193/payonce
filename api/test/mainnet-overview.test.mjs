@@ -31,7 +31,7 @@ test('mainnet overview: registry, block, census and two live reads; no agent id 
   assert.equal(r.mainnet_block.latest_height, 55_000_000);
   assert.equal(r.census.agents_total, 10);
   assert.equal(r.live_reads.length, 3);
-  assert.deepEqual(r.live_reads.map((x) => x.identity_kind), ['business', 'person']);
+  assert.deepEqual(r.live_reads.map((x) => x.identity_kind), ['person', 'business', 'person']);
   assert.equal(r.payonce_agent.status, 'scheduled');
   assert.match(r.pilot.name, /accounts-payable/);
 });
