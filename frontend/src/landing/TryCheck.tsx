@@ -1,5 +1,6 @@
 // The 60-second judge path and the one-click check, right under the hero.
 // TryCheck calls the real API (GET /api/p/:account/check): no canned result, and an honest error when it cannot be reached.
+import { brandName } from '../lib/brand'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -9,7 +10,7 @@ import { EASE, Rise } from './bits'
 import { FigLens, VerdictGlyph } from '../design/Figures'
 import { spotMove } from '../design/spot'
 import { Term } from '../design/Term'
-import { ClaimNudge } from './ClaimNudge'
+import { VerdictNext } from './ClaimNudge'
 import { WalletApiError } from '../wallet/api'
 
 /** The PayOnce demo seller: bound on the v3 demo book, registered name "PayOnce Labs" (a labelled testnet stand-in). */
@@ -147,7 +148,7 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
               <h3>{out.word}: <span>{out.line}</span></h3>
               {st.r.verdict === 'NO_MATCH' || st.r.verdict === 'CLOSE_MATCH' ? (
                 <dl className="po-try__cmp" data-testid="try-compare">
-                  <div><dt>On the invoice</dt><dd>{st.name}</dd></div>
+                  <div><dt>On the invoice</dt><dd>{brandName(st.name)}</dd></div>
                   <div><dt>Registered name</dt><dd>{st.r.verified_name ?? payee.registered}</dd></div>
                 </dl>
               ) : null}
@@ -156,7 +157,7 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
                 {payee.real && !st.r.standin ? <> The name comes from a zero-knowledge proof issued by <Term k="idp">Test IDP (Business)</Term>, anchored on chain.</> : null}{' '}
                 <Link to={`/p/${ACC}?name=${encodeURIComponent(st.name)}`}>Open this payee ↗</Link>
               </p>
-              {st.r.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
+              <VerdictNext verdict={st.r.verdict} />
               {st.r.standin ? <p className="po-try__foot" data-testid="try-standin">* <Term k="standin">PayOnce test name</Term>: a test name on testnet.</p> : null}
             </div>
           </motion.div>

@@ -11,3 +11,12 @@ export function ClaimNudge({ className = '' }: { className?: string }) {
     </p>
   )
 }
+
+/** What to do next, by verdict: claim only where no name is bound; a name that does not match is a fix on the invoice side. */
+export function VerdictNext({ verdict }: { verdict: string | null | undefined }) {
+  if (verdict === 'UNVERIFIED') return <ClaimNudge />
+  if (verdict === 'NO_MATCH' || verdict === 'CLOSE_MATCH' || verdict === 'MISMATCH') {
+    return <p className="po-claim-nudge po-claim-nudge--check" data-testid="check-invoice-name"><b>Check the name on the invoice.</b> The account is bound to a different name, so the payment is held until the invoice and the registered name agree.</p>
+  }
+  return null
+}

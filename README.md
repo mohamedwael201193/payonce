@@ -126,7 +126,7 @@ Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/contr
 | What | Live value | Source |
 | --- | --- | --- |
 | Dry-run catalogue (40 attacks, node dry runs on the real contract) | **40/40** refused with the expected code, 18 distinct chain refusal codes | [/api/proof/attacks](https://payonce-api-n98a.onrender.com/api/proof/attacks) · 9 Dec 2026, 10:32 Cairo (UTC+2) |
-| Wrong-payee payments in 36 executed runs | **PayOnce 0** · next best policy 3 · naive agent 30 | [baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3 |
+| Wrong-payee decisions in 36 executed baseline decisions | **PayOnce 0** · next best policy 3 · naive agent 30 | [baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3, decision only (no payment sent) |
 | Scenarios decided right, of 12 | **PayOnce 12/12** · business-owner gate 9/12 · escrow + payout hold 8/12 · wallet binding 4/12 · naive 2/12 | `node api/scripts/baselines.mjs` |
 | False MATCH under impostor load | **0 false MATCH, 0 false payable** in 1,011 impostor checks | [/api/proof/false-green](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
 | PQ History Witness | **2 signed roots**, newest covers 27,662 ledger entries, anchored ([`5a532fe9…`](https://ccdexplorer.io/testnet/transaction/5a532fe908d27f7c8305070942cf72ecfd6ed06d723e221d0126b92620f60680)) | [/api/history/roots](https://payonce-api-n98a.onrender.com/api/history/roots) · 9 Dec 2026, 09:50 Cairo (UTC+2) |

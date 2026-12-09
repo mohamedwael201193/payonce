@@ -2,7 +2,7 @@
 // latest run (searchable). Middle: the selected one's verdict stamp, its animated checklist and "Check it live"
 // (a fresh /api/check-payee read) with a preview of what the contract will do. Right: the thermal printer.
 // Below: the guided path with your wallet (the existing wizard and the /claim company checklist).
-import { ClaimNudge } from '../landing/ClaimNudge'
+import { VerdictNext } from '../landing/ClaimNudge'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -171,7 +171,7 @@ export function CheckPage() {
                   : <Stamp key={selected.key} text={stampText} tone={tone} size="lg" />}
               </div>
               {live.s === 'done' && live.v ? <p className="chk-line" data-testid="live-line">{headlineFor(live.v)}</p> : selected.reason ? <p className="chk-line">{selected.reason}</p> : null}
-              {live.s === 'done' && live.v?.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
+              <VerdictNext verdict={live.v?.verdict} />
               <Checklist rows={rowsForList} keyId={`${selected.key}-${live.s}`} />
               <div className="chk-actions">
                 {selected.seller ? (

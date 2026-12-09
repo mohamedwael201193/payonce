@@ -3,6 +3,7 @@
 // book <13173,0>. First paint uses the last recorded answers so the frame is complete; the table date (and evidence
 // prefixes) then follow the live API checked_at. The payments are the latest buyer-agent run from GET /api/demo/run
 // (live when the API answers, else the bundled recording of a real v3 run). Nothing animates in: it is painted complete on first frame.
+import { utcStamp } from '../lib/utc'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Mark } from './Nav'
@@ -31,19 +32,8 @@ export const HERO_CHECKS: { name: string; account: string; outcome: Outcome; evi
 ]
 
 function formatCairo(iso: string): string | null {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Cairo',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(d)
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  return `${get('day')} ${get('month')} ${get('year')}, ${get('hour')}:${get('minute')} Africa/Cairo`
+  const t = utcStamp(iso, { year: true })
+  return t || null
 }
 
 function useHeroChecks() {

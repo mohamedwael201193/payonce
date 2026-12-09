@@ -1,3 +1,4 @@
+import { utcClock } from '../lib/utc'
 import { markJourney } from '../shell/journeyProgress'
 // /app first: an overview, then the actions. A first visit sees "Start here" with three paths, the books,
 // the checks it ran and the agent's real payments; the guided wizard is entered on purpose, never restored mid-way.
@@ -100,7 +101,7 @@ export function Overview({ acct, done, next, claim, proofKind, checks, onStart }
                 <li key={c.at}>
                   <VerdictGlyph kind={glyphOf(c.verdict)} size={22} />
                   <span><b>{VERDICT_WORD[c.verdict]}</b><small>“{c.name}” to {midTruncate(c.to, 5, 4)}</small>{c.earlier ? <small data-testid="check-earlier">Earlier on this account</small> : null}</span>
-                  <time dateTime={c.at}>{new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+                  <time dateTime={c.at}>{utcClock(c.at)}</time>
                 </li>
               ))}
             </ul>

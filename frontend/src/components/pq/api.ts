@@ -1,3 +1,4 @@
+import { utcStamp } from '../../lib/utc'
 import { API } from '../../docs/data'
 
 export async function getJson<T>(path: string, init?: RequestInit, ms = 25000): Promise<T> {
@@ -20,6 +21,5 @@ export async function getJson<T>(path: string, init?: RequestInit, ms = 25000): 
 export function localTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const s = d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })
-  return s
+  return utcStamp(d, { seconds: true })
 }

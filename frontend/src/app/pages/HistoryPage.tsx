@@ -1,6 +1,7 @@
 // /app/proof/history: the PayOnce History Witness. Post-quantum signed RFC 6962 roots over every PayOnce record, each
 // embedding the last finalized Concordium block, chained and anchored. A second, application-level witness to the blocks
 // our agents relied on, complementary to Concordium's planned PQC Attestation Layer (January 2027).
+import { utcStamp } from '../../lib/utc'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -114,7 +115,7 @@ export function HistoryPage() {
         <div className="pq2-card__top">
           <div>
             <h2 id="hw-verify" className="pq2-h2">{full.data ? <>Root {full.data.n}: {full.data.tree_size.toLocaleString('en-US')} records, block {Number(full.data.checkpoint.height).toLocaleString('en-US')}</> : 'Loading the latest signed root…'}</h2>
-            {full.data ? <p className="pq2-sub">Issued {new Date(full.data.issued_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} ({full.data.trigger === 'pay' ? 'after a payment' : 'hourly'}) · Merkle root <span className="pq2-mono">{short(full.data.merkle_root)}</span>{full.data.anchor?.tx_hash ? <> · anchor <a className="pq2-mono" href={EXPLORER + full.data.anchor.tx_hash} target="_blank" rel="noreferrer">{short(full.data.anchor.tx_hash)}</a></> : null}</p> : null}
+            {full.data ? <p className="pq2-sub">Issued {utcStamp(full.data.issued_at, { year: true })} ({full.data.trigger === 'pay' ? 'after a payment' : 'hourly'}) · Merkle root <span className="pq2-mono">{short(full.data.merkle_root)}</span>{full.data.anchor?.tx_hash ? <> · anchor <a className="pq2-mono" href={EXPLORER + full.data.anchor.tx_hash} target="_blank" rel="noreferrer">{short(full.data.anchor.tx_hash)}</a></> : null}</p> : null}
           </div>
         </div>
         {v ? (
@@ -161,7 +162,7 @@ export function HistoryPage() {
             <li key={r.n} className={r.n === chosen ? 'is-chosen' : ''}>
               <button type="button" onClick={() => setPick(r.n)} aria-pressed={r.n === chosen}>
                 <b>Root {r.n}</b>
-                <span>{new Date(r.issued_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })} · {r.trigger === 'pay' ? 'after a payment' : 'hourly'}</span>
+                <span>{utcStamp(r.issued_at)} · {r.trigger === 'pay' ? 'after a payment' : 'hourly'}</span>
                 <span>{r.tree_size.toLocaleString('en-US')} records · block {Number(r.checkpoint.height).toLocaleString('en-US')}</span>
                 <span className={`hw-state is-${r.anchor?.state ?? 'none'}`}>{r.anchor?.state === 'finalized' ? 'anchored' : r.anchor?.state === 'sent' ? 'anchor sent' : r.anchor?.state ?? 'no anchor'}</span>
               </button>

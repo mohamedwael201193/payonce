@@ -36,7 +36,7 @@ export function HeadToHead({ compact = false }: { compact?: boolean }) {
         ))}
       </div>
       <p className="h2h__line">Onboarding a supplier once is not checking this invoice.</p>
-      <p className="h2h__note">{baselines.repeats} live repeats per scenario on Concordium testnet. <a href={compact ? '/proof#baselines' : '#baselines'}>All 12 scenarios and every baseline</a>.</p>
+      <p className="h2h__note">{baselines.repeats} executed decisions per scenario, decision only (no payment is sent), read against Concordium testnet. <a href={compact ? '/proof#baselines' : '#baselines'}>All 12 scenarios and every baseline</a>.</p>
     </section>
   )
 }

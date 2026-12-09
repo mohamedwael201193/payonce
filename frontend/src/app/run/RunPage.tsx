@@ -519,7 +519,7 @@ function RunOverview({ step, paid }: { step: number; paid: boolean }) {
       <div className="rn-overview__fig"><FlowFigure active={paid ? 5 : STATION[step] ?? 0} /></div>
       <StatTiles items={[
         { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `next best ${s.business_owner.scenarios_correct}/12`, tone: 'ok' },
-        { k: 'Wrong-payee payments', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} live runs`, tone: 'ok' },
+        { k: 'Wrong-payee decisions', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} executed baseline decisions`, tone: 'ok' },
         { k: 'Verdict ledger', v: head.data ? `#${head.data.head.seq}` : '…', sub: head.data?.signed_as_of ? `hash-chained; signed and anchored as of #${head.data.signed_as_of.seq}` : 'hash-chained, anchored' },
         { k: 'PQ records', v: pq.data ? String(pq.data.items.length) : '…', sub: <Link to="/app/proof/quantum">latest, verify in browser</Link>, tone: 'accent' },
       ]} />

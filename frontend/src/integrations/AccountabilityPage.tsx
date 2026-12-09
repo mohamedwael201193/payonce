@@ -1,5 +1,6 @@
 // /accountability and /accountability/:tx: the who-did-what chain for one payment, read live from the chain,
 // the registry and the post-quantum signed ledger. GET /api/accountability/:tx
+import { utcStamp } from '../lib/utc'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useDocumentTitle } from '../app/hooks'
@@ -48,7 +49,7 @@ export function AccountabilityPage() {
             <h2>The transaction</h2>
             <dl className="ig-kv">
               <dt>Hash</dt><dd><a href={d.chain?.explorer ?? explorer('testnet', tx)} target="_blank" rel="noreferrer"><code>{short(tx, 10)}</code></a> <Pill ok={d.chain?.outcome === 'success'}>{d.chain?.outcome ?? 'unknown'}</Pill></dd>
-              <dt>Block</dt><dd>{d.chain?.block?.height ?? '–'} {d.chain?.block?.time ? `· ${new Date(d.chain.block.time).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC` : ''}</dd>
+              <dt>Block</dt><dd>{d.chain?.block?.height ?? '–'} {d.chain?.block?.time ? `· ${utcStamp(d.chain.block.time, { seconds: true, year: true })}` : ''}</dd>
               <dt>Payer</dt><dd><code>{d.payer ?? '–'}</code></dd>
               <dt>Payee</dt><dd><code>{d.payee ?? '–'}</code></dd>
               <dt>Amount</dt><dd>{d.amount_micro != null ? `${(Number(d.amount_micro) / 1e6).toFixed(6)} CCD` : '–'}</dd>

@@ -30,7 +30,7 @@ export function Strip() {
         </div>
         <StatTiles items={[
           { k: 'Scenarios right', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive ${s.naive.scenarios_correct}/12 · wallet binding ${s.wallet_binding.scenarios_correct}/12 · business owner ${s.business_owner.scenarios_correct}/12 · payout hold ${s.escrow_payout_hold.scenarios_correct}/12`, tone: 'ok' },
-          { k: 'Wrong-payee payments', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} live runs (naive agent: ${s.naive.paid_wrong_payee})`, tone: 'ok' },
+          { k: 'Wrong-payee decisions', v: String(s.payonce.paid_wrong_payee), sub: `in ${s.payonce.runs} executed baseline decisions (naive agent: ${s.naive.paid_wrong_payee})`, tone: 'ok' },
           { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 + SLH-DSA, anchored on Concordium' },
           { k: 'Keys anchored', v: 'on chain', sub: <a href={EXPLORER + KEY_ANCHOR_TX} target="_blank" rel="noreferrer">tx {KEY_ANCHOR_TX.slice(0, 10)}…</a>, tone: 'accent' },
         ]} />

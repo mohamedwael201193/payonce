@@ -405,3 +405,8 @@ body {
   main pre { max-width: 100%; }
   main .po-btn, main button { max-width: 100%; white-space: normal; }
 }
+
+.ds-skel { display: inline-block; vertical-align: middle; width: 9rem; height: 1em; border-radius: 6px; background: linear-gradient(90deg, #dfe3ee 25%, #eef0f7 50%, #dfe3ee 75%); background-size: 200% 100%; animation: ds-skel 1.2s ease-in-out infinite; }
+.ds-skel--h1 { width: min(70%, 18rem); height: 1.1em; }
+@keyframes ds-skel { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+@media (prefers-reduced-motion: reduce) { .ds-skel { animation: none } }

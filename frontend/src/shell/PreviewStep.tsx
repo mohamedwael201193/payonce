@@ -1,7 +1,8 @@
 // "Preview before you pay": one step that asks GET /api/vop/preview for the verdict AND what the v3 demo book would do
 // (node dry runs), plus the decision (pay | pay_after_acknowledgment | person_decides | do_not_pay | retry).
 // Nothing is signed or sent. The same answer is available to agents as the MCP tool preview_payment.
-import { ClaimNudge } from '../landing/ClaimNudge'
+import { brandName } from '../lib/brand'
+import { VerdictNext } from '../landing/ClaimNudge'
 import { useState } from 'react'
 import { useWallet } from '../wallet/WalletContext'
 import { Link } from 'react-router-dom'
@@ -48,13 +49,13 @@ export function PreviewStep({ seller, payee, name, examples, title = 'Preview be
       ) : null}
       <div className="pvstep__grid">
         <div className="pvstep__verdict">
-          <p className="pv__k">Verdict for “{n ?? '…'}”</p>
+          <p className="pv__k">Verdict for “{n ? brandName(n) : <i className="ds-skel" aria-label="Loading" />}”</p>
           {q.isError ? <p className="pv__t">The preview could not be read right now. <button type="button" className="sx-link" onClick={() => void q.refetch()}>Retry</button></p>
             : !d ? <p className="pv__t">Asking the contract, as a dry run…</p>
               : <><div className="pvstep__stamp"><Stamp key={d.verdict + (n ?? '')} text={VERDICT_WORD[d.verdict] ?? d.verdict} tone={d.verdict === 'MATCH' ? 'ok' : d.verdict === 'CLOSE_MATCH' ? 'warn' : d.verdict === 'NO_MATCH' ? 'bad' : 'neutral'} /></div>
                 {dec ? <p className={`pvstep__dec is-${dec.tone}`} data-testid="preview-decision"><span>Decision</span> <b>{dec.label}</b></p> : null}
                 {d.why ? <p className="pv__s">{d.why}</p> : null}
-                {d.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}</>}
+                <VerdictNext verdict={d.verdict} /></>}
         </div>
         <div className="pvstep__runs">
           <p className="pv__k">What the contract would do</p>

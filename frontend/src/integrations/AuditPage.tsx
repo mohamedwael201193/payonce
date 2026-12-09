@@ -33,8 +33,8 @@ function Agents() {
                       <td><Pill ok={a.badge?.valid}>{a.badge?.valid ? 'valid' : 'check'}</Pill></td>
                       <td>{five}/{(a.five_checks ?? []).length}</td>
                       <td>{card.filter((c: J) => c.status === 'ok').length}/{card.length}</td>
-                      <td>{ends.filter((c: J) => c.status === 'ok').length}/{ends.length}</td>
-                      <td>{RESULT[a.result] ?? a.result}</td>
+                      <td>{ends.length === 0 ? <span data-testid="no-endpoints">No endpoints to check</span> : `${ends.filter((c: J) => c.status === 'ok').length}/${ends.length}`}</td>
+                      <td>{a.result === 'ok' && ends.length === 0 ? 'registry and card checks pass · no endpoints to check' : (RESULT[a.result] ?? a.result)}</td>
                     </tr>
                   )
                 })}

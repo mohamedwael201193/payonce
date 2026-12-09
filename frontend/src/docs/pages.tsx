@@ -132,7 +132,7 @@ export const PAGES: DocPage[] = [
         <ul>
           <li>Every attack in the live catalogue refused with the expected answer (live count): {API('/api/proof/attacks')}</li>
           <li>0 false MATCH in 1,060 impostor checks: {API('/api/proof/false-green')}</li>
-          <li>Executed baselines: PayOnce 12/12 scenarios, 0 wrong-payee payments in 36 runs.</li>
+          <li>Executed baselines: PayOnce 12/12 scenarios, 0 wrong-payee decisions in 36 executed baseline decisions (decision only, no payment sent).</li>
         </ul>
       </>
     ),

@@ -1,7 +1,8 @@
 // /try: the no-wallet interactive tour. The checks here are live testnet checks through the PayOnce API
 // (GET /api/check-payee and GET /api/vop/preview); attack and baseline numbers come from the live scorecard
 // and the recorded baselines. The tour ends at the door to the real wallet product.
-import { useState, useRef } from 'react'
+import { brandName } from '../lib/brand'
+import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react'
@@ -17,7 +18,7 @@ import { HeadToHead } from '../landing/HeadToHead'
 import baselines from '../landing/baselines.json'
 import { IlloReceipt } from '../design/Illos'
 import { PqTourVerify } from './PqTourVerify'
-import { ClaimNudge } from '../landing/ClaimNudge'
+import { VerdictNext } from '../landing/ClaimNudge'
 import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
@@ -47,7 +48,7 @@ function Chips({ pick, setPick }: { pick: number; setPick: (n: number) => void }
   )
 }
 
-function LiveVerdicts({ pick, setPick }: { pick: number; setPick: (n: number) => void }) {
+function LiveVerdicts({ pick, setPick, onPending }: { pick: number; setPick: (n: number) => void; onPending: (b: boolean) => void }) {
   const ex = PREVIEW_EXAMPLES[pick]
   const q = useQuery({
     queryKey: ['try-check', ex.payee, ex.name],
@@ -56,6 +57,8 @@ function LiveVerdicts({ pick, setPick }: { pick: number; setPick: (n: number) =>
     retry: 1,
   })
   const c = q.data as CheckPayee | undefined
+  const waiting = !c && !q.isError
+  useEffect(() => { onPending(waiting); return () => onPending(false) }, [waiting, onPending])
   return (
     <div className="tt-live" data-testid="try-verdicts">
       <Chips pick={pick} setPick={setPick} />
@@ -69,17 +72,19 @@ function LiveVerdicts({ pick, setPick }: { pick: number; setPick: (n: number) =>
               <ul className="tt-checks">
                 {(c.checks ?? []).filter((x) => !/stand-?in|not proven/i.test(x.detail || '')).slice(0, 5).map((x) => <li key={x.id} className={x.ok ? 'is-ok' : 'is-no'}>{x.detail || x.id}</li>)}
               </ul>
-              {c.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
+              <VerdictNext verdict={c.verdict} />
             </>}
       </div>
     </div>
   )
 }
 
-function LivePreview({ pick, setPick }: { pick: number; setPick: (n: number) => void }) {
+function LivePreview({ pick, setPick, onPending }: { pick: number; setPick: (n: number) => void; onPending: (b: boolean) => void }) {
   const ex = PREVIEW_EXAMPLES[pick]
   const q = useContractPreview(DEMO_ACCOUNT, ex.payee, ex.name, { payer: PREVIEW_PAYER })
   const d = q.data
+  const waiting = !d && !q.isError
+  useEffect(() => { onPending(waiting); return () => onPending(false) }, [waiting, onPending])
   const dk = d ? decisionKey(d) : undefined
   const dec = dk ? DECISION[dk] : null
   return (
@@ -87,11 +92,11 @@ function LivePreview({ pick, setPick }: { pick: number; setPick: (n: number) => 
       <Chips pick={pick} setPick={setPick} />
       <div className="tt-two">
         <div className="tt-answer">
-          <p className="tt-k">Verdict for “{ex.name}”</p>
+          <p className="tt-k">Verdict for “{brandName(ex.name)}”</p>
           {d ? <div className="tt-stamp"><Stamp key={d.verdict + pick} text={WORD[d.verdict] ?? d.verdict} tone={toneOf(d.verdict)} /></div> : <p className="tt-wait">Asking the contract, as a dry run…</p>}
           {dec ? <p className={`pvstep__dec is-${dec.tone}`}><span>Decision</span> <b>{dec.label}</b></p> : null}
           {d?.why ? <p className="tt-why">{d.why}</p> : null}
-          {d?.verdict === 'UNVERIFIED' ? <ClaimNudge /> : null}
+          <VerdictNext verdict={d?.verdict} />
         </div>
         <div className="tt-answer">
           <p className="tt-k">What the contract would do</p>
@@ -127,22 +132,44 @@ export function TryTour() {
   // One invoice runs through the story: chapter 2 and chapter 3 show the same name, so the verdicts never contradict each other.
   const [pick, setPick] = useState(0)
   const [busy, setBusy] = useState(false)
+  // True while this chapter's live check has not answered: Next stays locked until its result is on screen.
+  const [checking, setChecking] = useState(false)
+  const lastClick = useRef(0)
   const ch = CHAPTERS[i]
   const lock = useRef(0)
   const go = (n: number) => {
     const next = Math.max(0, Math.min(CHAPTERS.length - 1, n))
     if (next === i || busy) return
+    if (next > i && checking) return
+    const now = Date.now()
+    if (now - lastClick.current < 300) return
+    lastClick.current = now
     if (still) { setI(next); return }
     const token = ++lock.current
     setBusy(true)
     setI(next)
     window.setTimeout(() => { if (lock.current === token) setBusy(false) }, 400)
   }
+  // Enter anywhere that is not a control behaves exactly like the Next button (same lock, same debounce).
+  const goRef = useRef(go)
+  goRef.current = go
+  const iRef = useRef(i)
+  iRef.current = i
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.defaultPrevented) return
+      const t = e.target as HTMLElement | null
+      if (t && t.closest && t.closest('button, a, input, textarea, select, [role=button]')) return
+      goRef.current(iRef.current + 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const controls = (
         <div className="tt-ctl">
           <button type="button" className="sx-cta sx-cta--ghost" onClick={() => go(i - 1)} disabled={busy || i === 0}><ArrowLeft size={16} aria-hidden /> Back</button>
           {i < CHAPTERS.length - 1
-            ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} disabled={busy} data-testid="try-next" aria-busy={busy}>Next: {CHAPTERS[i + 1].t} <ArrowRight size={16} aria-hidden /></button>
+            ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} disabled={busy || checking} data-testid="try-next" aria-busy={busy || checking}>{checking ? 'Waiting for the check…' : <>Next: {CHAPTERS[i + 1].t}</>} <ArrowRight size={16} aria-hidden /></button>
             : <Link to="/app/pay" className="sx-cta" data-testid="try-to-wallet"><Wallet size={16} aria-hidden /> Use with your wallet</Link>}
         </div>
   )
@@ -173,12 +200,12 @@ export function TryTour() {
             {ch.k === 'verdicts' ? <>
               <h1 id="tt-h">Four answers, like EU banks give.</h1>
               <p className="tt-lead">Pick an invoice. The check runs live against Concordium testnet through our agent.</p>
-              <LiveVerdicts pick={pick} setPick={setPick} />
+              <LiveVerdicts pick={pick} setPick={setPick} onPending={setChecking} />
             </> : null}
             {ch.k === 'preview' ? <>
               <h1 id="tt-h">Preview before you pay.</h1>
               <p className="tt-lead">Before signing, see the verdict, the decision, and what the contract would do, as a dry run. It is the same invoice you picked in the last chapter: change it here to try another.</p>
-              <LivePreview pick={pick} setPick={setPick} />
+              <LivePreview pick={pick} setPick={setPick} onPending={setChecking} />
             </> : null}
             {ch.k === 'once' ? <>
               <h1 id="tt-h">Paid once means once.</h1>

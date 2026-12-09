@@ -40,15 +40,15 @@ export function PayeePage() {
     <div className="po-app ds ds--page" data-testid="payee-page">
       <header className="ds-hero ds-hero--slim">
         <p className="ds-crumb"><Link to="/">PayOnce</Link> · Payee</p>
-        <h1 className="ds-h1" data-testid="payee-name">{cardQ.isLoading ? 'Looking up payee…' : card?.name ?? 'Unverified payee'}</h1>
+        <h1 className="ds-h1" data-testid="payee-name">{cardQ.isLoading ? <i className="ds-skel ds-skel--h1" role="status" aria-label="Loading payee" data-testid="payee-skeleton" /> : cardQ.isError ? 'This payee could not be loaded' : card?.name ?? 'Unverified payee'}</h1>
         <p className="ds-lead ds-lead--addr"><CopyAddress value={account} head={8} tail={8} /></p>
       </header>
       <div className="ds-body">
         <section className="ds-card">
           <div className="ds-kv">
-            <span>Name proof</span><b>{cardQ.isLoading ? '…' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : card?.standin ? 'Test name declared by PayOnce' : 'None'}</b>
+            <span>Name proof</span><b>{cardQ.isLoading ? <i className="ds-skel" aria-hidden /> : cardQ.isError ? 'Not loaded' : card?.proof ? `${card.kind === 'business' ? 'Company' : 'Person'} · ${card.proof.version.toUpperCase()}` : card?.standin ? 'Test name declared by PayOnce' : 'None'}</b>
             {card?.name ? <><span>Bound name</span><b>{card.name}</b></> : null}
-            <span>Payee book</span><b>{c?.subject.book.status ?? card?.bound?.status ?? bookQ.data?.status ?? (bookQ.isLoading || cardQ.isLoading ? 'Looking up…' : 'NotBound')}{card?.bound?.book_label ? ` · book ${card.bound.book_label}` : ''}</b>
+            <span>Payee book</span><b>{c?.subject.book.status ?? card?.bound?.status ?? bookQ.data?.status ?? (bookQ.isLoading || cardQ.isLoading ? <i className="ds-skel" aria-hidden /> : bookQ.isError ? 'Not loaded' : 'NotBound')}{card?.bound?.book_label ? ` · book ${card.bound.book_label}` : ''}</b>
             {card?.bound?.tx_hash ? <><span>Bind transaction</span><b><a href={`https://ccdexplorer.io/testnet/transaction/${card.bound.tx_hash}`} target="_blank" rel="noreferrer"><code>{card.bound.tx_hash.slice(0, 10)}…</code></a></b></> : null}
             {card?.bound?.proof_anchor ? <><span>Proof anchor</span><b><code>{card.bound.proof_anchor.slice(0, 10)}…</code></b></> : null}
           </div>

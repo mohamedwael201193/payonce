@@ -1,5 +1,6 @@
 // Live numbers for the front doors. Every value is read from the public API at page load and shown with the time
 // it was read; nothing is hand-typed. While the API wakes up a tile says so, and never shows a made-up 0.
+import { utcStamp } from '../lib/utc'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { API_BASE, timedFetch } from '../lib/api'
@@ -37,7 +38,7 @@ export function timeOf(iso: string | null | undefined): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
+  return utcStamp(d)
 }
 
 function Tile({ k, v, sub, to, wait, failed, testid }: { k: string; v: React.ReactNode; sub: React.ReactNode; to?: string; wait: boolean; failed?: boolean; testid: string }) {
@@ -72,9 +73,9 @@ export function LiveStrip({ judges = false }: { judges?: boolean }) {
             v={a ? <>{a.passed}<small>/{a.total}</small></> : null}
             sub={a ? <>every attack re-run on the real contract · {timeOf(a.last_verified_at ?? a.generated_at ?? attacks.at)}</> : 'every attack re-run on the real contract'}
             to="/app/proof/judges#break-it" />
-          <Tile testid="live-baselines" k="Baseline runs that paid the wrong payee" wait={false}
+          <Tile testid="live-baselines" k="Baseline decisions that picked the wrong payee" wait={false}
             v={<>{base.paid_wrong_payee}<small> of {base.runs}</small></>}
-            sub={<>{base.runs} executed baseline runs of competing approaches (CI) · PayOnce {base.scenarios_correct}/{base.scenarios} scenarios right</>}
+            sub={<>{base.runs} executed baseline decisions (decision only, no payment sent) · PayOnce {base.scenarios_correct}/{base.scenarios} scenarios right</>}
             to="/proof#baselines" />
           <Tile testid="live-pq" k="Latest post-quantum signed record" wait={!f} failed={pq.failed}
             v={f ? <>{f.verdict === 'MATCH' ? 'Match' : f.verdict.replace('_', ' ').toLowerCase()}<small> · seq {f.seq}</small></> : null}
