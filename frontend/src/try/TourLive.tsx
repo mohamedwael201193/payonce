@@ -235,11 +235,11 @@ npx payonce-pq-verify@0.6.5 receipt --tx <tx> --tamper   # change the payee: it 
 /** Chapter 8: the live refusal codes, printed. */
 export function RefusalReceipt() {
   const att = useAttacks()
-  const pick = ['pay-twice-sent', 'impostor-account-check', 'lookalike-name', 'changed-bank-details', 'not-mature', 'tampered-pq-record']
-  const rows = pick.map((id) => att.data?.attacks.find((a) => a.id === id)).filter(Boolean) as Attack[]
+  const pick: [string, string][] = [['pay-twice-sent', 'Second payment'], ['impostor-account-check', 'Impostor, same name'], ['lookalike-name', 'Lookalike name'], ['changed-bank-details', 'Changed bank details'], ['not-mature', 'Fresh impostor'], ['tampered-pq-record', 'Tampered PQ record']]
+  const rows = pick.map(([id, label]) => { const a = att.data?.attacks.find((x) => x.id === id); return a ? { ...a, title: label } : null }).filter(Boolean) as Attack[]
   return (
     <TourReceipt id="refusals" ready={!!att.data} tone="bad" stamp={att.data ? `REFUSED ${att.data.passed}/${att.data.total}` : 'REFUSED'} title="Attack run · refusal codes" rows={[
-      ...rows.map((a) => ({ k: a.title.length > 30 ? a.title.slice(0, 29) + '…' : a.title, v: a.got, tone: 'bad' as const })),
+      ...rows.map((a) => ({ k: a.title, v: a.got.replace(' not payable', ''), tone: 'bad' as const })),
       { k: 'Book', v: att.data?.book ?? '…' },
     ]} />
   )
