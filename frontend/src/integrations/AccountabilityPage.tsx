@@ -1,9 +1,9 @@
 // /accountability and /accountability/:tx: the who-did-what chain for one payment, read live from the chain,
 // the registry and the post-quantum signed ledger. GET /api/accountability/:tx
 import { utcStamp } from '../lib/utc'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MandateFigures, MANDATE_CAP_LABEL, useMandate } from '../shell/Mandate'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '../app/hooks'
 import { Controls, Loading, Pill, Shell, Src, explorer, short, useApi, type J } from './shared'
 
@@ -27,10 +27,14 @@ function Agent({ a, label }: { a: J; label: string }) {
 
 export function AccountabilityPage() {
   useDocumentTitle('Accountability · PayOnce')
-  const { tx: param } = useParams()
+  const { tx: pathTx } = useParams()
+  const [search] = useSearchParams()
+  // Both /accountability/<tx> and /accountability?tx=<tx> open that payment.
+  const param = (pathTx ?? search.get('tx') ?? '').trim().toLowerCase() || undefined
   const nav = useNavigate()
   const tx = param && HEX.test(param) ? param : PRESETS[0][0]
   const [input, setInput] = useState(tx)
+  useEffect(() => { setInput(tx) }, [tx])
   const q = useApi(`/api/accountability/${tx}`)
   const d: J = q.data
   const mq = useMandate()

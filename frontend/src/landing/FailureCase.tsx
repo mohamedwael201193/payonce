@@ -85,15 +85,15 @@ export function FailureCase() {
           </li>
           <li className="fc__step" data-testid="fc-verify">
             <h3><span>{++n}</span> The signed record verifies in your browser</h3>
-            <p>{newest ? <>Newest post-quantum signed payment record: seq {newest.seq}, {utcStamp(newest.at, { seconds: true })}. Both signatures are checked here, with no server in the loop.</> : 'Loading the newest post-quantum signed record…'}</p>
+            <p>{newest ? <>Newest post-quantum signed payment record: ledger seq {newest.seq}, {utcStamp(newest.at, { seconds: true })}. Both signatures are checked here, with no server in the loop.</> : 'Loading the newest post-quantum signed record…'}</p>
             <button type="button" className="fc__btn" onClick={() => void verify(false)} disabled={!newest || busy !== null} data-testid="fc-verify-btn">{busy === 'verify' ? 'Verifying…' : 'Verify the record'}</button>
-            {rows ? <p className={`fc__verdict fc__verdict--${baseOk ? 'ok' : 'bad'}`} role="status" data-testid="fc-verify-result">{baseOk ? `✓ ${kept.length} of ${kept.length} post-quantum checks pass` : 'A check did not pass'}</p> : null}
+            <div className="fc__slot" aria-live="polite">{rows ? <p className={`fc__verdict fc__verdict--${baseOk ? 'ok' : 'bad'}`} role="status" data-testid="fc-verify-result">{baseOk ? `✓ ${kept.length} of ${kept.length} post-quantum checks pass` : 'A check did not pass'}</p> : null}</div>
           </li>
           <li className="fc__step" data-testid="fc-tamper">
             <h3><span>{++n}</span> Change one byte and it fails</h3>
             <p>The same record with one character of the payee account changed, checked by the same code.</p>
             <button type="button" className="fc__btn fc__btn--ghost" onClick={() => void verify(true)} disabled={!newest || busy !== null} data-testid="fc-tamper-btn">{busy === 'tamper' ? 'Checking…' : 'Flip one byte and verify'}</button>
-            {rows?.bad ? <p className={`fc__verdict fc__verdict--${badFail > 0 ? 'bad' : 'ok'}`} role="status" data-testid="fc-tamper-result">{badFail > 0 ? `✗ ${badFail} check${badFail === 1 ? '' : 's'} fail: the edited record is rejected` : 'The edited record was not rejected'}</p> : null}
+            <div className="fc__slot" aria-live="polite">{rows?.bad ? <p className={`fc__verdict fc__verdict--${badFail > 0 ? 'bad' : 'ok'}`} role="status" data-testid="fc-tamper-result">{badFail > 0 ? `✗ ${badFail} check${badFail === 1 ? '' : 's'} fail: the edited record is rejected` : 'The edited record was not rejected'}</p> : null}</div>
           </li>
         </ol>
         {err ? <p className="fc__wait" role="alert">{err}</p> : null}

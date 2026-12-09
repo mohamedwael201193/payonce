@@ -14,3 +14,7 @@
 .fc__btn:disabled { opacity: .55; cursor: not-allowed; }
 .fc__wait { color: #1d2438; }
 .fc__more { margin: 14px 0 0; font-size: 14px; }
+.fc__step { scroll-margin-top: 96px; }
+.fc__btn { scroll-margin-top: 110px; scroll-margin-bottom: 24px; }
+.fc__slot { min-height: 44px; }
+.fc__step .fc__wait { min-height: 40px; }

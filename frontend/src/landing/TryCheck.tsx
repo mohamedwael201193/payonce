@@ -169,7 +169,7 @@ export function TryCheck({ variant = 'section' }: { variant?: 'section' | 'hero'
 
 const PATH = [
   { n: 1, title: 'Try a check', time: 'about 10 s', text: 'Pick a name in the live check at the top of the home page. The chain answers Match, Close match or No match.', to: '/#try', label: 'Try a check', alt: { to: '/try', label: 'or take the 60 s tour' } },
-  { n: 2, title: 'Run every attack live', time: 'about 20 s', text: 'One button sends every attack to the real contract as a dry run. Nothing is signed, nothing is paid.', to: '/app/proof/judges#run-live', label: 'Run everything', alt: { to: '/demo', label: 'or watch the live run' } },
+  { n: 2, title: 'Run every attack live', time: 'about 20 s', text: 'One button sends every attack to the real contract as a dry run. Nothing is signed, nothing is paid.', to: '/app/proof/judges#break-it', label: 'Run everything', alt: { to: '/demo', label: 'or watch the live run' } },
   { n: 3, title: 'Verify it yourself', time: 'about 20 s', text: 'One command re-checks a payment and its post-quantum signed record against the chain. No account, no keys.', to: '#judges', label: 'Copy the command', alt: { to: '/app/pay', label: 'then pay from your wallet (3 min)' } },
 ] as const
 

@@ -12,8 +12,9 @@
 //   payonce-pq-verify cpqr verify <param_hex> [--lock <id>]
 //   payonce-pq-verify cpqr status
 //   payonce-pq-verify all [--json]
-//       demo + attacks + reconcile in one run. Reads go native node -> public endpoints (wallet-proxy/CCDScan, not
-//       operated by PayOnce) -> PayOnce relay last; every row prints its source; one block hash is cross-checked.
+//       all 8 checks in one run: demo + attacks + reconcile (chain re-derivations: native node -> public endpoints
+//       (wallet-proxy/CCDScan, not operated by PayOnce) -> PayOnce relay last; every row prints its source; one block
+//       hash is cross-checked) and history + receipt + binding + head + ledger (signatures verified locally).
 //   payonce-pq-verify demo | attacks | reconcile [--head <anchor tx>] [--node host:port | --grpc-web URL] [--json]
 //       chain-only: reads a Concordium testnet node and nothing else (also installed as `payonce-verify`)
 //   --api URL (default https://payonce-api-n98a.onrender.com)
@@ -63,9 +64,18 @@ try {
     const r = await part('reconcile', () => reconcile(c, { head: arg('--head', undefined) }));
     const f = loadProof('chain-receipts.json');
     const xc = await crossCheckBlockHash(f.receipts[0].payment_tx, { grpc: sources.filter((s) => s.name !== 'public') });
+    // Signature checks: the signed records are fetched from the PayOnce API; every hash and post-quantum signature is
+    // verified here against the keys pinned in this package, and the anchors are read back from the chain.
+    const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue';
+    const hi = await part('history', () => checkHistory({ api, latest: true }));
+    const rc = await part('receipt', () => checkReceipt({ tx: null, api }));
+    const bi = await part('binding', () => checkBinding({ account: DEVMO, api }));
+    const he = await part('head', () => checkHead({ api }));
+    const le = await part('ledger', () => checkLedger({ api }));
+    const sig = [hi, rc, bi, he, le];
     const secs = (Date.now() - t0) / 1000;
-    const ok = d.ok && a.ok && r.ok && xc.agree;
-    const out = { ok, seconds: secs, source_order: order, demo: d, attacks: a, reconcile: r, block_hash_cross_check: xc };
+    const ok = d.ok && a.ok && r.ok && xc.agree && sig.every((x) => x.ok);
+    const out = { ok, seconds: secs, source_order: order, demo: d, attacks: a, reconcile: r, block_hash_cross_check: xc, history: hi, receipt: rc, binding: bi, head: he, ledger: le };
     if (has('--json')) { console.log(JSON.stringify(out, null, 2)); process.exit(ok ? 0 : 1); }
     console.log(`payonce-pq-verify all: chain data only. Source order: ${order}.\n`);
     console.log(`demo: payments re-derive to their anchored PCR1 receipts`);
@@ -76,7 +86,9 @@ try {
     table(r.rows, [['', (x) => yes(x.ok)], ['anchor', (x) => x.anchor_tx.slice(0, 12) + '…'], ['payment', (x) => (x.payment_tx ?? '-').slice(0, 12) + '…'], ['source', (x) => x.source ?? '-']]);
     console.log(`${r.error ? `error: ${r.error}\n` : ''}${r.passed}/${r.total}${r.reached_first_anchor != null ? ` · reached the first anchor: ${r.reached_first_anchor ? 'yes' : 'no'}` : ''}\n`);
     console.log(`Block hash cross-check for payment ${xc.tx.slice(0, 12)}…: ${xc.reads.map((x) => `${x.source} ${x.block ? x.block.slice(0, 12) + '…' : 'no answer'}`).join(' · ')} -> ${xc.agree ? `AGREE (${xc.answered} sources)` : 'DO NOT AGREE'}`);
-    console.log(`\n${ok ? 'OK' : 'FAILED'}  demo ${d.passed}/${d.total} · attacks ${a.passed}/${a.total} · reconcile ${r.passed}/${r.total} · cross-check ${xc.agree ? 'agrees' : 'fails'} · ${secs.toFixed(1)} s`);
+    console.log(`\nSignature checks (records from ${api}; every hash and ML-DSA-65 / SLH-DSA signature verified here against the pinned keys)`);
+    table(sig, [['', (x) => yes(x.ok)], ['command', (x) => x.name], ['checks', (x) => `${x.passed}/${x.total}`], ['what', (x) => ({ history: 'History Witness: root chain, signatures, anchor, newest record inside a root', receipt: 'newest PVOPQ2 payee-proof receipt', binding: 'PVOPB1 payee binding (devmo)', head: 'PVOPQ1 ledger head + PVOK1 key anchor', ledger: 'whole verdict ledger hash chain' })[x.name] + (x.error ? ` (error: ${x.error})` : '')]]);
+    console.log(`\n${ok ? 'OK' : 'FAILED'}  demo ${d.passed}/${d.total} · attacks ${a.passed}/${a.total} · reconcile ${r.passed}/${r.total} · cross-check ${xc.agree ? 'agrees' : 'fails'} · ${sig.map((x) => `${x.name} ${x.passed}/${x.total}`).join(' · ')} · ${secs.toFixed(1)} s`);
     process.exit(ok ? 0 : 1);
   }
   if (['demo', 'attacks', 'reconcile'].includes(cmd)) {

@@ -62,7 +62,8 @@ export function LiveStrip({ judges = false }: { judges?: boolean }) {
   const stats = useLive<Stats>(judges ? '/api/stats' : '')
   const base = data.score.payonce
   const a = attacks.data
-  const f = pq.data?.featured ?? pq.data?.items?.[0] ?? null
+  // One "latest": the newest record by ledger seq (the same seq as the 60-second check and /app/proof/quantum).
+  const f = pq.data?.items?.[0] ?? null
   const agent = main.data?.payonce_agent
   const h = stats.data?.headline
   return (
@@ -77,8 +78,8 @@ export function LiveStrip({ judges = false }: { judges?: boolean }) {
             v={<>{base.paid_wrong_payee}<small> of {base.runs}</small></>}
             sub={<>{base.runs} executed baseline decisions (decision only, no payment sent) · PayOnce {base.scenarios_correct}/{base.scenarios} scenarios right</>}
             to="/proof#baselines" />
-          <Tile testid="live-pq" k="Latest post-quantum signed record" wait={!f} failed={pq.failed}
-            v={f ? <>{f.verdict === 'MATCH' ? 'Match' : f.verdict.replace('_', ' ').toLowerCase()}<small> · seq {f.seq}</small></> : null}
+          <Tile testid="live-pq" k="Newest post-quantum signed payment record" wait={!f} failed={pq.failed}
+            v={f ? <>{f.verdict === 'MATCH' ? 'Match' : f.verdict.replace('_', ' ').toLowerCase()}<small> · ledger seq {f.seq}</small></> : null}
             sub={f ? <>ML-DSA-65 + SLH-DSA{f.name ? <> · {f.name}</> : null} · read {timeOf(pq.at)}</> : 'ML-DSA-65 + SLH-DSA, anchored on Concordium'}
             to="/app/proof/quantum" />
           {judges ? <Tile testid="live-mainnet" k="Agent on Concordium mainnet" wait={!agent} failed={main.failed}

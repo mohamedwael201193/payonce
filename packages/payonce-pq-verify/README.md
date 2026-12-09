@@ -9,6 +9,10 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.5.4
+
+- `payonce-pq-verify all` runs all 8 checks in one command: `demo`, `attacks` and `reconcile` (chain re-derivations, every row prints its source, one block hash cross-checked across three sources) plus `history`, `receipt`, `binding`, `head` and `ledger` (every hash and ML-DSA-65 / SLH-DSA signature verified locally against the pinned keys). A real run: 8/8, 26/26, 8/8, 12/12, 11/11, 6/6, 5/5, 8/8 in about 140 s.
+
 ## 0.5.3
 
 - `payonce-pq-verify all`: demo, attacks and reconcile in one chain-only run. Reads go to the native gRPC node first, then Concordium's public HTTPS endpoints (wallet-proxy and CCDScan indexer, not operated by PayOnce), then the PayOnce gRPC-web relay last. Contract dry runs, which the public endpoints do not offer, go to the next source that serves them. Every row prints the source that answered it, and one payment's block hash is read from the wallet-proxy, CCDScan and each gRPC source and must agree. `--json` gives the full result with the run time.

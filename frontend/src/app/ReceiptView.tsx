@@ -2,6 +2,7 @@
 // verifier's check list read from the chain right now. Used inline at the end
 // of the pay flow and as the body of /app/receipt/:seller/:id, so both always
 // say the same thing.
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { api } from '../lib/api'
@@ -108,6 +109,7 @@ export function ReceiptView({
         <TimelineItem title="Paid once" when={facts?.status.kind === 'paid' ? formatPaidAt(facts.status.paid_at) : null} done>
           {tidyAmount(receipt.amount_display)} went to the registered payee.{' '}
           {receipt.txs[0] ? <ExplorerTx hash={receipt.txs[0].tx_hash} base={explorer} /> : null}
+          {receipt.txs[0] ? <>{' '}<Link className="underline font-semibold" to={`/accountability/${receipt.txs[0].tx_hash}`} data-testid="receipt-accountability">Who did what for this payment</Link></> : null}
         </TimelineItem>
         <TimelineItem title="Any second payment is refused" when={null} last>
           The contract now marks this invoice Paid, so another payment reverts. The checks below re-read the chain right now.
@@ -170,9 +172,9 @@ export function ReceiptView({
         <div className="receipt-cli min-w-0 w-full">
           <h3 className="text-lg font-medium text-po-ink">Check it without us</h3>
           <p className="mt-1 text-[15px] text-po-grey">One command, no clone and no account. It reads the chain and the public record, and needs no keys.</p>
-          <pre className="receipt-cli__pre mt-3" data-testid="npx-verifier-command">{`npx -y payonce-pq-verify@0.5.3 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`}</pre>
+          <pre className="receipt-cli__pre mt-3" data-testid="npx-verifier-command">{`npx -y payonce-pq-verify@0.5.4 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`}</pre>
           <div className="mt-3">
-            <CopyButton value={`npx -y payonce-pq-verify@0.5.3 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`} label="npx command" />
+            <CopyButton value={`npx -y payonce-pq-verify@0.5.4 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`} label="npx command" />
           </div>
           {cmd ? (
             <details className="mt-4">
