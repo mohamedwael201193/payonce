@@ -157,15 +157,15 @@ export function Hero(_props: { data: LandingData }) {
       </div>
       <div className="hxc">
         <p className="po-hero__eyebrow hx-eyebrow"><i aria-hidden /> {HERO_EYEBROW}<span className="po-hero__eyebrow-net">{HERO_EYEBROW_NET}</span></p>
-        <h1 className="hxc-h1" id="po-h1" aria-label={HERO_H1.replace(/\n/g, ' ')}>
-          <span className="po-h1__line">{l1}</span>
-          <span className="po-h1__line">{l2}</span>
-        </h1>
         <p className="hx-pq hxc-pq" data-testid="hero-pq-line">
           <Seal />
           <span className="hx-shine">{HERO_PQ}</span>
           <span className="hx-algos" aria-hidden><b>ML-DSA-65</b><b>SLH-DSA</b></span>
         </p>
+        <h1 className="hxc-h1" id="po-h1" aria-label={HERO_H1.replace(/\n/g, ' ')}>
+          <span className="po-h1__line">{l1}</span>
+          <span className="po-h1__line">{l2}</span>
+        </h1>
         <p className="hxc-sub" data-testid="hero-hook">{HERO_HOOK}</p>
         <div className="hxc-doors">
           <Magnetic>

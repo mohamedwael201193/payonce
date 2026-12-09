@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { survives } from '../app/pq'
-import { usePqReceipts, usePqVerify } from '../app/PqSignature'
+import { usePqVerify } from '../app/PqSignature'
+import { useAnchored, CachedNote } from './TourLive'
 import { TourReceipt, TxLink } from './TourReceipt'
 
 export function PqTourVerify() {
-  const list = usePqReceipts()
-  const items = (list.data?.items ?? []).slice(0, 4)
+  const an = useAnchored()
+  const items = an.anchoredItems.slice(0, 4)
   const [pick, setPick] = useState<string | null>(null)
   const tx = pick ?? items[0]?.tx ?? null
   const [asked, setAsked] = useState(false)
@@ -22,8 +23,9 @@ export function PqTourVerify() {
     <div className="tt-pair">
     <div className="ttpq" data-testid="try-pq">
       <p className="tt-k">Real post-quantum receipts, live from the API</p>
-      {list.isLoading ? <p className="tt-wait">Loading the PQ receipts…</p> : null}
-      {list.isError ? <p className="tt-wait">The PQ receipts did not load. <Link to="/app/proof/quantum">Open the PQ Bridge</Link></p> : null}
+      {!an.ready ? <p className="tt-wait">Loading the PQ receipts…</p> : null}
+      {an.ready && !items.length ? <p className="tt-wait">No anchored receipt yet. <Link to="/app/proof/quantum">Open the PQ Bridge</Link></p> : null}
+      {an.ready ? <p className="tt-why">Receipts already sealed in an anchored root{an.newer ? ` · newer payment seq ${an.newer.seq} is queued for the next root` : ''}<CachedNote on={an.cached} block={an.block} /></p> : null}
       <div className="tt-chips" role="group" aria-label="Pick a PQ receipt">
         {items.map((i) => (
           <button key={i.tx} type="button" className={`ttpq-chip${tx === i.tx ? ' is-on' : ''}`} onClick={() => { setPick(i.tx); setAsked(false) }}>

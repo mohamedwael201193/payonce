@@ -181,3 +181,6 @@
 @media (max-width: 560px) { .tt-open--ghost { display: none; } .tt-top { row-gap: 4px; } }
 .ttr-paper dd { overflow-wrap: normal; word-break: normal; }
 .ttr-paper dl > div { align-items: baseline; }
+.tt-run li.is-note { border-color: #ecd9a8; background: #fffaf0; }
+.tt-run li.is-note > .tt-run__ic { color: #8a5a00; }
+.tt-queued, .tt-cached { font-style: normal; color: var(--po-grey); }

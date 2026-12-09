@@ -1,6 +1,6 @@
 // Live parts of the no-wallet tour. Every value is read from the PayOnce API or the chain; the post-quantum
 // signatures are verified in this browser (ML-DSA-65 + SLH-DSA) with the same checks payonce-pq-verify runs.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Home, LayoutDashboard, Loader2, Play, ShieldCheck, Wallet, XCircle } from 'lucide-react'
@@ -9,6 +9,7 @@ import { API } from '../docs/data'
 import { DEMO_ACCOUNT, PREVIEW_EXAMPLES } from '../shell/previewExamples'
 import { survives } from '../app/pq'
 import { usePqVerify, type PqListItem } from '../app/PqSignature'
+import { SNAP } from './snapshot'
 import { TourReceipt, TxLink, MAINNET_TX, TESTNET_TX, short } from './TourReceipt'
 
 export const IMPOSTOR = PREVIEW_EXAMPLES[3].payee
@@ -22,49 +23,93 @@ export const MAINNET = {
 }
 const inst = (net: string, i: string) => `https://ccdexplorer.io/${net}/instance/${i.replace(',', '/')}`
 
-async function getJson<T>(path: string): Promise<T> {
-  const r = await fetch(`${API}${path}`, { headers: { accept: 'application/json' } })
-  if (!r.ok) throw new Error(String(r.status))
-  return r.json() as Promise<T>
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+export type Cached<T> = T & { _cached?: boolean }
+/** Timeout 8 s per try, 2 retries with backoff; then the last good read or the captured snapshot (flagged as cached). */
+async function getJson<T>(path: string, snap?: T): Promise<Cached<T>> {
+  const key = `po-try:${path}`
+  let last: unknown
+  for (let n = 0; n < 3; n++) {
+    const ac = new AbortController()
+    const t = setTimeout(() => ac.abort(), 8000)
+    try {
+      const r = await fetch(`${API}${path}`, { headers: { accept: 'application/json' }, signal: ac.signal })
+      if (!r.ok) throw new Error(String(r.status))
+      const j = (await r.json()) as T
+      try { localStorage.setItem(key, JSON.stringify(j)) } catch { /* storage may be unavailable */ }
+      return j as Cached<T>
+    } catch (e) { last = e; if (n < 2) await sleep(500 * 2 ** n + Math.random() * 300) } finally { clearTimeout(t) }
+  }
+  try { const c = localStorage.getItem(key); if (c) return { ...(JSON.parse(c) as T), _cached: true } } catch { /* ignore */ }
+  if (snap) return { ...snap, _cached: true }
+  throw last instanceof Error ? last : new Error('unavailable')
 }
 type Attack = { id: string; title: string; got: string; pass: boolean; refused: boolean }
 type Attacks = { passed: number; total: number; book: string; attacks: Attack[] }
-type Roots = { count: number; roots?: { n: number; checkpoint?: { height: string } }[]; latest_record?: { seq: number; payment_tx: string; state: string; root: number; anchor_tx: string; anchor_state: string } }
-export const useAttacks = () => useQuery({ queryKey: ['try-attacks-full'], queryFn: () => getJson<Attacks>('/api/proof/attacks'), staleTime: 300_000, retry: 2 })
-export const useRoots = () => useQuery({ queryKey: ['try-roots'], queryFn: () => getJson<Roots>('/api/history/roots'), staleTime: 60_000, retry: 2 })
-export const useLatestPq = () => useQuery({ queryKey: ['try-pq-latest'], queryFn: () => getJson<{ items: (PqListItem & { payee?: string })[] }>('/api/pq/receipts'), staleTime: 60_000, retry: 2 })
+type RootRow = { n: number; tree_size: number; checkpoint?: { height: string }; anchor_tx: string; anchor_state: string }
+type Roots = { count: number; roots?: RootRow[] }
+type PqItem = PqListItem & { payee?: string }
+export const useAttacks = () => useQuery({ queryKey: ['try-attacks-full'], queryFn: () => getJson<Attacks>('/api/proof/attacks', SNAP.attacks as unknown as Attacks), staleTime: 300_000, retry: 0 })
+export const useRoots = () => useQuery({ queryKey: ['try-roots'], queryFn: () => getJson<Roots>('/api/history/roots', SNAP.roots as unknown as Roots), staleTime: 60_000, retry: 0 })
+export const useLatestPq = () => useQuery({ queryKey: ['try-pq-latest'], queryFn: () => getJson<{ items: PqItem[] }>('/api/pq/receipts', SNAP.pq as unknown as { items: PqItem[] }), staleTime: 60_000, retry: 0 })
 
-type Row = { k: string; label: string; state: 'wait' | 'ok' | 'bad'; detail?: React.ReactNode; local?: boolean }
+/** The newest payment record that is already inside an anchored root (never a pending one), with its covering root.
+ *  A newer payment that is still queued for the next root is reported as `pending`, not as a failure. */
+export function useAnchored() {
+  const pq = useLatestPq()
+  const roots = useRoots()
+  const items = pq.data?.items ?? []
+  const rs = [...(roots.data?.roots ?? [])].sort((a, b) => a.tree_size - b.tree_size)
+  const cover = (seq: number) => rs.find((r) => r.tree_size >= seq && r.anchor_tx)
+  const anchoredItems = items.filter((i) => !!cover(i.seq))
+  const rec = anchoredItems.find((i) => cover(i.seq)?.anchor_state === 'finalized') ?? anchoredItems[0]
+  const root = rec ? cover(rec.seq) : undefined
+  const newer = items.find((i) => rec && i.seq > rec.seq)
+  const ready = !!pq.data && !!roots.data
+  const cached = !!(pq.data?._cached || roots.data?._cached)
+  const block = root?.checkpoint?.height
+  return { rec, root, newer, anchoredItems, ready, cached, block, error: pq.isError || roots.isError }
+}
+export const CachedNote = ({ on, block }: { on: boolean; block?: string }) => (on ? <span className="tt-cached"> · from cached snapshot{block ? ` · block ${block}` : ''}</span> : null)
+
+type Row = { k: string; label: string; state: 'wait' | 'ok' | 'bad' | 'note'; detail?: React.ReactNode; local?: boolean }
 
 /** "Watch it live": one click runs the agent's checks through the API and verifies the receipt in this browser. */
 export function WatchLive() {
   const [on, setOn] = useState(false)
   const [run, setRun] = useState(0)
-  const pq = useLatestPq()
-  const latest = pq.data?.items?.[0]
-  const match = useQuery({ queryKey: ['try-live-match', run], enabled: on, queryFn: () => dashApi.checkPayee(DEMO_ACCOUNT, DEMO_ACCOUNT, 'PayOnce Labs'), retry: 1 })
-  const imp = useQuery({ queryKey: ['try-live-imp', run], enabled: on && !!match.data, queryFn: () => dashApi.checkPayee(DEMO_ACCOUNT, IMPOSTOR, 'PayOnce Labs'), retry: 1 })
+  const [late, setLate] = useState(false)
+  useEffect(() => { setLate(false); if (!on) return; const t = setTimeout(() => setLate(true), 22000); return () => clearTimeout(t) }, [on, run])
+  const an = useAnchored()
+  const latest = an.rec
+  const retryOpts = { retry: 3, retryDelay: (n: number) => 500 * 2 ** n }
+  const timed = <T,>(f: () => Promise<T>) => () => Promise.race([f(), new Promise<T>((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))])
+  const match = useQuery({ queryKey: ['try-live-match', run], enabled: on, queryFn: timed(() => dashApi.checkPayee(DEMO_ACCOUNT, DEMO_ACCOUNT, 'PayOnce Labs')), ...retryOpts })
+  const imp = useQuery({ queryKey: ['try-live-imp', run], enabled: on && !!match.data, queryFn: timed(() => dashApi.checkPayee(DEMO_ACCOUNT, IMPOSTOR, 'PayOnce Labs')), ...retryOpts })
   const att = useAttacks()
-  const roots = useRoots()
   const v = usePqVerify(on && imp.data && latest ? [latest.tx] : [])
   const rows = v.rows.data ?? []
   const kept = rows.filter(survives)
   const pqOk = kept.length > 0 && kept.every((r) => r.ok)
   const twice = att.data?.attacks.find((a) => a.id === 'pay-twice-sent')
-  const rec = roots.data?.latest_record
-  const inRoot = !!rec && rec.state === 'in_root'
+  const root = an.root
   const mv = (match.data as { verdict?: string } | undefined)?.verdict
   const iv = (imp.data as { verdict?: string } | undefined)?.verdict
+  const cn = <CachedNote on={an.cached} block={an.block} />
+  const busy = <>The live read is busy right now. <button type="button" className="sx-link" onClick={() => setRun((n) => n + 1)}>Run again</button></>
   const steps: Row[] = [
-    { k: 'match', label: 'Check the payee “PayOnce Labs” on chain', state: match.data ? (mv === 'MATCH' ? 'ok' : 'bad') : 'wait', detail: match.data ? <>Reason code <code>{mv}</code> · account {short(DEMO_ACCOUNT)} · checked {new Date(match.dataUpdatedAt).toISOString().slice(11, 19)} UTC</> : null },
-    { k: 'imp', label: 'Same name, impostor account', state: imp.data ? (iv !== 'MATCH' ? 'ok' : 'bad') : 'wait', detail: imp.data ? <>Hard stop before signing · reason code <code>{iv}</code> · nothing is paid</> : null },
-    { k: 'pay', label: 'Pay once on Concordium', state: latest && imp.data ? 'ok' : 'wait', detail: latest && imp.data ? <>Latest agent payment, ledger seq {latest.seq} · <TxLink hash={latest.tx} /></> : null },
+    { k: 'match', label: 'Check the payee “PayOnce Labs” on chain', state: match.data ? (mv === 'MATCH' ? 'ok' : 'bad') : match.isError ? 'note' : 'wait', detail: match.data ? <>Reason code <code>{mv}</code> · account {short(DEMO_ACCOUNT)} · checked {new Date(match.dataUpdatedAt).toISOString().slice(11, 19)} UTC</> : match.isError ? busy : null },
+    { k: 'imp', label: 'Same name, impostor account', state: imp.data ? (iv !== 'MATCH' ? 'ok' : 'bad') : imp.isError ? 'note' : 'wait', detail: imp.data ? <>Hard stop before signing · reason code <code>{iv}</code> · nothing is paid</> : imp.isError ? busy : null },
+    { k: 'pay', label: 'Pay once on Concordium', state: latest && imp.data ? 'ok' : 'wait', detail: latest && imp.data ? <>Newest anchored agent payment, ledger seq {latest.seq} · <TxLink hash={latest.tx} />{cn}{an.newer ? <em className="tt-queued"> · newer payment seq {an.newer.seq} is queued for the next root</em> : null}</> : null },
     { k: 'twice', label: 'Try to pay the same invoice again', state: twice && imp.data ? (twice.refused ? 'ok' : 'bad') : 'wait', detail: twice && imp.data ? <>Contract reject <code>{twice.got}</code> (already paid) · sent on chain: <TxLink hash={DOUBLE_PAY_TX} /></> : null },
-    { k: 'pq', label: 'Verify both post-quantum signatures', state: rows.length ? (pqOk ? 'ok' : 'bad') : 'wait', local: true, detail: rows.length ? (pqOk ? <>{kept.length} of {kept.length} checks pass · ML-DSA-65 (FIPS 204) + SLH-DSA (FIPS 205) over <code>PVOPQ2|sha256(canonicalJson(record))|seq|block</code></> : <>! {rows.filter((r) => !r.ok).map((r) => r.label).join(', ') || 'a check did not pass'} · see the PQ Bridge</>) : null },
-    { k: 'root', label: 'Receipt is inside an anchored history root', state: rows.length && rec ? (inRoot ? 'ok' : 'bad') : 'wait', detail: rows.length && rec ? (inRoot ? <>Root {rec.root} · checkpoint block {roots.data?.roots?.find((r) => r.n === rec.root)?.checkpoint?.height ?? '…'} · anchor {rec.anchor_state} · <TxLink hash={rec.anchor_tx} /></> : <>! the newest record is {rec.state.replace(/_/g, ' ')}, not yet in a root</>) : null },
+    { k: 'pq', label: 'Verify both post-quantum signatures', state: rows.length ? (pqOk ? 'ok' : 'bad') : late && imp.data && latest ? 'note' : 'wait', local: true, detail: rows.length ? (pqOk ? <>{kept.length} of {kept.length} checks pass · ML-DSA-65 (FIPS 204) + SLH-DSA (FIPS 205) over <code>PVOPQ2|sha256(canonicalJson(record))|seq|block</code> · seq {latest?.seq}</> : <>! {rows.filter((r) => !r.ok).map((r) => r.label).join(', ') || 'a check did not pass'} · see the PQ Bridge</>) : late && imp.data && latest ? busy : null },
+    { k: 'root', label: 'Same receipt is inside an anchored history root', state: latest && root && imp.data ? 'ok' : 'wait', detail: latest && root && imp.data ? <>Seq {latest.seq} ≤ tree size {root.tree_size} · root {root.n} · checkpoint block {root.checkpoint?.height ?? '…'} · anchor {root.anchor_state} · <TxLink hash={root.anchor_tx} />{cn}</> : null },
   ]
   const done = steps.every((s) => s.state === 'ok')
+  const settled = steps.every((s) => s.state !== 'wait')
+  const finished = done || settled || late
   const firstWait = steps.findIndex((s) => s.state === 'wait')
+  const dash = (x: unknown) => (x ?? '—') as React.ReactNode
   return (
     <section className="tt-watch" data-testid="try-watch" aria-labelledby="tt-watch-h">
       <div className="tt-watch__head">
@@ -72,8 +117,8 @@ export function WatchLive() {
           <p className="tt-step">Watch it live · about 10 seconds · no wallet</p>
           <h2 id="tt-watch-h">One click: our agent checks, refuses, pays once, and your browser verifies the receipt.</h2>
         </div>
-        <button type="button" className="sx-cta tt-watch__go" onClick={() => { setRun((n) => n + 1); setOn(true) }} data-testid="try-watch-go" disabled={on && !done}>
-          {on && !done ? <><Loader2 size={16} className="tt-spin" aria-hidden /> Running live…</> : <><Play size={16} aria-hidden /> {done ? 'Run it again' : 'Watch it live'}</>}
+        <button type="button" className="sx-cta tt-watch__go" onClick={() => { setRun((n) => n + 1); setOn(true) }} data-testid="try-watch-go" disabled={on && !finished}>
+          {on && !finished ? <><Loader2 size={16} className="tt-spin" aria-hidden /> Running live…</> : <><Play size={16} aria-hidden /> {on ? 'Run it again' : 'Watch it live'}</>}
         </button>
       </div>
       {!on ? <p className="tt-watch__hint">Reads Concordium through the PayOnce API, then verifies the post-quantum signatures in this tab. Nothing to install, nothing to sign.</p> : null}
@@ -81,23 +126,22 @@ export function WatchLive() {
         <div className="tt-pair">
           <ol className="tt-run" aria-live="polite">
             {steps.map((s, n) => (
-              <li key={s.k} className={`is-${s.state}${n === firstWait ? ' is-now' : ''}`} data-testid={`try-watch-${s.k}`}>
-                <span className="tt-run__ic" aria-hidden>{s.state === 'ok' ? <CheckCircle2 size={20} /> : s.state === 'bad' ? <XCircle size={20} /> : n === firstWait ? <Loader2 size={20} className="tt-spin" /> : <span className="tt-run__n">{n + 1}</span>}</span>
-                <div><b>{s.label}</b>{s.local && s.state !== 'wait' ? <em className="tt-local">verified in your browser</em> : null}{s.detail ? <p>{s.detail}</p> : null}</div>
+              <li key={s.k} className={`is-${s.state}${n === firstWait && !late ? ' is-now' : ''}`} data-testid={`try-watch-${s.k}`}>
+                <span className="tt-run__ic" aria-hidden>{s.state === 'ok' ? <CheckCircle2 size={20} /> : s.state === 'bad' ? <XCircle size={20} /> : s.state === 'note' ? <span className="tt-run__n">i</span> : n === firstWait ? <Loader2 size={20} className="tt-spin" /> : <span className="tt-run__n">{n + 1}</span>}</span>
+                <div><b>{s.label}</b>{s.local && (s.state === 'ok' || s.state === 'bad') ? <em className="tt-local">verified in your browser</em> : null}{s.detail ? <p>{s.detail}</p> : null}</div>
               </li>
             ))}
-            {match.isError || imp.isError ? <li className="is-bad">The live check did not answer. <button type="button" className="sx-link" onClick={() => setRun((n) => n + 1)}>Run again</button></li> : null}
           </ol>
           <div className="tt-watch__out">
-            <TourReceipt id={`watch-${run}`} ready={done} title="PayOnce · payment receipt" stamp="PQ VERIFIED" tone="pq" rows={[
+            <TourReceipt id={`watch-${run}-${finished}`} ready={finished} title="PayOnce · payment receipt" stamp={done ? 'PQ VERIFIED' : 'LIVE READ'} tone={done ? 'pq' : 'ok'} rows={[
               { k: 'Payee', v: latest?.name ?? 'PayOnce Labs' },
-              { k: 'Verdict', v: 'Match · paid once', tone: 'ok' },
-              { k: 'Ledger seq', v: latest?.seq ?? '…' },
-              { k: 'Payment tx', v: latest ? <TxLink hash={latest.tx} /> : '…' },
-              { k: 'Second payment', v: 'refused (-5)', tone: 'bad' },
-              { k: 'ML-DSA-65', v: pqOk ? 'verified ✓' : '…', tone: 'sig' },
-              { k: 'SLH-DSA', v: pqOk ? 'verified ✓' : '…', tone: 'sig' },
-              { k: 'History root', v: rec ? `#${rec.root} anchored` : '…' },
+              { k: 'Verdict', v: mv === 'MATCH' || latest ? 'Match · paid once' : '—', tone: 'ok' },
+              { k: 'Ledger seq', v: dash(latest?.seq) },
+              { k: 'Payment tx', v: latest ? <TxLink hash={latest.tx} /> : '—' },
+              { k: 'Second payment', v: twice ? `refused (${twice.got.split(' ')[0]})` : '—', tone: 'bad' },
+              { k: 'ML-DSA-65', v: pqOk ? 'verified ✓' : rows.length ? '!' : '—', tone: 'sig' },
+              { k: 'SLH-DSA', v: pqOk ? 'verified ✓' : rows.length ? '!' : '—', tone: 'sig' },
+              { k: 'History root', v: root ? `#${root.n} anchored` : '—' },
             ]} />
             {done ? <div className="tt-bigstamp" data-testid="try-watch-stamp">MATCH · PAID ONCE · PQ VERIFIED</div> : null}
           </div>
@@ -136,15 +180,16 @@ export function PayOnceReceipts() {
 
 /** Chapter 5: the newest real receipt and the mainnet test payment, printed. */
 export function ReceiptPair() {
-  const pq = useLatestPq()
-  const l = pq.data?.items?.[0]
+  const an = useAnchored()
+  const l = an.rec
   return (
     <div className="tt-receipts" data-testid="try-receipts">
-      <TourReceipt id={l?.tx ?? 'tn'} ready={!!l} title="Testnet · newest agent payment" stamp="MATCH · PAID" rows={[
+      <TourReceipt id={l?.tx ?? 'tn'} ready={an.ready || !!l} title="Testnet · newest anchored payment" stamp="MATCH · PAID" rows={[
         { k: 'Payee', v: l?.name ?? '…' },
         { k: 'Verdict', v: l ? (l.verdict === 'MATCH' ? 'Match' : l.verdict) : '…', tone: 'ok' },
         { k: 'Ledger seq', v: l?.seq ?? '…' },
         { k: 'Payment tx', v: l ? <TxLink hash={l.tx} /> : '…' },
+        { k: 'History root', v: an.root ? `#${an.root.n} · block ${an.block ?? '…'}` : '…' },
         { k: 'Signed', v: 'ML-DSA-65 + SLH-DSA', tone: 'sig' },
       ]} />
       <TourReceipt id="mn" title="Mainnet · test payment" stamp="MATCH · PAID" rows={[
@@ -162,9 +207,9 @@ export function ReceiptPair() {
 export function ProofScreen() {
   const att = useAttacks()
   const roots = useRoots()
-  const pq = useLatestPq()
-  const l = pq.data?.items?.[0]
-  const rec = roots.data?.latest_record
+  const an = useAnchored()
+  const l = an.rec
+  const rec = an.root
   const A = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
   return (
     <div data-testid="try-final">
@@ -180,8 +225,8 @@ export function ProofScreen() {
           <div className="tt-pf"><h3>Testnet</h3><ul>
             <li><span>Payee book v3</span><A href={inst('testnet', '13172,0')}>&lt;13172,0&gt;</A></li>
             <li><span>Tour book</span><A href={inst('testnet', (att.data?.book ?? '<13173,0>').replace(/[<>]/g, ''))}>{att.data?.book ?? '<13173,0>'}</A></li>
-            <li><span>Newest payment</span>{l ? <A href={TESTNET_TX(l.tx)}>{short(l.tx)}</A> : <span>…</span>}</li>
-            <li><span>Root #{rec?.root ?? '…'} anchor</span>{rec ? <A href={TESTNET_TX(rec.anchor_tx)}>{short(rec.anchor_tx)}</A> : <span>…</span>}</li>
+            <li><span>Newest anchored payment</span>{l ? <A href={TESTNET_TX(l.tx)}>{short(l.tx)}</A> : <span>…</span>}</li>
+            <li><span>Root #{rec?.n ?? '…'} anchor</span>{rec ? <A href={TESTNET_TX(rec.anchor_tx)}>{short(rec.anchor_tx)}</A> : <span>…</span>}</li>
             <li><span>Second payment refused</span><A href={TESTNET_TX(DOUBLE_PAY_TX)}>{short(DOUBLE_PAY_TX)}</A></li>
           </ul></div>
           <div className="tt-pf"><h3>Refusals, live</h3><ul>
@@ -197,11 +242,11 @@ export function ProofScreen() {
             <li><span>Source</span><A href="https://github.com/mohamedwael201193/payonce">GitHub</A></li>
           </ul></div>
         </div>
-        <TourReceipt id="final" ready={!!l} title="PayOnce · proof receipt" stamp="ALL VERIFIED" rows={[
+        <TourReceipt id="final" ready={an.ready || !!l} title="PayOnce · proof receipt" stamp="ALL VERIFIED" rows={[
           { k: 'Payee check', v: 'Match', tone: 'ok' },
           { k: 'Impostor', v: 'refused', tone: 'bad' },
           { k: 'Second payment', v: 'refused (-5)', tone: 'bad' },
-          { k: 'Newest payment', v: l ? <TxLink hash={l.tx} /> : '…' },
+          { k: 'Anchored payment', v: l ? <TxLink hash={l.tx} /> : '—' },
           { k: 'Post-quantum', v: 'ML-DSA-65 + SLH-DSA', tone: 'sig' },
           { k: 'Mainnet payment', v: <TxLink hash={MAINNET.pay} net="mainnet" /> },
           { k: 'Attacks refused', v: att.data ? `${att.data.passed}/${att.data.total}` : '…', tone: 'ok' },
