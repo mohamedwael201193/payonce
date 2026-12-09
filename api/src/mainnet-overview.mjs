@@ -63,8 +63,16 @@ export function createMainnetOverview(deps = {}) {
   const check = deps.check ?? checkMainnet;
   const agent = deps.agent ?? MAINNET_AGENT;
   const now = deps.now ?? Date.now;
+  // The bound seller in the mainnet payee book, checked with the name its identity proof revealed.
+  const bookMatch = deps.bookMatch ?? (async () => {
+    const m = await import('./mainnet-book.mjs');
+    const idn = await m.mainnetVop.identityFor({ seller: MAINNET_AGENT.owner, payee: MAINNET_AGENT.owner });
+    if (!idn?.name) return null;
+    return { name: idn.name, r: await m.mainnetBookCheck({ payee: MAINNET_AGENT.owner, name: idn.name }) };
+  });
   return async function mainnetOverview() {
     if (cache && now() - cache.at < MAINNET_OVERVIEW_TTL_MS) return { ...cache.value, cache: { hit: true } };
+    const bm = await bookMatch().catch(() => null);
     const [info, net, cen, ...samples] = await Promise.allSettled([
       mcpCall('contract_info', {}, fetchImpl),
       mcpCall('network_status', {}, fetchImpl),
@@ -124,6 +132,18 @@ export function createMainnetOverview(deps = {}) {
         endpoint: `/api/vop/check?network=mainnet&payee=${s.payee}&name=${encodeURIComponent(s.name)}`,
       };
     });
+    if (bm?.r) {
+      const v = bm.r;
+      reads.unshift({
+        id: 'payonce_book', label: 'PayOnce, bound in the mainnet payee book <10115,0> by its identity name proof', payee: MAINNET_AGENT.owner, invoice_name: bm.name,
+        verdict: v.verdict, mode: v.mode, identity_kind: v.identity_kind, verified_name: v.verified_name ?? null,
+        identity_providers: v.subject?.identity_providers ?? [], source: v.subject?.source ?? null,
+        registry_agents_owned: v.subject?.registry_agents_owned?.total ?? null, evidence_hash: v.evidence_hash, checked_at: v.checked_at,
+        checks: (v.checks ?? []).map((x) => ({ id: x.id, ok: x.ok, detail: x.detail })),
+        book: { version: v.subject?.book?.version ?? null, status: v.subject?.book?.status ?? null, proof_anchor: v.subject?.book?.proof_anchor ?? null },
+        endpoint: `/api/vop/check?network=mainnet&payee=${MAINNET_AGENT.owner}&name=${encodeURIComponent(bm.name)}`,
+      });
+    }
 
     const value = {
       network: 'mainnet',

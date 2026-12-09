@@ -19,7 +19,7 @@ const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/
 type Read = {
   id: string; label: string; payee: string; invoice_name: string; verdict?: string; mode?: string; identity_kind?: string
   identity_providers?: { index: number; name: string }[]; source?: string | null; registry_agents_owned?: number | null
-  evidence_hash?: string; checked_at?: string; checks?: { id: string; ok: boolean; detail: string }[]; endpoint?: string; unavailable?: string
+  evidence_hash?: string; checked_at?: string; verified_name?: string | null; book?: { version: number | null; status: string | null; proof_anchor: string | null } | null; checks?: { id: string; ok: boolean; detail: string }[]; endpoint?: string; unavailable?: string
 }
 type Overview = {
   generated_at: string
@@ -161,14 +161,15 @@ function LiveCheck() {
         id: 'live', label: 'Live mainnet check', payee: payee.trim(), invoice_name: name.trim(), verdict: j.verdict as string, mode: j.mode as string,
         identity_kind: j.identity_kind as string, identity_providers: subject.identity_providers as Read['identity_providers'], source: subject.source as string,
         registry_agents_owned: (subject.registry_agents_owned as { total?: number } | null)?.total ?? null, evidence_hash: j.evidence_hash as string,
-        checks: j.checks as Read['checks'],
+        checks: j.checks as Read['checks'], verified_name: (j.verified_name as string | null) ?? null,
+        book: subject.book ? { version: ((subject.book as Record<string, unknown>).version as number) ?? null, status: ((subject.book as Record<string, unknown>).status as string) ?? null, proof_anchor: ((subject.book as Record<string, unknown>).proof_anchor as string) ?? null } : null,
       })
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
   return (
     <section className="ds-card mn-card" aria-labelledby="mn-live">
       <h2 className="ds-h2" id="mn-live">Run a live mainnet check</h2>
-      <p className="ds-note">Read-only. PayOnce reads the account’s identity provider and the mainnet registry agents it owns, straight from Concordium mainnet.</p>
+      <p className="ds-note">Live from Concordium mainnet: the account’s identity provider, the registry agents it owns, and its binding in the mainnet payee book when it has one.</p>
       <form className="mn-form" onSubmit={run}>
         <label>Mainnet account<input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="Mainnet account address" spellCheck={false} autoComplete="off" /></label>
         <label>Payee name on the invoice<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. the supplier’s legal name" /></label>
@@ -199,7 +200,9 @@ function ReadCard({ r }: { r: Read }) {
         </div>
       </div>
       <dl className="mn-kv">
-        <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · mainnet identity read</dd>
+        <dt>Outcome</dt><dd><b>{VERDICT[r.verdict ?? ''] ?? r.verdict}</b> · {r.mode === 'payee_book' ? 'mainnet payee book <10115,0>' : 'mainnet identity read'}</dd>
+        {r.verified_name ? <><dt>Verified name</dt><dd data-testid="mn-verified-name"><b>{r.verified_name}</b></dd></> : null}
+        {r.book?.version ? <><dt>Payee binding</dt><dd>{r.book.status} · version {r.book.version}{r.book.proof_anchor ? <> · proof <code>{short(r.book.proof_anchor, 8)}</code></> : null}</dd></> : null}
         <dt>Identity provider</dt><dd>{(r.identity_providers ?? []).map((p) => `${p.name} (mainnet provider ${p.index})`).join(', ') || '–'}</dd>
         <dt>Registry agents owned</dt><dd>{n(r.registry_agents_owned)}</dd>
         <dt>Evidence hash</dt><dd><code>{short(r.evidence_hash, 12)}</code></dd>
@@ -271,7 +274,7 @@ export function MainnetPage() {
               <h2 className="ds-h2" id="mn-pilot">Pilot: {d.pilot.name}</h2>
               <p className="ds-note">{d.pilot.story}</p>
             </section>
-            <p className="ds-note ds-foot">Data: <a href="/api/mainnet">/api/mainnet</a> · Updated {new Date(d.generated_at).toUTCString().replace(' GMT', ' UTC')} · Read-only, no keys.</p>
+            <p className="ds-note ds-foot">Data: <a href="/api/mainnet">/api/mainnet</a> · Updated {new Date(d.generated_at).toUTCString().replace(' GMT', ' UTC')} · Public data, keyless reads.</p>
           </>
         ) : null}
       </div>

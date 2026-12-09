@@ -224,7 +224,7 @@ export function decideVop({ invoice, account, proof = null, book = null, nowMs =
  *  ever echoed on a MATCH, i.e. to someone who already typed that exact name. On a Close match or No match the checker
  *  learns the verdict, not the name. Business legal names are register data and are still returned ("Did you mean…"). */
 export function redactPerson(out, provenName, asked) {
-  const hide = (t) => (provenName ? String(t).split(provenName).join('the verified name') : String(t));
+  const hide = (t) => (provenName ? String(t).split(provenName).join('the name the payee proved (shown only on a Match)') : String(t));
   out.verified_name = null; out.verified_country = null; out.name_withheld = 'person';
   for (const c of out.checks) c.detail = hide(c.detail);
   out.reasons.length = 0;

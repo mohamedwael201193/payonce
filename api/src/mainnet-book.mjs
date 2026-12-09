@@ -9,7 +9,7 @@ import { createVopService, VopError } from './vop-service.mjs';
 import { getEmbeddedModuleSchema, getUpdateContractParameterSchema, deserializeTypeValue, serializeTypeValue, ContractName, EntrypointName } from '@concordium/web-sdk';
 import { readFileSync } from 'node:fs';
 import { kvGet, kvPut } from './store.mjs';
-import { mainnetGrpc } from './vop-mainnet.mjs';
+import { mainnetGrpc, checkMainnet } from './vop-mainnet.mjs';
 import { getConfigV3, getPayableV3, getPayeeRecord, serPayableKey, bookAt } from './vop-chain.mjs';
 import { parseAgentOf } from './badge-only.mjs';
 import { txLinks } from './network.mjs';
@@ -66,8 +66,11 @@ export async function mainnetBookCheck(input, { grpc = mainnetGrpc } = {}) {
   if (!ADDR.test(payee) || !ADDR.test(seller)) return null;
   const rec = await getPayeeRecord(grpc(), seller, payee, BOOK).catch(() => null);
   if (!rec) return null;
-  const r = await mainnetVop.check({ ...input, seller, payee });
-  return { ...r, network: 'mainnet', mode: 'payee_book', book: MAINNET_BOOK.contract };
+  const [r, idr] = await Promise.all([mainnetVop.check({ ...input, seller, payee }), checkMainnet({ payee, name: input?.name ?? input?.legal_name }).catch(() => null)]);
+  // The same account's identity read (provider, registry agents) next to the book answer.
+  const ids = idr?.subject ?? {};
+  const subject = { ...r.subject, identity_providers: ids.identity_providers ?? [], registry_agents_owned: ids.registry_agents_owned ?? null, source: ids.source ?? 'node' };
+  return { ...r, subject, identity_kind: r.identity_kind ?? idr?.identity_kind ?? null, network: 'mainnet', mode: 'payee_book', book: MAINNET_BOOK.contract };
 }
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50,51}$/;
 const canon = (a) => Buffer.from(AccountAddress.fromBase58(a).decodedAddress).subarray(0, 29).toString('hex');
