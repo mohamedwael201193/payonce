@@ -9,7 +9,6 @@ import { ArrowLeft, ArrowRight, Wallet, Home, LayoutDashboard, X } from 'lucide-
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import { dashApi, type CheckPayee } from '../dash/contracts'
-import { API } from '../docs/data'
 import { PREVIEW_EXAMPLES, DEMO_ACCOUNT } from '../shell/previewExamples'
 import { DECISION, PREVIEW_PAYER, STEP_LABEL, decisionKey, outcomeText, useContractPreview } from '../shell/contractPreview'
 import { Stamp } from '../shell/parts'
@@ -22,7 +21,7 @@ import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
 import { TourReceipt, short } from './TourReceipt'
-import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen, Repro, RefusalReceipt } from './TourLive'
+import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen, Repro, RefusalReceipt, useAttacks } from './TourLive'
 
 const CHAPTERS = [
   { k: 'story', t: 'The story' },
@@ -125,7 +124,7 @@ function LivePreview({ pick, setPick, onPending }: { pick: number; setPick: (n: 
 }
 
 function Attacks() {
-  const q = useQuery({ queryKey: ['try-attacks'], queryFn: async () => { const r = await fetch(`${API}/api/proof/attacks`); if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<{ passed: number; total: number }> }, staleTime: 300_000, retry: 1 })
+  const q = useAttacks()
   const b = baselines as unknown as { score: Record<string, { scenarios_correct: number; scenarios: number }> }
   return (
     <div className="tt-proof" data-testid="try-proof">
