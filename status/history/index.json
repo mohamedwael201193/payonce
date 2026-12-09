@@ -1,7 +1,16 @@
 {
- "exported_at": "2026-12-09T15:46:38.931Z",
+ "exported_at": "2026-12-09T16:09:48.749Z",
  "api": "https://payonce-api-n98a.onrender.com",
  "roots": [
+  {
+   "n": 12,
+   "issued_at": "2026-12-09T15:51:21.145Z",
+   "tree_size": 29220,
+   "merkle_root": "f70c3b549ac986e6237b6bb00dd3ad1c044ab8e3a576d258acf4ae3504069b4e",
+   "statement_sha256": "fde9fd7e9c05ebb1e1276b6c109291288d0db56ff004bdd8c168986c3aabf16c",
+   "anchor_tx": "9e598d7a1a0c5c271842e57df0b8a0a034dc3e66def231fa73b0e33a19e6180e",
+   "anchor_state": "finalized"
+  },
   {
    "n": 11,
    "issued_at": "2026-12-09T14:51:44.845Z",
