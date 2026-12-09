@@ -1,4 +1,4 @@
-// Minimal, restricted gRPC-web reverse proxy for the Concordium TESTNET node.
+// Minimal, restricted gRPC-web reverse proxy for a public Concordium node (testnet; mainnet with UPSTREAM set).
 // Purpose: lets environments that cannot reach grpc.testnet.concordium.com:20000
 // (corporate/sandbox egress) use a normal https :443 endpoint, e.g. the Concordium
 // Wallet extension's "Custom network" settings. No secrets, no state, no deps.
@@ -10,7 +10,10 @@
 import http from 'node:http';
 import http2 from 'node:http2';
 
-const UPSTREAM = process.env.UPSTREAM || 'https://grpc.testnet.concordium.com:20000';
+// Only the public Concordium nodes are accepted as upstream (testnet by default; mainnet for the mainnet relay service).
+const UPSTREAMS = ['https://grpc.testnet.concordium.com:20000', 'https://grpc.mainnet.concordium.software:20000'];
+const UPSTREAM = UPSTREAMS.includes(process.env.UPSTREAM) ? process.env.UPSTREAM : UPSTREAMS[0];
+const NETWORK = UPSTREAM.includes('mainnet') ? 'concordium-mainnet' : 'concordium-testnet';
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = 512 * 1024;
 const MAX_STREAM_MS = 60_000;
@@ -126,7 +129,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const url = (req.url || '').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/healthz')) {
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ ok: true, service: 'payonce-ccd-grpcweb-proxy', network: 'concordium-testnet', upstream: UPSTREAM }));
+      return res.end(JSON.stringify({ ok: true, service: 'payonce-ccd-grpcweb-proxy', network: NETWORK, upstream: UPSTREAM }));
     }
     fail(res, 404, 'only POST /concordium.v2.Queries/<Method>');
   });
