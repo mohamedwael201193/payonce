@@ -209,6 +209,7 @@ export function createLedger(deps) {
 
   /** Recompute the whole chain and read every anchor back from the chain. A prev-link break is accepted only with a valid PVOR1 repair. */
   const finalizedAnchors = new Map();
+  const finalizedRepairAnchors = new Map();
   async function verify() {
     const { all, rows, h, headMatches } = await loadVerifySnapshot();
     const problems = [];
@@ -255,7 +256,15 @@ export function createLedger(deps) {
       const cand = candidates[0];
       let onChain = null;
       if (cand.entry?.anchor_tx) {
-        try { const st = await deps.status(cand.entry.anchor_tx); onChain = { status: st.status, dataHex: st.dataHex }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; }
+        // Same rule as the head anchors: a finalized repair anchor never changes, so it is kept; a failed node read is retried.
+        const cachedRepair = finalizedRepairAnchors.get(cand.entry.anchor_tx);
+        if (cachedRepair) onChain = cachedRepair;
+        else {
+          for (let n = 0; n < 4 && !onChain?.status; n += 1) {
+            if (n) await new Promise((r) => setTimeout(r, deps.anchorRetryMs ?? 700 * n));
+            try { const st = await deps.status(cand.entry.anchor_tx); onChain = { status: st.status, dataHex: st.dataHex }; } catch (e) { onChain = { error: String(e?.message ?? e).slice(0, 160) }; }
+          }
+        }
       }
       const ex = await repairExplains(br.row, br.left, cand, bySeq, onChain);
       if (!ex.ok) {
@@ -263,6 +272,7 @@ export function createLedger(deps) {
         problems.push(`seq ${br.row.seq}: chain_repair at ${cand.seq} is not accepted (${ex.reason})`);
         continue;
       }
+      if (onChain?.status === 'finalized') finalizedRepairAnchors.set(cand.entry.anchor_tx, onChain);
       repairs.push({
         break_seq: br.row.seq, repair_seq: cand.seq, left_hash: cand.entry.left_hash, right_hash: cand.entry.right_hash,
         right_prev: cand.entry.right_prev, anchor_tx: cand.entry.anchor_tx, format: REPAIR_FORMAT,
