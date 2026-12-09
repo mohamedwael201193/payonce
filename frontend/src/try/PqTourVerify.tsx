@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { survives } from '../app/pq'
 import { usePqReceipts, usePqVerify } from '../app/PqSignature'
+import { TourReceipt, TxLink } from './TourReceipt'
 
 export function PqTourVerify() {
   const list = usePqReceipts()
@@ -16,7 +17,9 @@ export function PqTourVerify() {
   const rows = asked ? v.rows.data ?? [] : []
   const kept = rows.filter(survives)
   const ok = kept.length > 0 && kept.every((r) => r.ok)
+  const cur = items.find((x) => x.tx === tx)
   return (
+    <div className="tt-pair">
     <div className="ttpq" data-testid="try-pq">
       <p className="tt-k">Real post-quantum receipts, live from the API</p>
       {list.isLoading ? <p className="tt-wait">Loading the PQ receipts…</p> : null}
@@ -42,6 +45,15 @@ export function PqTourVerify() {
           ) : null}
         </div>
       ) : null}
+    </div>
+    <TourReceipt id={`${tx}-${ok}`} ready={asked && rows.length > 0} tone={ok ? 'pq' : 'bad'} stamp={ok ? 'PQ VERIFIED' : 'CHECK FAILED'} title="Post-quantum payment record" rows={[
+      { k: 'Payee', v: cur?.name ?? '…' },
+      { k: 'Verdict', v: cur?.verdict === 'MATCH' ? 'Match' : cur?.verdict ?? '…', tone: 'ok' },
+      { k: 'Ledger seq', v: cur?.seq ?? '…' },
+      { k: 'Payment tx', v: tx ? <TxLink hash={tx} /> : '…' },
+      { k: 'ML-DSA-65', v: ok ? 'verified here ✓' : 'press Verify', tone: 'sig' },
+      { k: 'SLH-DSA', v: ok ? 'verified here ✓' : 'press Verify', tone: 'sig' },
+    ]} />
     </div>
   )
 }

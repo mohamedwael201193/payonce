@@ -5,7 +5,7 @@ import { brandName } from '../lib/brand'
 import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Wallet, Home, LayoutDashboard, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import { dashApi, type CheckPayee } from '../dash/contracts'
@@ -16,12 +16,13 @@ import { Stamp } from '../shell/parts'
 import { HirePayOnce } from '../shell/Hire'
 import { HeadToHead } from '../landing/HeadToHead'
 import baselines from '../landing/baselines.json'
-import { IlloReceipt } from '../design/Illos'
 import { PqTourVerify } from './PqTourVerify'
 import { VerdictNext } from '../landing/ClaimNudge'
 import { TryBreak } from '../vault/TryBreak'
 import '../vault/vault.css'
 import './try.css'
+import { TourReceipt, short } from './TourReceipt'
+import { WatchLive, PayOnceReceipts, ReceiptPair, ProofScreen } from './TourLive'
 
 const CHAPTERS = [
   { k: 'story', t: 'The story' },
@@ -33,6 +34,7 @@ const CHAPTERS = [
   { k: 'agents', t: 'MCP, SDK, x402' },
   { k: 'proof', t: 'Attacks and baselines' },
   { k: 'vault', t: 'Break the Vault' },
+  { k: 'done', t: 'All the proof' },
 ] as const
 
 const WORD: Record<string, string> = { MATCH: 'Match', CLOSE_MATCH: 'Close match', NO_MATCH: 'No match', UNVERIFIED: 'Not possible' }
@@ -59,7 +61,9 @@ function LiveVerdicts({ pick, setPick, onPending }: { pick: number; setPick: (n:
   const c = q.data as CheckPayee | undefined
   const waiting = !c && !q.isError
   useEffect(() => { onPending(waiting); return () => onPending(false) }, [waiting, onPending])
+  const vk = c?.verdict ?? ''
   return (
+    <div className="tt-pair">
     <div className="tt-live" data-testid="try-verdicts">
       <Chips pick={pick} setPick={setPick} />
       <div className="tt-answer" aria-live="polite">
@@ -75,6 +79,15 @@ function LiveVerdicts({ pick, setPick, onPending }: { pick: number; setPick: (n:
               <VerdictNext verdict={c.verdict} />
             </>}
       </div>
+    </div>
+    <TourReceipt id={`${pick}-${vk}`} ready={!!c} title="PayOnce · payee check" tone={vk === 'MATCH' ? 'ok' : 'bad'} stamp={vk === 'MATCH' ? 'MATCH · PAYABLE' : 'REFUSED'} rows={[
+      { k: 'Invoice name', v: ex.name },
+      { k: 'Account', v: <a href={`https://ccdexplorer.io/testnet/account/${ex.payee}`} target="_blank" rel="noreferrer">{short(ex.payee)}</a> },
+      { k: 'Registered to', v: c?.verified_name ?? '—' },
+      { k: 'Verdict', v: vk ? vk.replace('_', ' ') : '…', tone: vk === 'MATCH' ? 'ok' : 'bad' },
+      { k: 'Decision', v: vk === 'MATCH' ? 'pay once' : vk === 'CLOSE_MATCH' ? 'ask a person' : 'stop, nothing paid', tone: vk === 'MATCH' ? 'ok' : 'bad' },
+      { k: 'Network', v: 'Concordium testnet' },
+    ]} />
     </div>
   )
 }
@@ -167,24 +180,40 @@ export function TryTour() {
   }, [])
   const controls = (
         <div className="tt-ctl">
-          <button type="button" className="sx-cta sx-cta--ghost" onClick={() => go(i - 1)} disabled={busy || i === 0}><ArrowLeft size={16} aria-hidden /> Back</button>
+          <div className="tt-ctl__l">
+            <button type="button" className="sx-cta sx-cta--ghost" onClick={() => go(i - 1)} disabled={busy || i === 0}><ArrowLeft size={16} aria-hidden /> Back</button>
+            {i > 0 ? <button type="button" className="tt-restart" onClick={() => { lastClick.current = 0; setI(0); window.scrollTo({ top: 0 }) }} data-testid="try-restart">Back to start</button> : null}
+          </div>
           {i < CHAPTERS.length - 1
             ? <button type="button" className="sx-cta" onClick={() => go(i + 1)} disabled={busy || checking} data-testid="try-next" aria-busy={busy || checking}>{checking ? 'Waiting for the check…' : <>Next: {CHAPTERS[i + 1].t}</>} <ArrowRight size={16} aria-hidden /></button>
-            : <Link to="/app/pay" className="sx-cta" data-testid="try-to-wallet"><Wallet size={16} aria-hidden /> Use with your wallet</Link>}
+            : <Link to="/app" className="sx-cta" data-testid="try-done-dash"><LayoutDashboard size={16} aria-hidden /> Open the dashboard</Link>}
         </div>
   )
   return (
     <div className="po-app tt" data-testid="try-tour">
       <header className="tt-top">
-        <Link to="/" className="tt-brand">PayOnce</Link>
-        <nav className="tt-nav" aria-label="Tour chapters">
-          {CHAPTERS.map((c, n) => (
-            <button key={c.k} type="button" className={`tt-dot${n === i ? ' is-now' : n < i ? ' is-done' : ''}`} onClick={() => go(n)} disabled={busy} aria-label={`${n + 1} of ${CHAPTERS.length}: ${c.t}`} aria-current={n === i ? 'step' : undefined} />
-          ))}
-        </nav>
-        <Link to="/app/pay" className="tt-open" aria-label="Use with your wallet"><Wallet size={16} aria-hidden /> <span className="tt-open__full">Use with your wallet</span><span className="tt-open__short">Your wallet</span></Link>
+        <div className="tt-left">
+          <Link to="/" className="tt-brand" aria-label="PayOnce home">PayOnce</Link>
+          <nav className="tt-menu" aria-label="Site">
+            <Link to="/"><Home size={14} aria-hidden /> Home</Link>
+            <Link to="/app"><LayoutDashboard size={14} aria-hidden /> Dashboard</Link>
+          </nav>
+        </div>
+        <div className="tt-right">
+          <Link to="/app/pay" className="tt-open tt-open--ghost" aria-label="Use with your wallet"><Wallet size={16} aria-hidden /> <span className="tt-open__full">Use with your wallet</span><span className="tt-open__short">Wallet</span></Link>
+          <Link to="/" className="tt-open tt-exit" aria-label="Exit the tour" data-testid="try-exit"><X size={16} aria-hidden /> <span className="tt-open__full">Exit tour</span><span className="tt-open__short">Exit</span></Link>
+        </div>
+        <div className="tt-progress">
+          <nav className="tt-nav" aria-label="Tour chapters">
+            {CHAPTERS.map((c, n) => (
+              <button key={c.k} type="button" title={`${n + 1}. ${c.t}`} className={`tt-dot${n === i ? ' is-now' : n < i ? ' is-done' : ''}`} onClick={() => { if (n < i || !checking) go(n) }} disabled={busy} aria-label={`${n + 1} of ${CHAPTERS.length}: ${c.t}`} aria-current={n === i ? 'step' : undefined} />
+            ))}
+          </nav>
+          <p className="tt-now">{i + 1}/{CHAPTERS.length} <span>· {ch.t}</span></p>
+        </div>
       </header>
       <main className="tt-main" id="main">
+        {i === 0 ? <WatchLive /> : null}
         <AnimatePresence mode="wait">
           <motion.section key={ch.k} className="tt-card" initial={still ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={still ? undefined : { opacity: 0, x: -24 }} transition={{ duration: 0.35 }} aria-labelledby="tt-h">
             <p className="tt-step">Chapter {i + 1} of {CHAPTERS.length} · {ch.t}</p>
@@ -211,29 +240,26 @@ export function TryTour() {
               <h1 id="tt-h">Paid once means once.</h1>
               <p className="tt-lead">The book records each invoice. When it is paid, the contract marks it Paid, and any second payment reverts. Agents also get a spend mandate: a per-purchase cap and a total budget, signed by the buyer.</p>
               <div className="tt-nums"><div><b>1</b><span>payment per invoice</span></div><div><b>0.1 CCD</b><span>per-purchase cap in the agent’s mandate</span></div><div><b>1 CCD</b><span>total budget</span></div></div>
+              <PayOnceReceipts />
               <p className="tt-links"><Link to="/demo">Watch the 60-second run</Link></p>
             </> : null}
             {ch.k === 'receipt' ? <>
               <h1 id="tt-h">A receipt printed from the chain.</h1>
               <p className="tt-lead">Each payment gets a receipt with its transactions. Anyone can re-check it against the chain, with no keys.</p>
-              <div className="tt-split">
-                <p className="tt-links"><Link className="sx-cta" to="/app/receipt/3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr/5025">Open a real receipt and verify it</Link></p>
-                <IlloReceipt size={200} className="tt-illo" />
-              </div>
+              <ReceiptPair />
+              <p className="tt-links"><Link className="sx-link" to="/app/receipt/3ARQvcVD68vDEkHLcNjfec3G7GVtAPMTqZ3uhcy33PLya2uExr/5025">Open a full receipt page and re-check it</Link> · <Link to="/mainnet">Mainnet page</Link></p>
             </> : null}
             {ch.k === 'quantum' ? <>
               <h1 id="tt-h">Proof that still holds after Q-day.</h1>
               <p className="tt-lead">Every PayOnce verdict receipt gets a post-quantum signature (ML-DSA-65 + SLH-DSA), anchored on Concordium. Pick a receipt and verify it here, in your browser.</p>
-              <div className="tt-split">
-                <p className="tt-links"><Link className="sx-cta" to="/app/proof/quantum">Open the Quantum proof</Link></p>
-                <PqTourVerify />
-              </div>
+              <PqTourVerify />
+              <p className="tt-links"><Link to="/app/proof/quantum">All PQ receipts in the PQ Bridge</Link> · <a href="https://www.npmjs.com/package/payonce-pq-verify" target="_blank" rel="noreferrer">payonce-pq-verify on npm</a></p>
             </> : null}
             {ch.k === 'vault' ? <>
               <h1 id="tt-h">Break the Vault.</h1>
               <p className="tt-lead">100 testnet CCD. One post-quantum lock. The contract releases it only for a hash-based signature from our published root, checked on chain. Tamper with our published release and see the vault refuse it.</p>
               <TryBreak compact />
-              <p className="tt-links"><Link className="sx-cta" to="/app/proof/vault">Open Break the Vault</Link></p>
+              <p className="tt-links"><a href="https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231" target="_blank" rel="noreferrer">The vault contract on CCDScan</a> · <a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb" target="_blank" rel="noreferrer">Our published release of lock 1</a></p>
             </> : null}
             {ch.k === 'agents' ? <>
               <h1 id="tt-h">Give your agent the check.</h1>
@@ -244,6 +270,11 @@ export function TryTour() {
               <h1 id="tt-h">Try to break it.</h1>
               <p className="tt-lead">Every attack runs against the live contract as a dry run. The baselines compare PayOnce with other ways to approve a supplier.</p>
               <Attacks />
+            </> : null}
+            {ch.k === 'done' ? <>
+              <h1 id="tt-h">Everything you just saw, with the proof.</h1>
+              <p className="tt-lead">Every link opens the real transaction or contract on a Concordium explorer, mainnet and testnet. Nothing here needs a wallet.</p>
+              <ProofScreen />
             </> : null}
             {controls}
           </motion.section>
