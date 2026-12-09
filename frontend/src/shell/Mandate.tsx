@@ -49,6 +49,25 @@ export function mandateGovernsPayment(m: MandateDoc, receipt: { payer?: string |
 }
 
 
+/** The one formula: remaining = total budget - spent (micro CCD), the same on every page. */
+export function remainingMicro(m: Pick<MandateDoc, 'total_micro' | 'spent_micro' | 'remaining_micro'>): string | null {
+  try { return (BigInt(m.total_micro) - BigInt(m.spent_micro ?? '0')).toString() } catch { return m.remaining_micro ?? null }
+}
+
+export const MANDATE_CAP_LABEL = 'Mandate cap: signer and sponsor policy'
+
+/** Per-purchase cap, total budget, spent and remaining. Shared by the overview card and /accountability. */
+export function MandateFigures({ m }: { m: MandateDoc }) {
+  return (
+    <dl className="mnd" data-testid="mandate-figures">
+      <div><dt>Per-purchase cap</dt><dd>{ccd(m.per_purchase_micro)}</dd></div>
+      <div><dt>Total budget</dt><dd>{ccd(m.total_micro)}</dd></div>
+      <div><dt>Spent under it, all payments so far</dt><dd>{ccd(m.spent_micro)}</dd></div>
+      <div><dt>Remaining (budget − spent)</dt><dd>{ccd(remainingMicro(m))}</dd></div>
+    </dl>
+  )
+}
+
 const day = (iso: string) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })} ${d.getUTCFullYear()}`
@@ -65,20 +84,15 @@ export function MandateCaps({ compact = false, receipt }: { compact?: boolean; r
     <section className={`sx-card mnd-card${compact ? ' is-compact' : ''}`} aria-labelledby="mnd-h" data-testid="mandate-caps">
       <div className="sx-card__head">
         <h2 id="mnd-h">Spend mandate</h2>
-        <span className="sx-muted">signed by the buyer account, anchored on chain</span>
+        <span className="sx-muted">{MANDATE_CAP_LABEL} · signed by the buyer account, anchored on chain</span>
       </div>
-      {q.isError ? <p className="sx-muted">The mandate could not be read right now. The caps are still enforced by the contract.</p> : !m ? <p className="sx-muted">Loading the mandate…</p> : (
+      {q.isError ? <p className="sx-muted">The mandate could not be read right now. The cap is a signer and sponsor policy.</p> : !m ? <p className="sx-muted">Loading the mandate…</p> : (
         <>
-          <dl className="mnd">
-            <div><dt>Per-purchase cap</dt><dd>{ccd(m.per_purchase_micro)}</dd></div>
-            <div><dt>Total budget</dt><dd>{ccd(m.total_micro)}</dd></div>
-            <div><dt>Spent under it, all payments so far</dt><dd>{ccd(m.spent_micro)}</dd></div>
-            <div><dt>Remaining</dt><dd>{ccd(m.remaining_micro)}</dd></div>
-          </dl>
+          <MandateFigures m={m} />
           <p className="sx-muted mnd-foot">
             {m.expired ? 'Expired' : 'Valid'} until {day(m.expires_at)}
             {m.anchor?.tx_hash ? <> · <a className="sx-link" href={m.anchor.explorer_url ?? `https://ccdexplorer.io/testnet/transaction/${m.anchor.tx_hash}`} target="_blank" rel="noreferrer">anchor tx {m.anchor.tx_hash.slice(0, 8)}…</a></> : null}
-            {' '}· mandate <code>{m.hash.slice(0, 10)}…</code>. The buyer agent refuses anything above the cap or the remaining budget before it signs.
+            {' '}· mandate <code>{m.hash.slice(0, 10)}…</code>. The buyer agent and the fee sponsor refuse anything above the cap or the remaining budget before it signs.
           </p>
         </>
       )}

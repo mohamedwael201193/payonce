@@ -2,6 +2,7 @@
 // the registry and the post-quantum signed ledger. GET /api/accountability/:tx
 import { utcStamp } from '../lib/utc'
 import { useState } from 'react'
+import { MandateFigures, MANDATE_CAP_LABEL, useMandate } from '../shell/Mandate'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useDocumentTitle } from '../app/hooks'
 import { Controls, Loading, Pill, Shell, Src, explorer, short, useApi, type J } from './shared'
@@ -32,6 +33,9 @@ export function AccountabilityPage() {
   const [input, setInput] = useState(tx)
   const q = useApi(`/api/accountability/${tx}`)
   const d: J = q.data
+  const mq = useMandate()
+  const mand = mq.data
+  const governed = Boolean(mand && d && (mand.account === d.payer || (d.payer_agent?.token_id != null && d.payer_agent.token_id === mand.agent_token)))
   return (
     <Shell title="Who did what, for one payment" lead={<>Pick a testnet payment. Every row is read live: the transaction from the chain, the agents from Concordium’s CIS-8004 registry, the mandate and payee check from PayOnce’s post-quantum signed ledger.</>}>
       <section className="ig-card">
@@ -64,6 +68,14 @@ export function AccountabilityPage() {
               ))}
             </ol>
           </section>
+          {governed && mand ? (
+            <section className="ig-card" data-testid="accountability-mandate">
+              <h2>Spend mandate</h2>
+              <p><b>{MANDATE_CAP_LABEL}.</b> Signed by the buyer account and anchored on chain; the buyer agent and the fee sponsor refuse anything above it.</p>
+              <MandateFigures m={mand} />
+              <p><small>Figures read live from <Src path="/api/mandate" />. Remaining = total budget − spent, the same number as on the overview.</small></p>
+            </section>
+          ) : null}
           <div className="ig-grid">
             <Agent a={d.payer_agent} label="Paying agent" />
             <Agent a={d.payee_agent} label="Paid agent" />
