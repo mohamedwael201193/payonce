@@ -6,6 +6,7 @@
 //   payonce-pq-verify ledger [--json]
 //   payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx] [--tamper] [--json]   PVOCS1 co-signer approval: signature, registry reads, ledger entry, history root
 //   payonce-pq-verify history [--latest] [--root <n>] [--record <seq|entry hash|record hash|payment tx>] [--from <n>] [--tamper] [--json]
+//   payonce-pq-verify history --network mainnet [--tx <anchor tx>] [--json]   history root anchored on Concordium mainnet (registry <10082,0>, agent #5729)
 //   payonce-pq-verify xchain <account> [evm|solana] [--json]
 //   payonce-pq-verify cpqr keygen <keyfile> [--height 10]
 //   payonce-pq-verify cpqr register <keyfile> --owner <acct> [--vault <i,0>]
@@ -22,6 +23,7 @@
 import { keygenTool, signRegisterTool, signReleaseTool, verifyReleaseTool, vaultStatusTool } from '../src/cpqr-tools.mjs';
 import { checkHistory } from '../src/history.mjs';
 import { checkCosign } from '../src/cosign.mjs';
+import { checkMainnetAnchor } from '../src/mainnet-anchor.mjs';
 import { checkReceipt, checkBinding, checkHead, checkXBinding, checkLedger, DEFAULT_API } from '../src/index.mjs';
 
 const argv = process.argv.slice(2);
@@ -156,6 +158,7 @@ try {
   if (cmd === 'cosign') { const ref = argv[1] && !argv[1].startsWith('--') ? argv[1] : null; const r = await checkCosign({ api, ref, tamper: has('--tamper') }); print(r, `PVOCS1 co-signer approval ${r.approval_id} for payable ${r.payable}${r.ledger_seq ? `, ledger seq ${r.ledger_seq}` : ''}${r.root ? `, history root ${r.root}${r.anchor_tx ? ` (anchor ${r.anchor_tx.slice(0, 12)}…)` : ''}` : ''}${has('--tamper') ? ' (TAMPERED: payer replaced)' : ''}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'ledger') { const r = await checkLedger({ api }); print(r, `Verdict ledger verify (PVOR1 chain_repair accepted only when both pinned signatures and the PVOR1 anchor check)`); process.exit(r.ok ? 0 : 1); }
+  if (cmd === 'history' && String(arg('--network', '')).toLowerCase() === 'mainnet') { const r = await checkMainnetAnchor({ api, tx: arg('--tx', null) }); print(r, `PVOHR1 History root ${r.root ?? '-'} anchored on Concordium MAINNET (tx ${r.tx ?? '-'})${r.ccdscan ? `\nCCDScan: ${r.ccdscan}` : ''}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper'), latest: has('--latest') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}${has('--latest') ? (r.pending_root ? `\nNewest record seq ${r.pending_root.seq}: pending root (the next root covers it)` : `\nNewest record is inside root ${r.root}, anchored tx ${r.anchor_tx ?? '-'}`) : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
   console.log('usage: payonce-pq-verify all | demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | cosign [payable_id|seller:payable_id|tx] [--tamper] | head | ledger | history [--latest] [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
