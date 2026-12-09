@@ -12,7 +12,7 @@ const get = async (p, init) => {
   throw new Error('fetch failed: ' + p);
 };
 const local = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
-const cairo = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' Cairo (UTC+2)';
+const cairo = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC';
 const n = (x) => Number(x).toLocaleString('en-US');
 const ex = (tx) => `https://ccdexplorer.io/testnet/transaction/${tx}`;
 

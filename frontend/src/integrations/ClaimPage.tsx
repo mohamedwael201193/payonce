@@ -20,6 +20,7 @@ function ClaimFlow() {
         <li><strong>2. Prove</strong>: PayOnce anchors a request on chain; its challenge binds the proof to this request, so it cannot be replayed. Your wallet reveals only <code>legalName</code> and <code>country</code>.</li>
         <li><strong>3. Done</strong>: the official verifier checks the proof and an audit record is anchored. Payers who check your account see the proven name.</li>
       </ol>
+      <p className="ig-cost" data-testid="claim-cost"><strong>Cost: 0 CCD for the payee (sponsored).</strong> Three steps, nothing to buy first. Testnet business identities are labelled Test IDP (Business).</p>
       <p>Starting from scratch? The <a href="/app/guide?claim=1">company checklist</a> walks through getting a Test IDP (Business) identity first.</p>
       <ConnectWallet purpose="prove your business name" />
       {acct ? <div style={{ marginTop: 14 }}><PayeeProof account={acct} defaultKind="business" /></div> : null}
