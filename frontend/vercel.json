@@ -171,6 +171,10 @@
     {
       "source": "/accountability/:tx",
       "destination": "/index.html"
+    },
+    {
+      "source": "/verify/:tx",
+      "destination": "/index.html"
     }
   ],
   "redirects": [
