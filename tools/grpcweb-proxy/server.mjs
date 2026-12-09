@@ -5,14 +5,15 @@
 //
 //   browser/extension --(grpc-web, h1/h2, :443)--> this proxy --(h2)--> testnet node :20000
 //
-// Restrictions: testnet upstream is hard-coded; only POST /concordium.v2.Queries/<Method>
+// Restrictions: upstream is one of the two public Concordium nodes; only POST /concordium.v2.Queries/<Method>
 // (SendBlockItem is a Queries method); body <= 512 KiB; per-IP rate limit; stream cap.
 import http from 'node:http';
 import http2 from 'node:http2';
 
 // Only the public Concordium nodes are accepted as upstream (testnet by default; mainnet for the mainnet relay service).
 const UPSTREAMS = ['https://grpc.testnet.concordium.com:20000', 'https://grpc.mainnet.concordium.software:20000'];
-const UPSTREAM = UPSTREAMS.includes(process.env.UPSTREAM) ? process.env.UPSTREAM : UPSTREAMS[0];
+// A loopback upstream is accepted too (local tests with a fake node).
+const UPSTREAM = UPSTREAMS.includes(process.env.UPSTREAM) || /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(process.env.UPSTREAM ?? '') ? process.env.UPSTREAM : UPSTREAMS[0];
 const NETWORK = UPSTREAM.includes('mainnet') ? 'concordium-mainnet' : 'concordium-testnet';
 const PORT = Number(process.env.PORT || 8080);
 const MAX_BODY = 512 * 1024;
