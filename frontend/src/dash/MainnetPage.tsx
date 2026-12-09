@@ -214,6 +214,13 @@ function ReadCard({ r }: { r: Read }) {
 
 export function MainnetPage() {
   useDocumentTitle('Mainnet · PayOnce')
+  // mn-hash-scroll: land on #mn-live (and the other section anchors) once the live data has rendered.
+  useEffect(() => {
+    const id = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''
+    if (!/^mn-[a-z-]+$/.test(id)) return
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 600)
+    return () => window.clearTimeout(t)
+  }, [])
   const q = useQuery({ queryKey: ['mainnet'], queryFn: () => getJson<Overview>('/api/mainnet'), staleTime: 60_000, refetchInterval: 120_000 })
   const d = q.data
   const a = d?.payonce_agent

@@ -6,7 +6,7 @@ import { WalletProvider } from '../wallet/WalletContext'
 // slide-in drawer opened from a slim top bar, plus a bottom nav for the four main pages.
 // A thin orange gradient bar runs along the top. Route changes swap only the <Outlet/>.
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, Navigate } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft, Menu, RotateCcw, X } from 'lucide-react'
 import { LogoMark } from '../components/Logo'
@@ -282,7 +282,7 @@ function AppShellInner() {
           {net === 'mainnet' ? null : <div className="sx-tabs"><SubTabs /></div>}
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
-              {gated ? <MainnetGate /> : <Outlet />}
+              {gated ? (/^\/app\/pay\/check/.test(pathname) ? <Navigate to="/app/mainnet?network=mainnet#mn-live" replace /> : <MainnetGate />) : <Outlet />}
             </Suspense>
           </main>
         </div>
