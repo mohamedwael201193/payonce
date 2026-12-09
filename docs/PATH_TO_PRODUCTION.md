@@ -2,6 +2,8 @@
 
 PayOnce runs on Concordium testnet today, end to end: payee check, wallet-signed Close-match approval with a Verify and Access consent anchor, pay-once payment, sponsored fees, x402 sales, official CIS-8004 agents with valid badges, post-quantum signed payment records and the CPQR-1.1 release module. This page is the concrete route from that testnet product to mainnet and to Protocol-Level Locks. Every "today" row links its live proof.
 
+Companion pages: [production readiness table](PRODUCTION_READINESS.md) (owner, cost and exit test per row, roadmap alignment) · [business model](BUSINESS_MODEL.md) · [compliance pack](COMPLIANCE.md) · [sponsor and seller separation](SPONSOR_SEPARATION.md) · [mainnet checklist](MAINNET.md) · [quantum threat map](QUANTUM_THREAT_MAP.md)
+
 ## 1. What production means for PayOnce
 
 - **Before an AI agent pays, PayOnce checks who gets the money.** The check returns Match, Close match, No match or Not possible, the four EU Verification of Payee outcomes (Regulation (EU) 2024/886).
