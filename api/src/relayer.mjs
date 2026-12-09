@@ -186,10 +186,20 @@ export function createRelayer(deps) {
     }
     const sp = await deps.sponsor();
     await sponsorFloor(c, sp.address);
-    const sponsored = await Transaction.sponsor(tx, sp.signer);
     const expirySecs = Number(tx.header.expiry?.expiryEpochSeconds ?? tx.header.expiry);
+    // Separate co-signer: a dedicated key signs an approval over the payment intent before the pay_ccd transaction is handed out.
+    let co_signature = null;
+    if (body?.kind !== 'token' && String(body?.entrypoint ?? '') === 'pay_ccd' && deps.cosign) {
+      try {
+        co_signature = await deps.cosign({ sender, entrypoint: 'pay_ccd', parameter: String(body.parameter ?? ''), amount_micro_ccd: String(BigInt(body?.amount_micro_ccd ?? 0)), book: `<${B.index},${B.subindex}>`, expires_at: new Date(expirySecs * 1000).toISOString() });
+      } catch (e) {
+        throw new RelayError(503, e?.code ?? 'cosigner_unavailable', 'The co-signer could not approve this payment intent; nothing was prepared.');
+      }
+    }
+    const sponsored = await Transaction.sponsor(tx, sp.signer);
     return {
       mode: 'sponsor-first',
+      ...(co_signature ? { co_signature } : {}),
       transaction: toJsonSafe(Transaction.toJSON(sponsored)),
       sender, sponsor: sp.address, fee_paid_by: sp.address,
       expires_at: new Date(expirySecs * 1000).toISOString(),

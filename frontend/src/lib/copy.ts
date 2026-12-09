@@ -17,7 +17,7 @@ export const BANNED_WORDS: Array<{ word: string; reason: string }> = [
   { word: 'secure', reason: 'unproven claim; say what was checked instead' },
   { word: 'instant', reason: 'only with a measured number' },
   { word: 'fully on-chain', reason: 'Rail B has a policy gate' },
-  { word: 'co-signer', reason: 'no second key signs today; say policy gate' },
+  { word: 'co-signing service', reason: 'the co-signer is a key in the API process, not a separate service' },
   { word: 'Verified by Concordium', reason: 'only when badge.official === true (today it never is)' },
 ]
 
@@ -77,8 +77,8 @@ export function refusedCaption(refusedOnChain: number | undefined, lastRunAt?: s
   if (refusedOnChain === undefined) return ''
   const runDate = lastRunAt ? formatRunDate(lastRunAt) : null
   return runDate
-    ? `Recorded run, ${runDate} · ${refusedOnChain} refused on chain since deploy`
-    : `${refusedOnChain} refused on chain since deploy`
+    ? `Recorded run, ${runDate} · ${refusedOnChain} chain-rejected transactions since deploy (recorded + logged live)`
+    : `${refusedOnChain} chain-rejected transactions since deploy (recorded + logged live)`
 }
 
 /** "2026-11-24T17:08:24.616Z" → "24 Nov 2026" (UTC). Null when unparseable. */
@@ -94,7 +94,7 @@ function formatRunDate(iso: string): string | null {
 // no reader can parse. The policy gate runs in-process as a decision gate;
 // no separate policy gate service exists.
 export function coSignerRunsAsSentence(): string {
-  return 'A policy check inside the API service, run by the process that holds the payer key.'
+  return 'A separate co-sign key (Ed25519, not the payer key) signs an approval over each payment intent before the transaction is prepared; the approval is public and verifiable.'
 }
 
 // Glossary (P3 §2 rule 15 + §16.13 item 8) — plain words first, technical
@@ -110,7 +110,7 @@ export function coSignerRunsAsSentence(): string {
 export const GLOSSARY: Array<[string, string]> = [
   ['Payable', 'invoice on chain'],
   ['Reservation', 'the payable is reserved for one payer for 3600 s (60 minutes)'],
-  ['Policy gate', 'a rule check that runs before the payer signs (same key, not a second signature)'],
+  ['Policy gate', 'a rule check that runs before the payer signs, followed by a co-signer approval signed with its own key'],
   ['Sponsor', 'pays the fee for a transaction'],
   ['Fingerprint', 'SHA-256 of the document bytes'],
   ['Verify & Pay', 'Concordium’s name for the flow: verify the seller and the invoice first, then pay once'],

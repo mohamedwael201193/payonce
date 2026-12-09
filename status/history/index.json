@@ -1,7 +1,97 @@
 {
- "exported_at": "2026-12-09T07:12:14.926Z",
+ "exported_at": "2026-12-09T15:46:38.931Z",
  "api": "https://payonce-api-n98a.onrender.com",
  "roots": [
+  {
+   "n": 11,
+   "issued_at": "2026-12-09T14:51:44.845Z",
+   "tree_size": 29155,
+   "merkle_root": "e7ac1c7c76d68545c33dc0807aefb09b0abf38841bfdc275d0a21c4850b65e02",
+   "statement_sha256": "43c638791079934dd63db01f6f4a51c2a2aed0ad1f4cc96386fb6f46c955929e",
+   "anchor_tx": "76c5d9964dfb92b249b38b7c9a1837d177f440cfd36a2f2f3f3a1a9be4959df5",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 10,
+   "issued_at": "2026-12-09T14:41:12.979Z",
+   "tree_size": 29129,
+   "merkle_root": "158df920ee9286acaf5ee1a26c6fdffc20aab2ebdd26313e6fb18b373d7af793",
+   "statement_sha256": "b28378795086cd5df2d46b9e27f84bb34e96f02971f5a9f6a9771442d42faae9",
+   "anchor_tx": "9c972f6f490ae54ce73eb4eb8741814fd5ff3fd4d2c996ba3e0100b4884459cc",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 9,
+   "issued_at": "2026-12-09T13:59:52.693Z",
+   "tree_size": 29047,
+   "merkle_root": "5e8003513f231036e29670ee1011022a19a7f9fa6779d24b0755800554a5413d",
+   "statement_sha256": "08c3d4cecc36180ffad861658f9cd40b262b231f0eaffee9013d937a69521ce2",
+   "anchor_tx": "6f946cdc28b6e6bdbe2913df3f2b77a55adb9c4d3ede4432470177a925479eb0",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 8,
+   "issued_at": "2026-12-09T13:07:42.704Z",
+   "tree_size": 28537,
+   "merkle_root": "e92f63f4ce7676db2bccfb753c9b0ad151c5ea3bf673f3669ef36ba89748b2dd",
+   "statement_sha256": "34266619b8fbf30ef1677f6f53779a3921753aec2e69ed47c0b509d2b34879c9",
+   "anchor_tx": "890de82933b6188551904717aad037e192f95269cffec0305062fbeb2a60c0e3",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 7,
+   "issued_at": "2026-12-09T12:25:45.352Z",
+   "tree_size": 28238,
+   "merkle_root": "fdfe99d9bd5239bab676a146fd35c5802c4dee04f28c4855f96080310d2442c3",
+   "statement_sha256": "45015bf2371d707ccd87a9b0ece2cf1f0de3d985d9cd67830fe37ab582efb479",
+   "anchor_tx": "c4c56dc759c419357369aa7381a4f563a5c603534ecf3063c328c423b9053b66",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 6,
+   "issued_at": "2026-12-09T11:50:33.934Z",
+   "tree_size": 28171,
+   "merkle_root": "39eb487442120a1925257fc072f3466929b98b48d597c0dad883d4aa6eb8d293",
+   "statement_sha256": "066608c7034f69e0cabd8821cb3c9114329d86caa2e72681b8226eaf3241ab35",
+   "anchor_tx": "bb5fb0078ea7fdb98c26990d2d10f3e7060ca9a3d0e6e341e734effe15d0a0c9",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 5,
+   "issued_at": "2026-12-09T10:50:33.898Z",
+   "tree_size": 28111,
+   "merkle_root": "432e9790146ffa4bdc15b1f3ac1855e57ee55aa8038f0a88bea159add151b992",
+   "statement_sha256": "5bb9009402ad17f8eee61592c00c1cd6339f58a0c7a7134c52f21355a751e842",
+   "anchor_tx": "c1586a430216270e8cfb410230024f6a98a1aee2d5a07b9c3895532744465879",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 4,
+   "issued_at": "2026-12-09T09:50:33.853Z",
+   "tree_size": 28051,
+   "merkle_root": "751855f843c9bbe9599fcb4c854ac55020d8404fb83b169b72f57cfad45987b6",
+   "statement_sha256": "6d43b5744e6e6d89630ed93a2491f4f56bd4c69f39f6be6e5b33a7e1feeea6e8",
+   "anchor_tx": "dc5fecd748be508aac14adc0b539a11074ad33b28da3544831dd4f1dea24d1e3",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 3,
+   "issued_at": "2026-12-09T08:51:01.414Z",
+   "tree_size": 27907,
+   "merkle_root": "2845e9a16c409aa96667129df980d9ef5f1eec4e76fcf17e3f4e67d3b01d7a82",
+   "statement_sha256": "85b8fdffc7519bc3f1094399298ec6b3ba66bdb3ff29a2e881e4c0a2656445e0",
+   "anchor_tx": "455645ee48cbf3dd393e070db5f989a0af5138b9290a1a093c550aca0271777b",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 2,
+   "issued_at": "2026-12-09T07:50:02.016Z",
+   "tree_size": 27662,
+   "merkle_root": "54753ca50180a2429d32fe72ae8b4ac106ded405d2a2031be41979d07476a07e",
+   "statement_sha256": "b5aa1cc23a77ba03031770c24f2367fce5eba059a316a276ebb0c7d22d043b75",
+   "anchor_tx": "5a532fe908d27f7c8305070942cf72ecfd6ed06d723e221d0126b92620f60680",
+   "anchor_state": "finalized"
+  },
   {
    "n": 1,
    "issued_at": "2026-12-09T07:06:26.283Z",

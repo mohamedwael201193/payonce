@@ -66,13 +66,13 @@ describe('BANNED_WORDS (P3 §2 rule 3)', () => {
     expect(COPY.receiptFooter).toContain('not a legal invoice')
   })
   it('policy gate sentence is a plain sentence, not a raw config fragment', () => {
-    expect(coSignerRunsAsSentence()).toBe('A policy check inside the API service, run by the process that holds the payer key.')
+    expect(coSignerRunsAsSentence()).toBe('A separate co-sign key (Ed25519, not the payer key) signs an approval over each payment intent before the transaction is prepared; the approval is public and verifiable.')
     expect(coSignerRunsAsSentence()).not.toContain('(no service)')
   })
   it('refusedCaption states the live chain total and its basis (date derived from the last run)', () => {
-    expect(refusedCaption(21, '2026-11-24T17:08:24.616Z')).toBe('Recorded run, 24 Nov 2026 · 21 refused on chain since deploy')
-    expect(refusedCaption(21, undefined)).toBe('21 refused on chain since deploy')
-    expect(refusedCaption(21, 'not-a-date')).toBe('21 refused on chain since deploy')
+    expect(refusedCaption(21, '2026-11-24T17:08:24.616Z')).toBe('Recorded run, 24 Nov 2026 · 21 chain-rejected transactions since deploy (recorded + logged live)')
+    expect(refusedCaption(21, undefined)).toBe('21 chain-rejected transactions since deploy (recorded + logged live)')
+    expect(refusedCaption(21, 'not-a-date')).toBe('21 chain-rejected transactions since deploy (recorded + logged live)')
     expect(refusedCaption(undefined)).toBe('')
     expect(refusedCaption(undefined, '2026-11-24T17:08:24.616Z')).toBe('')
   })

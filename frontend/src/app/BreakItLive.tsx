@@ -59,7 +59,7 @@ export function BreakItLive() {
       <div className="bl-head">
         <div>
           <p className="bl-score" aria-live="polite">
-            {fresh === 'busy' ? <><b>{shown}/{total}</b> running…</> : d ? <><b>{d.passed}/{d.total}</b> attacks refused</> : 'Loading the live attack catalogue…'}
+            {fresh === 'busy' ? <><b>{shown}/{total}</b> running…</> : d ? <><b>{d.passed}/{d.total}</b> dry-run catalogue attacks refused</> : 'Loading the live attack catalogue…'}
           </p>
           {d && (d.carried_forward?.length ?? 0) > 0 ? (
             <p className="bl-carried" data-testid="break-carried">Last verified{d.last_verified_at ? <> <time dateTime={d.last_verified_at}>{fmtUtc(d.last_verified_at)}</time></> : null}: {d.carried_forward!.length} attack{d.carried_forward!.length === 1 ? '' : 's'} got no answer from the node in this run and show{d.carried_forward!.length === 1 ? 's' : ''} the last verified result.</p>

@@ -64,7 +64,7 @@ export function ProofScoreboard() {
   const b = q.data
   return (
     <section className="flex flex-col gap-4" data-testid="proof-scoreboard" aria-labelledby="scoreboard-h">
-      <h2 id="scoreboard-h" className="text-xl font-semibold">{b ? `${b.refused} of ${b.attacks} anchored attacks refused on chain, ${b.refused_with_expected_code} with the exact refusal code` : 'Anchored attack scoreboard'}</h2>
+      <h2 id="scoreboard-h" className="text-xl font-semibold">{b ? `Anchored executed run: ${b.refused} of ${b.attacks} attacks refused on chain, ${b.refused_with_expected_code} with the exact refusal code` : 'Anchored attack scoreboard'}</h2>
       {q.isLoading ? <p aria-busy="true">Loading the anchored run…</p> : null}
       {q.isError ? <p role="alert">The scoreboard did not load. Run <code>npx payonce-pq-verify attacks</code> to see the same rows from a node.</p> : null}
       {b ? (

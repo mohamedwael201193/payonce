@@ -166,7 +166,7 @@ export function dashboardStats(stats: Stats | undefined, items: InvoiceItem[]) {
     },
     refused: {
       value: stats?.refused_on_chain_since_deploy ?? 0,
-      label: 'Refused on chain (since deploy)',
+      label: 'Chain-rejected transactions (since deploy)',
       sub: refusedCardSub(stats),
       spark: RECORDED_REFUSALS.map((_, i) => i + 1),
     },

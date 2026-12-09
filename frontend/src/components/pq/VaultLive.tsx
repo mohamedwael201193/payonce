@@ -1,6 +1,6 @@
 // Figure 4: the live CPQR-1.1 vault (cpqr_v1_1), read from the node by the API.
 import { useEffect, useState } from 'react'
-import { EXPLORER_INSTANCE, EXPLORER_TX, RECORDED_VAULT, VAULT, VAULT_INDEX } from '../../docs/data'
+import { EXPLORER_INSTANCE, EXPLORER_TX, RECORDED_VAULT, VAULT, VAULT_CCDSCAN, VAULT_INDEX } from '../../docs/data'
 import { getJson, localTime } from './api'
 import './pq.css'
 
@@ -41,7 +41,7 @@ export function VaultLive({ compact = false }: { compact?: boolean }) {
   return (
     <div className="pq">
       <div className="pq-head">
-        <h4 className="pq-title">Reference vault <a className="pq-a" href={`${EXPLORER_INSTANCE}${VAULT_INDEX}/0`} target="_blank" rel="noreferrer">{VAULT}</a> on Concordium testnet</h4>
+        <h4 className="pq-title">Reference vault <a className="pq-a" href={`${EXPLORER_INSTANCE}${VAULT_INDEX}/0`} target="_blank" rel="noreferrer">{VAULT}</a> <a className="pq-a" href={VAULT_CCDSCAN} target="_blank" rel="noreferrer">(CCDScan)</a> on Concordium testnet</h4>
         <span className={`pq-tag ${v ? (live ? 'live' : 'stale') : ''}`}>
           {!v ? 'reading the node…' : live ? `live · read ${localTime(vault!.read_at)}` : `recorded ${localTime(vault?.stale_since ?? RECORDED_VAULT.read_at)}`}
         </span>

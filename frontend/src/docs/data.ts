@@ -6,6 +6,7 @@ export const EXPLORER_INSTANCE = 'https://ccdexplorer.io/testnet/instance/'
 export const REPO = 'https://github.com/mohamedwael201193/payonce'
 export const VAULT = "<13231,0>"
 export const VAULT_INDEX = 13231
+export const VAULT_CCDSCAN = 'https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231'
 export const NETWORK_ID = "4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796"
 export const VAULT_MODULE = "564af2bd374b131e91cb8768cde6c7c886a909945634ac50fdf04256148e640d"
 export const OWNER = "42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB"

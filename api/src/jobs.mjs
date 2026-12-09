@@ -38,6 +38,7 @@ import { buildSnapshotV2 } from './snapshot-v2.mjs';
 import { appendEntry, ledgerForDecide, resolveTransfer } from './ledger.mjs';
 import { docForPayableForSeller } from './docs.mjs';
 import { checkVendorForCcd } from './vendor-gate.mjs';
+import { approveIntent } from './cosign.mjs';
 import { loadJobs, saveJob, saveReceipt, updateCounters, runningJobFor } from './store.mjs';
 import { REGISTRY, OWNER_ADDRESS, PAYER_ADDRESS, txUrl, fmtCcd, fmtEudemo, shortHash } from './config.mjs';
 import { receiptPayerFields } from './receipts.mjs';
@@ -249,6 +250,14 @@ async function runCcd(job) {
     }
     await setStep(job, 'check_agent', 'ok', `Agent token ${view.agentToken} Active on <12802,0>; payer balance covers the payment.`, { layer: 'chain' });
 
+    try {
+      const ap = await approveIntent({ rail: 'ccd', entrypoint: 'pay_ccd', payer: PAYER_ADDRESS, book: `<${REGISTRY.index},${REGISTRY.subindex}>`, amount_micro_ccd: String(view.amount), seller, payable_id: String(job.payable_id), payee: view.payee ?? null },
+        { checks: [{ id: 'vendor_list', ok: true, label: vendor.reason }, { id: 'status', ok: true, label: 'The payable is unpaid and the preflight checks passed' }] });
+      job.cosign = { approval_id: ap.id, key_id: ap.key_id, verify: `/api/cosign/approval/${ap.id}` };
+    } catch (e) {
+      await setStep(job, 'check_agent', 'refused', 'The co-signer could not approve this payment intent; nothing was sent.', { layer: 'co_signer' });
+      return await finishJob(job, 'refused', 'refused');
+    }
     await setStep(job, 'submit', 'running', `Sending pay_ccd for ${fmtCcd(view.amount)} from the demo payer…`);
     const pay = await sendUpdate(c, {
       from: sig.sellerB, receiveName: 'pay_ccd',

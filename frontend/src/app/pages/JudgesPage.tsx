@@ -23,6 +23,7 @@ import { HoldPreview } from '../../dash/DashPage'
 import '../../dash/dash.css'
 import { BreakItLive, MODULE_REF } from '../BreakItLive'
 import { RunItLive } from '../ProofScoreboard'
+import { NumbersReconcile } from '../NumbersReconcile'
 import { walletApi } from '../../wallet/api'
 import baselines from '../../landing/baselines.json'
 import { HeadToHead } from '../../landing/HeadToHead'
@@ -407,7 +408,7 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
             Keys are loaded in-process on the API host only, for the seller 1 owner, seller 2, the buyer agent (which signs payments for both sellers) and the fee sponsor. They are never in the repo, the site or a response; the CI secret scan checks the tree and the history.
           </KeyValue>
           <KeyValue label="The policy gate">
-            {coSignerRunsAsSentence()} It decides, and the same process then signs. A separate policy gate service with its own key is in the repo (backend/src/cosigner).
+            {coSignerRunsAsSentence()} The co-signer public key is at <code className="po-code">/api/cosign/key</code>; every approval is at <code className="po-code">/api/cosign/approval/:id</code> and checked by <code className="po-code">POST /api/cosign/verify</code>.
           </KeyValue>
           <KeyValue label="Vendor list">
             Strict mode is on by default: an unlisted seller is refused on both rails, by the chain on both (-19). The buyer's on-chain strict flag was switched on (testnet tx 0076d6f9…48d9), and the API also refuses before signing. A real unlisted-seller payment reverted with -19 (tx e8e3d588…88b5) and a payment to a listed seller still succeeded (tx adfc7de2…bc23).
@@ -434,6 +435,9 @@ cd contracts/payable_registry_v3 && cargo concordium test`}</pre>
       </Group>
 
       <Group id="evidence" title="Evidence" lead="Commands, transactions, live build flags and downloads. Every link opens the testnet explorer or a file with its SHA-256.">
+      <Section id="numbers" title="Every number, reconciled" fold hint="Attacks, anchored run and chain refusals: one label each, read live">
+        <NumbersReconcile />
+      </Section>
       <Section id="verify-it" title="Verify one payment yourself" fold hint="ALL CHECKS PASS, live">
         <p className="text-[15px] text-po-grey">
           The verifier is read-only. It re-reads the registry, the badge and the transfer from the chain. Without{' '}

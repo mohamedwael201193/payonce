@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EASE, Rise, SvgCheck, Tag, useMedia } from './bits'
+import { useLiveRunDate } from './liveRun'
 import { formatDay, formatStamp, shortHash, txUrl, type Snapshot } from './data'
 
 export const STORY_STEPS: { title: string; body: string }[] = [
@@ -46,13 +47,14 @@ function usePicks(s: Snapshot) {
 
 export function StoryPreview({ step, snapshot }: { step: number; snapshot: Snapshot }) {
   const { facts, ccd, eud, mine, reg, pay } = usePicks(snapshot)
+  const liveRun = useLiveRunDate()
   const v = snapshot.verify
   if (step === 0 && facts) {
     return (
       <div className="po-pv">
         <header>
           <strong>Payable {facts.payable_id}</strong>
-          <Tag kind="recorded">Recorded run, {formatDay(snapshot.recorded_run_date ?? snapshot.captured_at)}</Tag>
+          <Tag kind="recorded">{liveRun ? `Recorded payment · verifier re-run live ${formatDay(liveRun)}` : 'Recorded payment'}</Tag>
         </header>
         <dl className="po-kv">
           <div>

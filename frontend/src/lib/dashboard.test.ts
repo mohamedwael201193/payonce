@@ -88,14 +88,14 @@ describe('dashboardStats (honesty: one total, one source)', () => {
     expect(cards.total.label).toBe('Payables in the live list')
     expect(cards.total.value).toBe(4)
     expect(cards.total.sub).toBe('1 voided on chain, not listed · 5 scanned from the test registry')
-    expect(cards.refused.label).toBe('Refused on chain (since deploy)')
+    expect(cards.refused.label).toBe('Chain-rejected transactions (since deploy)')
     expect(cards.refused.value).toBe(21)
     // N1: one refused number + an always-visible caption — the sub IS
     // refusedCaption(): the recorded run named as the basis, with the live
     // chain total restated (the SAME number as the card value, 21, never a
     // second one). No numeral from the recorded run itself appears.
     expect(cards.refused.sub).toBe(
-      'Recorded run, 24 Nov 2026 · 21 refused on chain since deploy — a wrong amount, a second payment or a changed payee stops before any money moves.',
+      'Recorded run, 24 Nov 2026 · 21 chain-rejected transactions since deploy (recorded + logged live) — a wrong amount, a second payment or a changed payee stops before any money moves.',
     )
   })
   it('counts the paid sub from the list, not from stats alone', () => {

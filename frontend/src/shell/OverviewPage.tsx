@@ -76,7 +76,7 @@ export function OverviewPage() {
       <div className="kpis" data-testid="kpis">
         <Kpi value={loaded ? paid.length : null} label="paid once" tone="ok" spark={{ values: cumulative(rows, 'paid'), label: 'Invoices paid, cumulative through the run' }} sub="in the latest agent run, each exactly once" delay={0} testid="kpi-paid" />
         <Kpi value={loaded ? stopped.length : null} label="stopped" tone="bad" spark={{ values: cumulative(rows, 'stopped'), label: 'Invoices stopped before any money moved, cumulative' }} sub="refused before any money moved" delay={0.06} testid="kpi-stopped" />
-        <Kpi value={attacks.data ? attacks.data.passed : null} total={attacks.data?.total} label="attacks refused" spark={{ values: attacks.data ? [0, attacks.data.passed] : [0] , label: 'Attacks refused' }} href="/app/proof/judges#break-it" sub="dry-run catalogue, live" delay={0.12} testid="kpi-attacks" />
+        <Kpi value={attacks.data ? attacks.data.passed : null} total={attacks.data?.total} label="attacks refused, dry-run catalogue" spark={{ values: attacks.data ? [0, attacks.data.passed] : [0] , label: 'Attacks refused' }} href="/app/proof/judges#break-it" sub="dry-run catalogue, live" delay={0.12} testid="kpi-attacks" />
         <Kpi value={base.payonce.scenarios_correct} total={base.payonce.scenarios} label="vs baselines" spark={{ values: [base.naive.scenarios_correct, base.wallet_binding.scenarios_correct, base.escrow_payout_hold.scenarios_correct, base.payonce.scenarios_correct], label: 'Scenarios right: naive, wallet binding, payout hold, PayOnce' }} href="/#baselines" sub={`payout-hold baseline ${base.escrow_payout_hold.scenarios_correct}/12`} delay={0.18} testid="kpi-baselines" />
       </div>
       <AppPayments />

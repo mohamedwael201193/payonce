@@ -248,11 +248,12 @@ export function historyRoutes({ sendJson, apiError }) {
   };
   const qs = (req) => Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   return [
-    ['GET', /^\/api\/history\/roots$/, wrap(async (req) => history.list({ limit: qs(req).limit }))],
-    ['GET', /^\/api\/history\/root\/(latest|\d{1,8})$/, wrap(async (req, res, m) => history.full(m[1]))],
-    ['GET', /^\/api\/history\/inclusion\/([0-9a-fA-F]{64}|\d{1,10})$/, wrap(async (req, res, m) => history.inclusion(m[1], { root: qs(req).root }))],
-    ['GET', /^\/api\/history\/proof\/([0-9a-fA-F]{64}|\d{1,10})$/, wrap(async (req, res, m) => history.inclusion(m[1], { root: qs(req).root }))],
-    ['GET', /^\/api\/history\/consistency$/, wrap(async (req) => { const q = qs(req); return history.consistency({ from: q.from, to: q.to }); })],
+    ['GET', /^\/api\/(?:pq\/)?history(?:\/roots)?$/, wrap(async (req) => history.list({ limit: qs(req).limit }))],
+    ['GET', /^\/api\/(?:pq\/)?history\/latest$/, wrap(async () => history.full('latest'))],
+    ['GET', /^\/api\/(?:pq\/)?history\/root\/(latest|\d{1,8})$/, wrap(async (req, res, m) => history.full(m[1]))],
+    ['GET', /^\/api\/(?:pq\/)?history\/inclusion\/([0-9a-fA-F]{64}|\d{1,10})$/, wrap(async (req, res, m) => history.inclusion(m[1], { root: qs(req).root }))],
+    ['GET', /^\/api\/(?:pq\/)?history\/proof\/([0-9a-fA-F]{64}|\d{1,10})$/, wrap(async (req, res, m) => history.inclusion(m[1], { root: qs(req).root }))],
+    ['GET', /^\/api\/(?:pq\/)?history\/consistency$/, wrap(async (req) => { const q = qs(req); return history.consistency({ from: q.from, to: q.to }); })],
     ['GET', /^\/api\/pq\/agent-keys$/, wrap(async () => agentKeys())],
     ['GET', /^\/\.well-known\/agent-keys\.json$/, wrap(async () => agentKeys())],
     ['GET', /^\/api\/pq\/readiness$/, wrap(async (req) => { const q = qs(req); return pqReadiness({ account: q.account, agent_id: q.agent_id, url: q.url, network: q.network ?? 'testnet' }); })],

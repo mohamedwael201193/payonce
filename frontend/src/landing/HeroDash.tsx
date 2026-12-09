@@ -139,14 +139,14 @@ export function HeroDash() {
             ) : checks.done ? <p className="hd2-wait">Live API waking up</p> : <><Skel w="40%" h={34} /><Skel h={90} /></>}
           </section>
           <section className="hd2-card hd2-card--gauge" aria-label="Attacks refused">
-            <div className="hd2-card__h"><span>Attacks refused</span><Link to="/app/proof/judges#break-it">Open <ArrowUpRight size={13} aria-hidden /></Link></div>
+            <div className="hd2-card__h"><span>Attack catalogue, dry runs</span><Link to="/app/proof/judges#break-it">Open <ArrowUpRight size={13} aria-hidden /></Link></div>
             {attacks.d ? (
               <div className="hd2-gauge__wrap">
                 <Gauge passed={attacks.d.passed} total={attacks.d.total} />
                 <p className="hd2-gauge__n"><Count to={attacks.d.passed} /><small>/{attacks.d.total}</small></p>
               </div>
             ) : attacks.done ? <p className="hd2-wait">Live API waking up</p> : <Skel h={84} />}
-            <p className="hd2-note">Dry-run catalogue on the real contract</p>
+            <p className="hd2-note">Every attack re-run live on the real contract · nothing sent</p>
           </section>
           <section className="hd2-card hd2-card--list" aria-label="Recent payee checks">
             <div className="hd2-card__h"><span>Recent payee checks</span><span className="hd2-muted">verdict ledger</span></div>

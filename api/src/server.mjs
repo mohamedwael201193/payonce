@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { grpcWebProxy } from '../../tools/grpcweb-proxy/server.mjs';
 import { cpqrRoutes } from './cpqr.mjs';
 import { historyRoutes, startHistoryLoop } from './history-wiring.mjs';
+import { cosignRoutes, publicCosignInfo, approvalByPayable, verifyApproval } from './cosign.mjs';
 import { readFileSync } from 'node:fs';
 import { CredentialRegistrationId } from '@concordium/web-sdk';
 import { backend } from './backend.mjs';
@@ -772,7 +773,8 @@ async function handleConfig(req, res) {
       named_payer_on_invoice: true,
       confirm_by: 'payer (the reserving payer)',
       header_expiry_bound: true,
-      co_signer_runs_as: 'pre-sign policy gate inside this API server, same key as the payer (no second signature yet)',
+      co_signer_runs_as: 'separate co-sign key (Ed25519, not the payer or sponsor key): it signs an approval over each pay_ccd payment intent (payer, payee, payable, amount, book) before the sponsored transaction is prepared; the vendor-list gate runs before signing on the demo CCD rail',
+      co_signer: publicCosignInfo(),
     },
     limits: {
       new_invoices_per_hour: LIMITS.newInvoicesPerHour,
@@ -1760,7 +1762,27 @@ async function handleReceipt(req, res, id) {
     if (!view) return notFound(res, missingPayableMessage(id, knownBooks(), seller));
     return notFound(res, `Payable ${id} is ${view.status} — no receipt exists yet.`);
   }
-  sendJson(res, 200, { ...(await withChainEvidence(receipt)), pq: await pqPointerFor(receipt) });
+  const withEv = await withChainEvidence(receipt);
+  sendJson(res, 200, { ...withEv, verifier: applicableVerifier(withEv.verifier), co_signature: await coSignaturePointer(receipt), pq: await pqPointerFor(receipt) });
+}
+
+/** One denominator everywhere: checks that were not applicable (the optional invoice-file check with no file on hand) are listed
+ *  separately and are not counted, so the API shows the same N/N as the receipt page. */
+export function applicableVerifier(v) {
+  if (!v || !Array.isArray(v.checks)) return v;
+  const optional = v.checks.filter((c) => c.id === 'doc' && c.status === 'not_run').map((c) => c.id);
+  if (!optional.length) return v;
+  return { ...v, total: v.total - optional.length, optional_not_run: optional, note: 'The invoice-file check is optional (drop the invoice file on the receipt to run it) and is not counted in passed/total.' };
+}
+
+/** The co-signer approval issued for this payable before pay_ccd, when one exists. */
+async function coSignaturePointer(receipt) {
+  try {
+    const d = await approvalByPayable(receipt.seller, String(receipt.payable_id));
+    if (!d) return null;
+    const v = verifyApproval(d, d.public_key_hex);
+    return { approval_id: d.id, key_id: d.key_id, public_key_hex: d.public_key_hex, signed_at: d.intent?.signed_at ?? null, signature_valid: v.valid, verify_url: `/api/cosign/approval/${d.id}`, verify_post: '/api/cosign/verify' };
+  } catch { return null; }
 }
 
 /** Read-only pointer from a receipt to its post-quantum signed record(s). Never issues a record: records are issued
@@ -2202,6 +2224,7 @@ const routes = [
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...historyRoutes({ sendJson, apiError }),
+  ...cosignRoutes({ sendJson, apiError, readBody }),
   ...integrationRoutes({ sendJson, apiError, clientIp, hitWindow }),
   ...proofRoutes({ sendJson, apiError, clientIp, hitWindow, x402, sellers: X402_SELLERS, send: sendRegisterData, waitFinalized: (h) => waitForAnchorFinalized(h, 30, 2000) }),
 ];

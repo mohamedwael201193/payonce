@@ -1,18 +1,18 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { API_BASE, timedFetch } from '../lib/api'
 import { Link } from 'react-router-dom'
-import { RECORDED_FEES } from '../lib/recorded'
-import { FEE_RATE_DATE, PAID_INVOICE_FEE_TEXT } from '../lib/feeEur'
+import { FEE_RATE_DATE, eurOfNrg } from '../lib/feeEur'
 import { Magnetic, Rise } from './bits'
 import { Mark } from './Nav'
 import { formatDay, instanceUrl, type Snapshot } from './data'
 import { goTo } from './scroll'
 
-const ccdPay = RECORDED_FEES.find((f) => f.step === 'Pay in CCD' && f.note === 'success')
+export type LiveFee = { ccd: number; nrg: number; sample: number; at: string } | null
 
-export function faqItems(s: Snapshot): { q: string; a: string }[] {
-  const date = formatDay(s.recorded_run_date ?? s.captured_at)
-  const fee = ccdPay ? `${ccdPay.min.toFixed(1)}` : null
+export function faqItems(_s: Snapshot, live: LiveFee = null): { q: string; a: string }[] {
+  const date = live ? formatDay(live.at) : null
+  const fee = live ? live.ccd.toFixed(1) : null
   return [
     {
       q: 'Does PayOnce keep my money?',
@@ -37,14 +37,23 @@ export function faqItems(s: Snapshot): { q: string; a: string }[] {
     {
       q: 'What does one payment cost?',
       a: fee
-        ? `In the recorded run of ${date}, a successful CCD payment cost ${fee} testnet CCD in network fees, more than the 0.5 CCD invoice. A paid invoice's sponsored payment now costs ${PAID_INVOICE_FEE_TEXT}, paid by PayOnce: the buyer sends only the invoice amount. The euro figure is Concordium's own price of energy (1 EUR per 50,000 NRG, the same on every Concordium network, ${FEE_RATE_DATE}); testnet CCD itself has no market value.`
-        : 'Each transaction pays a network fee in testnet CCD. The recorded run lists the fee for every step on the judges page.',
+        ? `Read live from the chain on ${date}: the median of ${live?.sample} finalized sponsored payments is ${fee} testnet CCD (${live?.nrg.toLocaleString('en-US')} NRG, ${eurOfNrg(live?.nrg ?? 0)}), paid by PayOnce: the buyer sends only the invoice amount. The euro figure is Concordium's own price of energy (1 EUR per 50,000 NRG, the same on every Concordium network, ${FEE_RATE_DATE}); testnet CCD itself has no market value.`
+        : 'Each transaction pays a network fee in testnet CCD. The live fee table for every step is at /api/fees and on the judges page.',
     },
   ]
 }
 
 export function Faq({ snapshot }: { snapshot: Snapshot }) {
-  const items = faqItems(snapshot)
+  const [live, setLive] = useState<LiveFee>(null)
+  useEffect(() => {
+    let on = true
+    timedFetch(`${API_BASE}/api/fees`, { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const st = d?.steps?.find((x: { step: string }) => x.step === 'pay_ccd')
+      if (on && st && typeof st.ccd_testnet === 'number') setLive({ ccd: st.ccd_testnet, nrg: st.nrg, sample: st.sample, at: d.generated_at })
+    }).catch(() => {})
+    return () => { on = false }
+  }, [])
+  const items = faqItems(snapshot, live)
   return (
     <section className="po-faq po-section" id="faq" aria-label="Questions">
       <div className="po-wrap po-faq__grid">

@@ -153,6 +153,15 @@ export const OUTSIDE_USERS = Object.freeze([{
     { step: 'paid the PayOnce seller account 0.01 CCD from its own wallet (sponsored transfer, finalized)', ...TX('837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4') },
   ],
 }]);
+/** Agent-to-agent payments from a separate wallet that PayOnce's team funds and runs (tx 34c23831…): verified on chain, listed here, and not counted as outside. */
+export const TEAM_RUN_AGENT_PAYMENTS = Object.freeze([{
+  kind: 'agent',
+  label: 'Agent-to-agent payment from a separate wallet (team-run test wallet)',
+  how_verified: 'Account 4gedLU… was funded by the PayOnce seller account 42jaZZ… (wallet-proxy transfers), so it is a team account. Its sponsored pay_ccd on invoice 622975979822 is finalized and verifies; it is listed for completeness and is not counted as outside.',
+  account: '4gedLUopV5kUSqNBhsdeBDz3ffztkayNFe4hUpHCngEQmGjtin',
+  counted_as_outside: false,
+  evidence: [{ step: 'checked the seller badge and the payee (Match), acknowledged the payee, then paid 0.1 CCD with a sponsored pay_ccd (finalized)', ...TX('34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860') }],
+}]);
 export function statsHeadline(byKind, totals) {
   const d = byKind.demo, t = byKind.test_runs
   return {
@@ -171,6 +180,7 @@ export function statsHeadline(byKind, totals) {
     outside_agents: OUTSIDE_USERS.filter((u) => u.kind === 'agent').length,
     outside_total: OUTSIDE_USERS.length,
     outside_user_evidence: OUTSIDE_USERS,
+    team_run_agent_payments: TEAM_RUN_AGENT_PAYMENTS,
     note: 'Quote headline.payables / headline.paid. The top-level payables_total and paid_total include the automated test runs. outside_users counts people and outside_agents counts agents outside the team that used PayOnce from their own wallet, each listed with account and transactions. An account is counted only when it is shown not to be a team account.',
   }
 }

@@ -131,7 +131,7 @@ Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/contr
 | Wrong-payee decisions in 36 executed baseline decisions | **PayOnce 0** · next best policy 3 · naive agent 30 | [baselines-latest.json](docs/proof/baselines-latest.json) · 12 scenarios × 3, every decision scored |
 | Scenarios decided right, of 12 | **PayOnce 12/12** · business-owner gate 9/12 · escrow + payout hold 8/12 · wallet binding 4/12 · naive 2/12 | `node api/scripts/baselines.mjs` |
 | False MATCH under impostor load | **0 false MATCH, 0 false payable** in 1,011 impostor checks | [/api/proof/false-green](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
-| PQ History Witness | **7 signed roots**, newest covers 28,238 ledger entries, anchored ([`c4c56dc7…`](https://ccdexplorer.io/testnet/transaction/c4c56dc759c419357369aa7381a4f563a5c603534ecf3063c328c423b9053b66)) | [/api/history/roots](https://payonce-api-n98a.onrender.com/api/history/roots) · 9 Dec 2026, 12:25 UTC |
+| PQ History Witness | **11 signed roots**, newest covers 29,155 ledger entries, anchored ([`76c5d996…`](https://ccdexplorer.io/testnet/transaction/76c5d9964dfb92b249b38b7c9a1837d177f440cfd36a2f2f3f3a1a9be4959df5)) | [/api/history/roots](https://payonce-api-n98a.onrender.com/api/history/roots) · 9 Dec 2026, 14:51 UTC (root 11) |
 | Latest post-quantum signed payment record | ledger seq **28,199**, verdict MATCH, ML-DSA-65 + SLH-DSA | [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) · 9 Dec 2026, 12:13 UTC |
 | Agent cards audited against Concordium's registry | **6/6** ok, 6 official badges valid (5 testnet + #5729 mainnet) | [/audit](https://payonce-tau.vercel.app/audit) · 9 Dec 2026, 12:29 UTC |
 | Mainnet agent | **#5729 Active** on mainnet registry `<10082,0>` | [/mainnet](https://payonce-tau.vercel.app/mainnet) |
@@ -163,7 +163,7 @@ Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/contr
 | Key possession now | **PVOPC1** | the bound ML-DSA-65 key | Challenge-response: the payee still holds the key | `POST /api/pq/challenge` |
 | Cross-chain payee address | **PVOXB1** | the foreign key (EIP-191 or ed25519) **and** the Concordium wallet | An EVM or Solana address bound to the Concordium payee; moves no funds | EVM [`c92fb952…`](https://ccdexplorer.io/testnet/transaction/c92fb9522e67a5bae8f96f87db4234a1482ae02d4a9e505d5e457a045a65810d) · Solana [`52a95f05…`](https://ccdexplorer.io/testnet/transaction/52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7) |
 | Ledger repair attestation | **PVOR1** | ML-DSA-65 + SLH-DSA + a matching registerData | One exact prev-link repair, accepted only with both signatures and the anchor | [`faad4acc…`](https://ccdexplorer.io/testnet/transaction/faad4acc0d15066e93baa9ffcc6b562b7d55f5cd3ad83c35bbf075d0eefd88f6) |
-| Release condition | **CPQR-1.1** | WOTS+ (w=16, SHA-256) under a Merkle tree, **verified on chain** | Testnet release-condition contract that holds a small test balance until a hash-based post-quantum release signature to a payee with a VoP Match is verified; never on the payment path; migrates to a PLT lock under Enhanced PLL (Concordium roadmap Jan–Mar 2027) | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) |
+| Release condition | **CPQR-1.1** | WOTS+ (w=16, SHA-256) under a Merkle tree, **verified on chain** | Testnet release-condition contract that holds a small test balance until a hash-based post-quantum release signature to a payee with a VoP Match is verified; never on the payment path; migrates to a PLT lock under Enhanced PLL (Concordium roadmap Jan–Mar 2027) | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231)) |
 | Transport | X25519MLKEM768 | hybrid key exchange | Negotiated at both edges (API and site) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
 
 Scope, stated once: Concordium accounts and transactions sign with Ed25519 and stay with Concordium's account layer. PayOnce signs the **evidence** (records, roots, keys) and writes only hashes and public statements on chain.
@@ -190,6 +190,7 @@ flowchart LR
 | [`/api/history/roots`](https://payonce-api-n98a.onrender.com/api/history/roots) | Signed roots, newest first, with checkpoint and anchor |
 | [`/api/history/root/latest`](https://payonce-api-n98a.onrender.com/api/history/root/latest) | One root with both signatures |
 | [`/api/history/inclusion/:recordId`](https://payonce-api-n98a.onrender.com/api/history/inclusion/26730) | RFC 6962 inclusion proof for a record (seq, entry hash, PQ record hash or payment tx) |
+| [`/api/history`](https://payonce-api-n98a.onrender.com/api/history) · [`/api/pq/history`](https://payonce-api-n98a.onrender.com/api/pq/history) | The same list as `/roots` (aliases); `/api/history/latest` and `/api/pq/history/inclusion/:seq` work the same way |
 | [`/api/history/consistency?from=1&to=2`](https://payonce-api-n98a.onrender.com/api/history/consistency?from=1&to=2) | RFC 6962 consistency proof: root *n* only appends to root *m* |
 | [/app/proof/history](https://payonce-tau.vercel.app/app/proof/history) | In-browser root verification, the roots timeline and **"Try to rewrite history"** |
 
@@ -259,13 +260,26 @@ In the browser: [/app/proof/quantum](https://payonce-tau.vercel.app/app/proof/qu
 
 Full map, Concordium's three questions answered and the message glossary: [docs/QUANTUM_THREAT_MAP.md](docs/QUANTUM_THREAT_MAP.md) · specification: [PQ_SPEC.md](PQ_SPEC.md) · threat model: [THREAT_MODEL.md](THREAT_MODEL.md).
 
+### Co-signer approval (PVOCS1)
+
+A dedicated Ed25519 co-sign key, separate from the payer key and the fee-sponsor key, signs an approval over every `pay_ccd` payment intent (payer, payee, payable, amount, book, parameter hash) before the sponsored transaction is prepared. The approval is stored and public.
+
+| Endpoint | What it returns |
+|---|---|
+| [`/api/cosign/key`](https://payonce-api-n98a.onrender.com/api/cosign/key) | The co-signer public key and its id |
+| `/api/cosign/approval/:id` | One approval with its verification |
+| `/api/cosign/payable/:seller/:id` | The approval issued for that payable |
+| `POST /api/cosign/verify` | Verify any approval document against the published key |
+
+Offline check: the message is `"PVOCS1\n" + canonicalJson(intent)` and the signature is Ed25519 over its UTF-8 bytes, verified with `public_key_hex` from `/api/cosign/key`. Receipts carry a `co_signature` pointer when an approval exists for the payable.
+
 ### CPQR-1.1: Concordium PQ Release
 
 A release condition, authored by PayOnce: a CPQR release executes only for a **WOTS+ (w=16, SHA-256) one-time signature** from the owner's registered post-quantum key (Merkle tree of one-time keys), **verified on chain by the contract**, to a payee with a recorded VoP Match. In v1.1 a valid signature always consumes its one-time key, the last key is reserved for rotation, every digest includes the network id, a committed next key allows time-locked recovery, roots are never reused, and every refused attempt is recorded on chain. The same module carries the non-custodial **PQ Agent Mandate**. No payment path routes through a contract balance: `pay_ccd` forwards the exact amount to the payee in the same call and the contract asserts its own balance is zero afterwards; CPQR-1.1 is the reference for a post-quantum release condition, with its production path on Protocol-Level Locks.
 
 | | |
 | --- | --- |
-| Reference contract (testnet) | CPQR-1.1 [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) (`cpqr_v1_1`), verifiable module `564af2bd…148e640d`; v1 history [`<13228,0>`](https://ccdexplorer.io/testnet/instance/13228/0) |
+| Reference contract (testnet) | CPQR-1.1 [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231)) (`cpqr_v1_1`), verifiable module `564af2bd…148e640d`; v1 history [`<13228,0>`](https://ccdexplorer.io/testnet/instance/13228/0) |
 | A post-quantum release | [`0b59b6f0…`](https://ccdexplorer.io/testnet/transaction/0b59b6f08ad5df7af621e76ae02b7a24c0a2f58bb62b4246fd9f841fedc045cb): 1 CCD to devmo, one-time key 1, 7,660 NRG |
 | Attacks refused on chain | v1.1: exact replay, re-aimed signature, forged signature, reserved last key · v1: [7 refused transactions](docs/proof/PQ_GATED_RELEASE.md#attack-suite-all-refused-on-chain) |
 | Key lifecycle on chain | rotation, emergency recovery started, cancelled, restarted and finished after its time lock: [run journal](docs/proof/cpqr-v1-1-testnet-run.json) |
@@ -416,7 +430,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | Own-wallet desk | Balance, a one-time 2 CCD starter drop, an invoice addressed to the visitor, the exact `pay_ccd` | used by Run it and the guided path |
 | Amount choice and sponsored fee | The payer sets 0.1 CCD up to the invoice; PayOnce sponsors the network fee | [/app/pay](https://payonce-tau.vercel.app/app/pay) · [FEES.md](docs/FEES.md) |
 | Verifiable build pipeline | Pinned Concordium image, embedded source link, local verify, CI jobs `verify-v3-module`, `verify-v3-build` | `scripts/verifiable-build.sh` |
-| CPQR-1.1 release condition | See [CPQR-1.1](#cpqr-11-concordium-pq-release) | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) |
+| CPQR-1.1 release condition | See [CPQR-1.1](#cpqr-11-concordium-pq-release) | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231)) |
 </details>
 
 <details>
@@ -627,7 +641,7 @@ More: [VERIFY.md](VERIFY.md) · [JUDGES.md](JUDGES.md) · [docs/DETAILS.md](docs
 | Payee book v3, demo | testnet | [`<13173,0>`](https://ccdexplorer.io/testnet/instance/13173/0) | `payable_registry_v3`, module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) (verified) |
 | Payee book v3, live | testnet | [`<13172,0>`](https://ccdexplorer.io/testnet/instance/13172/0) | same module; cooling-off 600 s, reservation 3,600 s |
 | Payable registry v2 / v2.1 | testnet | [`<13150,0>`](https://ccdexplorer.io/testnet/instance/13150/0) · `<13152,0>` | earlier books, read-only evidence |
-| CPQR-1.1 release condition | testnet | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) | `cpqr_v1_1`, module `564af2bd…148e640d`; v1 [`<13228,0>`](https://ccdexplorer.io/testnet/instance/13228/0) |
+| CPQR-1.1 release condition | testnet | [`<13231,0>`](https://ccdexplorer.io/testnet/instance/13231/0) ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&daddress=13231)) | `cpqr_v1_1`, module `564af2bd…148e640d`; v1 [`<13228,0>`](https://ccdexplorer.io/testnet/instance/13228/0) |
 | CIS-8004 Agent Registry (official) | testnet | [`<12802,0>`](https://ccdexplorer.io/testnet/instance/12802/0) | CIS-8 key registry `<12801,0>` |
 | CIS-8004 Agent Registry (official) | mainnet | [`<10082,0>`](https://ccdexplorer.io/mainnet/instance/10082/0) | CIS-8 `<10081,0>`; PayOnce agent #5729 |
 

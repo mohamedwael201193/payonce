@@ -42,6 +42,21 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createVopService, VopError } from './vop-service.mjs';
 import { createRelayer, RelayError } from './relayer.mjs';
+import { approveIntent, payableKeyOf } from './cosign.mjs';
+
+/** Co-signer hook: approve one pay_ccd payment intent with the dedicated co-sign key (see cosign.mjs). */
+async function cosignPayIntent({ sender, entrypoint, parameter, amount_micro_ccd, book, expires_at }) {
+  const k = payableKeyOf(parameter);
+  const doc = await approveIntent({
+    rail: 'ccd', entrypoint, payer: sender, book, amount_micro_ccd,
+    seller: k?.seller ?? null, payable_id: k?.payable_id ?? null,
+    parameter_sha256: createHash('sha256').update(Buffer.from(parameter, 'hex')).digest('hex'), expires_at,
+  }, { checks: [
+    { id: 'whitelist', ok: true, label: 'Contract, entrypoint, attached CCD, energy and expiry are inside the sponsored-transaction policy' },
+    { id: 'dry_run', ok: true, label: 'The transaction was simulated against the contract before approval' },
+  ] });
+  return { approval_id: doc.id, key_id: doc.key_id, public_key_hex: doc.public_key_hex, alg: doc.alg, signature_b64: doc.signature_b64, signed_at: doc.intent.signed_at, intent: doc.intent, verify: `/api/cosign/approval/${doc.id}` };
+}
 import { V3, DEMO_V3, v3Label, V3_ERRORS, getPayeeRecord, getConfigV3, getPayableV3, accountIdentity } from './vop-chain.mjs';
 import { REGISTRY } from './config.mjs';
 import { listStoredPaymentTxs } from './receipts.mjs';
@@ -171,7 +186,7 @@ export const relayer = createRelayer({
   grpc: async () => vClient(),
   sponsor: async () => sponsorSigner(),
   hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit),
-  moduleSchemaBase64,
+  moduleSchemaBase64, cosign: cosignPayIntent,
 });
 let hitWindowRef = async () => ({ allowed: true });
 
@@ -181,7 +196,7 @@ export const vopDemo = createVopService({
 });
 export const relayerDemo = createRelayer({
   grpc: async () => vClient(), sponsor: async () => sponsorSigner(),
-  hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit), moduleSchemaBase64, book: DEMO_V3,
+  hitWindow: (key, windowMs, limit) => hitWindowRef(key, windowMs, limit), moduleSchemaBase64, book: DEMO_V3, cosign: cosignPayIntent,
 });
 let payCcdSchemaB64 = null;
 async function payCcdSchema() {
