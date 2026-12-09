@@ -231,8 +231,8 @@ export function JudgesPage() {
   const DEVMO = '3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue'
   const recheck = [
     '# No clone needed: re-check a real payment and a payee binding against Concordium',
-    'npx -y payonce-pq-verify@0.5.4 receipt --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc   # 11/11',
-    `npx -y payonce-pq-verify@0.5.4 binding ${DEVMO}   # 6/6`,
+    'npx -y payonce-pq-verify receipt --tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc   # 11/11',
+    `npx -y payonce-pq-verify binding ${DEVMO}   # 6/6`,
     '# In a clone: every public claim, live, in about 30 seconds',
     'node tools/census/check-live.mjs   # all PASS',
     `node api/scripts/verify-xchain.mjs ${DEVMO} evm   # cross-chain binding, 4/4`,

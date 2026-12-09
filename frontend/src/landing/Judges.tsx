@@ -10,7 +10,7 @@ export function docFileFor(id: number, asset: string): string {
 
 /** One real run of the published verifier on a v3 payment (agent run, payable 7801 on <13173,0>), recorded 4 Dec 2026. */
 export const NPX_TX = 'c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab'
-export const NPX_COMMAND = `npx -y payonce-pq-verify@0.5.4 receipt --tx ${NPX_TX}`
+export const NPX_COMMAND = `npx -y payonce-pq-verify receipt --tx ${NPX_TX}`
 const NPX_LINES = [
   'ML-DSA-65 public key equals the pinned key',
   'SLH-DSA public key equals the pinned key',

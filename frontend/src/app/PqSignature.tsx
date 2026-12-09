@@ -84,7 +84,7 @@ export function PqSignatureRow({ txs }: { txs: string[] }) {
   const kept = all.filter(survives)
   const ok = kept.length > 0 && kept.every((r) => r.ok)
   const algs = (rc.data?.signatures ?? []).map((s) => s.alg).join(' + ')
-  const cmd = `npx payonce-pq-verify@0.5.4 receipt --tx ${hit.tx}`
+  const cmd = `npx payonce-pq-verify receipt --tx ${hit.tx}`
   return (
     <div className={`pqs ${asked && rows.data ? (ok ? 'is-ok' : 'is-bad') : ''}`} data-testid="pq-row">
       <ShieldCheck size={16} aria-hidden />

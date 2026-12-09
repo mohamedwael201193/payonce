@@ -7,7 +7,8 @@
 // Exit 0 = clean, 1 = findings.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import readline from 'node:readline';
 
 const target = process.argv[2] ?? '.';
 const doHistory = process.argv.includes('--history');
@@ -58,7 +59,10 @@ function stripPublicPqSignatures(text) {
   });
 }
 
-const PUBLIC_VALUES = ['0100000000000000', 'agent-token-0123456789abcdef', 'unit-test-token-0000000000000000', 'JyP9XFFQ91G7iQbhgmG3s', 'JyP9XawpXHMjTN5ocrA5a', 'JyP9Xp5bhbLsQrw7yTyph', 'JyP9Y9nGU4KaM7DBDXRgm'];
+const PUBLIC_VALUES = ['0100000000000000', 'agent-token-0123456789abcdef', 'unit-test-token-0000000000000000', 'JyP9XFFQ91G7iQbhgmG3s', 'JyP9XawpXHMjTN5ocrA5a', 'JyP9Xp5bhbLsQrw7yTyph', 'JyP9Y9nGU4KaM7DBDXRgm',
+  // CIS-8004 testnet agent #1297 token address (tools/census/census_testnet.csv): a public on-chain registry id, held in older
+  // commits of api/scripts/baselines.mjs before the business-agent baseline moved to agent #1714.
+  'JyP9UD2cnf5bw2YzH1GTX'];
 
 // Seed-phrase detection: 12+ CONSECUTIVE BIP-39 words. Plain prose of 12 lowercase words is not a seed phrase,
 // and flagging it buried real findings. The wordlist comes from the installed bip39 package
@@ -138,15 +142,38 @@ function scanTree(dir) {
   return hits;
 }
 
-function scanHistory() {
-  let log;
-  try {
-    log = execSync('git log -p --all --no-merges', { cwd: target, encoding: 'utf8', maxBuffer: 200 * 1024 * 1024 });
-  } catch (e) {
-    console.log('[SCAN] git log failed (not a repo yet?):', (e?.message ?? String(e)).slice(0, 200));
-    return [];
+// Streams `git log -p --all --no-merges` line by line (spawn + readline), so the whole history is scanned without
+// holding it in one buffer (the history is ~950 MB, beyond the buffer of a single execSync).
+// report CLEAN without scanning anything). Any git failure fails the scan.
+async function scanHistory() {
+  const hits = [];
+  const seen = new Set();
+  let commits = 0; let lines = 0; let commit = ''; let file = '';
+  const child = spawn('git', ['log', '-p', '--all', '--no-merges'], { cwd: target, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', (d) => { stderr += String(d).slice(0, 2000); });
+  const closed = new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`git log exited ${code}: ${stderr.slice(0, 300)}`))));
+  });
+  const rl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+  for await (const line of rl) {
+    lines++;
+    if (line.startsWith('commit ')) { commits++; commit = line.slice(7, 19); continue; }
+    const m = /^diff --git a\/(\S+) b\//.exec(line);
+    if (m) { file = m[1]; continue; }
+    for (const h of findingsInText(line, '')) {
+      const where = `git history: ${file || '(commit message)'} @ commit ${commit}`;
+      const key = `${h.pattern}|${where}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      hits.push({ pattern: h.pattern, where });
+    }
   }
-  return findingsInText(log, 'git history (all commits)');
+  await closed;
+  if (commits === 0) throw new Error('git log returned no commits');
+  console.log(`[SCAN] history: scanned ${commits} commits (${lines} diff lines) from git log -p --all --no-merges`);
+  return hits;
 }
 
 function scanTarget(targetPath) {
@@ -159,10 +186,18 @@ function scanTarget(targetPath) {
   return scanTree(targetPath);
 }
 
-const hits = doHistory ? scanHistory() : scanTarget(target);
+let hits = [];
 if (doHistory) {
+  try {
+    hits = await scanHistory();
+  } catch (e) {
+    console.log('[SCAN] FAIL — git history could not be scanned:', (e?.message ?? String(e)).slice(0, 300));
+    process.exit(1);
+  }
   // Also scan the working tree (uncommitted files are not in history).
   hits.push(...scanTarget(target));
+} else {
+  hits = scanTarget(target);
 }
 if (hits.length === 0) {
   console.log('[SCAN] CLEAN — no secret shapes found' + (doHistory ? ' in git history + working tree' : ' in working tree'));
