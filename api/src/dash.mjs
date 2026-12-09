@@ -441,6 +441,13 @@ export function createDashboard(deps) {
       await kv.put('dash_paylink', key, link);
       await kv.put('dash_paylink_by_payer', `${payerAcct}:${pid}`, link);
     }
+    // The verdict this payment link was issued on (with the invoice name the payer gave): the post-quantum receipt records it as the verdict acted on.
+    const snap = { verdict: check.verdict, payable: !!check.payable, verified_name: check.verified_name ?? null, verified_country: check.verified_country ?? null, identity_kind: check.identity_kind ?? null, standin: !!check.standin, subject: { invoice_name: name, book: { proof_anchor: check.subject?.book?.proof_anchor ?? null, idp_index: check.subject?.book?.idp_index ?? null } }, evidence_hash: check.evidence_hash ?? null, checked_at: check.checked_at ?? null };
+    if (link.verdict !== check.verdict || link.name !== name || link.check?.evidence_hash !== snap.evidence_hash) {
+      link = { ...link, verdict: check.verdict, name, check: snap, approval_id: approval?.approval_id ?? null };
+      await kv.put('dash_paylink', key, link);
+      await kv.put('dash_paylink_by_payer', `${payerAcct}:${link.payable_id}`, link);
+    }
     const acknowledge = check.buyer_ack?.current ? null : { entrypoint: 'acknowledge_payee', parameter: check.acknowledge?.parameter ?? null, book: 'demo', how: 'POST /api/relay/prepare {sender: payer, entrypoint, parameter, book:"demo"} then sendSponsored, before sending this payment; without it the chain refuses -30 PayeeNotAcknowledged' };
     const invoice = { seller, payable_id: link.payable_id, amount_micro: amount.toString(), asset, register_tx: link.register_tx, book: deps.bookLabel };
     const approvalOut = approval ? { approval_id: approval.approval_id, approval_hash: approval.approval_hash } : null;

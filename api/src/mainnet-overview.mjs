@@ -136,7 +136,7 @@ export function createMainnetOverview(deps = {}) {
       const v = bm.r;
       reads.unshift({
         id: 'payonce_book', label: 'PayOnce, bound in the mainnet payee book <10115,0> by its identity name proof', payee: MAINNET_AGENT.owner, invoice_name: bm.name,
-        verdict: v.verdict, mode: v.mode, identity_kind: v.identity_kind, verified_name: v.verified_name ?? null,
+        verdict: v.verdict, payable: v.payable === true, mode: v.mode, identity_kind: v.identity_kind, verified_name: v.verified_name ?? null,
         identity_providers: v.subject?.identity_providers ?? [], source: v.subject?.source ?? null,
         registry_agents_owned: v.subject?.registry_agents_owned?.total ?? null, evidence_hash: v.evidence_hash, checked_at: v.checked_at,
         checks: (v.checks ?? []).map((x) => ({ id: x.id, ok: x.ok, detail: x.detail })),

@@ -386,6 +386,12 @@ export async function pqNameFor(payee, extra = {}) {
 export const pqAttest = createPqAttest({
   pq: () => pq(), txStatus: wpStatus, findBindTx, ledger,
   check: ({ payee, name }) => cards.check(payee, name, {}),
+  // The dashboard's payment link for this payer, payee and amount holds the verdict the payment was issued on.
+  paymentContext: async (pay) => {
+    if (!pay?.payer || !pay?.payee || !pay?.amount_micro) return null;
+    const link = await kvGet('dash_paylink', `${pay.payee}:${pay.payer}:${pay.amount_micro}:${pay.entrypoint === 'token_transfer' ? 'eudemo' : 'ccd'}`).catch(() => null);
+    return link?.verdict ? { verdict: link.verdict, name: link.name ?? null, check: link.check ?? null } : null;
+  },
   kv: { get: kvGet, put: kvPut }, books: PQ_BOOKS,
   featuredTx: '15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc', // devmo (agent #1714 owner, Test IDP Business)
 });
@@ -697,9 +703,9 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
       if (/body too large|invalid JSON/.test(e?.message ?? '')) return apiError(res, 400, 'bad_request', 'app', e.message);
       if (e instanceof BusyError || (isTransientCheck(e) && !(Number(e?.status) >= 400 && Number(e?.status) < 500))) {
         res.setHeader?.('retry-after', String(e?.retry_after_s ?? 3));
-        return apiError(res, 503, 'node_busy', 'node', 'The test network is busy right now. Nothing was decided; try again in a few seconds.', { retryable: true, retry_after_s: e?.retry_after_s ?? 3 });
+        return apiError(res, 503, 'node_busy', 'node', 'Concordium testnet is slow to answer right now. Nothing was decided; try again in a few seconds.', { retryable: true, retry_after_s: e?.retry_after_s ?? 3 });
       }
-      return apiError(res, 502, 'vop_upstream', 'node', `The chain did not answer (${String(e?.message ?? e).slice(0, 200)}).`, { retryable: true });
+      return apiError(res, 502, 'vop_upstream', 'node', `The chain did not answer${((x) => (x ? ` (${x})` : ''))(String(e?.message ?? e).slice(0, 200))}.`, { retryable: true });
     }
   };
   const wrapSvg = (fn) => async (req, res, m) => {
@@ -746,7 +752,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['GET', /^\/api\/vop\/config$/, wrap(async () => ({
       contract: { address: v3Label(), name: V3.name, module_ref: V3.moduleRef, config: await getConfigV3(vClient()).catch(() => null) },
       verdicts: Object.values(VERDICT), business_identity_providers: BUSINESS_IDPS, reject_codes: V3_ERRORS,
-      networks: { testnet: 'full check: payee book v3 + proof (default)', mainnet: 'identity check: add network=mainnet; reads the account identity provider from a mainnet node' },
+      networks: { testnet: 'full check: payee book v3 + proof (default)', mainnet: 'add network=mainnet: payee book <10115,0> with identity name proofs (Match, payable); any other account gets a live identity read from a mainnet node' },
       check: 'GET /api/vop/check?seller=<acct>&payee=<acct>&name=<invoice payee name>[&buyer=<acct>][&network=mainnet]',
       rule: 'An agent pays only when payable=true: verdict MATCH, payee bound by its own signature, cooling-off over, proof anchored and re-verified with the node.',
     }))],
@@ -890,7 +896,7 @@ export function vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow })
     ['POST', /^\/api\/pq\/challenge$/, wrap(async (req) => { await limited('pq:chal', 12)(req); return pqBind.challenge(await readBody(req, 4096)).catch(pqErr); })],
     ['POST', /^\/api\/pq\/challenge\/([0-9a-f]{24})\/answer$/, wrap(async (req, res, m) => { await limited('pq:answer', 12)(req); return pqBind.answer(m[1], await readBody(req, 16 * 1024)).catch(pqErr); })],
     ['GET', /^\/api\/pq\/challenge\/([0-9a-f]{24})$/, wrap(async (req, res, m) => { await limited('pq:chalget', 60)(req); return pqBind.getChallenge(m[1]).catch(pqErr); })],
-    ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
+    ['POST', /^\/api\/pq\/attest$/, wrap(async (req) => { await limited('pq:attest', 6)(req); const b = await readBody(req, 4096); try { return await pqAttest.attest({ payment_tx: b?.payment_tx, name: b?.name, supersede: 'fallback' }); } catch (e) { if (e instanceof PqAttestError) throw new DashError(e.status, e.code, e.message); throw e; } })],
     ['GET', /^\/api\/pq\/receipt\/([0-9a-fA-F]{64})$/, wrap(async (req, res, m) => {
       await limited('pq:receipt', 60)(req);
       const q = qs(req);

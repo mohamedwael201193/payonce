@@ -162,10 +162,17 @@ export function createPqAttest(deps) {
     if (!pay) throw new PqAttestError(422, 'not_a_payment', 'That transaction is not a finalized, successful PayOnce payment.');
     pay.tx ??= payment_tx;
     const nm = String(name ?? '').trim().slice(0, 140);
-    const verdictRaw = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : (name_source === 'invoice_has_no_legal_name' ? {
+    // A payment made through a PayOnce payment link: the link holds the verdict it was issued on (e.g. a wallet-approved Close match).
+    const ctx = atPayment ? null : await deps.paymentContext?.(pay).catch(() => null);
+    if (ctx?.check) { atPayment = ctx.check; }
+    const fresh = atPayment ?? (nm ? await deps.check({ payee: pay.payee, name: nm }) : (name_source === 'invoice_has_no_legal_name' ? {
       verdict: 'UNVERIFIED', payable: false, verified_name: null, verified_country: null, identity_kind: null, standin: false,
       subject: { invoice_name: null }, evidence_hash: null, checked_at: new Date(now()).toISOString(),
     } : null));
+    const verdictRaw = fresh && ctx?.verdict && !ctx.check && ctx.verdict !== fresh.verdict
+      ? { ...fresh, verdict: ctx.verdict, payable: ctx.verdict === 'MATCH' ? !!fresh.payable : false, subject: { ...(fresh.subject ?? {}), invoice_name: ctx.name ?? null } }
+      : fresh;
+    if (ctx && !atPayment && ctx.verdict) atPayment = verdictRaw;
     if (!verdictRaw) throw new PqAttestError(400, 'name_required', 'Give the invoice name the agent paid (name).');
     const proofAnchor = verdictRaw.subject?.book?.proof_anchor ?? verdictRaw.subject?.proof_anchor ?? null;
     const booksToTry = pay.book ? [pay.book] : (deps.books ?? []);
@@ -190,7 +197,7 @@ export function createPqAttest(deps) {
       payee_binding: binding,
       verdict: {
         source: atPayment ? 'at_payment' : 'at_attestation',
-        invoice_name: nm || verdictRaw.subject?.invoice_name || null,
+        invoice_name: (ctx ? verdictRaw.subject?.invoice_name : null) || nm || verdictRaw.subject?.invoice_name || null,
         ...(name_source ? { name_source } : {}),
         verdict: verdictRaw.verdict, payable: !!verdictRaw.payable,
         verified_name: verdictRaw.verified_name ?? verdictRaw.declared_name ?? null, verified_country: verdictRaw.verified_country ?? verdictRaw.declared_country ?? null,
@@ -227,7 +234,9 @@ export function createPqAttest(deps) {
     const h = String(payment_tx ?? '').toLowerCase();
     if (!HEX64.test(h)) throw new PqAttestError(400, 'bad_tx', 'payment_tx must be a 64-hex transaction hash.');
     const have = await deps.kv.get('pq_attest', h).catch(() => null);
-    const canSupersede = supersede === 'fallback' && have && isFallbackRecord(have);
+    // Also re-issued when the payment link recorded a different verdict than the stored record (the old one is kept, marked superseded).
+    const linkDiffers = async () => { const c = await deps.paymentContext?.(have.record?.payment ?? {}).catch(() => null); return !!(c?.verdict && c.verdict !== have.record?.verdict?.verdict); };
+    const canSupersede = supersede === 'fallback' && have && (isFallbackRecord(have) || await linkDiffers());
     if (have && !canSupersede) return { ...have, existing: true };
     const key = canSupersede ? `${h}:supersede` : h;
     if (!inflight.has(key)) {
