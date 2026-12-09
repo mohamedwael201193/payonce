@@ -45,11 +45,11 @@ export function MatchChecker({ account, initial = '' }: { account: string; initi
   )
 }
 
-export function PayeeProof({ account }: { account: string }) {
+export function PayeeProof({ account, defaultKind = 'person' }: { account: string; defaultKind?: 'person' | 'business' }) {
   const w = useWallet()
   const qc = useQueryClient()
   const q = usePayeeProof(account)
-  const [kind, setKind] = useState<'person' | 'business'>('person')
+  const [kind, setKind] = useState<'person' | 'business'>(defaultKind)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [checks, setChecks] = useState<Check[] | null>(null)

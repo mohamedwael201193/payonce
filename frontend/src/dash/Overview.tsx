@@ -148,7 +148,7 @@ function StartHere({ onStart }: { onStart: (n: number) => void }) {
   const paths = [
     { k: 'check', t: 'Check a payee', s: 'Pick an example and see Match, Close match, No match or Not possible, live from the chain.', time: '10 seconds, no wallet', act: <button type="button" className="ds-btn" onClick={() => onStart(4)} data-testid="start-check">Check a payee</button> },
     { k: 'watch', t: 'Watch the agent pay', s: 'A real run: one invoice paid exactly once, a lookalike account refused.', time: '40 seconds, no wallet', act: <Link className="ds-btn ds-btn--ghost" to="/demo">Watch the run</Link> },
-    { k: 'claim', t: 'Get paid as a company', s: 'Prove your company’s legal name with Test IDP (Business), then let an agent pay you.', time: '3 minutes, wallet', act: <Link className="ds-btn ds-btn--ghost" to="/claim">Start the checklist</Link> },
+    { k: 'claim', t: 'Get paid as a company', s: 'Prove your company’s legal name with Test IDP (Business), then let an agent pay you.', time: '3 minutes, wallet', act: <Link className="ds-btn ds-btn--ghost" to="/app/guide?claim=1">Start the checklist</Link> },
   ]
   return (
     <section className="ov-start" aria-labelledby="ov-start-h" data-testid="start-here">

@@ -174,6 +174,16 @@ export function buildConsentRecord(view, nowMs = Date.now()) {
   };
 }
 
+/** sha256 of the exact consent terms for a payable view (the anchored challenge). */
+export function consentTermsSha256(view) {
+  return sha256Hex(consentTextFor({ payableId: view.id, amount: view.amount, asset: view.asset, payee: view.payee }));
+}
+
+/** True iff a consent record was approved for exactly these terms. */
+export function consentTermsMatch(view, record) {
+  return Boolean(record?.consentSha256) && record.consentSha256 === consentTermsSha256(view) && String(record.payableId) === String(view.id);
+}
+
 export function isConsentExpired(record, nowMs = Date.now()) {
   if (!record?.expiresAt) return true;
   return nowMs > new Date(record.expiresAt).getTime();
@@ -190,6 +200,16 @@ export function consentGateCheck(view, record, nowMs = Date.now()) {
       message: `Payable ${view.id} is at or above the ask-me threshold (1 CCD / 1.00 EUDemo). The owner must approve it first: request consent at POST /api/consent/request { payable_id: ${view.id} }, approve in the wallet, then pay.`,
       consent_url: `/api/consent/${view.id}`,
       payable_id: view.id,
+    };
+  }
+  // The anchored challenge is consentSha256 = sha256(exact terms text). An approval only
+  // covers the terms it was given for: payer, amount, asset, payee and payable id must
+  // hash to the same value now, or the approval is refused (no replay onto other terms).
+  if (record.status === 'approved' && !consentTermsMatch(view, record)) {
+    return {
+      status: 409, code: 'consent_terms_mismatch', layer: 'app',
+      message: `The approval on file for payable ${view.id} was given for different terms (anchored hash ${String(record.consentSha256).slice(0, 16)}…, terms now hash to ${consentTermsSha256(view).slice(0, 16)}…). Request a fresh consent for the exact terms.`,
+      consent_url: `/api/consent/${view.id}`, payable_id: view.id,
     };
   }
   if (record.status === 'approved' && !isConsentExpired(record, nowMs)) return null;

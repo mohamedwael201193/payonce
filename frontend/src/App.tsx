@@ -32,6 +32,10 @@ const DashPage = page(() => import('./dash/DashPage'), 'DashPage')
 const PayeePage = page(() => import('./dash/PayeePage'), 'PayeePage')
 const CensusPage = page(() => import('./dash/CensusPage'), 'CensusPage')
 const MainnetPage = page(() => import('./dash/MainnetPage'), 'MainnetPage')
+const AuditPage = page(() => import('./integrations/AuditPage'), 'AuditPage')
+const ControlsPage = page(() => import('./integrations/ControlsPage'), 'ControlsPage')
+const ClaimPage = page(() => import('./integrations/ClaimPage'), 'ClaimPage')
+const AccountabilityPage = page(() => import('./integrations/AccountabilityPage'), 'AccountabilityPage')
 const SellPage = page(() => import('./app/pages/SellPage'), 'SellPage')
 const VaultPage = page(() => import('./vault/VaultPage'), 'VaultPage')
 const AgentsToolsPage = page(() => import('./nav/AgentsToolsPage'), 'AgentsToolsPage')
@@ -193,6 +197,11 @@ export function AppRoutes() {
       <Route path="/docs/:slug" element={<Suspense fallback={docsFallback}><DocsPage /></Suspense>} />
       <Route path="/protocol" element={<Suspense fallback={docsFallback}><ProtocolPage /></Suspense>} />
       <Route path="/mainnet" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><MainnetPage /></Suspense>} />
+      <Route path="/audit" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><AuditPage /></Suspense>} />
+      <Route path="/controls" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><ControlsPage /></Suspense>} />
+      <Route path="/claim" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><ClaimPage /></Suspense>} />
+      <Route path="/accountability" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><AccountabilityPage /></Suspense>} />
+      <Route path="/accountability/:tx" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f4f6fb' }} aria-busy="true" />}><AccountabilityPage /></Suspense>} />
       <Route path="/try" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#f7f7f8' }} aria-busy="true" />}><TryTour /></Suspense>} />
       <Route path="/demo" element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#0e1219' }} aria-busy="true" />}><DemoPage /></Suspense>} />
       <Route path="/app" element={<AppShell />}>
@@ -250,7 +259,6 @@ export function AppRoutes() {
       <Route path="/judges" element={<Navigate to="/app/proof/judges" replace />} />
       <Route path="/quantum" element={<Navigate to="/app/proof/quantum" replace />} />
       <Route path="/history" element={<Navigate to="/app/proof/history" replace />} />
-      <Route path="/claim" element={<Navigate to="/app/guide?claim=1" replace />} />
       <Route path="/receipt" element={<Navigate to="/app" replace />} />
       <Route path="/receipt/:payableId" element={<LegacyReceipt />} />
       <Route path="/verify-age" element={<LegacyAge />} />

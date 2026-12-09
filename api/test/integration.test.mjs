@@ -42,3 +42,22 @@ test('discovery files are served from the repo copy; mainnet agent is read-only 
   assert.equal(wellKnownFile('../secret'), null);
   assert.ok(OUR_AGENTS.find((a) => a.token === 5729 && a.network === 'mainnet'));
 });
+
+// M3: the consent anchor is bound to the exact mandate terms.
+import { buildConsentRecord, consentGateCheck, consentTermsSha256 } from '../src/consent.mjs';
+test('consent: an approval for exact terms passes the gate', () => {
+  const view = { id: 77, amount: '2000000', asset: 'CCD', payee: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', seller: 's' };
+  const rec = { ...buildConsentRecord(view), status: 'approved' };
+  assert.equal(rec.consentSha256, consentTermsSha256(view));
+  assert.equal(consentGateCheck(view, rec), null);
+});
+test('consent: a replayed approval on changed terms is refused', () => {
+  const view = { id: 77, amount: '2000000', asset: 'CCD', payee: '42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB', seller: 's' };
+  const rec = { ...buildConsentRecord(view), status: 'approved' };
+  for (const changed of [{ ...view, amount: '3000000' }, { ...view, payee: '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs' }, { ...view, asset: 'EUDemo' }]) {
+    const g = consentGateCheck(changed, rec);
+    assert.equal(g?.code, 'consent_terms_mismatch');
+  }
+  const other = { ...view, id: 78 };
+  assert.ok(consentGateCheck(other, { ...rec }));
+});

@@ -52,7 +52,8 @@
         "verify_pq_receipt",
         "verify_pq_binding",
         "check_agent_badge",
-        "verify_agent_card"
+        "verify_agent_card",
+        "check_pq_readiness"
       ]
     },
     {
