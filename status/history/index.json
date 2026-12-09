@@ -1,7 +1,25 @@
 {
- "exported_at": "2026-12-09T16:09:48.749Z",
+ "exported_at": "2026-12-09T16:31:11.213Z",
  "api": "https://payonce-api-n98a.onrender.com",
  "roots": [
+  {
+   "n": 14,
+   "issued_at": "2026-12-09T16:13:25.056Z",
+   "tree_size": 29259,
+   "merkle_root": "392c8d874d1edb5354f2280646e3533e531b08c3f07a3adfed3a088d02f7b487",
+   "statement_sha256": "24cf07b14ac59184ba5670026d529e558048102050889c6a33fbe4ba0c92ba88",
+   "anchor_tx": "97bf400d022a86211b529ec6412928554010bf2c60ca32282b8a4723436d964a",
+   "anchor_state": "finalized"
+  },
+  {
+   "n": 13,
+   "issued_at": "2026-12-09T16:10:43.643Z",
+   "tree_size": 29246,
+   "merkle_root": "eb0038f740c452e660afbb8fd58091b52ab9b689bd05c60ae003c03f36d53afb",
+   "statement_sha256": "1db3d786419f75cec8700d5c703a02216ffd6d5deaf4d5ed207f5d6bb698c6d2",
+   "anchor_tx": "5697ffeb6d73e94d08375e461e8c30cc1d57bf5f5d285036ca18ffb449826236",
+   "anchor_state": "finalized"
+  },
   {
    "n": 12,
    "issued_at": "2026-12-09T15:51:21.145Z",

@@ -38,7 +38,16 @@ export function summarize(r) {
     n: r.n, trigger: r.trigger, issued_at: r.issued_at, tree_size: r.tree_size, merkle_root: r.merkle_root,
     prev_root_sha256: r.prev_root_sha256, checkpoint: r.checkpoint, statement: r.statement, statement_sha256: r.statement_sha256,
     anchor: r.anchor ? { state: r.anchor.state, tx_hash: r.anchor.tx_hash ?? null, data_hex: r.anchor.data_hex, block_hash: r.anchor.block_hash ?? null } : null,
+    // Flat copies of the anchor, so a reader looking for "anchor_tx" finds the same hash as anchor.tx_hash.
+    anchor_tx: r.anchor?.tx_hash ?? null,
+    anchor_state: r.anchor?.state ?? null,
   };
+}
+
+/** Full root document plus the flat anchor copies (outside the signed statement, which is built from its own fields). */
+export function withAnchorFlat(r) {
+  if (!r) return r;
+  return { ...r, anchor_tx: r.anchor?.tx_hash ?? null, anchor_state: r.anchor?.state ?? null };
 }
 
 /**
@@ -199,7 +208,7 @@ export function createHistoryWitness(deps) {
     const r = await root(n);
     if (!r) throw new HistoryError(404, 'no_root', `No history root ${n}.`);
     const signer = await deps.rootSigner();
-    return { ...r, public_keys: signer ? signer.publicKeys() : null };
+    return { ...withAnchorFlat(r), public_keys: signer ? signer.publicKeys() : null };
   }
 
   /** Resolve a record id: ledger seq, ledger entry hash, PQ record_sha256, or payment tx. */

@@ -72,6 +72,11 @@ test('witness: chained dual-signed roots, inclusion, consistency, never resends 
   const c = await w.consistency({ from: 1, to: 2 }); assert.ok(c.verifies);
   assert.equal(await w.latestPqSeqFor('P'), 5);
   const l = await w.list(); assert.equal(l.count, 2); assert.equal(l.roots[0].n, 2);
+  // Flat anchor copies mirror anchor.tx_hash / anchor.state on the list, the full root and the inclusion response.
+  const s1 = l.roots.find((r) => r.n === 1);
+  assert.equal(s1.anchor_tx, 'f'.repeat(64)); assert.equal(s1.anchor_tx, s1.anchor.tx_hash); assert.equal(s1.anchor_state, s1.anchor.state);
+  assert.equal(f1.anchor_tx, 'f'.repeat(64)); assert.equal(f1.anchor_state, f1.anchor.state);
+  assert.equal(inc1.root.anchor_tx, inc1.root.anchor.tx_hash);
   assert.equal(l.latest_record.state, 'in_root'); assert.equal(l.latest_record.root, 1); assert.equal(l.latest_record.seq, 5); assert.match(l.policy, /at most one per minute/);
   rows.push({ seq: 12, hash: H(11), kind: 'pq_attest', payment_tx: 'a'.repeat(64), payee: 'P' });
   const lp = await w.list(); assert.equal(lp.latest_record.state, 'pending_root'); assert.equal(lp.latest_record.seq, 12); assert.match(lp.latest_record.line, /pending root/);

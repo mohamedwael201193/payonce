@@ -43,6 +43,21 @@ const SKIP_DIRS = new Set(['node_modules', '.git', 'out', 'target', 'dist', '.ne
 // gate-g0.md prose do not trip the scan.
 // Also two fake unit-test fixture tokens that earlier commits hold as literals (api/test; the files now build them from parts).
 // Also the public CIS-8004 registry token identifiers of PayOnce's registered testnet agents (api/scripts/baselines.mjs): on-chain public ids, not credentials.
+// Public post-quantum signatures (NIST FIPS 204/205) published in evidence files (status/history/roots/*.json):
+// the base64 of an ML-DSA-65 signature (3309 bytes) or an SLH-DSA signature (128f 17088, 192s 16224 bytes) can contain a
+// 64-character run of the base58 alphabet, which matches the "Concordium account private key" shape. Only a JSON
+// "signature_b64" value whose decoded length is exactly one of these standard signature sizes is stripped; any other
+// value under that key is still scanned.
+const PQ_SIGNATURE_BYTES = new Set([2420, 3309, 4627, 7856, 17088, 16224, 35664, 29792, 49856]);
+const PQ_SIGNATURE_FIELD = /"signature_b64"\s*:\s*"([A-Za-z0-9+/=]+)"/g;
+function stripPublicPqSignatures(text) {
+  return text.replace(PQ_SIGNATURE_FIELD, (all, b64) => {
+    if (b64.length % 4 !== 0) return all;
+    const len = Buffer.from(b64, 'base64').length;
+    return PQ_SIGNATURE_BYTES.has(len) ? all.replace(b64, '0') : all;
+  });
+}
+
 const PUBLIC_VALUES = ['0100000000000000', 'agent-token-0123456789abcdef', 'unit-test-token-0000000000000000', 'JyP9XFFQ91G7iQbhgmG3s', 'JyP9XawpXHMjTN5ocrA5a', 'JyP9Xp5bhbLsQrw7yTyph', 'JyP9Y9nGU4KaM7DBDXRgm'];
 
 // Seed-phrase detection: 12+ CONSECUTIVE BIP-39 words. Plain prose of 12 lowercase words is not a seed phrase,
@@ -95,7 +110,7 @@ function hasSeedRun(text) {
 function findingsInText(text, where) {
   const hits = [];
   // Strip tx hashes first so evidence files do not trip the scan.
-  let stripped = text.replace(TX_HASH, '0'.repeat(64));
+  let stripped = stripPublicPqSignatures(text).replace(TX_HASH, '0'.repeat(64));
   for (const v of PUBLIC_VALUES) stripped = stripped.split(v).join('0');
   for (const p of PATTERNS) {
     if (p.name.startsWith('Vercel token')) continue; // too broad; covered by labelled-token pattern

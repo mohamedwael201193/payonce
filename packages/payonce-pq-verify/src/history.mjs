@@ -80,6 +80,18 @@ export async function checkHistory({ api, root: rootArg = null, record = null, f
   const s = tx ? await getJson(`${WALLET_PROXY}/v0/submissionStatus/${tx}`, fetchImpl).catch(() => null) : null;
   row(s?.status === 'finalized' && s?.outcome === 'success' && String(s?.registeredData ?? '').toLowerCase() === want && s?.sender === pins.anchor_account,
     `Root ${pick}: anchored on Concordium testnet (registerData PVOHR1, 82 bytes, sent by the PayOnce account)`, ['sha256', 'concordium-history'], tx ? tx.slice(0, 16) : `anchor ${full.anchor?.state ?? 'missing'}`);
+  // every root's anchor, re-read from the public wallet proxy (the list rows carry each root's anchor tx and 82-byte data)
+  const anchorChecks = await Promise.all(asc.map(async (r) => {
+    const atx = r.anchor?.tx_hash ?? r.anchor_tx ?? null;
+    if (!atx) return { n: r.n, ok: false, why: `anchor ${r.anchor?.state ?? 'missing'}` };
+    const st = await getJson(`${WALLET_PROXY}/v0/submissionStatus/${atx}`, fetchImpl).catch(() => null);
+    const wantHex = rootAnchorHex({ n: r.n, tree_size: r.tree_size, merkle_root: r.merkle_root, statement_sha256: r.statement_sha256 });
+    const ok = st?.status === 'finalized' && st?.outcome === 'success' && String(st?.registeredData ?? '').toLowerCase() === wantHex && st?.sender === pins.anchor_account;
+    return { n: r.n, ok, tx: atx, why: ok ? 'finalized' : (st?.status ? `${st.status}/${st.outcome ?? '-'}` : 'no answer') };
+  }));
+  const anchoredOk = anchorChecks.filter((a) => a.ok).length;
+  row(anchoredOk === anchorChecks.length, `All ${anchorChecks.length} roots: each anchor transaction is finalized on Concordium testnet with that root's 82-byte PVOHR1 fingerprint, sent by the PayOnce account`, ['sha256', 'concordium-history'],
+    anchorChecks.filter((a) => !a.ok).map((a) => `root ${a.n}: ${a.why}`).join('; ') || anchorChecks.map((a) => `${a.n}:${a.tx.slice(0, 8)}`).join(' '));
   // embedded block vs a public indexer
   const q = { query: `{ blockByBlockHash(blockHash:"${full.checkpoint?.block_hash}"){ blockHeight finalized } }` };
   const b = await getJson(CCDSCAN, fetchImpl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) }).catch(() => null);
