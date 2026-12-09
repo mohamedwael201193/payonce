@@ -30,8 +30,8 @@ export function CoSignRow({ payableId, seller }: { payableId: number; seller?: s
   if (!cs) return null
   const sum = cs.checks_summary
   return (
-    <div className={`pqs ${cs.signature_valid ? 'is-ok' : 'is-bad'}`} data-testid="cosign-row">
-      <ShieldCheck size={16} aria-hidden />
+    <div className={`pqs cosign-card ${cs.signature_valid ? 'is-ok' : 'is-bad'}`} data-testid="cosign-row">
+      <ShieldCheck size={16} className="cosign-card__icon" aria-hidden />
       <span className="pqs__txt">
         <b>Co-signer approval{sum?.registry_checked ? ', registry-checked' : ''}{cs.signature_valid ? ' ✓' : ''}</b>{' '}
         {sum ? sum.headline : 'A separate co-sign key signed an approval over this payment intent before the transaction was prepared.'}
@@ -40,7 +40,7 @@ export function CoSignRow({ payableId, seller }: { payableId: number; seller?: s
           <ul className="mt-2 grid gap-1" data-testid="cosign-checks">
             {sum.checks.map((c) => (
               <li key={c.id} className="flex items-start gap-2 text-[14px]">
-                <Check size={14} className={c.ok ? 'mt-1 text-po-ok' : 'mt-1 text-po-bad'} aria-hidden />
+                <Check size={14} className={c.ok ? 'cosign-check mt-1 shrink-0 text-po-ok' : 'cosign-check mt-1 shrink-0 text-po-bad'} aria-hidden />
                 <span>{c.label}{c.detail ? <span className="text-po-grey"> · {c.detail}</span> : null}</span>
               </li>
             ))}
