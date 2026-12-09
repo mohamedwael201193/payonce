@@ -77,8 +77,8 @@ export function Stamp({ text, tone, delay = 0, size = 'md' }: { text: string; to
     <motion.span
       ref={ref}
       className={`rst rst--${tone} rst--${size}`}
-      initial={still ? false : { opacity: 0, scale: 1.7, rotate: -14 }}
-      animate={seen ? { opacity: 1, scale: 1, rotate: -6 } : { opacity: 0, scale: 1.7, rotate: -14 }}
+      initial={still ? false : { opacity: 1, scale: 1.7, rotate: -14 }}
+      animate={seen ? { opacity: 1, scale: 1, rotate: -6 } : { opacity: 1, scale: 1.7, rotate: -14 }}
       transition={{ type: 'spring', stiffness: 420, damping: 22, delay }}
       data-testid="stamp"
     >

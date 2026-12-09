@@ -2,8 +2,8 @@
 // Data: GET /api/mainnet/book (payee book <10115,0>, live), GET /api/mainnet/pay/check (co-signer checks), GET /api/mainnet (registry <10082,0>, PayOnce mainnet agent, census, two live identity reads) and a live
 // mainnet check_payee the visitor runs on any mainnet account.
 import { utcStamp } from '../lib/utc'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import { Stamp, CheckTicks } from './motion'
@@ -217,6 +217,13 @@ export function MainnetPage() {
   const q = useQuery({ queryKey: ['mainnet'], queryFn: () => getJson<Overview>('/api/mainnet'), staleTime: 60_000, refetchInterval: 120_000 })
   const d = q.data
   const a = d?.payonce_agent
+  const { hash } = useLocation()
+  // A deep link such as /app/mainnet?network=mainnet#mn-anchor scrolls to its section once the data has rendered.
+  useEffect(() => {
+    if (!d || !hash) return
+    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }), 120)
+    return () => window.clearTimeout(t)
+  }, [d, hash])
   return (
     <div className="ds ds--page mn" data-testid="mainnet" id="mn-top">
       <header className="ds-hero ds-hero--slim">
@@ -273,6 +280,10 @@ export function MainnetPage() {
             <section className="ds-card mn-card" aria-labelledby="mn-pilot">
               <h2 className="ds-h2" id="mn-pilot">Pilot: {d.pilot.name}</h2>
               <p className="ds-note">{d.pilot.story}</p>
+              <div className="mn-actions">
+                <a className="ds-btn" href="#mn-live" onClick={(e) => { e.preventDefault(); document.getElementById('mn-live')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Run a live mainnet check</a>
+                <a className="ds-btn ds-btn--ghost" href="https://github.com/mohamedwael201193/payonce/blob/main/docs/PATH_TO_PRODUCTION.md" target="_blank" rel="noreferrer">Read the path to production</a>
+              </div>
             </section>
             <p className="ds-note ds-foot">Data: <a href="/api/mainnet">/api/mainnet</a> · Updated {new Date(d.generated_at).toUTCString().replace(' GMT', ' UTC')} · Public data, keyless reads.</p>
           </>

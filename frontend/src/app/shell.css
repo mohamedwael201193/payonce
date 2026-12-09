@@ -1,11 +1,12 @@
 /* R21 S1 light app shell: white sidebar, orange-red active pill, light ground with a faint hairline grid.
    Tokens only (tokens.css). */
 .sx-top { position: fixed; inset: 0 0 auto 0; height: 4px; background: var(--po-topbar); z-index: 80; }
-.sx { display: grid; grid-template-columns: 232px minmax(0, 1fr); padding-top: 4px;
+.sx { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); padding-top: 4px;
   background-color: var(--po-ground);
   background-image: linear-gradient(var(--po-grid) 1px, transparent 1px), linear-gradient(90deg, var(--po-grid) 1px, transparent 1px);
   background-size: 48px 48px; background-position: -1px -1px; }
 
+.sx::before { content: ''; position: absolute; top: 4px; bottom: 0; left: 0; width: 232px; background: var(--po-side); box-shadow: var(--po-shadow-side); z-index: 20; }
 .sx-side { position: sticky; top: 4px; height: calc(100vh - 4px); display: flex; flex-direction: column; gap: 18px; padding: 22px 14px 18px; background: var(--po-side); box-shadow: var(--po-shadow-side); z-index: 30; }
 .sx-brand { display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--po-ink); text-decoration: none; min-height: 44px; }
 .sx-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; }
@@ -44,6 +45,7 @@
 
 @media (max-width: 960px) {
   .sx { grid-template-columns: minmax(0, 1fr); }
+  .sx::before { display: none; }
   .sx-side:not(.sx-side--drawer) { display: none; }
   .sx-mbar { position: sticky; top: 4px; z-index: 40; display: flex; align-items: center; gap: 8px; height: 58px; padding: 0 12px; background: color-mix(in srgb, var(--po-side) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--po-side-line); }
   .sx-mbar__menu { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--po-ink); cursor: pointer; }

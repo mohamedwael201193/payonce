@@ -51,6 +51,7 @@ export const TITLES: [RegExp, string][] = [
   [/^\/app\/proof\/break/, 'Proof · Try to break it'],
   [/^\/app\/proof\/agent/, 'Proof · Agent run'],
   [/^\/app\/proof\/age/, 'Age proof (18+)'],
+  [/^\/app\/proof\/history/, 'History witness'],
   [/^\/app\/proof\/census/, 'Census'],
   [/^\/app\/receipt\//, 'Receipt'],
   [/^\/app\/proof/, 'Receipts'],
@@ -184,7 +185,7 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
               const on = isMainnetRoute(pathname) && spy === n.id
               return (
                 <li key={n.id}>
-                  <Link to="/app/mainnet?network=mainnet" className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => { onNavigate?.(); setSpy(n.id); jumpTo(n.id) }} data-section={n.id}>
+                  <Link to={n.id === 'mn-top' ? '/app/mainnet?network=mainnet' : `/app/mainnet?network=mainnet#${n.id}`} className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => { onNavigate?.(); setSpy(n.id); jumpTo(n.id) }} data-section={n.id}>
                     <n.icon size={18} strokeWidth={1.9} aria-hidden />
                     <span>{n.label}</span>
                   </Link>
@@ -247,6 +248,8 @@ function AppShellInner() {
   const net = useNetwork()
   const gated = net === 'mainnet' && !isMainnetRoute(pathname)
   const title = net === 'mainnet' && isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)
+  // Every app page gets its own tab title (parent effects run after the page's own, so this wins on shared pages).
+  useEffect(() => { if (!/^\/app\/receipt\//.test(pathname)) document.title = `${isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)} · PayOnce` }, [pathname])
   return (
     <MotionConfig reducedMotion="user">
       <div className="po-app sx" data-testid="app-shell">

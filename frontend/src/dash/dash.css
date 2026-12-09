@@ -306,7 +306,7 @@
 /* The verdict area keeps its height while a stamp animates in, so text below does not jump. */
 .ds-stamp-slot { min-height: 96px; }
 .ds-again { display: grid; gap: 8px; margin-top: 12px; }
-@keyframes ds-stamp-in { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } 70% { transform: scale(.96) rotate(-5deg); opacity: 1; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
+@keyframes ds-stamp-in { from { transform: scale(1.6) rotate(-14deg); opacity: 1; } 70% { transform: scale(.96) rotate(-5deg); opacity: 1; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
 .ds-stamp { transform: rotate(-6deg); }
 .ds-stamp--in { animation: ds-stamp-in .42s cubic-bezier(.2,.9,.3,1.2) .15s both; }
 

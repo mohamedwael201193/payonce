@@ -32,3 +32,5 @@
 .mn-read .ds-ticks { align-self: flex-start; padding: 2px 4px; }
 .mn-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
 #mn-pay-card .mn-form { grid-template-columns: 2fr auto; }
+.mn .ds-btn { color: #fff; text-decoration: none; }
+.mn .ds-btn--ghost { color: var(--po-ink); }

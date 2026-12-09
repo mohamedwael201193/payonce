@@ -182,9 +182,9 @@
 /* Reveal: the block rises, its cards stagger, its strokes draw. The hidden state needs .rv without .is-in, which the
    observer, a scroll check or a timed fallback removes. */
 .rv > * { transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-.rv:not(.is-in) > * { transform: translateY(46px); opacity: 0.001; }
+.rv:not(.is-in) > * { transform: none; opacity: 1; }
 .rv :is(.fd-tile, .po-vcard, .po-howt__card, .po-deep-card, .po-strip__ctl li, .pqr-steps li, .flb-steps li, .po-faq__item, .po-problem__facts li) { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s, border-color 0.3s; }
-.rv:not(.is-in) :is(.fd-tile, .po-vcard, .po-howt__card, .po-deep-card, .po-strip__ctl li, .pqr-steps li, .flb-steps li, .po-faq__item, .po-problem__facts li) { transform: translateY(34px) scale(0.97); opacity: 0.001; }
+.rv:not(.is-in) :is(.fd-tile, .po-vcard, .po-howt__card, .po-deep-card, .po-strip__ctl li, .pqr-steps li, .flb-steps li, .po-faq__item, .po-problem__facts li) { transform: none; opacity: 1; }
 .rv.is-in :is(li, .fd-tile, .po-deep-card, .po-faq__item):nth-child(2) { transition-delay: 0.08s; }
 .rv.is-in :is(li, .fd-tile, .po-deep-card, .po-faq__item):nth-child(3) { transition-delay: 0.16s; }
 .rv.is-in :is(li, .fd-tile, .po-deep-card, .po-faq__item):nth-child(4) { transition-delay: 0.24s; }

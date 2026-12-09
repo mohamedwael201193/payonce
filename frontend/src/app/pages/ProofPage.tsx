@@ -19,7 +19,7 @@ const ROWS = [
 ]
 
 export function ProofPage() {
-  useDocumentTitle('Proof')
+  useDocumentTitle('More proof · PayOnce')
   return (
     <div className="rn">
       <header className="rn-head">

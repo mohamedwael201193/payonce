@@ -84,7 +84,7 @@ export function DemoStatus({ run, ready, refreshing, progress }: { run: DemoRun;
 }
 
 export function DemoPage() {
-  useDocumentTitle('Demo')
+  useDocumentTitle('Demo · PayOnce')
   const [i, setI] = useState(0)
   const [run, setRun] = useState<DemoRun>(RECORDED_RUN)
   const [ready, setReady] = useState(false)

@@ -10,7 +10,7 @@ function Net({ network }: { network: 'testnet' | 'mainnet' }) {
       <h2>{network === 'mainnet' ? 'Mainnet' : 'Testnet'}</h2>
       <p>Source: <Src path={path} /></p>
       <Loading q={q} what={`the ${network} registry`} />
-      <div className="ig-grid">
+      <div className="ig-grid ig-grid--wide">
         {(q.data?.agents ?? []).map((a: J) => (
           <div key={a.token_id} className="ig-card" style={{ boxShadow: 'none' }}>
             <h3>Agent #{a.token_id} · {a.role} {network === 'mainnet' ? <Pill ok={null}>mainnet</Pill> : null}</h3>

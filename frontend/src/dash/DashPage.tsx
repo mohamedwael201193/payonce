@@ -422,7 +422,8 @@ function Card({ k, title, children }: { k: string; title: string; children: Reac
 }
 
 function Flow() {
-  useDocumentTitle('Your dashboard')
+  const here = useLocation().pathname
+  useDocumentTitle(`${/^\/app\/get-paid/.test(here) ? 'Get verified' : /^\/app\/guide/.test(here) ? 'Guided path' : 'Pay an invoice'} · PayOnce`)
   const w = useWallet()
   const qc = useQueryClient()
   const acct = w.session?.account ?? null

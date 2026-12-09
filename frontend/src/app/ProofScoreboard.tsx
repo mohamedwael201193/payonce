@@ -44,7 +44,7 @@ export function RunItLive() {
     <div className="rounded-[10px] border border-po-line bg-po-paper p-4" data-testid="run-it-live">
       <h3 className="text-base font-semibold">Run it live</h3>
       <p className="mt-1 text-sm text-po-grey">PayOnce’s own buyer agent pays devmo (Test IDP Business, testnet) 0.01 CCD over x402. The payee check runs first, the sponsor pays the fee, the receipt is anchored, and your browser then re-derives it from the chain. All parties are PayOnce-operated test accounts.</p>
-      <button type="button" className="mt-3 rounded-[8px] bg-po-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" onClick={() => void go()} disabled={busy} data-testid="run-it-live-button">{busy ? 'Paying on testnet… (about 20 s)' : 'Run it live'}</button>
+      <button type="button" className="mt-3 rounded-[8px] bg-po-ink px-4 py-2 text-sm font-semibold text-white po-ink-btn disabled:opacity-60" onClick={() => void go()} disabled={busy} data-testid="run-it-live-button">{busy ? 'Paying on testnet… (about 20 s)' : 'Run it live'}</button>
       {note ? <p className="mt-2 text-sm" role="status">{note}{run ? ' Showing the last run.' : ''}</p> : null}
       {run ? (
         <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
