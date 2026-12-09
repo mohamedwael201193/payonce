@@ -36,37 +36,91 @@ function Seal() {
 
 /** Soft cloud bank: layered blurred shapes in two drifting layers (back and front). The front layer overlaps the
     bottom of the dashboard frame, so it rises out of the clouds. SVG + CSS blur only, no WebGL. */
-const PUFF = 'M0 150 C 0 112, 34 92, 66 102 C 78 62, 136 48, 168 78 C 196 34, 276 30, 306 74 C 340 50, 404 64, 414 106 C 456 104, 486 130, 480 162 C 476 188, 440 200, 410 196 L 60 198 C 24 200, 0 182, 0 150 Z'
-function CloudPuffs({ id }: { id: string }) {
-  const puff = (x: number, y: number, s: number, o = 1, flip = false) => (
-    <use href="#cl-puff" transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`} opacity={o} />
-  )
+type Bump = [number, number, number]
+/** One cumulus: a row of round bumps along a dome curve over a flat base. Drawn as ONE filled path (the bumps never
+    overlap each other's edges), so a blur softens the outline without leaving inner seams. */
+function cumulusPath(seed: number, w: number, h: number): string {
+  let r = seed
+  const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280 }
+  const base = 330
+  const n = 7
+  const bumps: Bump[] = []
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n
+    const dome = Math.sin(Math.PI * t) ** 0.7
+    const rad = (w / n) * (0.62 + 0.22 * rnd()) * (0.55 + 0.6 * dome)
+    const cx = w * t
+    const cy = base - dome * h * (0.78 + 0.22 * rnd()) + rad * 0.35
+    bumps.push([cx, cy, rad])
+  }
+  // outline: walk left→right over the top of each bump, keeping only the upper envelope by drawing arcs between
+  // intersection points of neighbouring circles.
+  const pts: string[] = [`M 0 ${base}`]
+  const top = (cx: number, cy: number, rad: number, x: number) => cy - Math.sqrt(Math.max(0, rad * rad - (x - cx) * (x - cx)))
+  const step = w / 160
+  for (let x = 0; x <= w + 0.01; x += step) {
+    let y = base
+    for (const [cx, cy, rad] of bumps) if (Math.abs(x - cx) < rad) y = Math.min(y, top(cx, cy, rad, x))
+    pts.push(`L ${x.toFixed(1)} ${y.toFixed(1)}`)
+  }
+  pts.push(`L ${w} ${base} Z`)
+  return pts.join(' ')
+}
+const C_BACK_L = cumulusPath(5, 760, 230)
+const C_BACK_R = cumulusPath(23, 820, 250)
+const C_BACK_M = cumulusPath(41, 600, 170)
+const C_FRONT_L = cumulusPath(11, 700, 150)
+const C_FRONT_R = cumulusPath(67, 760, 170)
+const C_FRONT_M = cumulusPath(83, 640, 110)
+
+function CloudPuffs({ id, layer }: { id: string; layer: 'back' | 'front' }) {
   return (
-    <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" className="cl__svg">
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" className="cl__svg">
       <defs>
-        <path id="cl-puff" d={PUFF} />
         <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" /><stop offset="0.55" stopColor="#fff8f3" /><stop offset="1" stopColor="#ffe9db" />
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.62" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#ffe6d6" />
         </linearGradient>
-        <filter id={`${id}-soft`} x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5" /></filter>
-        <filter id={`${id}-glow`} x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="26" /></filter>
+        <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd8bf" stopOpacity="0" />
+          <stop offset="1" stopColor="#ffc39f" stopOpacity="0.85" />
+        </linearGradient>
+        <filter id={`${id}-soft`} x="-6%" y="-20%" width="112%" height="140%"><feGaussianBlur stdDeviation="2.4" /></filter>
+        <filter id={`${id}-haze`} x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="26" /></filter>
         <linearGradient id={`${id}-floor`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0" /><stop offset="0.35" stopColor="#ffffff" stopOpacity="0.92" /><stop offset="1" stopColor="#ffffff" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="0.6" stopColor="#ffffff" stopOpacity="0.94" />
+          <stop offset="1" stopColor="#ffffff" />
         </linearGradient>
+        <clipPath id={`${id}-clip-${layer}`}>
+          {layer === 'back' ? (
+            <>
+              <path d={C_BACK_L} transform="translate(-190 -20)" />
+              <path d={C_BACK_M} transform="translate(420 -60)" />
+              <path d={C_BACK_R} transform="translate(860 -10)" />
+            </>
+          ) : (
+            <>
+              <path d={C_FRONT_L} transform="translate(-240 60)" />
+              <path d={C_FRONT_M} transform="translate(400 110)" />
+              <path d={C_FRONT_R} transform="translate(980 70)" />
+            </>
+          )}
+        </clipPath>
       </defs>
-      {/* warm halo behind the puffs, so they lift off the orange sky */}
-      <g filter={`url(#${id}-glow)`} fill="#ffd2b3" opacity="0.75">
-        {puff(-120, 150, 1.5)}{puff(520, 120, 1.6)}{puff(1120, 150, 1.5)}
+      {/* warm glow under the cloud bank so it lifts off the orange sky */}
+      <g filter={`url(#${id}-haze)`} fill="#ffbf99" opacity="0.55">
+        <ellipse cx="360" cy="330" rx="520" ry="90" /><ellipse cx="1100" cy="320" rx="520" ry="90" />
       </g>
-      {/* back row: softer, slightly peach */}
-      <g filter={`url(#${id}-soft)`} fill="#fff1e6" opacity="0.95">
-        {puff(160, 120, 1.25)}{puff(860, 110, 1.3, 1, true)}{puff(1300, 140, 1.1)}
+      <g filter={`url(#${id}-soft)`}>
+        <g clipPath={`url(#${id}-clip-${layer})`}>
+          <rect x="-50" y="-50" width="1540" height="520" fill={`url(#${id}-body)`} />
+          {/* soft shading low in the cloud, warm peach, never grey */}
+          <rect x="-50" y="150" width="1540" height="320" fill={`url(#${id}-shade)`} />
+        </g>
       </g>
-      {/* front row: crisp white puffs */}
-      <g filter={`url(#${id}-soft)`} fill={`url(#${id}-body)`}>
-        {puff(-160, 210, 1.35)}{puff(330, 230, 1.2, 1, true)}{puff(760, 205, 1.4)}{puff(1180, 230, 1.25, 1, true)}
-      </g>
-      <rect x="0" y="330" width="1440" height="190" fill={`url(#${id}-floor)`} />
+      {layer === 'front' && <rect x="0" y="300" width="1440" height="120" fill={`url(#${id}-floor)`} />}
     </svg>
   )
 }
@@ -74,7 +128,7 @@ function CloudPuffs({ id }: { id: string }) {
 /** Cloud bank in two drifting layers. The front layer overlaps the bottom of the dashboard frame, so it rises out of
     the clouds. Hand-drawn SVG puffs with a light blur, no WebGL, no image. */
 function SkyBank({ layer }: { layer: 'back' | 'front' }) {
-  return <div className={`cl cl--${layer}`} aria-hidden><CloudPuffs id={`cl-${layer}`} /></div>
+  return <div className={`cl cl--${layer}`} aria-hidden><CloudPuffs id={`cl-${layer}`} layer={layer} /></div>
 }
 
 /** The hero: centred copy on an orange sky, and our live dashboard in a white frame rising out of soft clouds.

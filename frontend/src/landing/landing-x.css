@@ -612,3 +612,24 @@
   .po.lx .hxc .hx-algos b { font-size: 13px; padding: 5px 6px; letter-spacing: 0.02em; }
 }
 @media (max-width: 350px) { .po.lx .hxc .hx-algos { display: none; } }
+/* Seal strokes are drawn in user units: a normalised dash left the check hidden. */
+.hx-seal .hx-draw { stroke-dasharray: 80 80; stroke-dashoffset: 0; animation: hx-seal-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.9s both; }
+.hx-seal .hx-draw--late { animation-delay: 1.5s; }
+@keyframes hx-seal-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+.po.lx .po-try__fine code { font-size: 13.5px; }
+/* Mobile: compact single-column hero dashboard (readable cards). Recent checks shows 3 rows and the agent run
+   2 rows here; the full lists are in the app. The frame sinks into the clouds at the bottom. */
+@media (max-width: 760px) {
+  .hxc-stage { max-height: none; overflow: visible; }
+  .hd2-main { padding: 12px 12px 64px; }
+  .hd2-tabs { margin-top: 4px; }
+  .hd2-tabs span { padding: 6px 9px; }
+  .hd2-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'checks' 'gauge' 'list' 'pq' 'run'; gap: 10px; }
+  .hd2-card { padding: 12px; gap: 8px; }
+  .hd2-bars { height: 84px; padding-top: 16px; }
+  .hd2-big { font-size: 34px; }
+  .hd2-card--list .hd2-rows li:nth-child(n + 4) { display: none; }
+  .hd2-card--run .hd2-rows li:nth-child(n + 3) { display: none; }
+  .hd2-gauge__wrap { max-width: 170px; margin-inline: auto; }
+  .cl--front { height: 110px; }
+}
