@@ -43,7 +43,7 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 
 ## 4. Mainnet steps
 
-1. **Contracts.** Rebuild the v3 payee book with the pinned verifiable-build pipeline ([docs/VERIFIABLE_BUILD.md](VERIFIABLE_BUILD.md)); compare the module hash with the testnet verified module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946); deploy to mainnet; initialize with mainnet parameters (cooling-off 600 s).
+1. **Contracts.** Rebuild the v3 payee book with the pinned verifiable-build pipeline ([docs/VERIFIABLE_BUILD.md](VERIFIABLE_BUILD.md)); compare the module hash with the testnet verified module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946); deployed on mainnet as [`<10115,0>`](https://ccdexplorer.io/mainnet/instance/10115/0) with the same module, initialized with reservation 3,600 s and cooling-off 60 s (the values read on chain).
 2. **Identity.** Business payees prove `legalName` and `legalCountry` with a business identity provider (mainnet provider 3). The keyless verifier re-checks the presentation; the payee's binding commits to the proof hash.
 3. **Agents.** Register the buyer and seller agents on the mainnet CIS-8004 registry `<10082,0>`, pin their cards, and confirm the Concordium badge check returns `badge_valid: true`.
 4. **Tokens.** Move the PLT rail from EUDemo to a euro PLT on mainnet. Protocol-Level Locks hold PLTs, so the PLL step uses the same token.
