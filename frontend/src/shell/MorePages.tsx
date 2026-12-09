@@ -34,7 +34,7 @@ export function PaymentsPage() {
           <li><b>{spent.length ? spent.join(' + ') : '…'}</b><span>spent in this run</span></li>
         </ul>
         <ActivityList rows={rows} />
-        <p className="sx-muted" style={{ marginTop: 14 }}><Link className="sx-link" to="/app/proof/agent">Open the full agent run, with its transcript</Link></p>
+        <p className="sx-muted" style={{ marginTop: 14 }}><Link className="sx-link" to="/app/proof/agent">Open the full agent run, with its transcript</Link> · <Link className="sx-link" to="/app/proof/history">Every receipt is inside a post-quantum signed history root</Link></p>
       </section>
       <PreviewStep
         seller={DEMO_ACCOUNT}

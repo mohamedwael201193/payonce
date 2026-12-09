@@ -99,7 +99,7 @@ export function PqSignatureRow({ txs }: { txs: string[] }) {
       {!asked ? (
         <button type="button" className="pqs__btn" onClick={() => setAsked(true)} data-testid="pq-verify">verify</button>
       ) : !rows.data ? <span className="pqs__wait">Verifying…</span> : (
-        <Link className="pqs__btn" to={`/app/proof/quantum?tx=${hit.tx}`}>Details</Link>
+        <><Link className="pqs__btn" to={`/app/proof/quantum?tx=${hit.tx}`}>Details</Link> <Link className="pqs__btn" to="/app/proof/history">History</Link></>
       )}
       <code className="pqs__cmd" data-testid="pq-verify-cmd">{cmd}</code>
     </div>

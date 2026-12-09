@@ -4,6 +4,7 @@
 //   payonce-pq-verify binding <account> [--json]
 //   payonce-pq-verify head [--json]
 //   payonce-pq-verify ledger [--json]
+//   payonce-pq-verify history [--root <n>] [--record <seq|entry hash|record hash|payment tx>] [--from <n>] [--tamper] [--json]
 //   payonce-pq-verify xchain <account> [evm|solana] [--json]
 //   payonce-pq-verify cpqr keygen <keyfile> [--height 10]
 //   payonce-pq-verify cpqr register <keyfile> --owner <acct> [--vault <i,0>]
@@ -12,6 +13,7 @@
 //   payonce-pq-verify cpqr status
 //   --api URL (default https://payonce-api-n98a.onrender.com)
 import { keygenTool, signRegisterTool, signReleaseTool, verifyReleaseTool, vaultStatusTool } from '../src/cpqr-tools.mjs';
+import { checkHistory } from '../src/history.mjs';
 import { checkReceipt, checkBinding, checkHead, checkXBinding, checkLedger, DEFAULT_API } from '../src/index.mjs';
 
 const argv = process.argv.slice(2);
@@ -45,6 +47,7 @@ try {
   if (cmd === 'xchain' && argv[1]) { const chain = argv[2] && !argv[2].startsWith('--') ? argv[2] : 'evm'; const r = await checkXBinding({ account: argv[1], chain, api }); if (r.not_bound) { console.log(`NOT BOUND: ${argv[1]} has no ${chain} address`); process.exit(1); } print(r, `PVOXB1 cross-chain binding ${argv[1]} <-> ${chain} ${r.address}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'ledger') { const r = await checkLedger({ api }); print(r, `Verdict ledger verify (PVOR1 chain_repair accepted only when both pinned signatures and the PVOR1 anchor check)`); process.exit(r.ok ? 0 : 1); }
-  console.log('usage: payonce-pq-verify cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | xchain <account> [evm|solana]   [--json] [--api URL]');
+  if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
+  console.log('usage: payonce-pq-verify cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
 } catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

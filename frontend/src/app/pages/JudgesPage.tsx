@@ -135,6 +135,7 @@ function JudgeSummary() {
     { k: 'Scenarios right vs baselines', v: `${s.payonce.scenarios_correct}/${s.payonce.scenarios}`, sub: `naive agent ${s.naive.scenarios_correct}/12, wallet binding ${s.wallet_binding.scenarios_correct}/12, ${baselines.repeats} live repeats each`, href: '/#baselines' },
     { k: 'Contract module', v: 'Verified', sub: `Source verified on CCDExplorer, module ${MODULE_REF.slice(0, 8)}…`, href: `https://ccdexplorer.io/testnet/module/${MODULE_REF}` },
     { k: 'Post-quantum record', v: '2 sigs', sub: 'ML-DSA-65 and SLH-DSA on each payment record, checked in your browser', href: '/app/proof/quantum' },
+    { k: 'History Witness', v: 'RFC 6962', sub: 'Hourly post-quantum signed roots over every record, with the Concordium block, anchored. Try to rewrite history.', href: '/app/proof/history' },
   ]
   return (
     <div className="jg-summary" data-testid="judges-summary">

@@ -106,6 +106,36 @@ What it proves: the holder of the foreign address and the holder of the verified
 
 Live: devmo ↔ EVM `0xB9f0A9D2323968Fe68524Be917888833CfCEc0c8` (anchor `c92fb9522e67a5bae8f96f87db4234a1482ae02d4a9e505d5e457a045a65810d`), devmo ↔ Solana `EZyga25aUpgz6aVHCqyUXjeCJzQmbqcsm6dG4EsFeaai` (anchor `52a95f05c795b966bb67f216f697ca1d2d2fe0d537d70b04c1321b770bab81e7`). Both are fresh test keys with no funds.
 
+## History Witness (PVOHR1) and owner-bound keys (PVOK2)
+
+**Leaves.** Leaf `i` is the RFC 6962 leaf hash `SHA-256(0x00 ‖ entry_hash)` of ledger entry `seq = i + 1`, where `entry_hash = sha256("PVOPL1|seq|prev|canonicalJson(entry)")`. Nodes are `SHA-256(0x01 ‖ left ‖ right)`. The tree covers the contiguous ledger prefix `1..tree_size`.
+
+**Root statement** (UTF-8, signed by both keys):
+
+```
+PVOHR1|testnet|<n>|<tree_size>|<merkle_root>|<prev_root_sha256>|<block_height>|<block_hash>|<issued_at ISO>
+```
+
+`prev_root_sha256` is the SHA-256 of root `n-1`'s statement (64 zeros for root 1). `block_height`/`block_hash` are the last finalized Concordium block at issue time, read from a node and confirmed by the CCDScan indexer (`checkpoint.confirmed_by`). Signatures: ML-DSA-65 (FIPS 204) and SLH-DSA-SHA2-192s (FIPS 205), both NIST category 3. Per-payment records (PVOPQ2) keep ML-DSA-65 + SLH-DSA-SHA2-128f.
+
+**Anchor.** `registerData` of 82 bytes: `"PVOHR1" ‖ u32be n ‖ u64be tree_size ‖ merkle_root ‖ sha256(statement)`. Hashes only. The anchor is claimed in the store before it is sent; an anchor whose send status is unknown is never resent.
+
+**Cadence.** Hourly, plus one after a new payment record (60 s debounce, capped per day). Reading never issues a root or a record.
+
+**Proofs.** `GET /api/history/inclusion/:recordId[?root=n]` returns the ledger row, the leaf and the RFC 6962 audit path; `GET /api/history/consistency?from=a&to=b` returns the RFC 6962 consistency proof (verify with RFC 9162 §2.1.3.2 and §2.1.4.2). Every root is also exported to `status/history/roots/` in this repo.
+
+**PVOK2.** For each registry agent, the statement
+
+```
+PVOK2|testnet|registry:<12802,0>|agent:<id>|owner:<account>|ML-DSA-65:<fp>|SLH-DSA-SHA2-128f:<fp>|SLH-DSA-SHA2-192s:<fp>
+```
+
+is signed by ML-DSA-65 and SLH-DSA-SHA2-192s (possession), and the agent's registry owner account sends `registerData "PVOK2" ‖ sha256(statement)`: agent #1488 `08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca`, agent #1714 `048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658`. Published in `agent-keys/v1` at `/.well-known/agent-keys.json` and in the A2A agent cards (`pq_keys`). Fingerprints are pinned in the verifier package, this repo and the README, so a check does not depend only on the chain it witnesses.
+
+**Agent rule.** `check_pq_readiness` (MCP, `network` required) and `GET /api/pq/readiness` check (1) a bound PQ key (PVOPB1 or PVOK2), (2) the payee's latest PVOPQ2 record verifies, (3) that record is inside a signed root. The optional mandate rule `require_pq_record` refuses to pay unless all three pass. It is buyer-agent (signer) policy, not a contract rule.
+
+**Position.** A second, application-level witness to the blocks our agents relied on, complementary to Concordium's planned PQC Attestation Layer (January 2027). Nothing quantum-related is live on Concordium today; accounts still sign with Ed25519.
+
 ## Verify it yourself
 
 ```bash

@@ -61,7 +61,7 @@ A wallet-binding check proves that a payout address is the agent’s registered 
 | Transport | Hybrid TLS X25519MLKEM768 is already negotiated at both edges (Cloudflare and Vercel) | `openssl s_client -connect payonce-api-n98a.onrender.com:443 -groups X25519MLKEM768` |
 | Post-quantum release of contract-held CCD | **CPQR-1.1** (Concordium PQ Release): reference vault `<13231,0>` releases CCD only for a WOTS+/SHA-256 one-time signature from the owner's registered PQ key, verified on chain, to a payee with a VoP Match; a valid signature always consumes its leaf and every digest binds the network. 7,660 NRG per release | [spec](docs/CPQR-1.md) · [v1.1 live run](docs/proof/cpqr-v1-1-testnet-run.json) · [v1 run + 7 refused attacks](docs/proof/PQ_GATED_RELEASE.md) · [Break the Vault](docs/challenge/BREAK_THE_VAULT.md) · [`/api/cpqr/vault`](https://payonce-api-n98a.onrender.com/api/cpqr/vault) |
 
-Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.3.2`](https://www.npmjs.com/package/payonce-pq-verify).
+Verify it without trusting us. The open verifier [`payonce-pq-verify`](packages/payonce-pq-verify) gives you a CLI, a library and a stdio MCP server. It is published on npm as [`payonce-pq-verify@0.4.0`](https://www.npmjs.com/package/payonce-pq-verify).
 
 ```sh
 npx payonce-pq-verify receipt --tx 816f9d0cfdd4428cbfd201a8daf09f96233513b7f833137f505e71d80a69074f   # 11/11
@@ -87,6 +87,28 @@ Release of CCD held in a CPQR-1 vault requires a hash-based post-quantum signatu
 | API | `GET /api/cpqr`, `/api/cpqr/vault`, `/api/cpqr/attempts`, `/api/cpqr/digest`, `POST /api/cpqr/verify`, `GET /api/cpqr/mandate/:id`, `GET|POST /api/cpqr/check`; v1 history `/api/cpqr/v1/vault`, `/api/cpqr/v1/attempts` |
 
 Migration: once Concordium's validators attest blocks with PQ signatures, the verifier adds that attestation as a second, independent witness for every pinned block. Records and formats stay the same. See [PQ_SPEC.md](PQ_SPEC.md).
+
+### History Witness (PVOHR1)
+
+Every hour, and after each payment, PayOnce puts its whole hash-chained ledger (check answers, approvals and every post-quantum signed payment record) into an RFC 6962 Merkle tree. The root is post-quantum signed with **ML-DSA-65 and SLH-DSA-SHA2-192s** (both NIST category 3). It embeds the last finalized Concordium block (read from a node, confirmed by a second source) and the previous root's hash, so the roots form a chain. Each root is anchored with an 82-byte `registerData` (`PVOHR1 ‖ n ‖ tree_size ‖ merkle_root ‖ sha256(statement)`, hashes only). This is a second, application-level witness to the blocks our agents relied on, complementary to Concordium's planned PQC Attestation Layer (January 2027). Accounts still sign with Ed25519.
+
+| What | Live |
+| --- | --- |
+| Signed roots, newest first | [`/api/history/roots`](https://payonce-api-n98a.onrender.com/api/history/roots) · root 1 anchored in [`8ec2e323…`](https://ccdexplorer.io/testnet/transaction/8ec2e32326d07d1d9ae2ccd2803612cd116176f2f4124a5b45f0bbf9ffaf7eb8) · copies in [`status/history/`](status/history) |
+| One root with both signatures | [`/api/history/root/latest`](https://payonce-api-n98a.onrender.com/api/history/root/latest) |
+| Inclusion of any record (seq, entry hash, PQ record hash or payment tx) | [`/api/history/inclusion/:recordId`](https://payonce-api-n98a.onrender.com/api/history/inclusion/26730) |
+| Append-only between two roots | [`/api/history/consistency?from=1&to=<n>`](https://payonce-api-n98a.onrender.com/api/history/consistency?from=1) |
+| Owner-bound keys (PVOK2): each registry owner anchors `sha256(statement)`; both PQ keys sign the statement | #1488 [`08c43dc3…`](https://ccdexplorer.io/testnet/transaction/08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca) · #1714 [`04817706…`](https://ccdexplorer.io/testnet/transaction/048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658) · [`/.well-known/agent-keys.json`](https://payonce-tau.vercel.app/.well-known/agent-keys.json) |
+| Agent check before paying | MCP `check_pq_readiness` · [`/api/pq/readiness?agent_id=1714&network=testnet`](https://payonce-api-n98a.onrender.com/api/pq/readiness?agent_id=1714&network=testnet) |
+| Mandate rule `require_pq_record` (optional, off by default; buyer-agent signer policy) | refusal receipt in [`/api/x402/purchases`](https://payonce-api-n98a.onrender.com/api/x402/purchases) (`refused_by_mandate_rule`, nothing signed) |
+| Try to rewrite history in your browser | [/app/proof/history](https://payonce-tau.vercel.app/app/proof/history) |
+
+Pinned fingerprints (also in the verifier package): ML-DSA-65 `f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985` · SLH-DSA-SHA2-128f `3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759` · SLH-DSA-SHA2-192s `89065c0fcb6464e3e5a29a95f0401aed7410b6a62b969a8dcde9adc8c4dfb128`.
+
+```sh
+npx payonce-pq-verify@0.4.0 history             # signatures, chain, anchor, block on a public indexer, inclusion, consistency
+npx payonce-pq-verify@0.4.0 history --tamper    # one byte of a past record edited: inclusion FAILS
+```
 
 ## Proof in 60 seconds
 

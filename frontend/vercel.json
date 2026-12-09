@@ -93,6 +93,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/app/proof/history",
+      "destination": "/index.html"
+    },
+    {
       "source": "/app/proof/age",
       "destination": "/index.html"
     },
@@ -203,6 +207,11 @@
     {
       "source": "/quantum",
       "destination": "/app/proof/quantum",
+      "permanent": false
+    },
+    {
+      "source": "/history",
+      "destination": "/app/proof/history",
       "permanent": false
     }
   ],

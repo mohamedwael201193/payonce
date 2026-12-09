@@ -1,12 +1,13 @@
 {
   "name": "payonce-pq-verify",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "PayOnce post-quantum toolkit for Concordium. CPQR-1 (Concordium PQ Release): sign and verify hash-based post-quantum (WOTS+/SHA-256, Merkle) release authorizations for the concordium_pq_vault contract, plus verification of PayOnce PQ Bridge attestations (ML-DSA-65 + SLH-DSA). CLI + stdio MCP. Reference implementation by PayOnce, built by devmo.",
   "type": "module",
   "main": "src/index.mjs",
   "exports": {
     ".": "./src/index.mjs",
     "./cpqr": "./src/cpqr.mjs",
+    "./history": "./src/history.mjs",
     "./cpqr-mandate": "./src/cpqr-mandate.mjs",
     "./cpqr-tools": "./src/cpqr-tools.mjs",
     "./mcp": "./bin/payonce-pq-mcp.mjs"
@@ -48,7 +49,10 @@
     "concordium-pq-release",
     "wots",
     "xmss",
-    "hash-based-signatures"
+    "hash-based-signatures",
+    "rfc6962",
+    "merkle",
+    "history-witness"
   ],
   "repository": {
     "type": "git",

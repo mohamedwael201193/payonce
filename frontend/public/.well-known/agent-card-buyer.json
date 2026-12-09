@@ -59,5 +59,23 @@
   ],
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "x402Support": true,
-  "active": true
+  "active": true,
+  "pq_keys": {
+    "format": "agent-keys/v1",
+    "url": "https://payonce-tau.vercel.app/.well-known/agent-keys.json",
+    "fingerprints": {
+      "ML-DSA-65": "f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985",
+      "SLH-DSA-SHA2-128f": "3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759",
+      "SLH-DSA-SHA2-192s": "89065c0fcb6464e3e5a29a95f0401aed7410b6a62b969a8dcde9adc8c4dfb128"
+    },
+    "owner_bindings": [
+      {
+        "agent_id": 1488,
+        "owner": "4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs",
+        "statement_sha256": "9d6c91ecd61e27a14fbac9358ac9ebc37ac2e089aef9043db4ce006cb471f824",
+        "anchor_tx": "08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca"
+      }
+    ],
+    "verify": "npx payonce-pq-verify@0.4.0 history"
+  }
 }

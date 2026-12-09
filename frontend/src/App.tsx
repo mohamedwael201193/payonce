@@ -22,6 +22,7 @@ const BreakPage = page(() => import('./app/pages/BreakPage'), 'BreakPage')
 const AgentPage = page(() => import('./app/pages/AgentPage'), 'AgentPage')
 const JudgesPage = page(() => import('./app/pages/JudgesPage'), 'JudgesPage')
 const QuantumPage = page(() => import('./app/pages/QuantumPage'), 'QuantumPage')
+const HistoryPage = page(() => import('./app/pages/HistoryPage'), 'HistoryPage')
 const X402Page = page(() => import('./app/pages/X402Page'), 'X402Page')
 
 const NotFoundPage = page(() => import('./app/pages/ProofPage'), 'NotFoundPage')
@@ -212,6 +213,7 @@ export function AppRoutes() {
         <Route path="proof" element={<ReceiptsPage />} />
         <Route path="proof/vault" element={<VaultPage />} />
         <Route path="proof/quantum" element={<QuantumPage />} />
+        <Route path="proof/history" element={<HistoryPage />} />
         <Route path="proof/ledger" element={<LedgerPage />} />
         <Route path="proof/agent" element={<AgentPage />} />
         <Route path="proof/break" element={<BreakPage />} />
@@ -247,6 +249,7 @@ export function AppRoutes() {
       <Route path="/dashboard/pay" element={<LegacyDashboardPay />} />
       <Route path="/judges" element={<Navigate to="/app/proof/judges" replace />} />
       <Route path="/quantum" element={<Navigate to="/app/proof/quantum" replace />} />
+      <Route path="/history" element={<Navigate to="/app/proof/history" replace />} />
       <Route path="/claim" element={<Navigate to="/app/guide?claim=1" replace />} />
       <Route path="/receipt" element={<Navigate to="/app" replace />} />
       <Route path="/receipt/:payableId" element={<LegacyReceipt />} />

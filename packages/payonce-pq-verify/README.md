@@ -4,10 +4,15 @@ The verifier for the **PayOnce PQ Bridge**, an application-level post-quantum at
 
 All cryptography runs on your machine, so you don't have to trust PayOnce's server. The network is used only to fetch PayOnce's public data and to read Concordium testnet through the public wallet-proxy.
 
-**What it does NOT do.** It does not replace Concordium's Ed25519 transaction signatures or consensus, so a payment is not quantum-safe. What the Bridge adds:
+**What it does NOT do.** It does not replace Concordium's Ed25519 transaction signatures or consensus; accounts still sign payments with Ed25519. What the Bridge adds:
 - PQ-signed records, anchored on chain, for payee bindings, payments and the verdict-ledger head.
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
+
+## 0.4.0
+
+- `payonce-pq-verify history [--root n] [--record id] [--from n] [--tamper]`: verifies PayOnce History Witness roots (PVOHR1). It checks the pinned key fingerprints, both post-quantum signatures (ML-DSA-65 + SLH-DSA-SHA2-192s), the chain of roots, the 82-byte registerData anchor through the public wallet-proxy, the embedded Concordium block against the public CCDScan indexer, RFC 6962 inclusion of one record recomputed from its ledger row, and RFC 6962 consistency between two roots.
+- Library: `import { checkHistory, verifyInclusion, verifyConsistency } from 'payonce-pq-verify/history'`.
 
 ## 0.3.2
 
@@ -83,5 +88,6 @@ Both key fingerprints are anchored on Concordium testnet in one registerData tx:
 
 - ML-DSA-65 (FIPS 204): `f20389a34b2616911b3b1d741b478c0cf8a9e7e9c618ed694cbc0cb210f0c985`
 - SLH-DSA-SHA2-128f (FIPS 205): `3b947c319a9f673f2ac858624e4da9335c64c460e33306765c0b45c6dcbf7759`
+- SLH-DSA-SHA2-192s (FIPS 205, history roots): `89065c0fcb6464e3e5a29a95f0401aed7410b6a62b969a8dcde9adc8c4dfb128` (also bound by the agent owners in PVOK2 txs `08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca` and `048177060a4c9f71dc36b25e4513b6290de5fd71b921225b4f84e734a4fd1658`)
 
 Formats and the migration path to the native layer are in [PQ_SPEC.md](https://github.com/mohamedwael201193/payonce/blob/main/PQ_SPEC.md). Testnet only. Apache-2.0.
