@@ -170,9 +170,9 @@ export function ReceiptView({
         <div className="receipt-cli min-w-0 w-full">
           <h3 className="text-lg font-medium text-po-ink">Check it without us</h3>
           <p className="mt-1 text-[15px] text-po-grey">One command, no clone and no account. It reads the chain and the public record, and needs no keys.</p>
-          <pre className="receipt-cli__pre mt-3" data-testid="npx-verifier-command">{`npx -y payonce-pq-verify@0.5.2 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`}</pre>
+          <pre className="receipt-cli__pre mt-3" data-testid="npx-verifier-command">{`npx -y payonce-pq-verify@0.5.3 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`}</pre>
           <div className="mt-3">
-            <CopyButton value={`npx -y payonce-pq-verify@0.5.2 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`} label="npx command" />
+            <CopyButton value={`npx -y payonce-pq-verify@0.5.3 receipt --tx ${receipt.txs[receipt.txs.length - 1].tx_hash}`} label="npx command" />
           </div>
           {cmd ? (
             <details className="mt-4">

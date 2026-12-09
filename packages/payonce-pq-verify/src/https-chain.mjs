@@ -78,3 +78,28 @@ export function httpsChainClient({ walletProxy = WP, ccdscan = SCAN } = {}) {
 export async function httpsChainReachable(walletProxy = WP) {
   try { const c = await getJson(`${walletProxy}/v0/consensusInfo`, undefined, 2); return !!c?.lastFinalizedBlock; } catch { return false; }
 }
+
+/**
+ * One block hash read from independent sources for the same transaction: the wallet-proxy, the CCDScan indexer and,
+ * when given, gRPC clients (native node, relay). `agree` is true when every source that answered names the same block.
+ */
+export async function crossCheckBlockHash(tx, { walletProxy = WP, ccdscan = SCAN, grpc = [] } = {}) {
+  const h = hex(tx);
+  const reads = [];
+  try { const w = await getJson(`${walletProxy}/v0/submissionStatus/${h}`); reads.push({ source: 'wallet-proxy', block: (w?.blockHashes ?? [])[0] ?? null }); } catch (e) { reads.push({ source: 'wallet-proxy', block: null, error: String(e?.message ?? e).slice(0, 80) }); }
+  try {
+    const d = await getJson(ccdscan, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: `{ transactionByTransactionHash(transactionHash:"${h}"){ block { blockHash blockHeight } } }` }) });
+    const b = d?.data?.transactionByTransactionHash?.block;
+    reads.push({ source: 'CCDScan', block: b?.blockHash ?? null, height: b?.blockHeight ?? null });
+  } catch (e) { reads.push({ source: 'CCDScan', block: null, error: String(e?.message ?? e).slice(0, 80) }); }
+  for (const g of grpc) {
+    try {
+      const { TransactionHash } = await import('@concordium/web-sdk');
+      const st = JSON.parse(JSON.stringify(await g.client.getBlockItemStatus(TransactionHash.fromHexString(h)), (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+      const b = st?.outcome?.blockHash; reads.push({ source: g.name, block: hex(b?.value ?? b) || null });
+    } catch (e) { reads.push({ source: g.name, block: null, error: String(e?.message ?? e).slice(0, 80) }); }
+  }
+  const answered = reads.filter((r) => r.block);
+  const blocks = new Set(answered.map((r) => r.block.toLowerCase()));
+  return { tx: h, reads, answered: answered.length, agree: answered.length >= 2 && blocks.size === 1, block: blocks.size === 1 ? [...blocks][0] : null };
+}

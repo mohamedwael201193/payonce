@@ -14,6 +14,8 @@ import { badgeOnly } from './badge-only.mjs';
 export const DEFAULT_NODE = 'grpc.testnet.concordium.com:20000';
 export const DEFAULT_GRPC_WEB = 'https://payonce-api-n98a.onrender.com';
 export const NATIVE_PROBE_MS = 5000;
+const rowStart = (c) => c?.rowStart?.();
+const rowSource = (c) => c?.rowSources?.() ?? 'derived from chain';
 const J = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const loadProof = (f, dir) => JSON.parse(readFileSync(dir ? `${dir}/${f}` : new URL(`../proof/${f}`, import.meta.url), 'utf8'));
@@ -36,6 +38,7 @@ export async function demo(c, { dir } = {}) {
   const f = loadProof('chain-receipts.json', dir);
   const rows = [];
   for (const r of f.receipts) {
+    rowStart(c);
     const ps = await txStatus(c, r.payment_tx);
     const rc = fromNode(ps, r.payment_tx);
     const h = rc ? receiptHash(rc) : null;
@@ -47,7 +50,7 @@ export async function demo(c, { dir } = {}) {
       anchor_by_publisher: sender === f.anchor_account, prev_link: (d?.prev_anchor_tx ?? null) === (r.prev_anchor_tx ?? null),
       contract_kept_nothing: rc ? rc.held_micro === '0' : false,
     };
-    rows.push({ id: r.payment_tx.slice(0, 10), ok: Object.values(checks).every(Boolean), checks, receipt_hash: h, anchor_tx: r.anchor_tx, sponsor: rc?.sponsor ?? null, fee_paid_by: rc?.sponsor ? 'sponsor' : 'sender', source: 'derived from chain' });
+    rows.push({ id: r.payment_tx.slice(0, 10), ok: Object.values(checks).every(Boolean), checks, receipt_hash: h, anchor_tx: r.anchor_tx, sponsor: rc?.sponsor ?? null, fee_paid_by: rc?.sponsor ? 'sponsor' : 'sender', source: rowSource(c) });
   }
   return { ok: rows.every((r) => r.ok), passed: rows.filter((r) => r.ok).length, total: rows.length, rows };
 }
@@ -58,13 +61,14 @@ export async function reconcile(c, { dir, head } = {}) {
   let cur = head ?? f.head; const rows = []; const seen = new Set();
   while (cur && !seen.has(cur) && rows.length < 500) {
     seen.add(cur);
+    rowStart(c);
     const as = await txStatus(c, cur);
     const d = decodeAnchor(registered(as));
     const sender = as.outcome?.summary?.sender ?? null;
     if (!d || d.tag !== 'PCR1') { rows.push({ anchor_tx: cur, ok: false, why: 'not a PCR1 anchor' }); break; }
     const rc = fromNode(await txStatus(c, d.payment_tx), d.payment_tx);
     const ok = !!rc && receiptHash(rc) === d.receipt_hash && sender === f.anchor_account && rc.held_micro === '0';
-    rows.push({ anchor_tx: cur, payment_tx: d.payment_tx, receipt_hash: d.receipt_hash, ok, payer: rc?.sender ?? null, paid: rc?.payouts ?? [], sponsor: rc?.sponsor ?? null, source: 'derived from chain' });
+    rows.push({ anchor_tx: cur, payment_tx: d.payment_tx, receipt_hash: d.receipt_hash, ok, payer: rc?.sender ?? null, paid: rc?.payouts ?? [], sponsor: rc?.sponsor ?? null, source: rowSource(c) });
     cur = d.prev_anchor_tx;
   }
   const reachedFirst = cur == null;
@@ -86,6 +90,7 @@ export async function attacks(c, { dir } = {}) {
   const order = pas.outcome && par.outcome ? await blockOrder(c, pas.outcome.blockHash, par.outcome.blockHash) : null;
   const rows = [];
   for (const a of set.attacks) {
+    rowStart(c);
     let got, refused;
     if (a.kind === 'recorded') {
       const s = await txStatus(c, a.tx); const rr = s.outcome?.summary?.rejectReason; const code = rr?.rejectReason ?? rr?.contents?.rejectReason;
@@ -99,6 +104,7 @@ export async function attacks(c, { dir } = {}) {
     const b = await badgeOnly(c, a.badge_subject);
     const row = { id: a.id, title: a.title, source: 'derived from chain', expected: a.expect, got, refused, pass, badge_only: b.decision, badge_detail: b.detail };
     row.row_hash = rowHash(setHash, row);
+    if (c?.layered) row.read_via = rowSource(c);
     rows.push(row);
   }
   const freshRoot = rowsRoot(rows.map((r) => r.row_hash));

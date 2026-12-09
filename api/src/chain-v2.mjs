@@ -135,7 +135,12 @@ export async function agentOf(c, tokenId, { finalized = false } = {}) {
     const consensus = chain.toJson(await c.getConsensusStatus());
     const bh = consensus.lastFinalizedBlock;
     res = await c.invokeContract(ctx, BlockHash.fromHexString(bh));
-    const parsed = v2reg.parseAgentOf(Buffer.from(res.returnValue?.buffer ?? res.returnValue ?? []));
+    // A dry run that came back with no return value and no contract reject reason is a busy/partial node answer,
+    // not "no such agent": it is raised as UNAVAILABLE so callers retry instead of refusing.
+    const raw = Buffer.from(res?.returnValue?.buffer ?? res?.returnValue ?? []);
+    const rejectCode = res?.reason?.rejectReason ?? res?.reason?.contents?.rejectReason;
+    if (raw.length === 0 && rejectCode == null) throw Object.assign(new Error(`UNAVAILABLE: agentOf(${tokenId}) dry run returned no value (${res?.tag ?? 'no result'})`), { code: 14 });
+    const parsed = v2reg.parseAgentOf(raw);
     if (parsed && typeof parsed === 'object') Object.defineProperty(parsed, '_finalizedBlock', { value: bh, enumerable: false });
     return parsed;
   }

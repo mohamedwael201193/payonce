@@ -9,6 +9,11 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.5.3
+
+- `payonce-pq-verify all`: demo, attacks and reconcile in one chain-only run. Reads go to the native gRPC node first, then Concordium's public HTTPS endpoints (wallet-proxy and CCDScan indexer, not operated by PayOnce), then the PayOnce gRPC-web relay last. Contract dry runs, which the public endpoints do not offer, go to the next source that serves them. Every row prints the source that answered it, and one payment's block hash is read from the wallet-proxy, CCDScan and each gRPC source and must agree. `--json` gives the full result with the run time.
+- `history --latest`: checks the newest post-quantum signed payment record. When the latest root covers it, its inclusion is verified and the root's anchor tx is printed; when it was issued after the latest root, it is reported as pending root (a root is cut after each PQ-signed payment record, at most one per minute).
+
 ## 0.5.1
 
 - `history` without `--record` checks the newest post-quantum signed payment record that the checked root covers (ledger seq within the root's tree).

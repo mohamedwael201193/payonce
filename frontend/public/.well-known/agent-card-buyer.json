@@ -76,6 +76,6 @@
         "anchor_tx": "08c43dc37827478333b37039ab506224aadee912d586bb6b7cffa3048ea2b2ca"
       }
     ],
-    "verify": "npx payonce-pq-verify@0.5.2 history"
+    "verify": "npx payonce-pq-verify@0.5.3 history"
   }
 }

@@ -135,7 +135,7 @@ Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/contr
 | Mainnet agent | **#5729 Active** on mainnet registry `<10082,0>` | [/mainnet](https://payonce-tau.vercel.app/mainnet) |
 | x402 paid checks sold on chain | **11** sales at 0.01 CCD · conformance 15/15 and 15/15 on both paid routes | [/api/x402/sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [/api/x402/compliance](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
 | Hosted MCP tools | **15** read-only tools | `https://payonce-api-n98a.onrender.com/mcp` |
-| npm packages | payonce-pq-verify **0.5.2** · payonce-mcp **0.3.0** · payonce-check-payee **0.2.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
+| npm packages | payonce-pq-verify **0.5.3** · payonce-mcp **0.3.0** · payonce-check-payee **0.2.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
 | Registry census (agents that meet a payee check's preconditions) | testnet **11** of 2,085 · mainnet 0 of 5,888 | [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · 9 Dec 2026, 09:54 Cairo (UTC+2) |
 | Fee sponsor separate from sellers and payer | **yes** (dedicated sponsor `3Fue7Dp3…`) | [/api/sponsor](https://payonce-api-n98a.onrender.com/api/sponsor) |
 | Official badges of the four service agents | 1476 ✓ 1506 ✓ 1488 ✓ 1554 ✓ | [/api/status](https://payonce-api-n98a.onrender.com/api/status) |
@@ -276,6 +276,7 @@ A release condition, authored by PayOnce: CCD held in a CPQR vault moves only fo
 **25 of 25 anchored attacks refused on chain, every one with the exact refusal code the contract defines for it; a badge check alone stops 2.** This is the executed set (live on-chain runs, anchored): the attack set was anchored [before the run](https://ccdexplorer.io/testnet/transaction/5e64e8cae9b81d155bd58f6e2a5ae06cb259b73c0cfebd33cf123cc52fa4eab7) and the run [after it](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf), including a same-name pair: two agents with valid badges and the same name, where only the bound payee is paid. The 40-attack dry-run catalogue in the live table above re-runs on demand against the same contract; the command line below prints 26 rows (the 25 attacks plus 1 honest control that pays). 8 payments carry a chain receipt (PCR1) that anyone can re-derive.
 
 ```bash
+npx payonce-pq-verify all         # demo + attacks + reconcile; native node -> public wallet-proxy/CCDScan -> PayOnce relay last; source on every row
 npx payonce-pq-verify attacks     # re-runs every row on a Concordium node, badge-only baseline per row
 npx payonce-pq-verify demo        # each payment re-derives to the receipt hash its anchor carries
 npx payonce-pq-verify reconcile   # walks the receipt anchors from the newest back to the first
@@ -572,6 +573,7 @@ No account, no keys. Node 20+.
 
 ```sh
 # 1. The whole story: each payment re-derives to the receipt hash its anchor carries
+npx payonce-pq-verify all          # everything below in one run; every row prints its source; one block hash cross-checked
 npx payonce-pq-verify demo
 npx payonce-pq-verify attacks      # every scoreboard row on a Concordium node, badge-only baseline per row
 npx payonce-pq-verify reconcile    # walks the receipt anchors from the newest back to the first

@@ -51,7 +51,7 @@ export function newestCoveredRecord(items, treeSize) {
 
 const getJson = async (u, f = fetch, init) => { const r = await f(u, { signal: AbortSignal.timeout(60_000), ...init }); if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(`${u.split('?')[0]} -> HTTP ${r.status} ${t.slice(0, 160)}`); } return r.json(); };
 
-export async function checkHistory({ api, root: rootArg = null, record = null, from = null, tamper = false, pins = HISTORY_PINS, fetchImpl = fetch } = {}) {
+export async function checkHistory({ api, root: rootArg = null, record = null, from = null, tamper = false, latest = false, pins = HISTORY_PINS, fetchImpl = fetch } = {}) {
   const rows = [];
   const row = (ok, label, rests_on, detail = '') => rows.push({ ok: !!ok, label, rests_on, detail: String(detail ?? ''), survives_q_day: rests_on.every((x) => SAFE.has(x)) });
   const list = await getJson(`${api}/api/history/roots?limit=500`, fetchImpl);
@@ -89,9 +89,20 @@ export async function checkHistory({ api, root: rootArg = null, record = null, f
   let id = record;
   // Default: the newest post-quantum signed payment record that the checked root covers (ledger seq <= tree_size).
   // A record issued after the latest root is covered by the next root (hourly, or after the next payment).
+  let pending = null;
   if (!id) {
     const rc = await getJson(`${api}/api/pq/receipts`, fetchImpl).catch(() => null);
     id = newestCoveredRecord(rc?.items, full.tree_size) ?? '1';
+    if (latest) {
+      // --latest: the newest post-quantum signed payment record overall. Inside the root -> its inclusion is checked;
+      // issued after the root -> reported as "pending root" (a root is cut after each PQ-signed payment record, at most one per minute).
+      const newest = [...(rc?.items ?? [])].filter((i) => i && i.tx).sort((a, b) => Number(b.seq) - Number(a.seq))[0];
+      if (newest && Number(newest.seq) <= Number(full.tree_size)) id = newest.tx;
+      else if (newest) {
+        pending = { seq: Number(newest.seq), tx: newest.tx };
+        row(true, `Newest PQ-signed record (seq ${newest.seq}) is pending root: root ${pick} covers seq 1-${full.tree_size}; a root is cut after each PQ-signed payment record, at most one per minute`, ['sha256'], newest.tx.slice(0, 16));
+      }
+    }
   }
   let incSeq = null;
   try {
@@ -114,5 +125,5 @@ export async function checkHistory({ api, root: rootArg = null, record = null, f
     } catch (e) { row(false, `Consistency ${a} -> ${pick}`, ['sha256'], String(e?.message ?? e).slice(0, 120)); }
   }
   const passed = rows.filter((r) => r.ok).length;
-  return { ok: passed === rows.length, passed, total: rows.length, rows, root: pick, record: incSeq, roots: asc.length };
+  return { ok: passed === rows.length, passed, total: rows.length, rows, root: pick, record: incSeq, roots: asc.length, anchor_tx: full.anchor?.tx_hash ?? null, pending_root: pending };
 }

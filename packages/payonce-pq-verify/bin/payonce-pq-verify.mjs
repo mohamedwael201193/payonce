@@ -4,13 +4,16 @@
 //   payonce-pq-verify binding <account> [--json]
 //   payonce-pq-verify head [--json]
 //   payonce-pq-verify ledger [--json]
-//   payonce-pq-verify history [--root <n>] [--record <seq|entry hash|record hash|payment tx>] [--from <n>] [--tamper] [--json]
+//   payonce-pq-verify history [--latest] [--root <n>] [--record <seq|entry hash|record hash|payment tx>] [--from <n>] [--tamper] [--json]
 //   payonce-pq-verify xchain <account> [evm|solana] [--json]
 //   payonce-pq-verify cpqr keygen <keyfile> [--height 10]
 //   payonce-pq-verify cpqr register <keyfile> --owner <acct> [--vault <i,0>]
 //   payonce-pq-verify cpqr sign <keyfile> --owner <acct> --lock <id> --seller <acct> --payee <acct> --amount <microCCD> --ref <hex> [--vault <i,0>]
 //   payonce-pq-verify cpqr verify <param_hex> [--lock <id>]
 //   payonce-pq-verify cpqr status
+//   payonce-pq-verify all [--json]
+//       demo + attacks + reconcile in one run. Reads go native node -> public endpoints (wallet-proxy/CCDScan, not
+//       operated by PayOnce) -> PayOnce relay last; every row prints its source; one block hash is cross-checked.
 //   payonce-pq-verify demo | attacks | reconcile [--head <anchor tx>] [--node host:port | --grpc-web URL] [--json]
 //       chain-only: reads a Concordium testnet node and nothing else (also installed as `payonce-verify`)
 //   --api URL (default https://payonce-api-n98a.onrender.com)
@@ -40,6 +43,42 @@ const table = (rows, cols) => {
   for (const r of rows) console.log(line(cols.map(([, f]) => f(r))));
 };
 try {
+  if (cmd === 'all') {
+    const t0 = Date.now();
+    const { nodeClient, demo, attacks, reconcile, DEFAULT_NODE, DEFAULT_GRPC_WEB, nativeNodeReachable, loadProof } = await import('../src/chain-verify.mjs');
+    const { httpsChainClient, crossCheckBlockHash } = await import('../src/https-chain.mjs');
+    const { layeredClient } = await import('../src/layered.mjs');
+    const node = arg('--node', DEFAULT_NODE);
+    const sources = [];
+    const nativeUp = await nativeNodeReachable(node);
+    if (nativeUp) sources.push({ name: 'native', client: nodeClient({ node }) });
+    sources.push({ name: 'public', client: httpsChainClient() });
+    sources.push({ name: 'relay', client: nodeClient({ grpcWeb: arg('--grpc-web', DEFAULT_GRPC_WEB) }) });
+    const c = layeredClient(sources);
+    const order = `${nativeUp ? `native node ${node}` : `native node ${node} (did not answer within 5 s)`} -> public wallet-proxy/CCDScan -> PayOnce relay`;
+    const yes = (b) => (b ? 'PASS' : 'FAIL');
+    const part = async (name, f) => { const s = Date.now(); try { return { name, ...(await f()), secs: (Date.now() - s) / 1000 }; } catch (e) { return { name, ok: false, error: String(e?.message ?? e).slice(0, 200), rows: [], passed: 0, total: 0, secs: (Date.now() - s) / 1000 }; } };
+    const d = await part('demo', () => demo(c));
+    const a = await part('attacks', () => attacks(c));
+    const r = await part('reconcile', () => reconcile(c, { head: arg('--head', undefined) }));
+    const f = loadProof('chain-receipts.json');
+    const xc = await crossCheckBlockHash(f.receipts[0].payment_tx, { grpc: sources.filter((s) => s.name !== 'public') });
+    const secs = (Date.now() - t0) / 1000;
+    const ok = d.ok && a.ok && r.ok && xc.agree;
+    const out = { ok, seconds: secs, source_order: order, demo: d, attacks: a, reconcile: r, block_hash_cross_check: xc };
+    if (has('--json')) { console.log(JSON.stringify(out, null, 2)); process.exit(ok ? 0 : 1); }
+    console.log(`payonce-pq-verify all: chain data only. Source order: ${order}.\n`);
+    console.log(`demo: payments re-derive to their anchored PCR1 receipts`);
+    table(d.rows, [['', (x) => yes(x.ok)], ['payment', (x) => x.id + '…'], ['receipt hash (re-derived)', (x) => (x.receipt_hash ?? '-').slice(0, 16) + '…'], ['fee paid by', (x) => x.fee_paid_by], ['source', (x) => x.source]]);
+    console.log(`${d.error ? `error: ${d.error}\n` : ''}${d.passed}/${d.total}\n\nattacks: anchored attack set re-run (dry runs need a node: native or relay)`);
+    table(a.rows, [['', (x) => yes(x.pass)], ['attack', (x) => x.id], ['expected', (x) => x.expected.join('|')], ['answered', (x) => x.got], ['badge check alone', (x) => x.badge_only], ['source', (x) => x.read_via ?? x.source]]);
+    console.log(`${a.error ? `error: ${a.error}\n` : ''}${a.passed}/${a.total}${a.set_anchor_ok != null ? ` · set anchor ${yes(a.set_anchor_ok)} · run anchor ${yes(a.run_anchor_ok)} · fresh rows root ${a.matches_anchored_run ? 'matches' : 'differs from'} the anchored run` : ''}\n\nreconcile: PCR1 anchors walked from the head to the first`);
+    table(r.rows, [['', (x) => yes(x.ok)], ['anchor', (x) => x.anchor_tx.slice(0, 12) + '…'], ['payment', (x) => (x.payment_tx ?? '-').slice(0, 12) + '…'], ['source', (x) => x.source ?? '-']]);
+    console.log(`${r.error ? `error: ${r.error}\n` : ''}${r.passed}/${r.total}${r.reached_first_anchor != null ? ` · reached the first anchor: ${r.reached_first_anchor ? 'yes' : 'no'}` : ''}\n`);
+    console.log(`Block hash cross-check for payment ${xc.tx.slice(0, 12)}…: ${xc.reads.map((x) => `${x.source} ${x.block ? x.block.slice(0, 12) + '…' : 'no answer'}`).join(' · ')} -> ${xc.agree ? `AGREE (${xc.answered} sources)` : 'DO NOT AGREE'}`);
+    console.log(`\n${ok ? 'OK' : 'FAILED'}  demo ${d.passed}/${d.total} · attacks ${a.passed}/${a.total} · reconcile ${r.passed}/${r.total} · cross-check ${xc.agree ? 'agrees' : 'fails'} · ${secs.toFixed(1)} s`);
+    process.exit(ok ? 0 : 1);
+  }
   if (['demo', 'attacks', 'reconcile'].includes(cmd)) {
     const { nodeClient, autoNodeClient, demo, attacks, reconcile, DEFAULT_NODE, DEFAULT_GRPC_WEB } = await import('../src/chain-verify.mjs');
     const grpcWeb = arg('--grpc-web', process.env.PAYONCE_GRPC_WEB ?? null);
@@ -101,7 +140,7 @@ try {
   if (cmd === 'xchain' && argv[1]) { const chain = argv[2] && !argv[2].startsWith('--') ? argv[2] : 'evm'; const r = await checkXBinding({ account: argv[1], chain, api }); if (r.not_bound) { console.log(`NOT BOUND: ${argv[1]} has no ${chain} address`); process.exit(1); } print(r, `PVOXB1 cross-chain binding ${argv[1]} <-> ${chain} ${r.address}`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'head') { const r = await checkHead({ api }); print(r, `PVOPQ1 ledger head (seq ${r.seq}) + PVOK1 key anchor`); process.exit(r.ok ? 0 : 1); }
   if (cmd === 'ledger') { const r = await checkLedger({ api }); print(r, `Verdict ledger verify (PVOR1 chain_repair accepted only when both pinned signatures and the PVOR1 anchor check)`); process.exit(r.ok ? 0 : 1); }
-  if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
-  console.log('usage: payonce-pq-verify demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
+  if (cmd === 'history') { const r = await checkHistory({ api, root: arg('--root', null), record: arg('--record', null), from: arg('--from', null), tamper: has('--tamper'), latest: has('--latest') }); print(r, `PVOHR1 History Witness: root ${r.root} of ${r.roots}, record ${r.record ?? '-'}${has('--tamper') ? ' (TAMPERED: one byte of the record edited)' : ''}${has('--latest') ? (r.pending_root ? `\nNewest record seq ${r.pending_root.seq}: pending root (the next root covers it)` : `\nNewest record is inside root ${r.root}, anchored tx ${r.anchor_tx ?? '-'}`) : ''}`); process.exit((has('--q-day') ? r.rows.filter((x) => x.survives_q_day).every((x) => x.ok) : r.ok) ? 0 : 1); }
+  console.log('usage: payonce-pq-verify all | demo | attacks | reconcile [--head <tx>] [--grpc-web URL] | cpqr <keygen|register|sign|verify|status> | receipt [--tx <tx>] [--q-day] [--tamper] | binding <account> | head | ledger | history [--latest] [--root n] [--record id] [--from n] [--tamper] | xchain <account> [evm|solana]   [--json] [--api URL]');
   process.exit(2);
 } catch (e) { console.error(String(e?.message ?? e)); process.exit(1); }

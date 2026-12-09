@@ -101,7 +101,7 @@ export function HistoryPage() {
   ] : []
   const edited = editRecord || editBlock
   const allOk = demoRows.every((r) => r.ok === true)
-  const npx = `npx payonce-pq-verify@0.5.2 history${chosen ? ` --root ${chosen}` : ''}${inc.data ? ` --record ${inc.data.seq}` : ''}`
+  const npx = `npx payonce-pq-verify@0.5.3 history${chosen ? ` --root ${chosen}` : ''}${inc.data ? ` --record ${inc.data.seq}` : ''}`
 
   return (
     <div className="pq2 hw">
