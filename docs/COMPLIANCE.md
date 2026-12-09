@@ -44,7 +44,7 @@ Live export: `GET /api/vop/ledger/export` (schema `payonce-art12-export/1`, JSON
 | Payment: lock, amount, recipients, tx hash | `payment_lock`, `amount_micro`, `payer`, `recipients`, `tx_hashes` | export; explorer links in the receipt |
 | Errors and failures | `errors` | export |
 | Human overrides | `human_overrides` | export |
-| Timestamp | `event_timestamp` | export |
+| Timestamp | `event_timestamp` | export; in a receipt's `art12_log` it is the time of the payment (the block time of the payment transaction) and does not change between reads; `reverified_at` is a separate field carrying the time the receipt was last re-checked |
 | Retention of at least six months | `retention_minimum`, `retain_until` | export; sample row 26900: event 2026-12-09, `retain_until` 2027-06-09 |
 | Integrity of the log | `record_hash`, `prev_hash`, `entry_hash` | export; head `GET /api/vop/ledger/head`, chain check `GET /api/vop/ledger/verify`, head anchored on Concordium every 6 hours (PVOH1) and signed with ML-DSA-65 and SLH-DSA |
 | Route back to the accountable party | `owner_route` block of the export | registry owner account, then the identity provider that issued its Concordium ID, then disclosure only on a court order through the Privacy Guardians. PayOnce records accounts and hashes and cannot identify anyone itself |
@@ -53,7 +53,7 @@ Retention: the provider keeps the record; only its hash goes on chain. A deploye
 
 ## 3. GDPR data map
 
-Controller and processor roles are fixed by contract for each deployment; the table gives the engineering facts a record of processing (Art. 30) needs. Hosting region is recorded in the operator's record of processing.
+Controller and processor roles are fixed by contract for each deployment; the table gives the engineering facts a record of processing (Art. 30) needs. Hosting region of the reference deployment: Render, Frankfurt (EU); it is also recorded in the operator's record of processing.
 
 | Data | Where it lives | Personal data? | Purpose | Retention | Erasure route |
 | --- | --- | --- | --- | --- | --- |

@@ -48,5 +48,5 @@ Add the anchor (about EUR 1.23 per month at most) and hosting (Render list price
 ## 4. Roles that keep the model clean
 
 - The seller is the payee of invoices.
-- The sponsor pays energy for buyers. Production keeps this account separate from every seller ([plan](SPONSOR_SEPARATION.md)).
+- The sponsor pays energy for buyers. It is a dedicated account, separate from every seller, and publishes its roles and balance at `GET /api/sponsor` ([roles](SPONSOR_SEPARATION.md)).
 - The operator holds no customer funds at any time ([compliance pack](COMPLIANCE.md), non-custodial statement).
