@@ -12,6 +12,8 @@ import { fromNode, receiptHash, canonicalJson, sha256Hex, pasBytes, parBytes, de
 import { badgeOnly } from './badge-only.mjs';
 
 export const DEFAULT_NODE = 'grpc.testnet.concordium.com:20000';
+export const DEFAULT_GRPC_WEB = 'https://payonce-api-n98a.onrender.com';
+export const NATIVE_PROBE_MS = 5000;
 const J = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const loadProof = (f, dir) => JSON.parse(readFileSync(dir ? `${dir}/${f}` : new URL(`../proof/${f}`, import.meta.url), 'utf8'));
@@ -116,4 +118,30 @@ async function blockOrder(c, a, b) {
     const ha = J(await c.getBlockInfo(BlockHash.fromHexString(a))).blockHeight; const hb = J(await c.getBlockInfo(BlockHash.fromHexString(b))).blockHeight;
     return BigInt(ha) <= BigInt(hb);
   } catch { return null; }
+}
+
+/** True when the native gRPC node answers within ms (TLS connect + one consensus read). */
+export async function nativeNodeReachable(node = DEFAULT_NODE, ms = NATIVE_PROBE_MS) {
+  const [h, p] = node.split(':');
+  let c;
+  try { c = new ConcordiumGRPCNodeClient(h, Number(p ?? 20000), credentials.createSsl(), { timeout: ms }); } catch { return false; }
+  let timer;
+  try {
+    await Promise.race([
+      c.getConsensusStatus(),
+      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('probe timeout')), ms); }),
+    ]);
+    return true;
+  } catch { return false; } finally { clearTimeout(timer); try { c.close?.(); } catch {} }
+}
+
+/**
+ * Pick the chain transport. An explicit --grpc-web / --node is honoured as given. Otherwise the native node is probed
+ * (about 5 s); when it is unreachable the PayOnce gRPC-web relay is used instead. `switched` says the relay was chosen
+ * automatically, so the CLI prints one neutral line.
+ */
+export async function autoNodeClient({ node = DEFAULT_NODE, grpcWeb = null, explicitNode = false, probe = nativeNodeReachable } = {}) {
+  if (grpcWeb) return { client: nodeClient({ grpcWeb }), via: `gRPC-web ${grpcWeb}`, switched: false, mode: 'grpc-web' };
+  if (!explicitNode && !(await probe(node))) return { client: nodeClient({ grpcWeb: DEFAULT_GRPC_WEB }), via: `gRPC-web relay ${DEFAULT_GRPC_WEB}`, switched: true, mode: 'grpc-web' };
+  return { client: nodeClient({ node }), via: `node ${node}`, switched: false, mode: 'native' };
 }

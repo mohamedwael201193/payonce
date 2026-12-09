@@ -41,14 +41,36 @@ const table = (rows, cols) => {
 };
 try {
   if (['demo', 'attacks', 'reconcile'].includes(cmd)) {
-    const { nodeClient, demo, attacks, reconcile, DEFAULT_NODE } = await import('../src/chain-verify.mjs');
+    const { nodeClient, autoNodeClient, demo, attacks, reconcile, DEFAULT_NODE, DEFAULT_GRPC_WEB } = await import('../src/chain-verify.mjs');
     const grpcWeb = arg('--grpc-web', process.env.PAYONCE_GRPC_WEB ?? null);
     const node = arg('--node', DEFAULT_NODE);
-    const c = nodeClient({ node, grpcWeb });
-    const via = grpcWeb ? `gRPC-web ${grpcWeb}` : `node ${node}`;
-    let r;
-    try { r = cmd === 'demo' ? await demo(c) : cmd === 'attacks' ? await attacks(c) : await reconcile(c, { head: arg('--head', undefined) }); }
-    catch (e) { console.error(`Could not read the chain via ${via}: ${String(e?.message ?? e).slice(0, 200)}${grpcWeb ? '' : '\nIf your network blocks port 20000, pass --grpc-web <a testnet gRPC-web endpoint>.'}`); process.exit(1); }
+    const { httpsChainClient, httpsChainReachable } = await import('../src/https-chain.mjs');
+    // Transport order: explicit --grpc-web / --node as given; otherwise native gRPC node (probed, about 5 s), then the
+    // gRPC-web relay, then (demo, reconcile) the public HTTPS endpoints (wallet-proxy + CCDScan indexer).
+    const candidates = [];
+    if (grpcWeb) candidates.push({ mode: 'grpc-web', via: `gRPC-web ${grpcWeb}`, make: () => nodeClient({ grpcWeb }) });
+    else if (argv.includes('--node')) candidates.push({ mode: 'native', via: `node ${node}`, make: () => nodeClient({ node }) });
+    else {
+      const { nativeNodeReachable } = await import('../src/chain-verify.mjs');
+      if (await nativeNodeReachable(node)) candidates.push({ mode: 'native', via: `node ${node}`, make: () => nodeClient({ node }) });
+      else console.error(`Native gRPC node ${node} did not answer within 5 s; reading the chain through the gRPC-web relay ${DEFAULT_GRPC_WEB}.`);
+      candidates.push({ mode: 'grpc-web', via: `gRPC-web relay ${DEFAULT_GRPC_WEB}`, make: () => nodeClient({ grpcWeb: DEFAULT_GRPC_WEB }) });
+      if (cmd !== 'attacks') candidates.push({ mode: 'https', via: 'public HTTPS endpoints (Concordium wallet-proxy + CCDScan indexer)', make: () => httpsChainClient() });
+    }
+    const run = (c) => (cmd === 'demo' ? demo(c) : cmd === 'attacks' ? attacks(c) : reconcile(c, { head: arg('--head', undefined) }));
+    const httpsNote = async () => (cmd === 'attacks' ? ` The public HTTPS endpoints (wallet-proxy, CCDScan) serve finalized transactions but not contract dry runs, which the attacks re-run uses.${(await httpsChainReachable()) ? ' demo and reconcile can use them.' : ''}` : '');
+    let r, via, lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const cnd = candidates[i];
+      try { r = await run(cnd.make()); via = cnd.via; break; }
+      catch (e) {
+        lastErr = e;
+        const next = candidates[i + 1];
+        if (!next) break;
+        console.error(`Chain read via ${cnd.via} did not complete; continuing through ${next.via}.`);
+      }
+    }
+    if (!r) { console.error(`Could not read the chain via ${candidates.at(-1)?.via}: ${String(lastErr?.message ?? lastErr).slice(0, 200)}${await httpsNote()}`); process.exit(1); }
     if (has('--json')) { console.log(JSON.stringify(r, null, 2)); process.exit(r.ok ? 0 : 1); }
     const yes = (b) => (b ? 'PASS' : 'FAIL');
     if (cmd === 'attacks') {

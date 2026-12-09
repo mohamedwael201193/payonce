@@ -218,7 +218,7 @@ A verifier should not take keys from the same place as the records. These finger
 [`payonce-pq-verify`](packages/payonce-pq-verify) is an open CLI, library and stdio MCP server ([npm](https://www.npmjs.com/package/payonce-pq-verify)). Output below is a real run on 9 Dec 2026 (Cairo, UTC+2):
 
 ```console
-$ npx payonce-pq-verify history --record bd4ef9c95017b4d8bdaced3f32da6f424b7ee9410f686682faeebc61afa5dbc8
+$ npx payonce-pq-verify history
 PVOHR1 History Witness: root 2 of 2, record 26730
 
 ok    All 2 roots form a hash chain (each statement embeds the previous root's SHA-256)
@@ -237,7 +237,7 @@ OK (11/11)
 ```
 
 ```sh
-npx payonce-pq-verify history --record bd4ef9c9… --tamper   # one byte of a past record edited: FAILED (inclusion breaks)
+npx payonce-pq-verify history --tamper   # one byte of a past record edited: FAILED (inclusion breaks)
 npx payonce-pq-verify receipt --tx c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab   # OK (11/11)
 npx payonce-pq-verify receipt --tx c057b8f0… --q-day      # only SHA-256 and post-quantum rows remain; all pass
 npx payonce-pq-verify binding 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue        # OK (6/6)
@@ -577,7 +577,7 @@ npx payonce-pq-verify attacks      # every scoreboard row on a Concordium node, 
 npx payonce-pq-verify reconcile    # walks the receipt anchors from the newest back to the first
 
 # 2. Post-quantum
-npx payonce-pq-verify history --record bd4ef9c95017b4d8bdaced3f32da6f424b7ee9410f686682faeebc61afa5dbc8
+npx payonce-pq-verify history
 npx payonce-pq-verify receipt --tx c057b8f002155aef285e783448e695520ce2cd1fc156682d354db3a125a401ab
 
 # 3. A live payee check (devmo, a Test IDP (Business) payee): MATCH, payable
@@ -594,7 +594,7 @@ git clone https://github.com/mohamedwael201193/payonce && cd payonce
 cd api && node src/verify-payable-v2.mjs 10 7c204f0b1f75b5c43e655eb78e77a72205b21c1029261dcf889e1d7b12d73197 --doc ../backend/test/invoices/invoice-010-v2-ccd.txt
 ```
 
-If your network blocks gRPC port 20000, pass `--grpc-web <a testnet gRPC-web endpoint>`.
+From 0.5.1, when the native gRPC port 20000 does not answer within 5 s, the verifier reads the chain through the PayOnce gRPC-web relay (https://payonce-api-n98a.onrender.com) automatically; from 0.5.2, `demo` and `reconcile` continue through Concordium's public HTTPS endpoints (wallet-proxy and the CCDScan indexer) if the relay does not complete either. `--grpc-web <url>` still selects a relay explicitly.
 
 **Use `check_payee` in your agent:**
 

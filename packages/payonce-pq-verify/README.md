@@ -9,6 +9,15 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.5.1
+
+- `history` without `--record` checks the newest post-quantum signed payment record that the checked root covers (ledger seq within the root's tree).
+- `demo`, `attacks`, `reconcile`: when the native gRPC node (port 20000) does not answer within 5 s, the CLI reads the chain through the PayOnce gRPC-web relay (`https://payonce-api-n98a.onrender.com`) and prints one line saying so. `--grpc-web <url>` and an explicit `--node` are honoured as given.
+
+## 0.5.2
+
+- `demo` and `reconcile`: when the gRPC-web relay does not complete either, the CLI continues through Concordium's public HTTPS endpoints (wallet-proxy `submissionStatus`, block info and consensus; CCDScan indexer for block heights), the same submission view the `receipt` command uses, and prints one line saying so. `attacks` re-runs contract dry runs, which need a gRPC transport.
+
 ## 0.4.0
 
 - `payonce-pq-verify history [--root n] [--record id] [--from n] [--tamper]`: verifies PayOnce History Witness roots (PVOHR1). It checks the pinned key fingerprints, both post-quantum signatures (ML-DSA-65 + SLH-DSA-SHA2-192s), the chain of roots, the 82-byte registerData anchor through the public wallet-proxy, the embedded Concordium block against the public CCDScan indexer, RFC 6962 inclusion of one record recomputed from its ledger row, and RFC 6962 consistency between two roots.

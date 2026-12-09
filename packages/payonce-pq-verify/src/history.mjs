@@ -42,6 +42,13 @@ export function verifyRootSig(sig, message, publicKeyB64) {
 /** Recompute a root's statement from its fields. */
 export const statementOf = (r) => rootStatement({ network: r.network ?? 'testnet', n: r.n, tree_size: r.tree_size, merkle_root: r.merkle_root, prev_root_sha256: r.prev_root_sha256, checkpoint: r.checkpoint, issued_at: r.issued_at });
 
+/** Newest receipt (by ledger seq) whose seq is within the root's tree; falls back to the newest receipt. */
+export function newestCoveredRecord(items, treeSize) {
+  const size = Number(treeSize);
+  const list = (items ?? []).filter((i) => i && i.tx).sort((a, b) => Number(b.seq) - Number(a.seq));
+  return ((Number.isFinite(size) ? list.find((i) => Number(i.seq) <= size) : null) ?? list[0])?.tx ?? null;
+}
+
 const getJson = async (u, f = fetch, init) => { const r = await f(u, { signal: AbortSignal.timeout(60_000), ...init }); if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(`${u.split('?')[0]} -> HTTP ${r.status} ${t.slice(0, 160)}`); } return r.json(); };
 
 export async function checkHistory({ api, root: rootArg = null, record = null, from = null, tamper = false, pins = HISTORY_PINS, fetchImpl = fetch } = {}) {
@@ -80,7 +87,12 @@ export async function checkHistory({ api, root: rootArg = null, record = null, f
   row(!!blk && String(blk.blockHeight) === String(full.checkpoint?.height) && blk.finalized === true, `Root ${pick}: the signed block ${full.checkpoint?.height} has the same hash on a public Concordium indexer today`, ['concordium-history'], String(full.checkpoint?.block_hash ?? '').slice(0, 16));
   // inclusion of one record
   let id = record;
-  if (!id) { const rc = await getJson(`${api}/api/pq/receipts`, fetchImpl).catch(() => null); id = rc?.items?.map((i) => i.tx).find(Boolean) ?? '1'; }
+  // Default: the newest post-quantum signed payment record that the checked root covers (ledger seq <= tree_size).
+  // A record issued after the latest root is covered by the next root (hourly, or after the next payment).
+  if (!id) {
+    const rc = await getJson(`${api}/api/pq/receipts`, fetchImpl).catch(() => null);
+    id = newestCoveredRecord(rc?.items, full.tree_size) ?? '1';
+  }
   let incSeq = null;
   try {
     const inc = await getJson(`${api}/api/history/inclusion/${id}?root=${pick}`, fetchImpl);
