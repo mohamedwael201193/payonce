@@ -42,6 +42,8 @@
  "merkle_root": "39eb487442120a1925257fc072f3466929b98b48d597c0dad883d4aa6eb8d293",
  "prev_root_sha256": "5bb9009402ad17f8eee61592c00c1cd6339f58a0c7a7134c52f21355a751e842",
  "statement_sha256": "066608c7034f69e0cabd8821cb3c9114329d86caa2e72681b8226eaf3241ab35",
+ "anchor_tx": "bb5fb0078ea7fdb98c26990d2d10f3e7060ca9a3d0e6e341e734effe15d0a0c9",
+ "anchor_state": "finalized",
  "public_keys": {
   "ml_dsa_65": {
    "alg": "ML-DSA-65",

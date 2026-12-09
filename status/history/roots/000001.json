@@ -38,6 +38,8 @@
  "merkle_root": "9022f2ae46b71049f2ac588c3b4fb907207b399a95264d6776b65689fbf262cd",
  "prev_root_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
  "statement_sha256": "c68ab6988c8e8e9006da6116c43a4b8b2eaf1a6cd9f97c3d8d74683e039c5640",
+ "anchor_tx": "8ec2e32326d07d1d9ae2ccd2803612cd116176f2f4124a5b45f0bbf9ffaf7eb8",
+ "anchor_state": "finalized",
  "public_keys": {
   "ml_dsa_65": {
    "alg": "ML-DSA-65",
