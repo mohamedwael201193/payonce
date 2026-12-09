@@ -599,7 +599,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | Feature | What it does | Where |
 | --- | --- | --- |
 | Landing with a live check | Light hero, two doors (no wallet / connect wallet), a real payee check in the first screen, live strip | [payonce-tau.vercel.app](https://payonce-tau.vercel.app) |
-| No-wallet tour | A guided testnet tour through the payment, the receipt and the proof | [/try](https://payonce-tau.vercel.app/try) |
+| No-wallet tour | One-click "Watch it live" run (payee check, impostor refused, pay once, second payment refused -5, post-quantum signatures verified in the browser, anchored root), printed receipts in every chapter, and a final proof screen with every mainnet and testnet explorer link | [/try](https://payonce-tau.vercel.app/try) |
 | For judges | Live tiles with read times, "Run everything", a three-step path and the verifier commands | [/for-judges](https://payonce-tau.vercel.app/for-judges) |
 | App home | Two doors first, a five-step stepper, live tiles, the receipt printer, Hire PayOnce | [/app](https://payonce-tau.vercel.app/app) |
 | Guided wallet path | Connect → prove your name → become a payee → get paid → your turn to pay → your record, with sponsored transactions, x402 and the 18+ gate | [/app/guide?flow=1](https://payonce-tau.vercel.app/app/guide?flow=1) |

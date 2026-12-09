@@ -83,10 +83,11 @@ function LiveVerdicts({ pick, setPick, onPending }: { pick: number; setPick: (n:
     <TourReceipt id={`${pick}-${vk}`} ready={!!c} title="PayOnce · payee check" tone={vk === 'MATCH' ? 'ok' : 'bad'} stamp={vk === 'MATCH' ? 'MATCH · PAYABLE' : 'REFUSED'} rows={[
       { k: 'Invoice name', v: ex.name },
       { k: 'Account', v: <a href={`https://ccdexplorer.io/testnet/account/${ex.payee}`} target="_blank" rel="noreferrer">{short(ex.payee)}</a> },
-      { k: 'Registered to', v: c?.verified_name ?? '—' },
+      ...(c?.verified_name ? [{ k: 'Registered to', v: c.verified_name }] : []),
       { k: 'Verdict', v: vk ? vk.replace('_', ' ') : '…', tone: vk === 'MATCH' ? 'ok' : 'bad' },
       { k: 'Decision', v: vk === 'MATCH' ? 'pay once' : vk === 'CLOSE_MATCH' ? 'hold, ask a person' : 'hard stop before signing', tone: vk === 'MATCH' ? 'ok' : 'bad' },
       { k: 'Network', v: 'Concordium testnet' },
+      { k: 'Checked at', v: q.dataUpdatedAt ? `${new Date(q.dataUpdatedAt).toISOString().slice(11, 19)} UTC` : '…' },
     ]} />
     </div>
   )
