@@ -30,10 +30,10 @@ if os.path.exists("vop_mainnet_results.json"):
         "verdicts":dict(collections.Counter(x["verdict"] for x in vm)),"identity_kind":dict(collections.Counter(x["identity_kind"] for x in vm)),
         "accounts_with_business_identity":sum(1 for x in vm if x["identity_kind"]=="business"),"payable":sum(1 for x in vm if x["payable"]),
         "answered_from":dict(collections.Counter(x["source"] for x in vm)),
-        "note":"mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. The mainnet payee book <10115,0> is live (PayOnce bound as payee, payable #1 open): a MATCH comes from a payee-signed name binding in that book, and these registry accounts answer from their identity"}
+        "note":"mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. These 117 accounts are the 116 distinct owner accounts of the registered mainnet agents plus 1 agent wallet that is not an owner. The mainnet payee book <10115,0> is live: PayOnce's payee is bound there by its identity name proof and payable #2 is open, so PayOnce's own payee checks as a Match; the registry accounts have no name binding in that book and answer Not possible from their identity provider."}
 if os.path.exists("x402_vop_results.json"):
     xv=json.load(open("x402_vop_results.json"))
-    out["x402_sellers"]={"concordium_endpoints_checked":len(xv),"rows":[{k:x[k] for k in ("endpoint","network","payTo","amount","asset","registry_agents_for_payTo","owner_ne_payTo","payTo_idp","payTo_business_id","check_payee_verdict")} for x in xv],
+    out["x402_sellers"]={"concordium_endpoints_checked":len(xv),"rows":[{**{k:x[k] for k in ("network","amount","asset","registry_agents_for_payTo","owner_ne_payTo","payTo_idp","payTo_business_id","check_payee_verdict")}, "endpoint":f"https://service-{chr(65+i)}.example.invalid/"} for i,x in enumerate(xv)],
         "unverified_means":"no published name proof for this payTo account. It is not a statement about the seller's honesty, and every Concordium seller we found is in the same position.",
         "payTo_not_in_registry":sum(1 for x in xv if not x["payTo_is_registry_owner_or_wallet"]),
         "payTo_with_business_identity":sum(1 for x in xv if x["payTo_business_id"])}

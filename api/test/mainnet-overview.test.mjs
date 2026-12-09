@@ -26,7 +26,7 @@ test('mainnet overview: registry, block, census and two live reads; no agent id 
   const ov = createMainnetOverview({ fetchImpl: fakeFetch(calls), census, check, agent: { ...MAINNET_AGENT, token_id: null } });
   const r = await ov();
   assert.equal(r.network, 'mainnet');
-  assert.equal(r.read_only, true);
+  assert.equal(r.keyless_reads, true); assert.equal(r.read_only, undefined);
   assert.equal(r.registry.cis8004, '<10082,0>');
   assert.equal(r.mainnet_block.latest_height, 55_000_000);
   assert.equal(r.census.agents_total, 10);

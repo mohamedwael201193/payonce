@@ -192,7 +192,7 @@ export function ReceiptView({
 
       <CoSignRow payableId={receipt.payable_id} seller={receipt.seller ?? null} />
 
-      <PqSignatureRow txs={receipt.txs.map((t) => t.tx_hash)} />
+      <PqSignatureRow txs={[(receipt as Receipt & { pq?: { payment_tx?: string | null } | null }).pq?.payment_tx, ...receipt.txs.filter((t) => /payment|transfer|pay_ccd/i.test(t.label)).map((t) => t.tx_hash)].filter((t): t is string => !!t)} />
 
       <p className="border-t border-po-line pt-4 text-sm text-po-grey" data-testid="receipt-footer">
         {COPY.receiptFooter}

@@ -14,7 +14,7 @@ export function HirePayOnce({ compact = false }: { compact?: boolean }) {
       <ul className="hire__grid">
         <li>
           <b>x402 check_payee</b>
-          <p>A paid check over HTTP 402: the caller pays 0.01 test CCD, gets the verdict, and the settlement is a testnet transaction.</p>
+          <p>A paid check over HTTP 402: the caller pays 0.01 test CCD, gets the verdict; that paid check settles on Concordium testnet.</p>
           <code>GET /api/x402/check-payee?payee=…&amp;legal_name=…</code>
           <a href={`${GH}/api/src/x402-seller.mjs`} target="_blank" rel="noreferrer">How the x402 seller works</a>
         </li>

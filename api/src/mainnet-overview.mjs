@@ -117,7 +117,10 @@ export function createMainnetOverview(deps = {}) {
         checked: Number(c.check_payee_live_on_mainnet_payees.accounts_checked ?? 0),
         counts: c.check_payee_live_on_mainnet_payees.verdicts,
         generated_at_utc: c.generated_at_utc ?? null,
-      }, verdicts_label: `mainnet, live: check_payee on the ${c.check_payee_live_on_mainnet_payees.accounts_checked} distinct owner accounts of ${c.check_payee_live_on_mainnet_payees.agents_covered ?? m.agents_total} registered agents (node reads, no spend). UNVERIFIED means no proven name binding, not a bad agent.` } : {}),
+      }, verdicts_label: (() => { const v = c.check_payee_live_on_mainnet_payees; const checked = Number(v.accounts_checked ?? 0); const owners = Number(m.distinct_owners ?? 0); const extra = Math.max(0, checked - owners);
+          const np = Number(v.verdicts?.UNVERIFIED ?? 0), mt = Number(v.verdicts?.MATCH ?? 0);
+          const basis = extra ? `${owners} distinct owner accounts of the ${v.agents_covered ?? m.agents_total} registered mainnet agents + ${extra} agent wallet that is not an owner` : `${owners} distinct owner accounts`;
+          return `${checked} registry accounts checked live (${basis}): ${mt} Match, ${np} Not possible (no proven name binding in the mainnet payee book). PayOnce's own payee: ${(bm?.r?.verdict === 'MATCH' ? 'Match' : bm?.r?.verdict ? bm.r.verdict.replace('_',' ').toLowerCase() : 'see the Match card')}.`; })() } : {}),
     } : null;
 
     const reads = MAINNET_SAMPLES.map((s, i) => {
@@ -149,7 +152,8 @@ export function createMainnetOverview(deps = {}) {
 
     const value = {
       network: 'mainnet',
-      read_only: true,
+      keyless_reads: true,
+      takes_payments: true,
       generated_at: new Date(now()).toISOString(),
       registry: reg,
       mainnet_block: block,

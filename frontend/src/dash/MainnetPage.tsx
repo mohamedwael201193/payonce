@@ -31,7 +31,7 @@ type Overview = {
     history?: { event: string; tx: string; explorer: string; at: string | null }[]
     badge_check?: { url?: string; badge_valid?: boolean | null; issues?: unknown[] }
   }
-  census: { generated_at_utc: string | null; agents_total: number; active: number; badge_valid_official: number; distinct_owners: number; distinct_owners_with_business_id: number; verdicts?: { checked: number; counts: Record<string, number>; generated_at_utc?: string | null } | null } | null
+  census: { generated_at_utc: string | null; agents_total: number; active: number; badge_valid_official: number; distinct_owners: number; distinct_owners_with_business_id: number; verdicts_label?: string; verdicts?: { checked: number; counts: Record<string, number>; generated_at_utc?: string | null } | null } | null
   live_reads: Read[]
   pilot: { name: string; story: string }
 }
@@ -251,7 +251,7 @@ export function MainnetPage() {
                 <dt>CIS-8004 registry</dt><dd><a href={d.registry.explorer} target="_blank" rel="noreferrer"><code>{d.registry.cis8004}</code></a></dd>
                 <dt>CIS-8 external keys</dt><dd><code>{d.registry.cis8}</code></dd>
                 {d.mainnet_block?.latest_height ? (<><dt>Mainnet block</dt><dd className="tabular">{n(d.mainnet_block.latest_height)}</dd></>) : null}
-                {d.census?.verdicts?.counts && d.census.verdicts.checked > 0 ? (<><dt>Verdicts, mainnet live</dt><dd className="tabular" data-testid="mainnet-verdicts">{n(d.census.verdicts.checked)} badge-valid agents checked: {Object.entries(d.census.verdicts.counts).map(([k, v]) => `${k.replace('_', ' ').toLowerCase()} ${n(v)}`).join(' · ')}{d.census.verdicts.generated_at_utc ? ` · as of ${utcStamp(d.census.verdicts.generated_at_utc)}` : ''}. Unverified means no proven name binding on chain, not a bad agent.</dd></>) : null}
+                {d.census?.verdicts_label ? (<><dt>Verdicts, mainnet live</dt><dd className="tabular" data-testid="mainnet-verdicts">{d.census.verdicts_label}{d.census.verdicts?.generated_at_utc ? ` As of ${utcStamp(d.census.verdicts.generated_at_utc)}.` : ''}</dd></>) : null}
                 {d.census ? (<><dt>Registered agents</dt><dd className="tabular">{n(d.census.agents_total)} ({n(d.census.active)} active), {n(d.census.badge_valid_official)} with a valid badge</dd></>) : null}
               </dl>
             </section>

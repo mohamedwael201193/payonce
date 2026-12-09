@@ -166,7 +166,7 @@ claim('L27', 'A gated sale settled for a verified buyer: payer = agent #1488, ma
   const b = s ? await finalized(s.tx_hash) : null;
   return { ok: Boolean(s) && s.payer === '4MvdMEGCPL9pjbN5wMxR8geX181oXMA3adC7Z2CP6gH3NS1WDs' && s.buyer_agent === 1488 && b.status === 'finalized' && b.outcome === 'success', detail: s ? `${s.tx_hash.slice(0, 12)} ${b.status}/${b.outcome}` : 'no gated sale found' };
 });
-claim('L28', 'The mandate is ENFORCED: spend is within the cap and a person approving an over-cap buy does not change that (read-only: the 2 CCD purchase is refused before any payment)', async () => {
+claim('L28', 'Spend mandate: spend stays within the cap; an over-cap buy (2 CCD) is refused by the co-signer before any payment', async () => {
   const { body: sp } = await retry(() => j(`${API}/api/mandate/${MANDATE}/spend`));
   const settled = (sp?.spends ?? []).filter((x) => x.state === 'settled');
   return { ok: BigInt(sp.spent_micro) <= BigInt(sp.total_micro) && settled.every((x) => BigInt(x.amount_micro) <= BigInt(sp.per_purchase_micro)) && BigInt(sp.spent_micro) === settled.reduce((n, x) => n + BigInt(x.amount_micro), 0n) + (sp.spends ?? []).filter((x) => x.state !== 'settled' && x.state !== 'failed').reduce((n, x) => n + BigInt(x.amount_micro), 0n), detail: `spent ${sp?.spent_micro} of ${sp?.total_micro} micro, ${settled.length} settled` };

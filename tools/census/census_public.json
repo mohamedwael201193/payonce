@@ -70,15 +70,15 @@
   "answered_from": {
    "node": 117
   },
-  "note": "mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. The mainnet payee book <10115,0> is live (PayOnce bound as payee, payable #1 open): a MATCH comes from a payee-signed name binding in that book, and these registry accounts answer from their identity"
+  "note": "mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. These 117 accounts are the 116 distinct owner accounts of the registered mainnet agents plus 1 agent wallet that is not an owner. The mainnet payee book <10115,0> is live: PayOnce's payee is bound there by its identity name proof and payable #2 is open, so PayOnce's own payee checks as a Match; the registry accounts have no name binding in that book and answer Not possible from their identity provider."
  },
  "x402_sellers": {
   "concordium_endpoints_checked": 10,
   "rows": [
    {
-    "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
+    "endpoint": "https://service-A.example.invalid/",
     "network": "testnet",
-    "payTo": "4XB5Fr1jgcp9SuqTQQwyfiY7L6CncUQuvG1dY83ASpN9S4ZDhh",
+    "payTo": null,
     "amount": "1000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "981,982,983,984,985,986,987,988,989",
@@ -88,9 +88,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://paid-service-14.example.invalid/x402/verdict",
+    "endpoint": "https://service-B.example.invalid/",
     "network": "testnet",
-    "payTo": "47jp7qLdXqug9E2f4o32YMRLY8SyftB67gVqEbvx1YKbfq29nw",
+    "payTo": null,
     "amount": "10000",
     "asset": "EUDemo",
     "registry_agents_for_payTo": "",
@@ -100,9 +100,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://citeflowai.xyz/api/agent/research",
+    "endpoint": "https://service-C.example.invalid/",
     "network": "testnet",
-    "payTo": "318D53C2iF9ycmzK3QuTBZUjPw8hBLMYdRwAhBQXjiqipPGJV7",
+    "payTo": null,
     "amount": "1000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "1783",
@@ -112,9 +112,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://paid-service-13.example.invalid/x402/review",
+    "endpoint": "https://service-D.example.invalid/",
     "network": "testnet",
-    "payTo": "4J2SFgeVrLHVqPkb3dczpYKP99wFMm7FDFp3fEPwXMff3ieLi2",
+    "payTo": null,
     "amount": "500000",
     "asset": "CCD",
     "registry_agents_for_payTo": "990",
@@ -124,9 +124,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://qhands-api.onrender.com/x402/agent/verify-document-hash",
+    "endpoint": "https://service-E.example.invalid/",
     "network": "testnet",
-    "payTo": "4oxgZoYZcjBmqJ5HBcUeZXE8A53zrNqRropQvbux5485RQWRRo",
+    "payTo": null,
     "amount": "50000",
     "asset": "EUDemo",
     "registry_agents_for_payTo": "1716",
@@ -136,9 +136,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://qhands-api.onrender.com/x402/worker/verify-document-hash",
+    "endpoint": "https://service-F.example.invalid/",
     "network": "testnet",
-    "payTo": "3eAzyCorFN1Sib4SG9kghjBpcHHz6L3ugMcvS6rCL7G2Y93eVN",
+    "payTo": null,
     "amount": "100000",
     "asset": "EUDemo",
     "registry_agents_for_payTo": "1722",
@@ -148,9 +148,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://verifiedanswers-gateway.onrender.com/ask",
+    "endpoint": "https://service-G.example.invalid/",
     "network": "testnet",
-    "payTo": "2z8naD6nBRhyKWaXTvk1xS68EbjEUyhgFWbkDFbWWjCmUKQH2U",
+    "payTo": null,
     "amount": "50000",
     "asset": "CCD",
     "registry_agents_for_payTo": "1843",
@@ -160,9 +160,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
+    "endpoint": "https://service-H.example.invalid/",
     "network": "testnet",
-    "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
+    "payTo": null,
     "amount": "1000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "1313,1545",
@@ -172,9 +172,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://paid-service-1.example.invalid/signal/ETH",
+    "endpoint": "https://service-I.example.invalid/",
     "network": "testnet",
-    "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
+    "payTo": null,
     "amount": "1000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "1313,1545",
@@ -184,9 +184,9 @@
     "check_payee_verdict": "UNVERIFIED"
    },
    {
-    "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
+    "endpoint": "https://service-J.example.invalid/",
     "network": "mainnet",
-    "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
+    "payTo": null,
     "amount": "23000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "5120,5695,5696",

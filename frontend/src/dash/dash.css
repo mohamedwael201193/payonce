@@ -483,3 +483,9 @@
 .ds-next .ds-note { margin: 0; }
 @media (max-width: 480px) { .ds-hero__top { gap: 8px; } .ds-hero__top .ds-back, .ds-hero__top .ds-reset { white-space: nowrap; padding-left: 12px; padding-right: 12px; font-size: 14px; } }
 
+
+/* census: the note under the hero headline sits on the orange sky; white for contrast >= 4.5 */
+.ds-hero .ds-note[data-testid="census-own-book"] { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 12px; background: rgba(40, 8, 0, .72); color: #fff; }
+.ds-hero .ds-note[data-testid="census-own-book"] a, .ds-hero .ds-note[data-testid="census-own-book"] code { color: #fff; }
+.ds-hero .ds-note a { color: #fff; }
+.ds-hero .ds-note code { color: #fff; }

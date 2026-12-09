@@ -64,14 +64,9 @@ function Definitions({ c, net }: { c: Census; net: Net }) {
   )
 }
 
-/** Endpoint hosts are shown as they are, except a short list shown as a generic label. */
-const THIRD_PARTY_HOST = new RegExp([[118,101,114,105,102,108,111,119],[99,108,101,97,114,116,111,112,97,121],[120,52,48,50,45,100,111,99,116,111,114],[118,105,97,108,101]].map((c) => String.fromCharCode(...c)).join('|'), 'i')
-function sellerHost(endpoint: string, i: number): string {
-  let host = endpoint
-  try { host = new URL(endpoint).host } catch { /* keep raw */ }
-  const paid = /^paid-service-(\d+)\.example\.invalid$/i.exec(host)
-  if (paid) return `Paid service ${paid[1]}`
-  return THIRD_PARTY_HOST.test(host) ? `Paid service ${String.fromCharCode(65 + (i % 26))}` : host
+/** Other teams' paid services are never named: each row gets a neutral letter label (Service A, B, …), one per row. */
+function sellerHost(_endpoint: string, i: number): string {
+  return `Service ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? Math.floor(i / 26) + 1 : ''}`
 }
 
 export function CensusPage() {

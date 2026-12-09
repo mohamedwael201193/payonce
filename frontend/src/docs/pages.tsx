@@ -27,7 +27,7 @@ export const PAGES: DocPage[] = [
       <>
         <H2 id="built-on">Built on Concordium</H2>
         <Table head={['Concordium component', 'How PayOnce uses it', 'Proof']} rows={[
-          ['Concordium ID, Verify and Access', 'The payee proves legalName and legalCountry from its own wallet (business identity providers only); visitors prove 18+', <Tx h="1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3" />],
+          ['Concordium ID, Verify and Access', 'Payees prove their verified legal name from their own wallet with a Concordium identity proof (a company, or a person who chooses to reveal it); visitors prove 18+', <Tx h="1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3" />],
           ['Agent Registry and badge', 'Seven PayOnce agents with a valid badge (six on testnet <12802,0>, one on mainnet <10082,0>); the payment contract reads agentOf in the same transaction', <Tx h="15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc" />],
           ['Agent Registry MCP server', 'Badge checks and agent lookups through Concordium\'s own MCP server', <Ext href="https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9XawpXHMjTN5ocrA5a?network=testnet">badge check</Ext>],
           ['x402 payments', 'PayOnce sells check_payee over x402 and its buyer agent pays x402 sellers on a Match', <Tx h="e0af30e15bc128ca2ffee14c4c35eb2e6e2206669c42db7d20a1ad32c54cb51f" />],

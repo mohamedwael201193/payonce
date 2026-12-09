@@ -55,7 +55,7 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 
 ## Rules for claims
 
-- A company Match uses a business identity: devmo (Test IDP (Business), provider 2) is bound on the live book <13172,0> and answers MATCH, payable, standin false. Test IDP (Business) is the testnet route Concordium's team recommended; it issues a self-entered company ID for testing, so this is not a real KYB check.
+- Payees prove their verified legal name with a Concordium identity proof: a company with its business identity (`legalName` + `legalCountry`), or a person who chooses to reveal their own legal name. A company Match uses a business identity: devmo (Test IDP (Business), provider 2) is bound on the live book <13172,0> and answers MATCH, payable, standin false. Test IDP (Business) is the testnet route Concordium's team recommended; it issues a self-entered company ID for testing, so this is not a real KYB check.
 - The ZK name proof is checked by a keyless verifier anyone can re-run. The chain enforces payee signature, cooling-off, version, pay-once.
 - Say: we check the account belongs to the name on the invoice.
 - Do not say agents are verified, safe, legitimate or fraudulent. The census is an upper bound on preconditions.

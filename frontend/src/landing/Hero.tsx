@@ -13,7 +13,7 @@ export const HERO_LEAD = 'Before an AI agent pays an invoice, PayOnce checks tha
 export const IC3_2025_URL = 'https://www.ic3.gov/annualreport/reports/2025_IC3Report.pdf'
 export const HERO_WHY = 'Why it matters: invoice fraud keeps the name and swaps the account. Agents that pay invoices need the same check banks run.'
 export const HERO_EYEBROW = 'Verification of Payee for AI agents'
-export const HERO_EYEBROW_NET = ' · Concordium testnet'
+export const HERO_EYEBROW_NET = ' · Concordium, both networks'
 
 function Arrow() {
   return (

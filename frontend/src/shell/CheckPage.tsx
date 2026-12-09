@@ -195,7 +195,7 @@ export function CheckPage() {
               lines={[
                 { k: 'Invoice', v: selected.payable ?? '—' },
                 { k: 'Amount', v: selected.amount ?? '—' },
-                { k: 'Payee', v: selected.payee ? midTruncate(selected.payee, 6, 4) : '—' },
+                { k: 'Payee', v: selected.payee ? midTruncate(selected.payee, 6, 4) : selected.seller ? midTruncate(selected.seller, 6, 4) : selected.name },
                 { k: 'When', v: selected.at ? stamp(selected.at) : '—' },
               ]}
               stampText={stampText}
