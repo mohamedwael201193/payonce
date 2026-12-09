@@ -102,7 +102,10 @@ const origAttest = pqAttest.attest.bind(pqAttest);
 pqAttest.attest = async (...a) => {
   const r = await origAttest(...a);
   const s = Number(r?.ledger?.seq ?? 0);
-  if (s > lastPqSeq) { const first = lastPqSeq === 0; lastPqSeq = s; if (!first || Date.now() - Date.parse(r?.issued_at ?? 0) < 600_000) history.onPayRecord(); }
+  // A record built by this call (not an existing one handed back) is new by definition, also the first one after a
+  // restart. (The old check read r.issued_at, which a PVOPQ2 receipt does not carry, so the first record after every
+  // restart never scheduled a root.)
+  if (s > lastPqSeq) { lastPqSeq = s; if (!r?.existing) history.onPayRecord(); }
   return r;
 };
 
@@ -110,8 +113,8 @@ let loop = null;
 export function startHistoryLoop() {
   if (loop || process.env.PAYONCE_HISTORY_OFF === '1') return;
   const run = () => history.tick().catch((e) => console.error(`[history] tick: ${String(e?.message ?? e).slice(0, 200)}`));
-  setTimeout(run, 90_000).unref?.();
-  loop = setInterval(run, 5 * 60_000); loop.unref?.();
+  setTimeout(run, 60_000).unref?.();
+  loop = setInterval(run, 2 * 60_000); loop.unref?.();
 }
 
 // ---- PVOK2: owner-bound PQ keys ----

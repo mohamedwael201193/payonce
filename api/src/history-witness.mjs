@@ -159,6 +159,12 @@ export function createHistoryWitness(deps) {
     const due = !h || now() - Date.parse(h.issued_at) >= HOUR_MS - 60_000;
     let out = null;
     if (due) { out = await issue('hourly'); reconcileLater(); }
+    else {
+      // Catch-up: a record that is still outside every root (a timer lost on restart, a record written by another
+      // path) schedules the same debounced pay root.
+      const lr = await latestRecord(h).catch(() => null);
+      if (lr?.state === 'pending_root') onPayRecord();
+    }
     await reconcile().catch(() => 0);
     return out;
   }

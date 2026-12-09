@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { ModuleReference, ContractAddress } from '@concordium/web-sdk';
 import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodejs';
+import { ConcordiumGRPCWebClient } from '@concordium/web-sdk';
+import { withNodeFallback, nodeRelayUrl } from '../src/node-fallback.mjs';
 
 const file = process.argv[2] ?? new URL('../../contracts/payable_registry_v3/verifiable/payable_registry_v3.wasm.v1', import.meta.url);
 const EXPECT = process.argv[3] ?? '8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946';
@@ -17,7 +19,11 @@ const ref = createHash('sha256').update(bytes).digest('hex');
 const fails = [];
 console.log(`committed module sha256 ${ref}`);
 if (ref !== EXPECT) fails.push(`committed module hash ${ref} != expected ${EXPECT}`);
-const c = new ConcordiumGRPCNodeClient(process.env.PAYONCE_GRPC_HOST ?? 'grpc.testnet.concordium.com', Number(process.env.PAYONCE_GRPC_PORT ?? 20000), credentials.createSsl(), { timeout: 20000 });
+// Reads retry through the relay with backoff on an upstream 502/503/504 (a node or proxy blip must not turn CI red).
+const c = withNodeFallback(
+  new ConcordiumGRPCNodeClient(process.env.PAYONCE_GRPC_HOST ?? 'grpc.testnet.concordium.com', Number(process.env.PAYONCE_GRPC_PORT ?? 20000), credentials.createSsl(), { timeout: 20000 }),
+  () => new ConcordiumGRPCWebClient(nodeRelayUrl(), 443, { timeout: 30000 }),
+);
 const src = await c.getModuleSource(ModuleReference.fromHexString(EXPECT));
 const onChain = Buffer.from(src.source);
 const version = Number(String(src.version).replace(/\D/g, '') || src.version);

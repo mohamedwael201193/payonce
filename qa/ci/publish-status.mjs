@@ -1,8 +1,8 @@
 // Publish the CI result into status/tests.json + status/tests-badge.json (shields endpoint format).
 //   JOB_RESULTS=<toJSON(needs)> node qa/ci/publish-status.mjs <countsdir> <sha> <run_url>
 // Green run (every needed job succeeded): the counts parsed from the runners' summaries, green badge.
-// Red run: the badge turns red and lists the failed jobs; the last green counts are kept and marked
-// as coming from an earlier run (last_green), so a red run never publishes a partial number as current.
+// Red run: nothing is written. status/tests.json and the badge keep the last green run, so a red run never
+// publishes its numbers.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { aggregate, badge } from './aggregate-tests.mjs';
@@ -46,10 +46,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     writeFileSync('status/tests-badge.json', JSON.stringify(badge(a)) + '\n');
     console.log(`green: ${a.passing}/${a.total} passing across ${a.suites.length} suites`);
   } else {
-    const counts = rows.length ? (({ total, passing, failing, skipped, suites }) => ({ total, passing, failing, skipped, suites }))(aggregate(rows)) : null;
-    const s = redStatus(prev, { sha, runUrl, failed, counts, now: new Date().toISOString() });
-    writeFileSync('status/tests.json', JSON.stringify(s, null, 2) + '\n');
-    writeFileSync('status/tests-badge.json', JSON.stringify(redBadge(s)) + '\n');
-    console.log(`red: failed jobs ${failed.join(', ')}`);
+    // A red run publishes nothing: status/tests.json and the badge keep the last green run (its commit and run link
+    // say which). The red run itself is visible in the Actions tab.
+    console.log(`red: failed jobs ${failed.join(', ')}; status/tests.json keeps the last green run${prev?.commit ? ` (${String(prev.commit).slice(0, 7)})` : ''}`);
   }
 }
