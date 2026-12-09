@@ -32,3 +32,11 @@ test('a stale card, a foreign agentWallet or a non-Match payee is refused', asyn
   assert.equal((await registryGate({ payer: PAYER, payable, vop: { ...vop, check: async () => ({ verdict: 'CLOSE_MATCH', payable: false }) }, badge: badgeOf() })).code, 'payee_not_match');
   assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({}, { badge_valid: false }) })).code, 'seller_badge_invalid');
 });
+
+test('a registry read that did not complete is "registry_unavailable", a revoked agent stays "agent_revoked"', async () => {
+  const busyBadge = async (o) => ({ token_id: Number(o.agent) || 1488, checks: [{ n: 1, status: 'not_run' }], on_chain: null, badge_valid: null });
+  assert.equal((await registryGate({ payer: PAYER, payer_agent: '1488', payable, vop, badge: busyBadge })).code, 'registry_unavailable');
+  assert.equal((await registryGate({ payer: PAYER, payer_agent: '1488', payable: null, vop, badge: badgeOf() })).code, 'registry_unavailable');
+  const g = await registryGate({ payer: PAYER, payer_agent: '44', payable: null, vop, badge: badgeOf({ token_id: 44, on_chain: { owner_account: PAYER, status: 'Revoked' }, badge_valid: false }) });
+  assert.equal(g.code, 'agent_revoked');
+});

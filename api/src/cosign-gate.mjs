@@ -69,9 +69,12 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
   push('seller_badge', sr?.badge_valid === true, 'Seller agent Concordium badge is valid', `badge_valid=${sr?.badge_valid}`);
   push('payee_match', pv?.verdict === 'MATCH' && pv?.payable === true, 'Payee verdict for the payable is Match and payable', `verdict=${pv?.verdict ?? pv?.error ?? '-'}`);
   const failed = ORDER.map((id) => checks.find((c) => c.id === id)).filter((c) => c && !c.ok);
-  const upstream = [p?.upstream_error, s?.upstream_error, p?.error, s?.error].filter(Boolean);
+  // A finalized read that did not complete (node busy) or a registry MCP answer that never arrived is "unavailable", not a verdict.
+  const busy = (r) => !!r && (r.error || r.upstream_error || (r.token_id != null && st(r, 1) === 'not_run'));
+  const upstream = [busy(p) && 'payer read', busy(s) && 'seller read', pv?.error && pv.error !== 'no name to check' && pv.error !== 'no payable' && 'payee check', !payable && 'payable read'].filter(Boolean);
   // A registry answer that never arrived is a refusal too (retryable), never an approval.
-  const code = failed.length ? (upstream.length && failed.every((c) => c.id !== 'payer_active' && c.id !== 'payee_match') ? 'registry_unavailable' : CODE[failed[0].id]) : null;
+  const hardFail = failed.some((c) => (c.id === 'payer_active' && pr?.status && pr.status !== 'Active') || (c.id === 'payee_match' && pv?.verdict && pv.verdict !== 'MATCH') || (c.id === 'payer_wallet' && pr?.agent_wallet && pr.agent_wallet !== payer) || (c.id === 'payer_badge' && pr?.badge_valid === false) || (c.id === 'seller_badge' && sr?.badge_valid === false));
+  const code = failed.length ? (upstream.length && !hardFail ? 'registry_unavailable' : CODE[failed[0].id]) : null;
   const reads = {
     format: 'PVOCR1', read_at: now().toISOString(), registry: REGISTRY, payer, payer_kind: payerIsAgent ? 'agent' : 'wallet',
     payer_agent: pr, seller_agent: sr,

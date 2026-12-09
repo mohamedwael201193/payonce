@@ -49,8 +49,13 @@ import { registryGate } from './cosign-gate.mjs';
 export function cosignGateFor(bookRef, vopRef, label) {
   return async function gate({ sender, parameter, payer_agent = null, name = null, record = true }) {
     const k = payableKeyOf(parameter);
-    const payable = k ? await getPayableV3(vClient(), k.seller, BigInt(k.payable_id), bookRef()).catch(() => null) : null;
-    const g = await registryGate({ payer: sender, payer_agent, payable: payable ? { ...payable, seller: k.seller, payable_id: k.payable_id } : null, name, vop: vopRef(), book: label() });
+    let g = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const payable = k ? await getPayableV3(retryingReads(vClient()), k.seller, BigInt(k.payable_id), bookRef()).catch(() => null) : null;
+      g = await registryGate({ payer: sender, payer_agent, payable: payable ? { ...payable, seller: k.seller, payable_id: k.payable_id } : null, name, vop: vopRef(), book: label() });
+      if (g.ok || g.code !== 'registry_unavailable') break;
+      await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+    }
     if (!g.ok && record) {
       const r = await recordRefusal({ code: g.code, intent: { rail: 'ccd', entrypoint: 'pay_ccd', payer: sender, book: label(), seller: k?.seller ?? null, payable_id: k?.payable_id ?? null, parameter_sha256: createHash('sha256').update(Buffer.from(String(parameter ?? ''), 'hex')).digest('hex') }, reads: g.reads }, { ledger }).catch(() => null);
       g.refusal_id = r?.id ?? null;
