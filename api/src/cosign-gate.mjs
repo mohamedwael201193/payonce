@@ -10,6 +10,16 @@ import { createHash } from 'node:crypto';
 import { agentBadgeA2A } from './agent-badge-a2a.mjs';
 import { CIS8004_OFFICIAL } from './config.mjs';
 import { canonicalJson } from './vop.mjs';
+import { mcpCallTool, mcpToolJson } from './mcp-client.mjs';
+
+/** agentWallet straight from the registry MCP (get_agent_wallet), used when agent_of did not return it. */
+export async function registryWalletOf(tokenId) {
+  for (let i = 0; i < 3; i += 1) {
+    try { const { message } = await mcpCallTool({ name: 'get_agent_wallet', arguments: { token_id: Number(tokenId) } }); const w = mcpToolJson(message)?.agent_wallet; if (w) return String(w); } catch { /* retry */ }
+    await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
+  }
+  return null;
+}
 
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
 const REGISTRY = `<${CIS8004_OFFICIAL.index},${CIS8004_OFFICIAL.subindex ?? 0}>`;
@@ -37,7 +47,7 @@ const CODE = { payer_registered: 'agent_not_registered', payer_active: 'agent_re
  * @param o.name         invoice name (optional: otherwise the payee's verified name on the book)
  * @param o.vop          check_payee service for the payable's book
  */
-export async function registryGate({ payer, payer_agent = null, payable, name = null, vop, book = null, badge = agentBadgeA2A, now = () => new Date() }) {
+export async function registryGate({ payer, payer_agent = null, payable, name = null, vop, book = null, badge = agentBadgeA2A, walletOf = registryWalletOf, now = () => new Date() }) {
   const checks = [];
   const push = (id, ok, label, detail = null) => checks.push({ id, ok, label, ...(detail ? { detail } : {}) });
   const declared = payer_agent != null && String(payer_agent).trim() !== '' ? String(payer_agent).trim() : null;
@@ -57,6 +67,7 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
   ]);
   const payerIsAgent = declared != null || p?.token_id != null;
   const pr = payerIsAgent ? agentRead(p, 'payer agent') : null;
+  if (pr && !pr.agent_wallet && pr.token_id != null) { pr.agent_wallet = await walletOf(pr.token_id).catch(() => null); if (pr.agent_wallet) pr.agent_wallet_source = 'registry MCP get_agent_wallet'; }
   const sr = agentRead(s, 'seller agent');
   if (payerIsAgent) {
     push('payer_registered', st(p, 1) === 'ok', `Payer agent ${p?.token_id ?? declared} exists on the CIS-8004 registry ${REGISTRY} at finalized block ${String(pr?.block_hash ?? '?').slice(0, 12)}…`);
@@ -71,7 +82,8 @@ export async function registryGate({ payer, payer_agent = null, payable, name = 
   const failed = ORDER.map((id) => checks.find((c) => c.id === id)).filter((c) => c && !c.ok);
   // A finalized read that did not complete (node busy) or a registry MCP answer that never arrived is "unavailable", not a verdict.
   const busy = (r) => !!r && (r.error || r.upstream_error || (r.token_id != null && st(r, 1) === 'not_run'));
-  const upstream = [busy(p) && 'payer read', busy(s) && 'seller read', pv?.error && pv.error !== 'no name to check' && pv.error !== 'no payable' && 'payee check', !payable && 'payable read'].filter(Boolean);
+  const walletUnread = !!pr && !pr.agent_wallet;
+  const upstream = [busy(p) && 'payer read', walletUnread && 'payer agentWallet read', busy(s) && 'seller read', pv?.error && pv.error !== 'no name to check' && pv.error !== 'no payable' && 'payee check', !payable && 'payable read'].filter(Boolean);
   // A registry answer that never arrived is a refusal too (retryable), never an approval.
   const hardFail = failed.some((c) => (c.id === 'payer_active' && pr?.status && pr.status !== 'Active') || (c.id === 'payee_match' && pv?.verdict && pv.verdict !== 'MATCH') || (c.id === 'payer_wallet' && pr?.agent_wallet && pr.agent_wallet !== payer) || (c.id === 'payer_badge' && pr?.badge_valid === false) || (c.id === 'seller_badge' && sr?.badge_valid === false));
   const code = failed.length ? (upstream.length && !hardFail ? 'registry_unavailable' : CODE[failed[0].id]) : null;

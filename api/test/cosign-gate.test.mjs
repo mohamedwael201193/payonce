@@ -29,6 +29,8 @@ test('a revoked payer agent is refused', async () => {
 test('a stale card, a foreign agentWallet or a non-Match payee is refused', async () => {
   assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({ checks: [{ n: 1, status: 'ok' }, { n: 2, status: 'ok' }, { n: 3, status: 'fail' }] }) })).code, 'agent_card_stale');
   assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({ agent_wallet: SELLER }) })).code, 'agent_wallet_mismatch');
+  assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({ agent_wallet: null }), walletOf: async () => PAYER })).ok, true);
+  assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({ agent_wallet: null }), walletOf: async () => null })).code, 'registry_unavailable');
   assert.equal((await registryGate({ payer: PAYER, payable, vop: { ...vop, check: async () => ({ verdict: 'CLOSE_MATCH', payable: false }) }, badge: badgeOf() })).code, 'payee_not_match');
   assert.equal((await registryGate({ payer: PAYER, payable, vop, badge: badgeOf({}, { badge_valid: false }) })).code, 'seller_badge_invalid');
 });
