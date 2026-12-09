@@ -63,3 +63,4 @@ export async function payeeCard(account, { api = DEFAULT_API, ...opts } = {}) {
 }
 
 export { protect, PaymentRefused, NETWORKS } from './protect.mjs';
+export { guard, PayeeRefused } from './guard.mjs';

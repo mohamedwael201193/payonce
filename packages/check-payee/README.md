@@ -6,6 +6,30 @@ Zero dependencies. It never signs and never pays.
 > Install: `npx payonce-check-payee …` or `npm i payonce-check-payee`. MCP: `npx -y payonce-mcp`.
 > Concordium **testnet**. The zero-knowledge name proof is checked by a keyless verifier anyone can re-run. A company Match uses a business identity (testnet: Test IDP (Business)).
 
+## One line before any payment: `guard()` and `protect(fn, {payee, name})`
+
+```js
+import { guard, protect } from 'payonce-check-payee';
+
+await guard(account, 'Acme ApS');                         // runs the live payee check; throws PayeeRefused unless Match
+await pay(account, amount);                               // only reached after a Match
+
+const safePay = protect(pay, { payee: account, name: 'Acme ApS' });   // the same gate around any payment function
+await safePay(account, amount);
+
+// Close match: only with explicit human approval
+await guard(account, 'Acme ApS', { approve: async (r) => askPerson(r.reasons) });   // or { approve: true }
+```
+
+| Live result | `guard` does |
+|---|---|
+| Match | returns, your payment code runs |
+| Close match | throws `PayeeRefused`, unless `approve` is `true` or resolves `true` |
+| No match | throws `PayeeRefused` |
+| Verification not possible | throws `PayeeRefused` (also on a timeout or any error) |
+
+The payment function is never called when `guard` throws; `error.paid` is `false` and `error.result` holds the check. Options: `network` (`testnet` default, or `mainnet`), `country`, `api`. From 0.4.0.
+
 ## One line in front of any x402 client: `protect()`
 
 ```js

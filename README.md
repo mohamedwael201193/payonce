@@ -200,7 +200,7 @@ npx payonce-check-payee --network mainnet <account> "<name>"
 | Mainnet history anchor | PVOHR1 root **20** read back from agent #5729 on `<10082,0>`: **matches** | [`0da803c3…`](https://ccdexplorer.io/mainnet/transaction/0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f) · [/api/history?network=mainnet](https://payonce-api-n98a.onrender.com/api/history?network=mainnet) |
 | x402 paid checks sold on chain | **13** sales at 0.01 CCD · conformance 15/15 and 15/15 on both paid routes | [/api/x402/sales](https://payonce-api-n98a.onrender.com/api/x402/sales) · [/api/x402/compliance](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
 | Hosted MCP tools | **15** read-only tools | `https://payonce-api-n98a.onrender.com/mcp` |
-| npm packages | payonce-pq-verify **0.6.4** · payonce-mcp **0.3.0** · payonce-check-payee **0.3.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
+| npm packages | payonce-pq-verify **0.6.4** · payonce-mcp **0.3.0** · payonce-check-payee **0.4.0** | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
 | Registry census (agents that meet a payee check's preconditions) | testnet **11** of 2,118 agents · mainnet registry **5,919** agents read live | [/app/proof/census](https://payonce-tau.vercel.app/app/proof/census) · 9 Dec 2026, 13:35 UTC |
 | Fee sponsor separate from sellers and payer | **yes** (dedicated sponsor `3Fue7Dp3…`) | [/api/sponsor](https://payonce-api-n98a.onrender.com/api/sponsor) |
 | Official badges of the four service agents | 1476 ✓ 1506 ✓ 1488 ✓ 1554 ✓ | [/api/status](https://payonce-api-n98a.onrender.com/api/status) |

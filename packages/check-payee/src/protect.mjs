@@ -13,6 +13,7 @@
 //   payee       check_payee: the name you meant to pay is the proven name behind the payTo (MATCH only)
 // Fail-closed: any failed check, timeout or error throws PaymentRefused with checks[]; the client is never called.
 import { checkPayee, CheckPayeeError, DEFAULT_API } from './index.mjs';
+import { protectFn } from './guard.mjs';
 
 export const NETWORKS = Object.freeze({ testnet: 'ccd:4221332d34e1694168c2a0c0b3fd0f27', mainnet: 'ccd:9dd9ca4d19e9393877d2c44b70f89acb' });
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/;
@@ -39,6 +40,8 @@ function readRequirements(res, bodyText) {
  * @param {(v:object)=>void} [o.onVerdict]        called with { url, pay_to, amount, checks } before paying
  */
 export function protect(x402Client, o = {}) {
+  // protect(fn, { payee, name }): the generic payee gate around any payment function (see guard.mjs)
+  if (o.payee && typeof x402Client === 'function') return protectFn(x402Client, o);
   const pay = typeof x402Client === 'function' ? x402Client : x402Client?.fetch?.bind(x402Client);
   if (typeof pay !== 'function') throw new TypeError('protect: pass a fetch-like x402 client (function or { fetch })');
   if (!NETWORKS[o.network]) throw new TypeError('protect: network is required: "testnet" or "mainnet"');

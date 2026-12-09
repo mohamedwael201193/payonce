@@ -1,12 +1,13 @@
 {
   "name": "payonce-check-payee",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Verification of Payee for AI agents on Concordium: check who an account really is before an agent pays it. One line: npx payonce-check-payee <account> \"<name>\". MATCH / CLOSE_MATCH / NO_MATCH / UNVERIFIED, plus a free probe of any x402 seller's payTo. Zero dependencies.",
   "type": "module",
   "main": "src/index.mjs",
   "exports": {
     ".": "./src/index.mjs",
-    "./protect": "./src/protect.mjs"
+    "./protect": "./src/protect.mjs",
+    "./guard": "./src/guard.mjs"
   },
   "bin": {
     "payonce-check-payee": "bin/cli.mjs",
