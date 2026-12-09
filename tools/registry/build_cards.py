@@ -26,7 +26,7 @@ BOOK = 'PayOnce payable book payable_registry_v3 at <13172,0> (testnet; a 90-sec
 HONEST = 'Testnet only, no real-world value. Payee names on testnet are self-asserted mock identities; PayOnce labels its own stand-ins as such.'
 INSTALL = (
     'Install: `npx payonce-check-payee <account> --name "Acme ApS"` '
-    '(exit 0 match, 1 no match, 2 close match, 3 not possible); '
+    '(exit 0 Match, 2 Close match, 3 No match, 4 Not possible); '
     '`npx -y payonce-mcp` or `claude mcp add --transport http payonce https://payonce-api-n98a.onrender.com/mcp`. '
     'Packages: payonce-check-payee@0.1.2 and payonce-mcp@0.1.2. '
     'Official MCP Registry: io.github.mohamedwael201193/payonce-check-payee 0.1.2.'

@@ -99,7 +99,9 @@ describe('landing', () => {
 
   it('uses no banned claim and no emoji in visible text', () => {
     const { container } = mount()
-    const text = (container.textContent ?? '') + faqItems(SNAPSHOT).map((f) => f.q + f.a).join(' ')
+    const copy = container.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('[data-testid="network-switch"]').forEach((el) => el.remove())
+    const text = (copy.textContent ?? '') + faqItems(SNAPSHOT).map((f) => f.q + f.a).join(' ')
     for (const { word } of BANNED_WORDS) expect(text.toLowerCase()).not.toContain(word.toLowerCase())
     for (const w of ['unleash', 'seamless', 'effortless', 'revolutionize', 'supercharge', 'cutting-edge', 'trusted by'])
       expect(text.toLowerCase()).not.toContain(w)

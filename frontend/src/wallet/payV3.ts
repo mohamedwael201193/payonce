@@ -41,11 +41,17 @@ export class ChainRefused extends Error {
   }
 }
 
+/** The wallet is on another Concordium network than this payment: refused before anything is signed. */
+export class WrongNetwork extends Error {
+  constructor() { super('Your wallet is on another Concordium network. This payment runs on Testnet: switch the wallet to Testnet in its network settings, then pay. Nothing was signed and nothing moved.') ; this.name = 'WrongNetwork' }
+}
+
 export interface PayLegs { ack?: string; pay?: string }
 type Stage = 'ack' | 'ack-wait' | 'pay' | 'pay-wait'
 
 /** Sponsored call: prepare -> wallet -> finality. Throws ChainRefused on a reject. */
 async function sponsored(session: WalletSession, payer: string, entrypoint: string, parameter: string, amountMicro?: string): Promise<string> {
+  if (session.chainOk === false) throw new WrongNetwork()
   if (!session.sendSponsored) throw new WalletTooOld()
   const prep = await dashApi.prepare(payer, entrypoint, parameter, amountMicro)
   return session.sendSponsored(prep.transaction, prep.schema)

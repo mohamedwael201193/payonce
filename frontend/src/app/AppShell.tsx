@@ -17,6 +17,11 @@ import './app.css'
 import { SECTIONS, sectionFor } from '../nav/sections'
 import { SubTabs } from '../nav/SubTabs'
 import './shell.css'
+import { useQuery } from '@tanstack/react-query'
+import { Globe2, Fingerprint, Anchor, BadgeCheck } from 'lucide-react'
+import { NetworkSwitch } from '../net/NetworkSwitch'
+import { MainnetGate } from '../net/MainnetGate'
+import { isMainnetRoute, useNetwork } from '../net/network'
 
 function PageFallback() {
   return (
@@ -52,7 +57,7 @@ export const TITLES: [RegExp, string][] = [
 ]
 
 /** Routes whose page renders its own h1: the shell does not add a second one. */
-const OWN_H1 = /^\/app\/(proof\/(vault|quantum|ledger|agent|break|judges|age|census)|guide|pay$|get-paid$|get-paid\/sell|agents$|receipt\/)/
+const OWN_H1 = /^\/app\/(mainnet|proof\/(vault|quantum|ledger|agent|break|judges|age|census)|guide|pay$|get-paid$|get-paid\/sell|agents$|receipt\/)/
 
 export function titleFor(pathname: string): string {
   return TITLES.find(([re]) => re.test(pathname))?.[1] ?? 'PayOnce'
@@ -70,7 +75,43 @@ function useDebouncedTrouble(bad: boolean, key: string): boolean {
   return shown
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
+function MainnetStatus() {
+  const q = useQuery({
+    queryKey: ['mainnet'],
+    queryFn: async () => { const r = await fetch(`${API_BASE}/api/mainnet`, { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() },
+    staleTime: 60_000, refetchInterval: 120_000,
+  })
+  const h = (q.data as { mainnet_block?: { latest_height?: number | null } } | undefined)?.mainnet_block?.latest_height
+  const tone = q.isError ? 'slow' : 'live'
+  const text = h ? 'live' : q.isError ? 'retrying' : 'checking'
+  return (
+    <span className={`sx-net is-${tone}`} title={h ? `Concordium mainnet: block ${h.toLocaleString('en-US')} read through the API` : 'Reading Concordium mainnet'} data-testid="side-net" data-tone={tone} data-network="mainnet">
+      Concordium mainnet <i aria-hidden /> <b>{text}</b>
+    </span>
+  )
+}
+
+const MAINNET_NAV = [
+  { id: 'mn-top', label: 'Mainnet home', icon: Globe2 },
+  { id: 'mn-live', label: 'Check a payee', icon: Fingerprint },
+  { id: 'mn-anchor', label: 'History anchor', icon: Anchor },
+  { id: 'mn-agent', label: 'Mainnet agent', icon: BadgeCheck },
+] as const
+
+function jumpTo(id: string) {
+  window.setTimeout(() => {
+    const el = id === 'mn-top' ? document.getElementById('main') : document.getElementById(id)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, 60)
+}
+
 function NetStatus() {
+  const net = useNetwork()
+  return net === 'mainnet' ? <MainnetStatus /> : <TestnetStatus />
+}
+
+function TestnetStatus() {
   const s = useStatus()
   const node = s.data?.checks.find((c) => c.id === 'testnet_node')
   const bad = s.isError || (!!s.data && (!s.data.ok || s.data.degraded || (!!node && !node.ok)))
@@ -94,6 +135,7 @@ function NetStatus() {
 function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; mobile?: boolean }) {
   const { pathname } = useLocation()
   const here = sectionFor(pathname)
+  const net = useNetwork()
   const reset = () => {
     resetDemoStorage()
     onNavigate?.()
@@ -105,7 +147,23 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
         <LogoMark size={28} />
         <span>PayOnce</span>
       </Link>
+      <div className="sx-netswitch" style={{ padding: '4px 12px 12px' }}><NetworkSwitch /></div>
       <nav className="sx-nav" aria-label="App">
+        {net === 'mainnet' ? (
+          <ul data-testid="mainnet-nav">
+            {MAINNET_NAV.map((n) => {
+              const on = n.id === 'mn-top' && isMainnetRoute(pathname)
+              return (
+                <li key={n.id}>
+                  <Link to="/app/mainnet?network=mainnet" className={`sx-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} onClick={() => { onNavigate?.(); jumpTo(n.id) }} data-section={n.id}>
+                    <n.icon size={18} strokeWidth={1.9} aria-hidden />
+                    <span>{n.label}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
         <ul>
           {SECTIONS.map((n) => {
             const on = here?.id === n.id
@@ -119,6 +177,7 @@ function SidebarBody({ onNavigate, mobile = false }: { onNavigate?: () => void; 
             )
           })}
         </ul>
+        )}
       </nav>
       <div className="sx-foot">
         <SideWallet onNavigate={onNavigate} />
@@ -156,7 +215,9 @@ function AppShellInner() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
-  const title = titleFor(pathname)
+  const net = useNetwork()
+  const gated = net === 'mainnet' && !isMainnetRoute(pathname)
+  const title = net === 'mainnet' && isMainnetRoute(pathname) ? 'Mainnet' : titleFor(pathname)
   return (
     <MotionConfig reducedMotion="user">
       <div className="po-app sx" data-testid="app-shell">
@@ -171,6 +232,7 @@ function AppShellInner() {
           </button>
           <Link to="/app" className="sx-brand sx-brand--m"><LogoMark size={24} /><span>PayOnce</span></Link>
           <span className="sx-mbar__title">{title}</span>
+          <NetworkSwitch compact />
         </header>
         {open ? (
           <div className="sx-drawer-wrap" role="dialog" aria-modal="true" aria-label="Menu">
@@ -182,17 +244,17 @@ function AppShellInner() {
           </div>
         ) : null}
         <div className="sx-content">
-          {OWN_H1.test(pathname) ? null : <header className="sx-head">
+          {OWN_H1.test(pathname) || gated ? null : <header className="sx-head">
               <h1 className="sx-head__title">{title}</h1>
             </header>}
-          <div className="sx-tabs"><SubTabs /></div>
+          {net === 'mainnet' ? null : <div className="sx-tabs"><SubTabs /></div>}
           <main id="main" className="sx-main">
             <Suspense fallback={<PageFallback />}>
-              <Outlet />
+              {gated ? <MainnetGate /> : <Outlet />}
             </Suspense>
           </main>
         </div>
-        <nav className="sx-bnav" aria-label="Main pages">
+        {net === 'mainnet' ? null : <nav className="sx-bnav" aria-label="Main pages">
           {SECTIONS.map((n) => {
             const on = sectionFor(pathname)?.id === n.id
             return (
@@ -202,7 +264,7 @@ function AppShellInner() {
               </Link>
             )
           })}
-        </nav>
+        </nav>}
       </div>
     </MotionConfig>
   )

@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../app/hooks'
 import './dash.css'
 import './mainnet.css'
+import '../net/network.css'
 
 const API = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{50}$/
@@ -45,6 +46,34 @@ async function getJson<T>(path: string): Promise<T> {
 
 function TxLink({ tx }: { tx: string }) {
   return <a href={`https://ccdexplorer.io/mainnet/transaction/${tx}`} target="_blank" rel="noreferrer"><code>{short(tx, 8)}</code></a>
+}
+
+type Anchor = { root: number; tree_size: number; merkle_root: string; statement_sha256: string; tx: string; block_height: number; at: string; key: string; contract: string; token_id: number; links: { ccdscan: string; explorer: string } }
+type MainnetHistory = { anchors: Anchor[]; live: { value_text?: string | null; matches_latest_anchor?: boolean; error?: string } | null; verify: { cli: string; mcp: string } }
+
+function HistoryAnchor() {
+  const q = useQuery({ queryKey: ['mainnet-history'], queryFn: () => getJson<MainnetHistory>('/api/history?network=mainnet'), staleTime: 60_000 })
+  const h = q.data
+  const a = h?.anchors?.[0]
+  return (
+    <section className="ds-card mn-card" aria-labelledby="mn-anchor" id="mn-anchor-card">
+      <h2 className="ds-h2" id="mn-anchor">Payment history anchored on mainnet</h2>
+      <p className="ds-note">Every PayOnce payment record is post-quantum signed (ML-DSA-65 and SLH-DSA) and folded into an RFC 6962 history tree. The tree root is written into PayOnce’s own entry on the official mainnet Agent Registry, so anyone can read it back from Concordium mainnet.</p>
+      {q.isLoading ? <p role="status">Reading the mainnet registry…</p> : null}
+      {q.isError ? <p role="alert">Reading the mainnet registry again. <button className="ds-link-btn" onClick={() => void q.refetch()}>Try again</button></p> : null}
+      {a ? (
+        <dl className="mn-kv" data-testid="mainnet-anchor">
+          <dt>History root</dt><dd>#{a.root} · {a.tree_size.toLocaleString('en-US')} records</dd>
+          <dt>Merkle root</dt><dd><code>{short(a.merkle_root, 16)}</code></dd>
+          <dt>Signed statement</dt><dd><code>sha256 {short(a.statement_sha256, 16)}</code></dd>
+          <dt>Mainnet transaction</dt><dd><a href={a.links.explorer} target="_blank" rel="noreferrer"><code>{short(a.tx, 8)}</code></a> · <a href={a.links.ccdscan} target="_blank" rel="noreferrer">CCDScan</a> · block {a.block_height.toLocaleString('en-US')} · {utcStamp(a.at)}</dd>
+          <dt>Where</dt><dd><code>{a.contract}</code> agent #{a.token_id}, key <code>{a.key}</code> (CIS-8004 setMetadata, fee sponsored by the registry)</dd>
+          <dt>Read back now</dt><dd data-testid="mainnet-anchor-live">{h?.live?.matches_latest_anchor ? <><span className="mn-ok" aria-hidden>✓ </span><b>matches</b> the value on mainnet</> : h?.live?.error ? 'reading the registry again in a moment' : '–'}</dd>
+          <dt>Check it yourself</dt><dd><code>{h?.verify.cli}</code></dd>
+        </dl>
+      ) : null}
+    </section>
+  )
 }
 
 function LiveCheck() {
@@ -117,11 +146,12 @@ export function MainnetPage() {
   const d = q.data
   const a = d?.payonce_agent
   return (
-    <div className="ds ds--page mn" data-testid="mainnet">
+    <div className="ds ds--page mn" data-testid="mainnet" id="mn-top">
       <header className="ds-hero ds-hero--slim">
         <p className="ds-crumb"><Link to="/app">PayOnce</Link> · Mainnet</p>
         <h1 className="ds-h1">PayOnce on Concordium mainnet</h1>
-        <p className="ds-lead">The official mainnet Agent Registry, the PayOnce mainnet agent and live mainnet payee checks, read straight from the chain.</p>
+        <p className="ds-lead">The official mainnet Agent Registry, the PayOnce mainnet agent, live mainnet payee checks and the payment history anchored on mainnet, read straight from the chain.</p>
+        <p style={{ marginTop: 10 }}><span className="nw-badge" data-testid="mainnet-badge"><i aria-hidden />Concordium mainnet</span></p>
       </header>
       <div className="ds-body ds-body--stack">
         {q.isLoading ? <section className="ds-card"><p role="status">Reading Concordium mainnet…</p></section> : null}
@@ -163,6 +193,8 @@ export function MainnetPage() {
             </section>
 
             <LiveCheck />
+
+            <HistoryAnchor />
 
             <section className="ds-card mn-card" aria-labelledby="mn-pilot">
               <h2 className="ds-h2" id="mn-pilot">Pilot: {d.pilot.name}</h2>

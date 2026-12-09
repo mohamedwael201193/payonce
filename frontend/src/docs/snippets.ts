@@ -4,7 +4,7 @@ import { DEVMO } from './data'
 export const API_URL = 'https://payonce-api-n98a.onrender.com'
 
 export const CHECK_PAYEE = [
-  { label: 'CLI', code: `# exit 0 match, 1 no match, 2 close match, 3 not possible\nnpx payonce-check-payee ${DEVMO} --name "devmo"` },
+  { label: 'CLI', code: `# exit 0 Match, 2 Close match, 3 No match, 4 Not possible\nnpx payonce-check-payee ${DEVMO} "devmo"` },
   { label: 'JS', code: `import { checkPayee } from 'payonce-check-payee'\n\nconst v = await checkPayee({ payee: '${DEVMO}', name: 'devmo' })\nif (v.verdict !== 'MATCH') throw new Error(v.reasons[0])   // MATCH, CLOSE_MATCH, NO_MATCH, UNVERIFIED` },
   { label: 'HTTP', code: `curl -s "${API_URL}/api/check-payee?payee=${DEVMO}&legal_name=devmo"\n\n# preview before you pay: verdict + node dry runs, nothing signed or sent\ncurl -s "${API_URL}/api/vop/preview?payee=${DEVMO}&name=devmo"` },
   { label: 'MCP config', code: `// .cursor/mcp.json or claude_desktop_config.json\n{ "mcpServers": { "payonce": { "command": "npx", "args": ["-y", "payonce-mcp"] } } }\n\n# or the hosted server (Claude Code)\nclaude mcp add --transport http payonce ${API_URL}/mcp` },

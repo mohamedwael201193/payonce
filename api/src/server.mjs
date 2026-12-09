@@ -7,6 +7,7 @@
 // an .env value. Signers load lazily, in-process only, on the first send
 // (POST /api/payables, POST /payables/:id/pay, live attacks); every
 // read-only endpoint works without them.
+import { networkRoutes, routeMainnet } from './network.mjs';
 import { proofRoutes, chainEvidence } from './proof-routes.mjs';
 import { x402, X402_SELLERS } from './vop-routes.mjs';
 import { sendRegisterData } from './vop-anchor-wiring.mjs';
@@ -2223,6 +2224,7 @@ const routes = [
   ...openRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...vopRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
   ...cpqrRoutes({ sendJson, apiError, readBody, clientIp, hitWindow }),
+  ...networkRoutes({ sendJson }),
   ...historyRoutes({ sendJson, apiError }),
   ...cosignRoutes({ sendJson, apiError, readBody, resolveRef: cosignRef }),
   ...integrationRoutes({ sendJson, apiError, clientIp, hitWindow }),
@@ -2270,6 +2272,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return res.writeHead(204).end();
   try {
     const url = new URL(req.url, 'http://127.0.0.1');
+    if (await routeMainnet(req, url, { sendJson }, res)) return;
     for (const [method, pattern, handler] of routes) {
       if (req.method !== method) continue;
       const m = url.pathname.match(pattern);

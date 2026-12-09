@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { EASE_INOUT } from './bits'
 import { goTo } from './scroll'
 import './frontdoor.css'
+import { NetworkSwitch } from '../net/NetworkSwitch'
+import { useNetwork } from '../net/network'
 
 /** Top links. A `/#id` link scrolls in place on the landing and opens the landing elsewhere. `wide` links show from 1500 px up and always in the menu. */
 export const NAV_LINKS: readonly [string, string, ('wide' | undefined)?][] = [
@@ -43,6 +45,8 @@ export function Nav({ solid = false }: { solid?: boolean }) {
   const [open, setOpen] = useState(false)
   useMotionValueEvent(scrollY, 'change', (y) => setPill(!solid && y > 40))
   const close = () => setOpen(false)
+  const net = useNetwork()
+  const appHref = net === 'mainnet' ? '/app/mainnet?network=mainnet' : '/app'
 
   return (
     <>
@@ -61,13 +65,14 @@ export function Nav({ solid = false }: { solid?: boolean }) {
           ))}
         </nav>
         <div className="po-nav__end">
+          <NetworkSwitch compact />
           <a href="/llms.txt" className="po-nav__judges po-nav__agents" data-testid="nav-agents">For agents</a>
           <Link to="/for-judges" className="po-nav__judges po-nav__judges--end" data-testid="nav-judges">
             <i aria-hidden />
             For judges
           </Link>
           <Link to="/try" className="po-btn po-btn--ghost po-btn--sm po-nav__try" data-testid="nav-try">Try it</Link>
-          <Link to="/app" className="po-btn po-btn--solid po-btn--sm po-nav__app">
+          <Link to={appHref} className="po-btn po-btn--solid po-btn--sm po-nav__app">
             Open the app
           </Link>
           <button
@@ -100,7 +105,8 @@ export function Nav({ solid = false }: { solid?: boolean }) {
             ))}
             <Link to="/for-judges" onClick={close}>For judges</Link>
             <a href="/llms.txt" onClick={close} data-testid="nav-agents-sheet">For agents</a>
-            <Link to="/app" onClick={close}>Open the app</Link>
+            <div onClick={(e) => e.stopPropagation()}><NetworkSwitch /></div>
+            <Link to={appHref} onClick={close}>Open the app</Link>
             <Link to="/try" className="po-btn po-btn--solid" onClick={close}>
               Try without wallet
             </Link>

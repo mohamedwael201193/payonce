@@ -365,7 +365,10 @@ describe('copy bans on every app route', () => {
       renderAt(r)
       await screen.findAllByRole('heading')
       await new Promise((res) => setTimeout(res, 300))
-      const text = document.body.textContent ?? ''
+      // The Testnet | Mainnet switch names both networks by design; the page copy itself must not.
+      const body = document.body.cloneNode(true) as HTMLElement
+      body.querySelectorAll('[data-testid="network-switch"]').forEach((el) => el.remove())
+      const text = body.textContent ?? ''
       for (const b of BANNED_WORDS) {
         expect(text.toLowerCase(), `banned: ${b.word}`).not.toContain(b.word.toLowerCase())
       }

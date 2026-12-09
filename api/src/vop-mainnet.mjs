@@ -102,9 +102,9 @@ export function createMainnetCheck(deps = {}) {
       result.checks.push({ id: 'credential_validity', ok: account.credentials.length > 0 && expired.length === 0, detail: account.credentials.some((c) => c.validTo) ? `credential valid to ${account.credentials.map((c) => c.validTo).filter(Boolean).join(', ')}${expired.length ? ' (EXPIRED)' : ''}` : 'validity not readable from the explorer fallback' });
       if (expired.length) result.reasons.push('An identity credential on this account has expired; an expired identity cannot stand behind a payee.');
     }
-    result.checks.push({ id: 'payee_book', ok: false, detail: 'mainnet identity read; payee binding runs on the v3 payee book (testnet <13172,0>, the same source-verified module deploys to mainnet)' });
+    result.checks.push({ id: 'payee_book', ok: false, detail: 'mainnet identity read; the payee-signed name binding is the PayOnce v3 payee book entry for this network' });
     result.payable = false;
-    result.reasons.push('Mainnet mode is identity-only: a business identity proves a company stands behind the account, not which company. A MATCH needs a payee-signed name binding (testnet v3) or a zero-knowledge name proof.');
+    result.reasons.push('Mainnet mode is identity-only: a business identity proves a company stands behind the account, not which company. A MATCH needs a payee-signed name binding in a PayOnce payee book or a zero-knowledge name proof.');
     const idps = [...new Set(account.credentials.map((c) => c.idp))];
     const subject = {
       network: 'Mainnet', mode: 'identity_only', source: account.source, node_error: nodeError, payee, invoice_name: legalName,
