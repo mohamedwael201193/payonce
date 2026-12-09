@@ -59,7 +59,7 @@ export async function checkCosign({ api, ref = null, pin = COSIGN_PIN, fetchImpl
     // The first signed root whose tree covers the approval's ledger seq.
     let rootN = null;
     try { const l = await (await fetchImpl(`${api}/api/history/roots`, { signal: AbortSignal.timeout(30_000) })).json(); const cover = (l.roots ?? []).filter((x) => Number(x.tree_size) >= Number(seq)).sort((a, b) => a.n - b.n)[0]; rootN = cover ? String(cover.n) : null; } catch { rootN = null; }
-    if (!rootN) row(false, `No signed history root covers ledger seq ${seq} yet (a root is cut after each PQ-signed payment record, at most one per minute)`, ['sha256'], 'pending root');
+    if (!rootN) row(!!lr && entryHash(lr.seq, lr.prev, lr.entry) === lr.hash, `Ledger seq ${seq} is newer than the latest signed root: the next root covers it (cut within a minute); re-run to see its inclusion`, ['sha256'], 'pending root');
     else hist = await checkHistory({ api, root: rootN, record: String(seq), fetchImpl }).catch((e) => ({ ok: false, rows: [{ ok: false, label: `History inclusion: ${String(e?.message ?? e).slice(0, 120)}`, rests_on: ['sha256'], detail: '' }] }));
     for (const h of hist?.rows ?? []) rows.push({ ...h, label: `history: ${h.label}` });
   }

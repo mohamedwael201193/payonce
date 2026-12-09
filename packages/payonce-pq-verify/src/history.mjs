@@ -109,8 +109,9 @@ export async function checkHistory({ api, root: rootArg = null, record = null, f
       // --latest: the newest post-quantum signed payment record overall. Inside the root -> its inclusion is checked;
       // issued after the root -> reported as "pending root" (a root is cut after each PQ-signed payment record, at most one per minute).
       const newest = [...(rc?.items ?? [])].filter((i) => i && i.tx).sort((a, b) => Number(b.seq) - Number(a.seq))[0];
-      if (newest && Number(newest.seq) <= Number(full.tree_size)) id = newest.tx;
-      else if (newest) {
+      if (newest && Number(newest.seq) <= Number(full.tree_size)) { id = newest.tx; row(true, `Newest PQ-signed record (seq ${newest.seq}) is covered by root ${pick} (seq 1-${full.tree_size})`, ['sha256'], newest.tx.slice(0, 16)); }
+      else if (!newest) row(true, `No PQ-signed record yet: root ${pick} covers seq 1-${full.tree_size}`, ['sha256']);
+      else {
         pending = { seq: Number(newest.seq), tx: newest.tx };
         row(true, `Newest PQ-signed record (seq ${newest.seq}) is pending root: root ${pick} covers seq 1-${full.tree_size}; a root is cut after each PQ-signed payment record, at most one per minute`, ['sha256'], newest.tx.slice(0, 16));
       }

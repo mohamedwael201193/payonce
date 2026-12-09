@@ -1,6 +1,6 @@
 {
   "name": "payonce-pq-verify",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "PayOnce post-quantum toolkit for Concordium. CPQR-1 (Concordium PQ Release): sign and verify hash-based post-quantum (WOTS+/SHA-256, Merkle) release authorizations for the concordium_pq_vault contract, plus verification of PayOnce PQ Bridge attestations (ML-DSA-65 + SLH-DSA). CLI + stdio MCP. Reference implementation by PayOnce, built by devmo. Chain-only re-runs: demo (payments re-derive to their anchored PCR1 receipts), attacks (anchored attack set re-run on a node, with a badge-only baseline per row) and reconcile.",
   "type": "module",
   "main": "src/index.mjs",

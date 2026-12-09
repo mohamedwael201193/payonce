@@ -9,6 +9,11 @@ All cryptography runs on your machine, so you don't have to trust PayOnce's serv
 - Agent-side enforcement: an agent can refuse to pay a payee that has no valid PQ attestation.
 
 
+## 0.6.4
+
+- `all` and `cosign` check the newest co-signer approval that a signed history root already covers, so a run never races the next root; an approval newer than the latest root reports that the next root covers it.
+- `history --latest` always prints the same number of checks (the newest record is reported whether it is inside the root or pending).
+
 ## 0.6.3
 
 - `payonce-pq-verify cosign [payable_id|seller:payable_id|pay_ccd tx]`: verifies a PVOCS1 co-signer approval. It checks the Ed25519 co-signature against the pinned co-signer key, the CIS-8004 registry reads recorded inside the signed approval (payer agent Active at a finalized block, badge valid, card hash equal to the on-chain hash, agentWallet is the paying account; seller agent Active with a valid badge; payee verdict Match), the approval's PQ ledger entry (`cosign_approval`) and its RFC 6962 inclusion in a signed, anchored history root. `all` adds it for the newest approval. The root checked is the first signed root whose tree covers the approval's ledger seq. Live example: `npx payonce-pq-verify cosign a1900d7197936860bfb79736393193925256f665d2ced22578e550f4e6a3525e` (27/27). Library: `import { checkCosign } from 'payonce-pq-verify/cosign'`.
