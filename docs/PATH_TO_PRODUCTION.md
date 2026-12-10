@@ -47,9 +47,11 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 2. **Identity.** Business payees prove `legalName` and `legalCountry` with a business identity provider (mainnet provider 3). The keyless verifier re-checks the presentation; the payee's binding commits to the proof hash.
 3. **Agents.** Register the buyer and seller agents on the mainnet CIS-8004 registry `<10082,0>`, pin their cards, and confirm the Concordium badge check returns `badge_valid: true`.
 4. **Tokens.** Move the PLT rail from EUDemo to a euro PLT on mainnet. Protocol-Level Locks hold PLTs, so the PLL step uses the same token.
-5. **Fees.** Sponsored transactions: PayOnce's sponsor co-signs the buyer's payment, so the buyer pays only the invoice amount.
+5. **Fees.** Sponsored transactions: PayOnce's sponsor co-signs the buyer's payment, so the buyer pays only the invoice amount. This runs on testnet today, where two accounts sponsor in practice ([MAINNET.md §5](MAINNET.md)); on mainnet it is still to do, because the one mainnet test payment was paid by the paying account.
 6. **Records.** Verdict ledger heads (registerData `PVOH1`), PQ records (PVOPQ2) and consent anchors (V&A VRA/VAA) use registerData, which works the same on mainnet.
 7. **Operations.** Persistent Postgres store, status monitor every 6 h ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml)), public verification ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/public-verification.yml)), key separation per role.
+
+What each of these steps costs, measured from finalized transactions, and which account pays it today: [MAINNET.md §4 to §8](MAINNET.md). One pay-once cycle on the mainnet book is 86.546638 CCD, about €0.172, over four transactions.
 
 ## 4a. Mainnet today (read path live) and the mainnet agent
 
