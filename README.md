@@ -25,6 +25,11 @@
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=7JB2w22SLhY"><b>▶ Short demo (1:43)</b></a><br>
+  <a href="https://www.youtube.com/watch?v=gTZ400Lj4t8"><b>Full walkthrough (3:32)</b></a>
+</p>
+
+<p align="center">
   <a href="https://payonce-tau.vercel.app">Site</a> ·
   <a href="https://payonce-tau.vercel.app/app">App</a> ·
   <a href="https://payonce-tau.vercel.app/docs">Docs</a> ·
