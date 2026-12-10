@@ -8,6 +8,8 @@
 
 **Every decision leaves a post-quantum signed record** (ML-DSA-65 + SLH-DSA, NIST FIPS 204/205), in step with Concordium's PQC roadmap. The signatures keep the proof of each payment decision verifiable for years: PayOnce signs the evidence (records, roots, keys) while Concordium's account layer stays Concordium's, and Concordium's PQC Attestation Layer (January 2027) is the second witness PayOnce is built to take.
 
+**Concordium ID zero-knowledge proofs on every identity step:** payees prove their legal name (`legalName`) and country (`legalCountry`) from their own business identity through Verify and Access; visitors prove 18+ with `AttributeInRange` on their date of birth, and EU nationality with `AttributeInSet` over the EU-27 set, without revealing the date of birth or the nationality. Every request (VRA) and audit record (VAA) is anchored on chain ([section 3](#3-concordium-id-zero-knowledge-proofs-on-every-identity-step)).
+
 | Proof | Open it |
 | --- | --- |
 | ▶ **Try it: no wallet, seconds** | [payonce-tau.vercel.app/try](https://payonce-tau.vercel.app/try) |
@@ -16,6 +18,8 @@
 | ⛔ **Impostor refused** (testnet, `PayeeNotMature`, -29) | [`6bfe195c…`](https://ccdexplorer.io/testnet/transaction/6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced) |
 | 🔁 **Second payment refused on-chain** (testnet, `WrongStatus`, -5) | [`d91e7611…`](https://ccdexplorer.io/testnet/transaction/d91e7611d894d88092d600e97c83e3c9c08cc9d94a8ca0e423348b92f9ccb021) |
 | 🟧 **Mainnet: a payment from a separate account** | [`d6055022…`](https://ccdexplorer.io/mainnet/transaction/d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3) on book [`<10115,0>`](https://ccdexplorer.io/mainnet/instance/10115/0), agent #5729 Active |
+| 🪪 **Zero-knowledge identity proofs (Concordium ID, Verify and Access)** | 18+ age proof, `AttributeInRange` on `dob`: VRA [`e6aef7b7…`](https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e) · VAA [`d09eba87…`](https://ccdexplorer.io/testnet/transaction/d09eba87bcd7ff8a1f1ad8ac7e1d40eb53fa4ab0c008b2c4b000d161e13145a2) · 18+ and EU-27 nationality, `AttributeInSet`: VRA [`066618a0…`](https://ccdexplorer.io/testnet/transaction/066618a0f8be6a8d869a921305caa67430a4e3d2c16ace2ccae46d5fe5918a73) · VAA [`7c0b3b47…`](https://ccdexplorer.io/testnet/transaction/7c0b3b47bb51f8d4cbdec66a4efd29d6d7b0d5f86f7664dfec5a72b15e2d1c7a) |
+| 🪪 **Legal-name proof and Close-match consent (Verify and Access)** | Payee name proof, `legalName` + `legalCountry`: VRA [`8034227e…`](https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68) · VAA [`b3cea039…`](https://ccdexplorer.io/testnet/transaction/b3cea039dc2f9f1295ca683220611f009bbaa94efe69c614bbd6c071e9e14e6e) · Close-match consent anchor: VRA [`45d8a0c3…`](https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d) · VAA [`2cd445a4…`](https://ccdexplorer.io/testnet/transaction/2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006) · [details in section 3](#3-concordium-id-zero-knowledge-proofs-on-every-identity-step) |
 | 📦 **npm** | [`payonce-mcp` 0.3.0](https://www.npmjs.com/package/payonce-mcp) · [`payonce-check-payee` 0.4.0](https://www.npmjs.com/package/payonce-check-payee) · [`payonce-pq-verify` 0.6.5](https://www.npmjs.com/package/payonce-pq-verify) |
 | 🧪 **Tests** | **1,422 passing, 0 failing** ([CI](status/tests.json)) · 41/41 attacks refused ([live](https://payonce-api-n98a.onrender.com/api/proof/attacks)) · live claims 42/42 ([status](status/check-live.json)) |
 | 🎬 **Videos** | [Short demo, 1:43](https://www.youtube.com/watch?v=7JB2w22SLhY) · [Full walkthrough, 3:32](https://youtu.be/gTZ400Lj4t8) |
@@ -26,23 +30,24 @@
 <tr><th align="left">#</th><th align="left">Section</th><th align="left">What you will find</th></tr>
 <tr><td>1</td><td><a href="#1-watch-the-demo">Watch the demo</a></td><td>The demo video, plus the short (1:43) and full (3:32) cuts on YouTube</td></tr>
 <tr><td>2</td><td><a href="#2-how-it-scores-on-the-four-official-criteria">How it scores on the four official criteria</a></td><td>Integration depth, path to production, it works live, usefulness, each with evidence links</td></tr>
-<tr><td>3</td><td><a href="#3-add-it-in-one-line">Add it in one line</a></td><td>CLI, GitHub Action, <code>guard()</code> and <code>protect()</code> in agent code, CI</td></tr>
-<tr><td>4</td><td><a href="#4-live-on-concordium-mainnet-and-testnet">Live on Concordium mainnet and testnet</a></td><td>Both networks side by side: books, agents, transactions, co-signer, PQ history</td></tr>
-<tr><td>5</td><td><a href="#5-the-problem">The problem</a></td><td>Why an agent cannot tell who is behind the account on an invoice, and the four EU VoP answers</td></tr>
-<tr><td>6</td><td><a href="#6-how-it-works">How it works</a></td><td>The full sequence from identity proof to paid-once, and the three controls per agent</td></tr>
-<tr><td>7</td><td><a href="#7-two-networks-one-product">Two networks, one product</a></td><td>One switch, same verified module, copy-and-run commands for mainnet</td></tr>
-<tr><td>8</td><td><a href="#8-live-proof-numbers">Live proof numbers</a></td><td>Generated live table: attacks, baselines, roots, mainnet book, npm, tests</td></tr>
-<tr><td>9</td><td><a href="#9-post-quantum-signed-records">Post-quantum signed records</a></td><td>ML-DSA-65 + SLH-DSA, signed bytes, offline verification, anchored roots, roadmap alignment</td></tr>
-<tr><td>10</td><td><a href="#10-attack-scoreboard">Attack scoreboard</a></td><td>25 of 25 anchored attacks and the 41-attack live catalogue, with the badge-only baseline</td></tr>
-<tr><td>11</td><td><a href="#11-built-on-concordium">Built on Concordium</a></td><td>Registry, badge, Concordium ID, x402, sponsored transactions, PLT, MCP, A2A, mainnet</td></tr>
-<tr><td>12</td><td><a href="#12-screens-the-flow-in-pictures">Screens: the flow in pictures</a></td><td>Gallery: try it, check, pay once, refused repeat, PQ receipt, mainnet</td></tr>
-<tr><td>13</td><td><a href="#13-every-feature">Every feature</a></td><td>The complete feature list, grouped, each with its proof</td></tr>
-<tr><td>14</td><td><a href="#14-architecture">Architecture</a></td><td>Site, API, contracts, registries and anchors</td></tr>
-<tr><td>15</td><td><a href="#15-production-business-and-compliance">Production, business and compliance</a></td><td>Readiness, path to production, business model, compliance pack</td></tr>
-<tr><td>16</td><td><a href="#16-re-run-it-yourself">Re-run it yourself</a></td><td>Every verification command, no account needed</td></tr>
-<tr><td>17</td><td><a href="#17-contracts-and-addresses">Contracts and addresses</a></td><td>Books, vault, registries, account roles</td></tr>
-<tr><td>18</td><td><a href="#18-everything-else-one-click-away">Everything else, one click away</a></td><td>Index of the docs/ pages</td></tr>
-<tr><td>19</td><td><a href="#19-repository-map-and-credits">Repository map and credits</a></td><td>Folders, specs and reviews</td></tr>
+<tr><td>3</td><td><a href="#3-concordium-id-zero-knowledge-proofs-on-every-identity-step">Concordium ID: zero-knowledge proofs on every identity step</a></td><td>The four ZK identity proofs: payee legal name + country, 18+ age, EU-27 nationality, Close-match consent, each with statement type, endpoint and on-chain VRA/VAA anchors</td></tr>
+<tr><td>4</td><td><a href="#4-add-it-in-one-line">Add it in one line</a></td><td>CLI, GitHub Action, <code>guard()</code> and <code>protect()</code> in agent code, CI</td></tr>
+<tr><td>5</td><td><a href="#5-live-on-concordium-mainnet-and-testnet">Live on Concordium mainnet and testnet</a></td><td>Both networks side by side: books, agents, transactions, co-signer, PQ history</td></tr>
+<tr><td>6</td><td><a href="#6-the-problem">The problem</a></td><td>Why an agent cannot tell who is behind the account on an invoice, and the four EU VoP answers</td></tr>
+<tr><td>7</td><td><a href="#7-how-it-works">How it works</a></td><td>The full sequence from identity proof to paid-once, and the three controls per agent</td></tr>
+<tr><td>8</td><td><a href="#8-two-networks-one-product">Two networks, one product</a></td><td>One switch, same verified module, copy-and-run commands for mainnet</td></tr>
+<tr><td>9</td><td><a href="#9-live-proof-numbers">Live proof numbers</a></td><td>Generated live table: attacks, baselines, roots, mainnet book, npm, tests</td></tr>
+<tr><td>10</td><td><a href="#10-post-quantum-signed-records">Post-quantum signed records</a></td><td>ML-DSA-65 + SLH-DSA, signed bytes, offline verification, anchored roots, roadmap alignment</td></tr>
+<tr><td>11</td><td><a href="#11-attack-scoreboard">Attack scoreboard</a></td><td>25 of 25 anchored attacks and the 41-attack live catalogue, with the badge-only baseline</td></tr>
+<tr><td>12</td><td><a href="#12-built-on-concordium">Built on Concordium</a></td><td>Registry, badge, Concordium ID, x402, sponsored transactions, PLT, MCP, A2A, mainnet</td></tr>
+<tr><td>13</td><td><a href="#13-screens-the-flow-in-pictures">Screens: the flow in pictures</a></td><td>Gallery: try it, check, pay once, refused repeat, PQ receipt, mainnet</td></tr>
+<tr><td>14</td><td><a href="#14-every-feature">Every feature</a></td><td>The complete feature list, grouped, each with its proof</td></tr>
+<tr><td>15</td><td><a href="#15-architecture">Architecture</a></td><td>Site, API, contracts, registries and anchors</td></tr>
+<tr><td>16</td><td><a href="#16-production-business-and-compliance">Production, business and compliance</a></td><td>Readiness, path to production, business model, compliance pack</td></tr>
+<tr><td>17</td><td><a href="#17-re-run-it-yourself">Re-run it yourself</a></td><td>Every verification command, no account needed</td></tr>
+<tr><td>18</td><td><a href="#18-contracts-and-addresses">Contracts and addresses</a></td><td>Books, vault, registries, account roles</td></tr>
+<tr><td>19</td><td><a href="#19-everything-else-one-click-away">Everything else, one click away</a></td><td>Index of the docs/ pages</td></tr>
+<tr><td>20</td><td><a href="#20-repository-map-and-credits">Repository map and credits</a></td><td>Folders, specs and reviews</td></tr>
 </table>
 
 ## 1. Watch the demo
@@ -81,6 +86,7 @@ The programme judges four things: **integration depth, path to production, that 
 
 | Concordium component | How PayOnce uses it | Evidence |
 | --- | --- | --- |
+| 🪪 **Concordium ID zero-knowledge proofs (Verify and Access)** | Four identity steps, each a zero-knowledge presentation anchored on chain (VRA request + VAA audit record): the payee proves `legalName` + `legalCountry` from its own business identity; visitors prove 18+ (`AttributeInRange` on `dob`) and EU nationality (`AttributeInSet`, EU-27) without revealing the date of birth or nationality; Close-match approvals carry a consent anchor whose VRA challenge is the SHA-256 of the consent text | [Section 3](#3-concordium-id-zero-knowledge-proofs-on-every-identity-step) · 18+ VRA [`e6aef7b7…`](https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e) · EU nationality VRA [`066618a0…`](https://ccdexplorer.io/testnet/transaction/066618a0f8be6a8d869a921305caa67430a4e3d2c16ace2ccae46d5fe5918a73) · consent VRA [`45d8a0c3…`](https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d) |
 | **Smart contract** | The payee book enforces the rule on chain: `pay_ccd` pays only a payee that bound itself with its own signature and waited out the cooling-off, forwards the amount in the same transaction, refuses a second payment, and cross-calls the registry's `agentOf` inside the payment (fails closed). 18 distinct refusal codes, -28 to -36 among them | [HOW_IT_WORKS](docs/HOW_IT_WORKS.md) · [DETAILS](docs/DETAILS.md) · verified module [`8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) |
 | **Concordium ID / Verify and Access** | Payees prove `legalName` + `legalCountry` from their own business identity; the payee signs the binding; Close-match approvals carry a V&A consent anchor (VRA + VAA) | [CONCORDIUM_INTEGRATION](docs/CONCORDIUM_INTEGRATION.md) · [`45d8a0c3…`](https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d) |
 | **CIS-8004 Agent Registry + badge** | PayOnce agent **#5729** Active on the mainnet registry `<10082,0>` with a valid badge; six agents on the testnet registry; CIS-8 key owners shown next to identity owners | [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9) · [/audit](https://payonce-tau.vercel.app/audit) · [/controls](https://payonce-tau.vercel.app/controls) |
@@ -121,7 +127,36 @@ The programme judges four things: **integration depth, path to production, that 
 
 ---
 
-## 3. Add it in one line
+## 3. Concordium ID: zero-knowledge proofs on every identity step
+
+PayOnce uses **Concordium ID through Verify and Access (V&A)** at four identity steps. Each one is a Concordium zero-knowledge presentation: it proves a statement about an identity credential without exposing the rest of that credential. PayOnce anchors the request on chain as a **VRA** (Verification Request Anchor); the holder's wallet or the scoped prover answers it; the Concordium node verifies the presentation; and PayOnce anchors the audit record as a **VAA** (Verification Audit Anchor).
+
+<table width="100%">
+<tr><td align="left" style="background-color:#FFF3E8; border-left:4px solid #EA580C;"><b>1 · Payee legal name and country</b></td></tr>
+<tr><td align="left"><b>Statement and privacy:</b> Verify and Access V1 presentation from the payee's own business identity: <code>legalName</code> + <code>legalCountry</code>, the legal name and country the payee's invoices carry. The rest of the business identity credential stays private. The sha256 of the presentation becomes the payee book's <code>proof_anchor</code>.<br><b>Endpoint / file:</b> <a href="api/src/payee-proof.mjs"><code>api/src/payee-proof.mjs</code></a> · <code>POST /api/wallet/payee-proof/request</code> · <code>POST /api/wallet/payee-proof/verify</code><br><b>On-chain proof:</b> VRA <a href="https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68"><code>8034227e…</code></a> · VAA <a href="https://ccdexplorer.io/testnet/transaction/b3cea039dc2f9f1295ca683220611f009bbaa94efe69c614bbd6c071e9e14e6e"><code>b3cea039…</code></a> · devmo bound <a href="https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3"><code>1946b8c3…</code></a></td></tr>
+</table>
+<table width="100%">
+<tr><td align="left" style="background-color:#FFF3E8; border-left:4px solid #EA580C;"><b>2 · 18+ age proof</b></td></tr>
+<tr><td align="left"><b>Statement and privacy:</b> <code>AttributeInRange</code> on <code>dob</code>: the holder is 18 or older. The date of birth stays private.<br><b>Endpoint / file:</b> <a href="api/src/wallet-age.mjs"><code>api/src/wallet-age.mjs</code></a> · <code>POST /api/wallet/age-proof/request</code> · <code>POST /api/wallet/age-proof/verify</code> · <a href="https://payonce-tau.vercel.app/app/proof/age">/app/proof/age</a><br><b>On-chain proof:</b> VRA <a href="https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e"><code>e6aef7b7…</code></a> · VAA <a href="https://ccdexplorer.io/testnet/transaction/d09eba87bcd7ff8a1f1ad8ac7e1d40eb53fa4ab0c008b2c4b000d161e13145a2"><code>d09eba87…</code></a></td></tr>
+</table>
+<table width="100%">
+<tr><td align="left" style="background-color:#FFF3E8; border-left:4px solid #EA580C;"><b>3 · EU nationality</b></td></tr>
+<tr><td align="left"><b>Statement and privacy:</b> <code>AttributeInSet</code> on <code>nationality</code>, set exactly the EU-27 (and on <code>countryOfResidence</code>, if held): the holder's nationality is in the EU-27 set, proven together with 18+. The nationality itself stays private; the scoped prover's policy refuses every <code>RevealAttribute</code> and every non-EU set.<br><b>Endpoint / file:</b> <a href="prover/src/policy.mjs"><code>prover/src/policy.mjs</code></a> · <a href="services/prover.mjs"><code>services/prover.mjs</code></a> · <a href="https://payonce-api-n98a.onrender.com/api/age-proof/health"><code>/api/age-proof/health</code></a><br><b>On-chain proof:</b> VRA <a href="https://ccdexplorer.io/testnet/transaction/066618a0f8be6a8d869a921305caa67430a4e3d2c16ace2ccae46d5fe5918a73"><code>066618a0…</code></a> · VAA <a href="https://ccdexplorer.io/testnet/transaction/7c0b3b47bb51f8d4cbdec66a4efd29d6d7b0d5f86f7664dfec5a72b15e2d1c7a"><code>7c0b3b47…</code></a> · <a href="https://payonce-tau.vercel.app/proofs/owner-proof.json">owner-proof.json</a></td></tr>
+</table>
+<table width="100%">
+<tr><td align="left" style="background-color:#FFF3E8; border-left:4px solid #EA580C;"><b>4 · Close-match consent anchor</b></td></tr>
+<tr><td align="left"><b>Statement and privacy:</b> VRA whose challenge is the SHA-256 of the consent text, answered by the owner's Concordium ID presentation, then VAA. It ties the person's signed "yes" to a Close match to the exact consent text (approval id, payer, payee, invoice name, amount, evidence hash). Only hashes and labels go on chain.<br><b>Endpoint / file:</b> <a href="api/src/approval-consent.mjs"><code>api/src/approval-consent.mjs</code></a> · <code>POST /api/approvals/:id/consent-anchor</code><br><b>On-chain proof:</b> VRA <a href="https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d"><code>45d8a0c3…</code></a> · VAA <a href="https://ccdexplorer.io/testnet/transaction/2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006"><code>2cd445a4…</code></a></td></tr>
+</table>
+
+**Three steps, the same for every proof:**
+
+1. **Request on chain (VRA).** PayOnce anchors a Verification Request that names exactly the statements it asks for: the payee's `legalName` + `legalCountry`, a `dob` range for 18+, EU-27 membership, or the SHA-256 of a Close-match consent text.
+2. **Zero-knowledge presentation.** The holder's Concordium wallet (Browser Wallet, or CryptoX Web3 ID) or the hosted scoped prover builds the presentation that answers that request. The prover holds only the `dob` and `nationality` openings and refuses every reveal.
+3. **Verify and audit (VAA).** The Concordium node verifies the presentation against the anchored request, and PayOnce anchors the audit record. PayOnce then uses the result: the payee binding, the 18+ gate, or the Close-match approval.
+
+More detail: [docs/CONCORDIUM_INTEGRATION.md](docs/CONCORDIUM_INTEGRATION.md) · [JUDGES.md](JUDGES.md).
+
+## 4. Add it in one line
 
 ```sh
 npx payonce-check-payee 42jaZZgd69oXcGWPNjCjYfcbe4Z2fyewYAwyfFBHZLqVzmRjNB "PayOnce Labs"
@@ -147,7 +182,7 @@ Both call the live PayOnce check and print one coloured verdict line with the re
 
 ---
 
-## 4. Live on Concordium mainnet and testnet
+## 5. Live on Concordium mainnet and testnet
 
 PayOnce runs on both networks. The site header and the app sidebar carry one **Testnet | Mainnet** switch (remembered, shareable as `?network=mainnet`); every API route takes `?network=`. A mainnet view shows only mainnet data and links to mainnet explorers; a wallet on the other network is refused before anything is signed.
 
@@ -165,7 +200,7 @@ PayOnce runs on both networks. The site header and the app sidebar carry one **T
 
 ---
 
-## 5. The problem
+## 6. The problem
 
 An AI agent that pays invoices has one question it cannot answer on its own: **does this account really belong to the company named on the invoice?** A changed bank detail, a lookalike address, a second agent that copies a known name, or an invoice that is simply paid twice all look normal to a model.
 
@@ -180,7 +215,7 @@ Concordium frames agent trust as three separate controls: who owns the agent's i
 
 The rule is enforced in the contract, not only in the agent: `pay_ccd` pays only a payee that **bound itself by its own signature** over its identity proof, **waited out a cooling-off** set on chain, and was **acknowledged** by the buyer with a payable verdict. PayOnce's payment contracts never hold funds: `pay_ccd` forwards the amount in the same transaction.
 
-## 6. How it works
+## 7. How it works
 
 ```mermaid
 sequenceDiagram
@@ -232,7 +267,7 @@ flowchart LR
 Live for every PayOnce agent at [/controls](https://payonce-tau.vercel.app/controls) and [`/api/controls?network=testnet`](https://payonce-api-n98a.onrender.com/api/controls?network=testnet). Agent #1714 uses a separate payment wallet ([`setAgentWallet 4daf02e9…`](https://ccdexplorer.io/testnet/transaction/4daf02e9013f01fa73c99f6244d03b06daac97186ef59f42a2d88c7cb67ddd64)) and a CIS-8 external key ([`1caf96cf…`](https://ccdexplorer.io/testnet/transaction/1caf96cfff94626cc59d41a24ef22cfc4b997b134ddaa8e6c0e295739f9beae5)).
 </details>
 
-## 7. Two networks, one product
+## 8. Two networks, one product
 
 | | Mainnet | Testnet |
 | --- | --- | --- |
@@ -256,7 +291,7 @@ npx payonce-pq-verify history --network mainnet                 # OK (8/8): main
 npx payonce-check-payee --network mainnet <account> "<name>"
 ```
 
-## 8. Live proof numbers
+## 9. Live proof numbers
 
 <!-- live:start (generated by tools/proof/readme-live.mjs) -->
 > As of **10 Dec 2026, 04:36 UTC**. Regenerate: `node tools/proof/readme-live.mjs`.
@@ -282,7 +317,7 @@ npx payonce-check-payee --network mainnet <account> "<name>"
 | Automated tests (CI) | **1,422 passing, 0 failing** across 9 suites | [status/tests.json](status/tests.json) |
 <!-- live:end -->
 
-## 9. Post-quantum signed records
+## 10. Post-quantum signed records
 
 > On 7 December 2026 Concordium published *"Can a Quantum Computer Break a Blockchain?"* ([article](https://www.concordium.com/article/can-quantum-computers-break-blockchain)). It names three threats (forged signatures, a rewritten history, harvest now and decrypt later), calls quantum readiness a collective responsibility, and places its native **PQC Attestation Layer in January 2027**: validators will sign post-quantum attestations of the chain, "dropping anchors".
 >
@@ -471,7 +506,7 @@ A release condition, authored by PayOnce: a CPQR release executes only for a **W
 | Tooling | `npx payonce-pq-verify cpqr keygen\|register\|sign\|verify\|status` · `import { verifyReleaseV11 } from 'payonce-pq-verify/cpqr-mandate'` · MCP `concordium_pq_get_mandate`, `concordium_pq_check_payment`, `concordium_pq_verify_release` |
 | Spec and path | [docs/CPQR-1.md](docs/CPQR-1.md), including the production path on Concordium Protocol-Level Locks ([§10](docs/CPQR-1.md#10-production-path-protocol-level-locks)) · [/protocol](https://payonce-tau.vercel.app/protocol) |
 
-## 10. Attack scoreboard
+## 11. Attack scoreboard
 
 <!-- scoreboard:start (generated by tools/proof/readme-headline.mjs) -->
 **25 of 25 anchored attacks refused on chain, every one with the exact refusal code the contract defines for it; a badge check alone stops 2.** This is the executed set (live on-chain runs, anchored): the attack set was anchored [before the run](https://ccdexplorer.io/testnet/transaction/5e64e8cae9b81d155bd58f6e2a5ae06cb259b73c0cfebd33cf123cc52fa4eab7) and the run [after it](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf), including a same-name pair: two agents with valid badges and the same name, where only the bound payee is paid. The 41-attack live catalogue in the live table above re-runs on demand against the same contract; the command line below prints 26 rows (the 25 attacks plus 1 honest control that pays). 8 payments carry a chain receipt (PCR1) that anyone can re-derive.
@@ -549,7 +584,7 @@ Every row below is the exact transaction an attacker would send, executed by a C
 
 PayOnce uses the badge **and** adds the payee check. More refusals, live: the 41-attack catalogue ([`/api/proof/attacks`](https://payonce-api-n98a.onrender.com/api/proof/attacks)), the no-wallet [Try to fool it](https://payonce-tau.vercel.app/app/proof/break) page with **Run it live**, the [60-second run](https://payonce-tau.vercel.app/demo) (Match paid [`9017c75b…`](https://ccdexplorer.io/testnet/transaction/9017c75b83b15c4bd19572af2ae86bf3f8ad8cf426f1de3c318d4b076cc2b08e), forced impostor refused −29 [`6bfe195c…`](https://ccdexplorer.io/testnet/transaction/6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced), second payment refused −5 [`d91e7611…`](https://ccdexplorer.io/testnet/transaction/d91e7611d894d88092d600e97c83e3c9c08cc9d94a8ca0e423348b92f9ccb021)).
 
-## 11. Built on Concordium
+## 12. Built on Concordium
 
 | Concordium component | How PayOnce uses it | Proof |
 | --- | --- | --- |
@@ -567,7 +602,7 @@ PayOnce uses the badge **and** adds the payee check. More refusals, live: the 41
 | **Mainnet** | **Live on Concordium mainnet and testnet.** PayOnce agent **#5729** is Active on the mainnet registry `<10082,0>` with a valid badge; the v3 payee book **`<10115,0>`** runs the same verifiable module as testnet, with its payee bound and an invoice registered; `check_payee` reads mainnet identities with `network=mainnet`; the co-signer reads the mainnet registry before it approves; the post-quantum history root is anchored in agent #5729's registry entry | register [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9) · card [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) · book [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · anchor [`0da803c3…`](https://ccdexplorer.io/mainnet/transaction/0da803c3ad5fc3e891fcd991e1849e9e438da62a8986a4bca5e46abfd901bf6f) · [/mainnet](https://payonce-tau.vercel.app/mainnet) · [MAINNET.md](docs/MAINNET.md) |
 | **Verifiable build** | The v3 module is built in Concordium's pinned image with an embedded source link; CCDExplorer shows "Verified" | [module `8641046e…`](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946) · [VERIFIABLE_BUILD.md](docs/VERIFIABLE_BUILD.md) |
 
-## 12. Screens: the flow in pictures
+## 13. Screens: the flow in pictures
 
 The product, screen by screen, in the order a payment happens: try it, check the payee, pay once, watch a repeat refused, verify the post-quantum signed receipt, and see it on mainnet. Click any picture to open it full size. Captured from the live site at 1440 px on 9 and 10 Dec 2026.
 
@@ -659,7 +694,7 @@ The product, screen by screen, in the order a payment happens: try it, check the
 </tr>
 </table>
 
-## 13. Every feature
+## 14. Every feature
 
 Grouped the way Concordium describes trusted agents: identity, payments, accountability, plus post-quantum. Each group opens.
 
@@ -706,7 +741,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | Feature | What it does | Where |
 | --- | --- | --- |
 | Badged PayOnce agents | #1476, #1488, #1506, #1554, #1714, #1553 on `<12802,0>`; cards v5 pinned for #1476, #1506, #1488 | [docs/REGISTRY.md](docs/REGISTRY.md) · [/audit](https://payonce-tau.vercel.app/audit) |
-| Business-owned agent #1714 | Registered from an account holding a Test IDP (Business) identity; separate payment wallet; CIS-8 key | see [Built on Concordium](#11-built-on-concordium) |
+| Business-owned agent #1714 | Registered from an account holding a Test IDP (Business) identity; separate payment wallet; CIS-8 key | see [Built on Concordium](#12-built-on-concordium) |
 | Mainnet agent #5729 | Active on mainnet `<10082,0>`, badge valid; its payee book `<10115,0>` takes wallet payments on [/mainnet](https://payonce-tau.vercel.app/mainnet) and `/app/mainnet` | [`/api/mainnet`](https://payonce-api-n98a.onrender.com/api/mainnet) |
 | Testnet / Mainnet switch | One switch in the site header and the app sidebar (remembered, shareable with `?network=mainnet`). Mainnet shows only mainnet data: live mainnet payee check, registry `<10082,0>`, agent #5729 and the history anchor, with mainnet explorer and CCDScan links. Payments refuse a wallet on the other network before anything is signed | [/app/mainnet](https://payonce-tau.vercel.app/app/mainnet?network=mainnet) |
 | Mainnet API | `?network=mainnet` on `/api/network`, `/api/vop/check`, `/api/check-payee`, `/api/history`, `/api/history/roots`, `/api/config`; a testnet route asked for mainnet answers with the mainnet route list, never with testnet data | [`/api/network`](https://payonce-api-n98a.onrender.com/api/network?network=mainnet) · [`/api/history?network=mainnet`](https://payonce-api-n98a.onrender.com/api/history?network=mainnet) |
@@ -736,7 +771,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | x402 buyer for other sellers | Reads any seller's 402 and runs `check_payee` on every `payTo` before buying | MCP `check_x402_seller` · `buy_x402` (when payment is enabled) |
 | x402 v2 conformance | Both paid routes checked live; 9 facilitator checks and 4 sponsor safeguards, one test each | [`/api/x402/compliance`](https://payonce-api-n98a.onrender.com/api/x402/compliance) |
 | x402 receipt page | One invoice paid through x402, verified | [/app/agents/x402](https://payonce-tau.vercel.app/app/agents/x402) |
-| Hosted MCP (15 tools) and A2A | See [Built on Concordium](#11-built-on-concordium); `pay_payable` and `buy_x402` when payment is enabled | `/mcp` · `/a2a` · [/app/agents/tools](https://payonce-tau.vercel.app/app/agents/tools) |
+| Hosted MCP (15 tools) and A2A | See [Built on Concordium](#12-built-on-concordium); `pay_payable` and `buy_x402` when payment is enabled | `/mcp` · `/a2a` · [/app/agents/tools](https://payonce-tau.vercel.app/app/agents/tools) |
 | `payonce-check-payee` | CLI and library with exit codes per verdict; `protect(x402Client, { network })` runs five checks fail-closed before any payment | [npm](https://www.npmjs.com/package/payonce-check-payee) |
 | `payonce-mcp` | stdio bridge to the hosted MCP, including `check_pq_readiness` and the CPQR-1.1 mandate tools | [npm](https://www.npmjs.com/package/payonce-mcp) |
 | `payonce-pq-verify` | Verifier CLI, library and stdio MCP: receipts, bindings, head, ledger, history, attacks, demo, reconcile, CPQR | [npm](https://www.npmjs.com/package/payonce-pq-verify) |
@@ -769,7 +804,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | EU AI Act Art. 12 fields and export | Record-keeping fields per receipt (event time = payment time) and JSON / CSV export of the verdict ledger | `GET /api/vop/ledger/export` · [COMPLIANCE.md](docs/COMPLIANCE.md) |
 | Chain receipts (PCR1) | Each payment re-derives from the chain to the receipt hash its anchor carries; anchors chained newest to first | [/verify/:tx](https://payonce-tau.vercel.app/verify/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4) · `npx payonce-pq-verify demo`, `reconcile` |
 | Receipts verifier | Receipt checks per receipt; lookup follows the book the payment used (v2 and both v3 books) | [/app/receipt](https://payonce-tau.vercel.app/app/receipt) |
-| Live attack catalogue (41) and anchored scoreboard | Node dry runs and finalized refusals, last-verified per attack; badge-only baseline per row | [Attack scoreboard](#10-attack-scoreboard) |
+| Live attack catalogue (41) and anchored scoreboard | Node dry runs and finalized refusals, last-verified per attack; badge-only baseline per row | [Attack scoreboard](#11-attack-scoreboard) |
 | Try to fool it | Tamper an invoice, pay twice, wrong amount, fraudster invoice, policy gate, injected instruction, Run it live | [/app/proof/break](https://payonce-tau.vercel.app/app/proof/break) |
 | Executed baselines | Six policies, 12 scenarios × 3 runs, every decision scored | [baselines-latest.json](docs/proof/baselines-latest.json) · head-to-head on [/proof](https://payonce-tau.vercel.app/proof) |
 | False-green benchmark | Impostor checks through the production checker | [`/api/proof/false-green`](https://payonce-api-n98a.onrender.com/api/proof/false-green) |
@@ -800,7 +835,7 @@ Grouped the way Concordium describes trusted agents: identity, payments, account
 | Old addresses keep working | `/app/check`, `/app/wallet`, `/app/sell`, `/app/run`, `/app/x402`, `/app/vault`, `/dashboard` and others open their new home | `frontend/vercel.json` |
 </details>
 
-## 14. Architecture
+## 15. Architecture
 
 ```mermaid
 flowchart TB
@@ -841,7 +876,7 @@ flowchart TB
 
 The agent (`agent/`) plans with NEAR AI but cannot override the guard: the payment rule lives outside the model and inside the contract.
 
-## 15. Production, business and compliance
+## 16. Production, business and compliance
 
 | Document | In one line |
 | --- | --- |
@@ -854,7 +889,7 @@ The agent (`agent/`) plans with NEAR AI but cannot override the guard: the payme
 | [QUANTUM_THREAT_MAP.md](docs/QUANTUM_THREAT_MAP.md) | Concordium's three threats and three questions, answered for PayOnce |
 | [FEES.md](docs/FEES.md) | Sponsored fees and the energy price on chain |
 
-## 16. Re-run it yourself
+## 17. Re-run it yourself
 
 No account, no keys. Node 20+.
 
@@ -909,7 +944,7 @@ claude mcp add payonce -- npx -y payonce-mcp                                    
 
 More: [VERIFY.md](VERIFY.md) · [JUDGES.md](JUDGES.md) · [docs/DETAILS.md](docs/DETAILS.md).
 
-## 17. Contracts and addresses
+## 18. Contracts and addresses
 
 | Contract | Network | Address | Notes |
 | --- | --- | --- | --- |
@@ -930,7 +965,7 @@ More: [VERIFY.md](VERIFY.md) · [JUDGES.md](JUDGES.md) · [docs/DETAILS.md](docs
 
 ---
 
-## 18. Everything else, one click away
+## 19. Everything else, one click away
 
 | Page | What is in it |
 | --- | --- |
@@ -948,7 +983,7 @@ More: [VERIFY.md](VERIFY.md) · [JUDGES.md](JUDGES.md) · [docs/DETAILS.md](docs
 | [docs/REGISTRY.md](docs/REGISTRY.md) · [docs/FRIENDS_BECOME_A_PAYEE.md](docs/FRIENDS_BECOME_A_PAYEE.md) ([العربية](docs/FRIENDS_BECOME_A_PAYEE.ar.md)) · [docs/VERIFY_LEGACY_V2.md](docs/VERIFY_LEGACY_V2.md) | Registry badge evidence; become a payee in 5 minutes; the v2 verification guide |
 | [docs/DETAILS.md](docs/DETAILS.md) · [docs/SPEC.md](docs/SPEC.md) · [THREAT_MODEL.md](THREAT_MODEL.md) · [SECURITY_REVIEWS.md](SECURITY_REVIEWS.md) · [VERIFY.md](VERIFY.md) | Long-form details, API spec, threat model, reviews, verification guide |
 
-## 19. Repository map and credits
+## 20. Repository map and credits
 
 ```
 contracts/   Rust contracts: payable registry v2, v2.1, v3 and the CPQR vault

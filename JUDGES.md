@@ -2,7 +2,7 @@
 
 **PayOnce checks that the account you're paying belongs to the name on the invoice, and pays it exactly once.** Concordium's badge tells you someone stands behind an agent; PayOnce tells you whether that someone is the name on the invoice. Every claim below is something you can open or run, on Concordium mainnet and testnet. Every decision leaves a post-quantum signed record (ML-DSA-65 + SLH-DSA, FIPS 204/205), in step with Concordium's PQC roadmap.
 
-## First screen: the five things to open
+## First screen: the six things to open
 
 | # | Open | You will see |
 | --- | --- | --- |
@@ -11,6 +11,7 @@
 | 3 | Impostor refused [`6bfe195c…`](https://ccdexplorer.io/testnet/transaction/6bfe195c14a8d82295b4a127fb3ab634a27761ce92f7f12aee063b9ff0654ced) | A lookalike account was stopped by the chain with `PayeeNotMature`, -29. |
 | 4 | Second payment refused [`d91e7611…`](https://ccdexplorer.io/testnet/transaction/d91e7611d894d88092d600e97c83e3c9c08cc9d94a8ca0e423348b92f9ccb021) | The contract answered `WrongStatus`, -5: an invoice is paid once. |
 | 5 | Mainnet payment from a separate account [`d6055022…`](https://ccdexplorer.io/mainnet/transaction/d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3) | Invoice #2 on the mainnet book `<10115,0>`, paid; agent #5729 Active on the official registry `<10082,0>`. |
+| 6 | 🪪 **Concordium ID zero-knowledge proofs** (Verify and Access): 18+ VRA [`e6aef7b7…`](https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e), EU-27 nationality VRA [`066618a0…`](https://ccdexplorer.io/testnet/transaction/066618a0f8be6a8d869a921305caa67430a4e3d2c16ace2ccae46d5fe5918a73), Close-match consent VRA [`45d8a0c3…`](https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d) | Four identity steps proven with zero-knowledge presentations and anchored on chain (VRA + VAA): payee `legalName` + `legalCountry`, 18+ age (`AttributeInRange` on `dob`), EU nationality (`AttributeInSet`), Close-match consent. Details: [README section 3](README.md#3-concordium-id-zero-knowledge-proofs-on-every-identity-step). |
 
 The four official criteria, with the evidence for each, are mapped in the [README](README.md#how-it-scores-on-the-four-official-criteria). A fuller threat list is in [THREAT_MODEL.md](THREAT_MODEL.md).
 

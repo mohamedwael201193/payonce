@@ -26,6 +26,14 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - History roots: GET /api/history/roots (count read live; 28 on testnet on 9 Dec 2026), GET /api/history?network=mainnet
 - Mainnet history anchor: PVOHR1 root 34 (contains the PQ-signed record of the mainnet test payment, ledger seq 30694) written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d (finalized). Verify: npx payonce-pq-verify history --network mainnet (8/8)
 
+## Concordium ID: zero-knowledge proofs on every identity step
+
+- Payee legal name and country: the payee proves `legalName` + `legalCountry` from its own business identity through Verify and Access; VRA https://ccdexplorer.io/testnet/transaction/8034227e36ea2ef54f5a8a6edfd8d9486623c966f7776b9621375b76563e1b68
+- 18+ age proof: `AttributeInRange` on `dob`, the date of birth stays private; VRA https://ccdexplorer.io/testnet/transaction/e6aef7b7ff3c7f0f44e746b0d0a291a0a33e71e27fa94a343e125bc72b34224e · VAA https://ccdexplorer.io/testnet/transaction/d09eba87bcd7ff8a1f1ad8ac7e1d40eb53fa4ab0c008b2c4b000d161e13145a2
+- EU nationality: `AttributeInSet` with exactly the EU-27 set (and `countryOfResidence` if held), the nationality stays private; VRA https://ccdexplorer.io/testnet/transaction/066618a0f8be6a8d869a921305caa67430a4e3d2c16ace2ccae46d5fe5918a73 · VAA https://ccdexplorer.io/testnet/transaction/7c0b3b47bb51f8d4cbdec66a4efd29d6d7b0d5f86f7664dfec5a72b15e2d1c7a
+- Close-match consent anchor: VRA whose challenge is the SHA-256 of the consent text, then VAA; VRA https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d · VAA https://ccdexplorer.io/testnet/transaction/2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006
+- Table of all four proofs: https://github.com/mohamedwael201193/payonce#3-concordium-id-zero-knowledge-proofs-on-every-identity-step
+
 ## Docs
 
 - README.md — first screen, the four official criteria mapped to evidence, links to every feature; docs/FEATURES.md — every feature with its proof
