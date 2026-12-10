@@ -30,3 +30,12 @@ const re = /<!-- scoreboard:start[\s\S]*?<!-- scoreboard:end -->/;
 const next = re.test(md) ? md.replace(re, block) : md.replace(/\n## Judge path/, `\n## Proof anyone can re-run\n\n${block}\n\n## Judge path`);
 if (process.argv.includes('--check')) { if (next !== md) { console.error('docs/PROOF.md scoreboard block is stale'); process.exit(1); } console.log('docs/PROOF.md scoreboard block is current'); }
 else { writeFileSync(p, next); console.log(`docs/PROOF.md: ${refused} of ${attacks.length}, ${expectedCode} with the expected code; badge-only stops ${stops}`); }
+// The README carries the same scoreboard block; keep it in step.
+{
+  const rp = new URL('README.md', root);
+  const rmd = readFileSync(rp, 'utf8');
+  if (re.test(rmd)) {
+    if (process.argv.includes('--check')) { if (rmd.replace(re, block) !== rmd) { console.error('README scoreboard block is stale'); process.exit(1); } }
+    else { writeFileSync(rp, rmd.replace(re, block)); console.log('README scoreboard block written'); }
+  }
+}
