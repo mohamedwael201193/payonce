@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { VerdictMark } from '../app/run/Visuals'
 import { midTruncate } from '../app/Address'
 import { useDocumentTitle } from '../app/hooks'
-import { RECORDED_RUN, ago, impostorHeadline, loadDemoFeed, txUrl, type DemoProgressStep, type DemoRun } from './demoData'
+import { RECORDED_RUN, ago, impostorHeadline, loadDemoFeed, txUrl, utc, type DemoProgressStep, type DemoRun } from './demoData'
 import { PayeeDiff } from '../dash/motion'
 import { eurOfCcd } from '../lib/feeEur'
 import { lookalike, sharedEnds } from '../dash/lookalike'
@@ -55,18 +55,29 @@ function Ticks({ items, delay = 0.25 }: { items: string[]; delay?: number }) {
 const POLL_MS = 4_000
 const POLL_MAX = 90 // about 6 minutes: a run takes about 3
 
+/** What is on screen, stated plainly: live only inside the ten-minute window (the API's own window), otherwise the
+    real run with its own timestamp and the transactions it produced, so a visitor can open any of them and check. */
 export function DemoStatus({ run, ready, refreshing, progress }: { run: DemoRun; ready: boolean; refreshing: boolean; progress: DemoProgressStep[] }) {
   if (!ready) return <p className="dm-status dm-status--wait" data-testid="demo-status">Looking for a live run…</p>
   const src = run.source ?? (run.live ? 'live' : 'replay')
   const when = ago(run.ageSecs)
+  const at = utc(run.at)
+  const stamp = at ? ` (run ${at})` : ''
   return (
     <div className={`dm-status dm-status--${src}`} data-testid="demo-status">
       <p className="dm-status__line" role="status">
         <span className="dm-status__dot" aria-hidden />
-        {src === 'live' ? <><b>Live</b> · real transactions on the test network, {when}</> : null}
-        {src === 'recent' ? <><b>Last run</b> · real transactions on the test network, {when}{refreshing ? '. A fresh run is landing now.' : '.'}</> : null}
-        {src === 'replay' ? <><b>Replay</b> · a recording of an earlier run. {refreshing ? 'A live run is being made now.' : 'A live run is not available right now (the API is busy or its daily run limit is reached).'}</> : null}
+        {src === 'live' ? <><b>Live</b> · real transactions on the test network, {when}{stamp}</> : null}
+        {src === 'recent' ? <><b>Last run</b> · real transactions on the test network, {when}{stamp}. {refreshing ? 'A fresh run is landing now.' : 'Not live now: this is the run already on chain, nothing is running.'}</> : null}
+        {src === 'replay' ? <><b>Replay</b> · a recording of an earlier run{stamp}. {refreshing ? 'A live run is being made now.' : 'A live run is not available right now (the API is busy or its daily run limit is reached).'}</> : null}
       </p>
+      {run.txs?.length ? (
+        <ul className="dm-txs" data-testid="demo-run-txs" aria-label="Transactions of this run">
+          {run.txs.map((t) => (
+            <li key={t.key}><a href={txUrl(t.hash)} target="_blank" rel="noreferrer">{t.label} <code>{midTruncate(t.hash, 4, 4)}</code> <i aria-hidden>↗</i></a></li>
+          ))}
+        </ul>
+      ) : null}
       {refreshing ? (
         <div className="dm-progress" data-testid="demo-progress" aria-label="Transactions of the fresh run">
           <small>Fresh run, hashes as they land</small>
@@ -256,9 +267,9 @@ export function DemoPage() {
       <footer className="dm-foot" data-testid="demo-label">
         <span className={`dm-pill ${run.live ? 'is-live' : ''}`}>{ready ? (run.live ? 'Live run' : run.source === 'recent' ? 'Last run' : 'Replay') : 'Loading'}</span>
         {ready
-          ? (run.live ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a labelled testnet test name.`
-            : run.source === 'recent' ? `Real payments on the test network, ${ago(run.ageSecs)}. The name on the invoice is a labelled testnet test name.`
-            : 'A recorded payment on the test network. The name on the invoice is a labelled testnet test name.')
+          ? (run.live || run.source === 'recent'
+            ? `Real payments on the test network, ${ago(run.ageSecs)}${utc(run.at) ? ` (run ${utc(run.at)})` : ''}. The name on the invoice is a labelled testnet test name.`
+            : `A recorded payment on the test network${utc(run.at) ? `, run ${utc(run.at)}` : ''}. The name on the invoice is a labelled testnet test name.`)
           : 'Looking for a live run. If it takes too long, a recording will play instead.'}
         {ready ? (
           <details className="dm-details">

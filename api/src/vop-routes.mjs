@@ -585,7 +585,12 @@ export const cards = createPayeeCards({
 
 // ---- /demo: fresh real runs on the 90 s demo book, at most one in flight, at most DEMO_MAX_PER_DAY a day ----
 export const DEMO_BOOK = { index: String(process.env.PAYONCE_DEMO_BOOK_INDEX ?? 13173), subindex: '0', cooling_off_secs: 90 };
-const DEMO_FRESH_MS = 50 * 60_000;
+// A run is LIVE for 10 minutes: that is the only age at which GET /api/demo/run says live:true. Past it the next
+// request starts a fresh run (one in flight, one spawn per request), so a visitor who arrives later than that watches
+// a real run being made instead of reading yesterday's. One run is 7 finalized transactions and about 139 CCD of
+// testnet fees (measured 10 Dec 2026, docs/MAINNET.md §6), so the daily cap keeps the bill bounded; when the cap is
+// reached the response says so and the page labels what it shows by its real age.
+const DEMO_LIVE_MS = 10 * 60_000;
 const DEMO_MAX_PER_DAY = Number(process.env.PAYONCE_DEMO_MAX_PER_DAY ?? 30);
 let demoChild = null;
 async function demoRun() {
@@ -597,11 +602,12 @@ async function demoRun() {
   const locked = lock?.until_ms > Date.now();
   if (locked) refreshing = true;
   const backoff = lastError?.at && Date.now() - Date.parse(lastError.at) < 15 * 60_000 && (!latest?.generated_at || Date.parse(lastError.at) > Date.parse(latest.generated_at));
-  if (!demoChild && !locked && !backoff && age > DEMO_FRESH_MS) {
-    const day = new Date().toISOString().slice(0, 10);
-    const count = (await kvGet('demo_run', `count:${day}`))?.n ?? 0;
-    if (count < DEMO_MAX_PER_DAY) {
-      await kvPut('demo_run', `count:${day}`, { n: count + 1 });
+  const day = new Date().toISOString().slice(0, 10);
+  let runsToday = (await kvGet('demo_run', `count:${day}`))?.n ?? 0;
+  if (!demoChild && !locked && !backoff && age > DEMO_LIVE_MS) {
+    if (runsToday < DEMO_MAX_PER_DAY) {
+      await kvPut('demo_run', `count:${day}`, { n: runsToday + 1 });
+      runsToday += 1;
       const script = fileURLToPath(new URL('../scripts/demo-run.mjs', import.meta.url));
       demoChild = spawn(process.execPath, [script], { env: { ...process.env, PAYONCE_V3_INDEX: DEMO_BOOK.index, PAYONCE_V3_SUBINDEX: '0' }, stdio: ['ignore', 'ignore', 'pipe'] });
       let err = '';
@@ -612,8 +618,11 @@ async function demoRun() {
   }
   const progress = refreshing ? progressFor({ lock, progress: await kvGet('demo_run', 'progress') }) : null;
   const last_error = lastError && (!latest?.generated_at || Date.parse(lastError.at) > Date.parse(latest.generated_at)) ? { at: lastError.at, step: lastError.step, error: lastError.error } : undefined;
-  if (!latest) return { live: false, refreshing, progress, label: refreshing ? 'No fresh run yet; one is being produced (about 3 minutes).' : 'No fresh run available right now.', last_error, demo_book: DEMO_BOOK };
-  return { ...latest, live: age <= 3_600_000 && latest.live === true, refreshing, progress, age_secs: Math.round(age / 1000), last_error, demo_book: DEMO_BOOK };
+  // Stated plainly so the page can say what it is showing and why: how long a run counts as live, and what is left of today's budget.
+  const budget = { runs_today: runsToday, daily_cap: DEMO_MAX_PER_DAY, exhausted: runsToday >= DEMO_MAX_PER_DAY };
+  const live = age <= DEMO_LIVE_MS && latest?.live === true;
+  if (!latest) return { live: false, live_window_secs: DEMO_LIVE_MS / 1000, refreshing, progress, budget, label: refreshing ? 'No fresh run yet; one is being produced (about 3 minutes).' : 'No fresh run available right now.', last_error, demo_book: DEMO_BOOK };
+  return { ...latest, live, live_window_secs: DEMO_LIVE_MS / 1000, refreshing, progress, budget, age_secs: Math.round(age / 1000), last_error, demo_book: DEMO_BOOK };
 }
 
 /** network=mainnet -> mainnet identity check; anything else -> the testnet v3 check. */

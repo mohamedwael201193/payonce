@@ -15,10 +15,21 @@ export interface DemoRefusal extends DemoTx {
 /** live: produced by the API within the last hour. recent: a real run from the API, older than that (named by its age).
     replay: the bundled recording, shown only when the API cannot give a run. */
 export type RunSource = 'live' | 'recent' | 'replay'
+/** One transaction of the run, for the visitor to open on the explorer. */
+export interface DemoTxStep {
+  key: string
+  label: string
+  hash: string
+}
+
 export interface DemoRun {
-  /** true only when the API produced this run within the last hour */
+  /** true only when the API produced this run within the last ten minutes (LIVE_WINDOW_MS) */
   live: boolean
   source?: RunSource
+  /** ISO time of the run: when the API generated it, or for the recording when its payment finalized */
+  at?: string
+  /** the run's own transactions, in the order the story uses them */
+  txs?: DemoTxStep[]
   /** seconds since the API produced the run (live and recent runs only) */
   ageSecs?: number
   /** the sponsored fee of the payment, in CCD, when the run reports it */
@@ -32,6 +43,10 @@ export interface DemoRun {
   again: DemoRefusal
 }
 
+/** A run counts as live for ten minutes: the same window the API uses (api/src/vop-routes.mjs, DEMO_LIVE_MS).
+    Older than that it is still a real run, shown with its age and its own timestamp, never labelled live. */
+export const LIVE_WINDOW_MS = 10 * 60_000
+
 const EXPLORER = 'https://ccdexplorer.io/testnet/transaction/'
 export const txUrl = (h: string) => `${EXPLORER}${h}`
 
@@ -41,6 +56,7 @@ export const txUrl = (h: string) => `${EXPLORER}${h}`
 export const RECORDED_RUN: DemoRun = {
   live: false,
   source: 'replay',
+  at: '2026-11-30T01:49:13Z',
   label: 'Replay of a recorded run on contract v3, payee book <13173,0>, 30 Nov 2026. Testnet. "PayOnce Labs" is a PayOnce test name.',
   feeCcd: 23.582489,
   invoice: { amount: '0.5 CCD', due: '2026-12-07' },
@@ -59,11 +75,47 @@ export const RECORDED_RUN: DemoRun = {
     name: 'WrongStatus',
     hash: '1ea2c3b4c2c87b471540a639f286a0f2d5ab7dc0e53fe2b2e923c18075953ba9',
   },
+  txs: [
+    { key: 'pay', label: 'Paid once', hash: '605bbf2c1289f92d8205c316f3887620787c03130048ecf9f65e2ac3236ec641' },
+    { key: 'pay_again', label: 'Second payment refused', hash: '1ea2c3b4c2c87b471540a639f286a0f2d5ab7dc0e53fe2b2e923c18075953ba9' },
+    { key: 'impostor_pay', label: 'Impostor payment refused', hash: '0604e5db6f949131b74142712dbe62e1b8b56b41fb47d1f18572dd58fc8bf6c5' },
+  ],
 }
 
 const HASH = /^[0-9a-f]{64}$/i
 const isRefusal = (r: unknown): r is DemoRefusal =>
   !!r && typeof (r as DemoRefusal).code === 'number' && typeof (r as DemoRefusal).name === 'string' && HASH.test((r as DemoRefusal).hash)
+
+/** The four steps a visitor follows on the page, in story order, from detail.txs of GET /api/demo/run. */
+const TX_ORDER = ['register', 'pay', 'pay_again', 'impostor_pay']
+const TX_LABELS: Record<string, string> = {
+  register: 'Invoice registered',
+  pay: 'Paid once',
+  pay_again: 'Second payment refused',
+  impostor_pay: 'Impostor payment refused',
+}
+
+/** The run's own transactions, only the four the page walks through, and only real 64-hex hashes. */
+export function parseRunTxs(raw: unknown): DemoTxStep[] {
+  const txs = (raw as { detail?: { txs?: Record<string, unknown> } })?.detail?.txs
+  if (!txs || typeof txs !== 'object') return []
+  return TX_ORDER.filter((k) => HASH.test(String((txs as Record<string, unknown>)[k] ?? ''))).map((k) => ({
+    key: k,
+    label: TX_LABELS[k],
+    hash: String((txs as Record<string, string>)[k]).toLowerCase(),
+  }))
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "10 Dec 03:01 UTC": the run's own clock time, so anyone can match it against the explorer. */
+export function utc(iso: string | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (!Number.isFinite(d.getTime())) return ''
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`
+}
 
 /** detail.paid_fee.sponsor.cost is in microCCD. */
 export function feeCcdOf(raw: unknown): number | undefined {
@@ -80,14 +132,22 @@ function complete(r: Partial<DemoRun>): boolean {
   return true
 }
 
-/** Accepts only a complete run that is under an hour old. */
+/** Accepts only a complete run inside the live window. Anything older is a real run, but not live. */
 export function parseLiveRun(raw: unknown, now = Date.now()): DemoRun | null {
   const r = raw as Partial<DemoRun> & { generated_at?: string }
   if (!r || r.live !== true) return null
   const at = r.generated_at ? Date.parse(r.generated_at) : NaN
-  if (!Number.isFinite(at) || now - at > 3_600_000) return null
+  if (!Number.isFinite(at) || now - at > LIVE_WINDOW_MS) return null
   if (!complete(r)) return null
-  return { ...(r as DemoRun), live: true, source: 'live', feeCcd: feeCcdOf(r), ageSecs: Math.max(0, Math.round((now - at) / 1000)) }
+  return {
+    ...(r as DemoRun),
+    live: true,
+    source: 'live',
+    at: r.generated_at,
+    txs: parseRunTxs(r),
+    feeCcd: feeCcdOf(r),
+    ageSecs: Math.max(0, Math.round((now - at) / 1000)),
+  }
 }
 
 /** A complete real run from the API that is over an hour old but under a day: shown with its age, never as live. */
@@ -97,7 +157,15 @@ export function parseRecentRun(raw: unknown, now = Date.now()): DemoRun | null {
   if (!r) return null
   const at = r.generated_at ? Date.parse(r.generated_at) : NaN
   if (!Number.isFinite(at) || now - at > RECENT_MAX_MS || !complete(r)) return null
-  return { ...(r as DemoRun), live: false, source: 'recent', feeCcd: feeCcdOf(r), ageSecs: Math.max(0, Math.round((now - at) / 1000)) }
+  return {
+    ...(r as DemoRun),
+    live: false,
+    source: 'recent',
+    at: r.generated_at,
+    txs: parseRunTxs(r),
+    feeCcd: feeCcdOf(r),
+    ageSecs: Math.max(0, Math.round((now - at) / 1000)),
+  }
 }
 
 export interface DemoProgressStep { key: string; label: string; hash: string }
