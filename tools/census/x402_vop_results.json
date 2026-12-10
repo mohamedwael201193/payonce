@@ -147,7 +147,7 @@
   "endpoint": "https://paid-service-2.example.invalid/api/v1/fix",
   "network": "mainnet",
   "payTo": "45R4vB9JnXDUkYVNBrQE8yyg6o2qH32g7fX5N7i9yWxHxnFP7J",
-  "amount": "23000000",
+  "amount": "24000000",
   "asset": "CCD",
   "registry_agents_for_payTo": "5120,5695,5696",
   "payTo_is_registry_owner_or_wallet": true,

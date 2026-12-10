@@ -1,15 +1,15 @@
 {
  "mainnet": {
-  "agents_total": 5920,
-  "active": 5911,
-  "card_fetch_200": 5208,
-  "card_hash_matches": 5148,
-  "badge_present": 4533,
-  "badge_valid_official": 1618,
-  "agent_wallet_set": 4780,
+  "agents_total": 5950,
+  "active": 5941,
+  "card_fetch_200": 5242,
+  "card_hash_matches": 5182,
+  "badge_present": 4563,
+  "badge_valid_official": 1648,
+  "agent_wallet_set": 4808,
   "card_mentions_x402": 326,
-  "card_mentions_payment": 917,
-  "valid_badge_and_wallet": 1331,
+  "card_mentions_payment": 923,
+  "valid_badge_and_wallet": 1359,
   "owner_business_id": 6,
   "payee_business_id": 6,
   "vop_pass_today": 3,
@@ -23,16 +23,16 @@
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2188,
-  "active": 1772,
-  "card_fetch_200": 1346,
-  "card_hash_matches": 1303,
-  "badge_present": 1242,
-  "badge_valid_official": 353,
-  "agent_wallet_set": 1991,
-  "card_mentions_x402": 392,
-  "card_mentions_payment": 310,
-  "valid_badge_and_wallet": 324,
+  "agents_total": 2190,
+  "active": 1771,
+  "card_fetch_200": 1425,
+  "card_hash_matches": 1382,
+  "badge_present": 1321,
+  "badge_valid_official": 382,
+  "agent_wallet_set": 1993,
+  "card_mentions_x402": 471,
+  "card_mentions_payment": 315,
+  "valid_badge_and_wallet": 353,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 7,
@@ -46,5 +46,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-10T07:03:54Z"
+ "generated_at_utc": "2026-12-10T12:59:46Z"
 }
