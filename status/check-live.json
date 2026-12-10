@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-10T06:43:16.463Z",
+ "checked_at": "2026-12-10T12:39:10.455Z",
  "pass": 42,
  "total": 42,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the served agent totals are at most 14 h old and within 3% of a fresh read of the official registry indexer, on both networks",
    "result": "PASS",
-   "detail": "census 2177/5920 vs indexer 2188/5920 (gap 11/0, tolerance 3%), age 4.6 h"
+   "detail": "census 2188/5920 vs indexer 2190/5950 (gap 2/30, tolerance 3%), age 4.9 h"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.6 h"
+   "detail": "HTTP 200 source github age 4.9 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "32181 entries, 83 anchors"
+   "detail": "33252 entries, 85 anchors"
   },
   {
    "id": "L18",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1422 passing, 8 skipped of 1430 at 8911c6fb"
+   "detail": "1422 passing, 8 skipped of 1430 at 0d09dd31"
   },
   {
    "id": "L31",
@@ -247,7 +247,7 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 971e75f1, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized f5919a68, wallet=payTo true"
   },
   {
    "id": "L42",
@@ -256,6 +256,6 @@
    "detail": "payable #2 Paid by 2wkG…; payment tx finalized/success; co-signer refuse, dry run -5"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48489590289",
- "commit": "3ae60f0abfb2213955529dc93115c17bc0eb8f1d"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/48547719463",
+ "commit": "afd8f9b327b1fe99ad0f465b54e1181a018acdcf"
 }
