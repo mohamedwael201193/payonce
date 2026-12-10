@@ -49,6 +49,9 @@
 
 <!-- DEMO_VIDEO_EMBED -->
 
+https://github.com/user-attachments/assets/ce6455fc-9602-4b9d-baf5-5c52a08462e4
+
+
 Short demo (1:43): [YouTube](https://www.youtube.com/watch?v=7JB2w22SLhY) · Full walkthrough (3:32): [YouTube](https://youtu.be/gTZ400Lj4t8)
 
 **Re-run it yourself:** `npx payonce-pq-verify all` ([details](docs/RERUN.md)) · [For judges: check it in three steps](https://payonce-tau.vercel.app/for-judges) · [JUDGES.md](JUDGES.md)
