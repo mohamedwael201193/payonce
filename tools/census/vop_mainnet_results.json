@@ -565,6 +565,18 @@
  },
  {
   "network": "mainnet",
+  "payee": "3tF99sNtrbu2mUABuroK1yJJtdsyAS9avNAu6gSPwkuVDECWft",
+  "agents": 1,
+  "invoice_name_used": "SnapFlip Buyer Agent",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "payable": false,
+  "source": "node",
+  "idps": "Notabene",
+  "evidence_hash": "c7b3ed8ffc42d7225d87334d03dc69dedd616e7c7c1f0adf79689bc163ae058f"
+ },
+ {
+  "network": "mainnet",
   "payee": "3v3nuKZzDdrhcG5Hw9HfHtXvw3E5qVjU4JDPompaDjCtqcfc4y",
   "agents": 3,
   "invoice_name_used": "XDC AI agent",
