@@ -34,6 +34,14 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - Close-match consent anchor: VRA whose challenge is the SHA-256 of the consent text, then VAA; VRA https://ccdexplorer.io/testnet/transaction/45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d · VAA https://ccdexplorer.io/testnet/transaction/2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006
 - Table of all four proofs: https://github.com/mohamedwael201193/payonce#3-concordium-id-zero-knowledge-proofs-on-every-identity-step
 
+## Built on by the ecosystem: Agent OS Protocol integration
+
+- Agent OS Protocol (https://github.com/ronnikc/agent-os-protocol, Apache-2.0, by Ronni K. Gothard Christiansen, @VikingTechGuy, AesirX.io / R Digital), featured by @Concordium on X on 3 Dec 2026 (https://x.com/Concordium/status/2128463143701758185) and 6 Dec 2026 (https://x.com/Concordium/status/2129584752118337828), released v3.2.0 on 10 Dec 2026 with a native integration with PayOnce.
+- Live read-only VoP preflight: probePayOnceVop / createPayOnceVopProvider call https://payonce-api-n98a.onrender.com/api/vop/check (plus /api/vop/config, /api/mainnet/book, /api/relay/config), enforcing the PayOnce verdict and payable === true before an agent spends; agent-os doctor --x402 --payonce-book and --payonce-vop.
+- Non-custodial payable_registry_v3 builders: byte-exact encoders for acknowledge_payee, pay_ccd, accept_payee, record_payment_tx, void_payable; reject-code mapping (-5, -28..-36); governance-gated buildPayOnceAcknowledgePayeeUpdate / buildPayOncePayCcdUpdate (Close match requires a signed human DecisionReceipt; No match and Unverified hard-blocked); testnet sponsored relay helpers preparePayOnceSponsoredUpdate / buildPayOnceSenderFirstUpdate. Payee Books <10115,0> mainnet, <13172,0> testnet.
+- Verified live by Agent OS Protocol: testnet devmo payee MATCH, 11/11 checks; their 101-byte acknowledge_payee parameter passes PayOnce's live POST /api/relay/prepare WASM dry-run.
+- Proof: release https://github.com/ronnikc/agent-os-protocol/releases/tag/v3.2.0 · notes https://agent-os-protocol.com/news/v3.2.0.html · npm @agent-os-protocol/concordium-commerce 3.2.0 https://www.npmjs.com/package/@agent-os-protocol/concordium-commerce · code https://github.com/ronnikc/agent-os-protocol/blob/main/packages/concordium-commerce/src/payonce-client.ts · README section 4 https://github.com/mohamedwael201193/payonce#4-built-on-payonce-agent-os-protocol-integration
+
 ## Docs
 
 - README.md — first screen, the four official criteria mapped to evidence, links to every feature; docs/FEATURES.md — every feature with its proof

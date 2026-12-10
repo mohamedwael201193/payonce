@@ -19,6 +19,14 @@ The four official criteria, with the evidence for each, are mapped in the [READM
 
 A wallet-binding check proves that a payout address is the agent’s registered wallet (`payTo == agentWallet`). We check a different object: the name the buyer was told to pay, against the account that would receive the money.
 
+## Built on by the ecosystem: Agent OS Protocol integration
+
+- **Agent OS Protocol** ([repo](https://github.com/ronnikc/agent-os-protocol), Apache-2.0, by Ronni K. Gothard Christiansen, @VikingTechGuy, AesirX.io / R Digital), a project @Concordium featured on X ([3 Dec 2026](https://x.com/Concordium/status/2128463143701758185), [6 Dec 2026](https://x.com/Concordium/status/2129584752118337828)), released **v3.2.0** on 10 Dec 2026 with a native integration with PayOnce.
+- **Live VoP preflight:** `probePayOnceVop` and `createPayOnceVopProvider` call `payonce-api-n98a.onrender.com/api/vop/check` (plus `/api/vop/config`, `/api/mainnet/book`, `/api/relay/config`) and enforce the PayOnce verdict and `payable === true` before an agent can spend; wired into `agent-os doctor --x402 --payonce-book` and `agent-os doctor --payonce-vop`.
+- **Non-custodial builders:** byte-exact Concordium Serial encoders for `acknowledge_payee`, `pay_ccd`, `accept_payee`, `record_payment_tx`, `void_payable`, PayOnce's reject-code mapping (-5, -28..-36), governance-gated `buildPayOnceAcknowledgePayeeUpdate` / `buildPayOncePayCcdUpdate` (Close match requires a signed human DecisionReceipt; No match and Unverified are hard-blocked) and testnet sponsored relay helpers `preparePayOnceSponsoredUpdate` / `buildPayOnceSenderFirstUpdate`, for the Payee Books `<10115,0>` (mainnet) and `<13172,0>` (testnet).
+- **Verified live by them:** testnet devmo payee MATCH, 11/11 checks; their 101-byte `acknowledge_payee` parameter passes PayOnce's live `POST /api/relay/prepare` WASM dry-run.
+- **Proof:** [release v3.2.0](https://github.com/ronnikc/agent-os-protocol/releases/tag/v3.2.0) · [release notes](https://agent-os-protocol.com/news/v3.2.0.html) · [npm `@agent-os-protocol/concordium-commerce` 3.2.0](https://www.npmjs.com/package/@agent-os-protocol/concordium-commerce) · [client code `payonce-client.ts`](https://github.com/ronnikc/agent-os-protocol/blob/main/packages/concordium-commerce/src/payonce-client.ts) · [README section 4](README.md#4-built-on-payonce-agent-os-protocol-integration).
+
 ## 60-second path
 
 1. Open https://payonce-tau.vercel.app/demo (no wallet), or the guided tour at https://payonce-tau.vercel.app/try.
