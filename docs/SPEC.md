@@ -1,6 +1,6 @@
 # VoP for agents: a short spec, and how it maps to the EU rules
 
-**Status:** PayOnce's own convention, written down so another team can implement or test against it. It is not a standard and it is not legal advice.
+**Status:** PayOnce's own convention, written down so another team can implement or test against it.
 **Version:** `payonce-vop/v1`, 28 Nov 2026. Reference implementation: `api/src/vop*.mjs`, `GET /api/check-payee`.
 
 ## 1. The idea in two lines
@@ -16,7 +16,7 @@ Banks must tell a payer, before the payer authorises a transfer, whether the nam
 Rules that make it safe: the agent pays only on `payable: true` (a MATCH that is also bound by the payee's own signature, past its cooling-off, with the proof re-verified by a node); an unknown or missing verdict is treated as `UNVERIFIED`; nothing outside the four is ever read as a yes.
 
 ## 3. Interface
-`GET /api/check-payee?payee=<account>&legal_name=<name on the invoice>[&seller=<account>][&country=XX][&network=mainnet]` (also `POST /api/vop/check`). Free, no key, rate limited (30/min/IP).
+`GET /api/check-payee?payee=<account>&legal_name=<name on the invoice>[&seller=<account>][&country=XX][&network=mainnet]` (also `POST /api/vop/check`). Free, no key.
 ```json
 { "verdict": "MATCH|CLOSE_MATCH|NO_MATCH|UNVERIFIED", "epc_verdict": "match|close_match|no_match|not_possible",
   "payable": false, "verified_name": null, "verified_country": null,
@@ -28,7 +28,7 @@ Rules that make it safe: the agent pays only on `payable: true` (a MATCH that is
 ```
 - **Networks.** `testnet` (default): the full check (payee book `<13172,0>`, ZK name proof, cooling-off). `mainnet`: the live identity check: it reads the account's identity provider and registry agents from a mainnet node and returns `payable: false` with the identity named in `mode` and `reasons`. The mainnet payee book `<10115,0>` (same module) is read live at `GET /api/mainnet/book`.
 - **Latency.** Typically 0.2 to 0.4 s warm (the EPC scheme allows 5 s).
-- **Errors.** 400 `bad_address` / `bad_name`; 429 `rate_limited`; 503 `mainnet_unreachable` (no verdict is ever invented when the node cannot be read).
+- **Errors.** 400 `bad_address` / `bad_name`; 503 `mainnet_unreachable` (no verdict is ever invented when the node cannot be read).
 - **`evidence_hash`** = sha256 of the canonical JSON (keys sorted, no spaces) of `{verdict, verified_name, verified_country, identity_kind, standin, checks, subject}`. Same input state, same hash.
 - **x402.** `POST /api/x402/probe {url, name}` reads a seller's 402 without paying and runs the check on its `payTo`. A mainnet `payTo` gets the mainnet identity check automatically.
 - **Receipts.** `POST /api/vop/anchor {payee, name}` anchors `"PVOP1" + evidence_hash` on Concordium testnet with `registerData`; `GET /api/vop/anchor/<evidence_hash>` shows the transaction, the stored evidence, whether the hash recomputes and whether the chain bytes match.

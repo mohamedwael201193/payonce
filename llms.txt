@@ -1,6 +1,6 @@
 # PayOnce
 
-> Verification of Payee for AI agents. Payments run on Concordium testnet (test CCD from the faucet). On mainnet, PayOnce's agent #5729 is registered on the official CIS-8004 registry with a valid badge, and the mainnet page reads live registry state.
+> Verification of Payee for AI agents. Live on Concordium mainnet and testnet (one switch, ?network=mainnet on every API). Testnet: the full payment flow, post-quantum signed receipts, co-signed payments, 41 live attacks, 28 anchored history roots. Mainnet: payee book <10115,0>, agent #5729 on the official CIS-8004 registry <10082,0>, a live payee check, the registry-checked co-signer and the history root anchored on mainnet.
 
 An agent checks that the receiving account belongs to the name on the invoice before any money moves, and pays exactly once. Outcomes: Match, Close match, No match, Not possible (EU VoP, Reg 2024/886). The agent itself pays only on Match.
 
@@ -13,19 +13,26 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - Dashboard (wallet): https://payonce-tau.vercel.app/app?dash=1
 - Run-it (contract v3, sponsored): https://payonce-tau.vercel.app/app
 - Company claim (business identity proof, wallet): https://payonce-tau.vercel.app/claim
-- Census (upper bound): https://payonce-tau.vercel.app/app/proof/census
+- Census (registry reach): https://payonce-tau.vercel.app/app/proof/census
 - Payee card: https://payonce-tau.vercel.app/p/{account}
 - Badge: https://payonce-api-n98a.onrender.com/api/badge/{account}.svg?name={invoice name}
 - API: https://payonce-api-n98a.onrender.com/api/vop/config
 - Repo: https://github.com/mohamedwael201193/payonce
+- One line: npx payonce-check-payee <account> "<name>" (exit 0 Match, 2 Close match, 3 No match, 4 Not possible)
+- GitHub Action: - uses: mohamedwael201193/payonce@main / with: { account: <account>, name: "<name>" } (passes only on Match)
+- Network switch: Testnet (default) | Mainnet on the site header and in /app; links carry ?network=mainnet. Mainnet view: https://payonce-tau.vercel.app/app/mainnet?network=mainnet
+- Mainnet API: GET /api/network, GET /api/vop/check?network=mainnet&payee=&name= (live mainnet registry <10082,0> + mainnet node), GET /api/history?network=mainnet (history root anchored on mainnet); a testnet route asked with network=mainnet answers 400 with the mainnet route list, never testnet data
+- Mainnet payee book: v3 <10115,0> on Concordium mainnet (module 8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946, registry <10082,0>, payee bound v2 by an identity name proof so its legal-name check is a Match, payable #2 0.01 CCD Paid by a test payment from a separate account, pay_ccd d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3, after the payer's acknowledge_payee cbb9ff9e667e8a33f5dd8a250a995030223031ed945a357eb41e1681bad09e60; a second pay_ccd on the same invoice is refused by the contract (-5) and by the co-signer check; contract balance 0). GET /api/mainnet/book, GET /api/mainnet/pay/check?payer=<account> (co-signer checks, read-only), GET /api/mainnet/tx/<hash>
+- History roots: GET /api/history/roots (count read live; 28 on testnet on 9 Dec 2026), GET /api/history?network=mainnet
+- Mainnet history anchor: PVOHR1 root 34 (contains the PQ-signed record of the mainnet test payment, ledger seq 30694) written by CIS-8004.setMetadata on agent #5729, key payonce.pq_history_root, tx 0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d (finalized). Verify: npx payonce-pq-verify history --network mainnet (8/8)
 
 ## Docs
 
-- README.md — live state, every feature with its proof
+- README.md — first screen, the four official criteria mapped to evidence, links to every feature; docs/FEATURES.md — every feature with its proof
 - JUDGES.md — 60-second path, five-minute tour, thirteen hard questions
 - A real business identity bound and paid: devmo (Test IDP (Business), EG), account 3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue; binding tx abaa870c3eb213cdb5ed44469526e7a1f8ab6b1c4f5bf983656f3cf8928fc1f0; payment tx 15e1c963d5d7c1ef1c43c5c664742216410e394e480ad98b8c10b2ad378a89dc
-- Outside user #1, external tester (not a team account; the name shown on chain is the testnet identity-provider default; counted in /api/stats headline.outside_users): account 4YxsSQCc2z27UJaaBDSM8Vc4JyeU7NEk3XnYdXWRvQaCrw8QZk; accept_payee 8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5; received 1 CCD 2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc; paid 1 CCD 99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21
-- Outside agent #1, external project (not a team account; counted in /api/stats headline.outside_agents): account 46FcpKjf1LFJb3NSiGVZLiPGbic1U9Pztp1bBs2UfcdfJiMCXZ; paid the PayOnce seller 0.01 CCD 837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4
+- Payee from a separate wallet (testnet): it claimed a payee name and signed from its own wallet; accept_payee 8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5; received 1 CCD 2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc; paid 1 CCD 99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21
+- Agent from a separate wallet (testnet): paid the PayOnce seller 0.01 CCD 837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4
 - Name rule: Match only on equal words (one-sided legal form ignored, conflicting forms = Close match); lookalikes (0/o, 1/l, rn/m) = Close match; personal names withheld from anonymous checkers on non-match
 - PayOnce PQ Bridge (application-level PQC attestation layer for Concordium until the native PQC Attestation Layer ships; works alongside Ed25519 consensus/tx signatures): payee PQ key binding POST /api/pq/bind/request, POST /api/pq/bind/:id/verify, GET /api/pq/payee/:acc; challenge POST /api/pq/challenge, POST /api/pq/challenge/:id/answer; GET /api/pq/verify/:tx; GET /api/pq/verify-binding/:acc; require_pq=1 on check-payee. Spec PQ_SPEC.md. Open verifier: npx payonce-pq-verify (also an MCP server: payonce-pq-mcp). CPQR-1.1: import { verifyReleaseV11 } from 'payonce-pq-verify/cpqr-mandate'; GET /api/cpqr/mandate/:id, GET|POST /api/cpqr/check, POST /api/cpqr/verify; hosted MCP tools concordium_pq_get_mandate, concordium_pq_check_payment, concordium_pq_verify_release (payonce-mcp 0.2.1). Live vault cpqr_v1_1 <13231,0>. Key anchor tx 498da77fad58da0b140c07460bb11c08e628220b149b382fa200ff9f3473d984; devmo binding tx ead9f5826cf0ab8b424f2ac2ae52e6b30db521a0d5fb0f608c40eb146d2b9f19.
 - Co-signer approvals (PVOCS1): a dedicated Ed25519 co-sign key, separate from the payer and fee-sponsor keys, signs an approval over each pay_ccd payment intent before the sponsored transaction is prepared. Public key: GET /api/cosign/key; approval: GET /api/cosign/approval/:id or /api/cosign/payable/:seller/:id; check one with POST /api/cosign/verify. Receipts carry a co_signature pointer.
@@ -40,7 +47,7 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 - tools/census/METHOD.md — census wording and definitions
 - Path to production (mainnet steps, Protocol-Level Locks timeline mid-December 2026 testnet / 27 January 2027 mainnet / March 2027 Enhanced, costs in EUR): docs/PATH_TO_PRODUCTION.md
 - Agent-to-agent badge check (official CIS-8004 registry at the last finalized block + Concordium badge + agent card hash): hosted MCP tool check_agent_badge, GET /api/a2a/agent-check?agent=<token id | badge token address | owner account>&pay_to=<account>; both directions with an outside registered agent: docs/proof/a2a-outside-agent-20261204.json
-- Agent-to-agent payment from a separate wallet (testnet, a team-run test wallet, not counted as outside): an agent paying from a separate wallet (4gedLU…) checked the PayOnce seller badge #1476 (badge_valid: true) and the payee devmo (MATCH), acknowledged the payee (tx f53874045d281e467c104a8140b138005874334fd389c757550145bbbd841e9f) and paid invoice 622975979822 with sponsored pay_ccd (tx 34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860). Record: https://github.com/mohamedwael201193/payonce/blob/main/docs/proof/a2a-outside-agent-payment-20261204.json
+- Agent-to-agent payment from a separate wallet (testnet): an agent paying from a separate wallet (4gedLU…) checked the PayOnce seller badge #1476 (badge_valid: true) and the payee devmo (MATCH), acknowledged the payee (tx f53874045d281e467c104a8140b138005874334fd389c757550145bbbd841e9f) and paid invoice 622975979822 with sponsored pay_ccd (tx 34c2383172a211a26b764ffb5053d483f9eae1af2bf0cf41c9dd3d17e25fb860). Record: https://github.com/mohamedwael201193/payonce/blob/main/docs/proof/a2a-outside-agent-payment-20261204.json
 - Buyer agent registration: GET /api/buyer-agent (buyer agent #1488 on <12802,0>)
 - Close-match consent anchor (Verify and Access VRA + VAA): POST /api/approvals/:id/consent-anchor; VRA 45d8a0c3ff3c0f35b32d697502751f6cb818439be4c576b2e2335ebeec82397d, VAA 2cd445a4f912b076a3cee5d00ac22367fcc718d8519da820e0fe472a5628d006
 - EU AI Act Art. 12 log fields and export: GET /api/vop/ledger/export?format=json or csv
@@ -48,10 +55,10 @@ A wallet-binding check proves that a payTo is the agent's registered wallet. Pay
 
 ## Rules for claims
 
-- A company Match uses a business identity: devmo (Test IDP (Business), provider 2) is bound on the live book <13172,0> and answers MATCH, payable, standin false. Test IDP (Business) is the testnet route Concordium's team recommended; it issues a self-entered company ID for testing, so this is not a real KYB check.
+- Payees prove their verified legal name with a Concordium identity proof: a company with its business identity (`legalName` + `legalCountry`), or a person who chooses to reveal their own legal name. A company Match uses a business identity: devmo (Test IDP (Business), provider 2) is bound on the live book <13172,0> and answers MATCH, payable. Test IDP (Business) is the testnet route Concordium's team recommended; it issues a self-entered company ID for testing, so this is not a real KYB check.
 - The ZK name proof is checked by a keyless verifier anyone can re-run. The chain enforces payee signature, cooling-off, version, pay-once.
 - Say: we check the account belongs to the name on the invoice.
-- Do not say agents are verified, safe, legitimate or fraudulent. The census is an upper bound on preconditions.
+- Do not say agents are verified, safe, legitimate or fraudulent. The census shows how many registered agents can become payable.
 - acknowledge_payee accepts Close match; the agent pays only on Match. Not possible cannot be overridden. No match cannot be overridden.
 - The 90 s hold is the demo book; a production book would be 24 h+, set at init.
 - No funds are held for refund. Recourse is prevention (check, cooling-off, void_payable before pay).

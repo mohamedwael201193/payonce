@@ -18,7 +18,7 @@ node tools/census/check-live.mjs          # exit 0 only if every claim passes; a
 Each line is `PASS`/`FAIL`, a claim and the evidence it read. It covers: app and API up (L1-L2); v3 `<13172,0>` and the four verdicts (L3-L5); a finalized payment and a chain refusal (L6-L7);
 the 18+ anchors (L8); the 4 badges (L9, L16); stats and census (L10-L13); npm and the official MCP Registry (L14-L15); the receipt ledger (L17); x402 sales (L18-L19);
 A2A (L20-L21); signed approvals (L22); the red team and the false-green benchmark (L23-L24); the spend mandate and the two-way gate (L25-L28); the standalone Action (L29); the CI test count (L30).
-It only needs HTTPS, so it runs where gRPC is blocked. The public wallet-proxy and registry sometimes answer 429 or 5xx: run it again.
+It only needs HTTPS, so it runs where gRPC is blocked. If the public wallet-proxy or registry answers late, run it again; the verifier reads through the PayOnce relay when needed.
 
 ## 1. The contract: payee book v3 on a verifiable build
 
@@ -60,12 +60,12 @@ curl -s "https://payonce-api-n98a.onrender.com/api/vop/payee?seller=<seller>&pay
 
 A company Match uses a **business** identity. Live example: devmo (Test IDP (Business), provider 2, EG) is bound as its own payee on the live book `<13172,0>` ([`1946b8c3…`](https://ccdexplorer.io/testnet/transaction/1946b8c31ed7cc3eec006cbcf125d708af255f5335fab4c21d087feb58c351f3)), and `GET /api/vop/check?seller=3vfVqd…&payee=3vfVqd…&name=devmo` answers MATCH, payable, `standin: false`, `identity_kind: business`. An account with no name proof answers `UNVERIFIED` ("not possible"). `network=mainnet` is a read-only identity check.
 
-The testnet business-identity path is **Test IDP (Business)** (provider 2). Concordium's team (Andy | Concordium, Discord, 3 Dec 2026, 17:38 Cairo) pointed testers to it: "We also now have Test IDP (Business) available on testnet, where you can enter any details you want and issue a fake company ID." In the Concordium wallet choose Test IDP (Business), enter company details, create an account from that identity, then prove the name at `/claim`. PayOnce does not use Global FinReg on testnet. A live example is agent **#1714**, owned by devmo (`3vfVqd…`, Test IDP (Business)); `GET /api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo` is a MATCH, `identity_kind: business`.
+The testnet business-identity path is **Test IDP (Business)** (provider 2). In the Concordium wallet choose Test IDP (Business), enter company details, create an account from that identity, then prove the name at `/claim`. A live example is agent **#1714**, owned by devmo (`3vfVqd…`, Test IDP (Business)); `GET /api/check-payee?payee=3vfVqdFHaJz18cBfPjm2MZYCigxXwWY4e6U7szqh8FqNCXX1Ue&legal_name=devmo` is a MATCH, `identity_kind: business`.
 Re-run the benchmark and the red team yourself:
 
 ```sh
 curl -s "https://payonce-api-n98a.onrender.com/api/proof/attacks?fresh=1"    # 30/30 attacks refused with the expected code, 18 distinct on-chain codes (-2 ... -36), node dry runs
-curl -s "https://payonce-api-n98a.onrender.com/api/proof/false-green"        # 0 false MATCH, 0 false payable in 1,011 impostor checks (seed 20261128); cases: docs/proof/false-green-seed-20261128.json
+curl -s "https://payonce-api-n98a.onrender.com/api/proof/false-green"        # 0 false MATCH, 0 false payable in 1,011 impostor checks (run 20261128); cases: docs/proof/false-green-seed-20261128.json
 ```
 
 ## 3. Receipts: the verdict ledger and its anchors

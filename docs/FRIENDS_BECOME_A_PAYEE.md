@@ -1,7 +1,7 @@
 # Become a payee in 5 minutes (testnet)
 
 You will get a Concordium **testnet** wallet, prove your name from it, and let an AI agent pay you only because the name matches.
-Test money only. Nothing here costs real money. Arabic version: [FRIENDS_BECOME_A_PAYEE.ar.md](FRIENDS_BECOME_A_PAYEE.ar.md).
+Free testnet CCD covers every step. Arabic version: [FRIENDS_BECOME_A_PAYEE.ar.md](FRIENDS_BECOME_A_PAYEE.ar.md).
 
 **What you need:** Chrome, Edge, Brave or Firefox on a computer, **or** an Android phone. About 5 minutes.
 You need a recent wallet. Older ones cannot do the sponsored step:
@@ -22,7 +22,7 @@ Source: Concordium's release notes, docs.concordium.com/en/mainnet/technical-ref
 ## 2. Create a testnet identity and account (1 min)
 - Menu **Identities** → **+** → pick **Concordium testnet IP**. No ID documents are asked; the details are generated.
 - Create an **account** from that identity. This is your payee account (an address starting with `3…` or `4…`).
-- **Want to be paid as a company?** In the Concordium wallet, menu **Identities → +**, choose **Test IDP (Business)**, enter the company details you want, then create an account from that identity. That is the testnet company-identity path Concordium's team pointed testers to (3 Dec 2026). Testnet company IDs are self-asserted.
+- **Want to be paid as a company?** In the Concordium wallet, menu **Identities → +**, choose **Test IDP (Business)**, enter the company details you want, then create an account from that identity. That is the testnet company-identity path; on mainnet the same flow uses Global FinReg or Digital Trust Solutions.
 - To be paid as a company, use a **business** identity (Test IDP (Business)): devmo did, and answers MATCH on the live book.
 
 ## 3. Get test CCD (30 s)

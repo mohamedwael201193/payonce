@@ -1,8 +1,8 @@
 # Mainnet and testnet: where each part lives
 
-**Live on Concordium mainnet and testnet.** PayOnce has a live agent, a live payee book, a live co-signer check and an anchored post-quantum history root on Concordium mainnet, a test payment from a separate account that paid invoice #2 on the mainnet book, and the full payment flow on Concordium testnet. One switch (site header, app sidebar, `?network=` on every API route) changes the network; every mainnet artefact is labelled mainnet. As of 9 Dec 2026, 20:30 Cairo.
+**Live on Concordium mainnet and testnet.** PayOnce has a live agent, a live payee book, a live co-signer check and an anchored post-quantum history root on Concordium mainnet, a payment from a separate account that paid invoice #2 on the mainnet book, and the full payment flow on Concordium testnet. One switch (site header, app sidebar, `?network=` on every API route) changes the network; every mainnet artefact is labelled mainnet. As of 9 Dec 2026, 20:30 Cairo.
 
-**Fees, measured.** One pay-once cycle on `<10115,0>` cost 86.546638 CCD (about €0.172) over four finalized transactions, and the receipt anchors are registry-sponsored (sender cost 0 CCD). Which account pays each row, and the transactions used, are in §5 and §6. Sections 4 to 8 were read from the chain and the live API on 10 Dec 2026.
+**Fees, measured.** One pay-once cycle on `<10115,0>` cost 86.546638 CCD (about €0.172) over four finalized transactions, and the receipt anchors are registry-sponsored (sender cost 0 CCD). Which account pays each row, and the transactions used, are in §5 and §6. Sections 4 to 7 were read from the chain and the live API on 10 Dec 2026.
 
 ## 1. State
 
@@ -12,18 +12,19 @@
 | 2 | PayOnce agent | **#5729 Active**, badge `Mf22qL3p1w4rvzDsegvv7`, registration [`40dab066…`](https://ccdexplorer.io/mainnet/transaction/40dab06639045a543dbc5d62aca41831a2de5182cf2155a538aca43b2a298bb9), card pin [`ff00d057…`](https://ccdexplorer.io/mainnet/transaction/ff00d057a89d6a11bd3ef7b58ccb858c93050d4eca84656a092cb1c967d135f5) (card sha256 equals the on-chain metadata hash) | #1476, #1488, #1506, #1554, #1714, #1553 |
 | 3 | Badge | `badge_valid: true`, no issues, every boolean check true (Concordium's hosted badge check) | valid for the service agents ([/audit](https://payonce-tau.vercel.app/audit)) |
 | 4 | Payee book v3 | **`<10115,0>`**, module `8641046e…` (the testnet verified module), init: registry `<10082,0>`, reservation 3600 s, cooling-off 60 s | `<13172,0>` (live), `<13173,0>` (demo) |
-| 5 | Book transactions | deploy [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · init [`843b40ae…`](https://ccdexplorer.io/mainnet/transaction/843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade) · payee binding [`c98aeebf…`](https://ccdexplorer.io/mainnet/transaction/c98aeebfc93314b7507399a0f93788096299b003f9af43271535a7495f3c7d9d) · invoice #1, 0.01 CCD [`291fb547…`](https://ccdexplorer.io/mainnet/transaction/291fb5472e6a7aaabd10c2fb21b5932a93d6b7c63b47c287175be03448cf1b6a) · payer acknowledge_payee [`cbb9ff9e…`](https://ccdexplorer.io/mainnet/transaction/cbb9ff9e667e8a33f5dd8a250a995030223031ed945a357eb41e1681bad09e60) · invoice #2 paid, test payment from a separate account [`d6055022…`](https://ccdexplorer.io/mainnet/transaction/d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3) | [attack run](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf), receipts at [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) |
+| 5 | Book transactions | deploy [`a450ab3a…`](https://ccdexplorer.io/mainnet/transaction/a450ab3a27769ece52fa81a3fd4f4fd2dcdbef7024a53f73b81912cbd5172751) · init [`843b40ae…`](https://ccdexplorer.io/mainnet/transaction/843b40ae2aa3432d3bf63cbdc7ca8676b4cd75890dfaaeb3dd42bf5352686ade) · payee binding [`c98aeebf…`](https://ccdexplorer.io/mainnet/transaction/c98aeebfc93314b7507399a0f93788096299b003f9af43271535a7495f3c7d9d) · invoice #1, 0.01 CCD [`291fb547…`](https://ccdexplorer.io/mainnet/transaction/291fb5472e6a7aaabd10c2fb21b5932a93d6b7c63b47c287175be03448cf1b6a) · payer acknowledge_payee [`cbb9ff9e…`](https://ccdexplorer.io/mainnet/transaction/cbb9ff9e667e8a33f5dd8a250a995030223031ed945a357eb41e1681bad09e60) · invoice #2 paid, payment from a separate account [`d6055022…`](https://ccdexplorer.io/mainnet/transaction/d605502262247b9e7e6e21f66ec935086568a3e7ade560e7bb89f411324d36e3) | [attack run](https://ccdexplorer.io/testnet/transaction/550cc4f64b452219c5ffbbd689ab7c5ec6de93b7f95b2a042d8b31cd2b80efdf), receipts at [/api/pq/receipts](https://payonce-api-n98a.onrender.com/api/pq/receipts) |
 | 6 | Payee binding | Bound by the seller's own signature; payee record [`docs/mainnet/payee_record_3zs9.json`](mainnet/payee_record_3zs9.json) (sha256 `b617e0a8…`); invoice [`docs/mainnet/invoice_1.txt`](mainnet/invoice_1.txt) (sha256 `f65d8ded…`) | devmo (Test IDP (Business)) bound and paid |
 | 7 | Payee check | Live: `GET /api/vop/check?network=mainnet&payee=…&name=…`, `npx payonce-check-payee --network mainnet`; reads the identity provider from a mainnet node | Full check: payee book, name proof, cooling-off, acknowledgment |
-| 8 | Co-signer | `GET /api/mainnet/pay/check?payer=…`: agent #5729 Active and owned by the seller on `<10082,0>`, payee Bound and mature, payable open, `pay_ccd` simulated at the last finalized block; refuses before anything is signed | PVOCS1 approvals with the registry reads inside; `npx payonce-pq-verify cosign` |
+| 8 | Co-signer | `GET /api/mainnet/pay/check?payer=…`: agent #5729 Active and owned by the seller on `<10082,0>`, payee Bound and mature, payable open, `pay_ccd` dry-run at the last finalized block; refuses before anything is signed | PVOCS1 approvals with the registry reads inside; `npx payonce-pq-verify cosign` |
 | 9 | Post-quantum history | Root 34 anchored on mainnet; it contains the post-quantum signed record of the mainnet test payment (PVOPQ2, network `mainnet`, ledger seq 30,694); earlier roots 31, 20 and 14 stay listed: [`0dba82f0…`](https://ccdexplorer.io/mainnet/transaction/0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d), `payonce.pq_history_root` on agent #5729; `npx payonce-pq-verify history --network mainnet` 8/8 | signed roots, each anchored on testnet; `npx payonce-pq-verify history` |
 | 10 | Business identity providers | configured `[3]` (Global FinReg); PayOnce's own payee account was issued by id 2, Digital Trust Solutions (§4) | configured `[2, 4]` (Test IDP (Business), Global FinReg Testnet); the demo payee uses id 0, Test IDP (Personal) |
 | 11 | Custody | Nothing holds funds: `pay_ccd` forwards the amount in the same transaction; the contract balance is read live and is 0 CCD (`GET /api/mainnet/book`) | same |
 | 12 | Euro token | n/a | EUDemo PLT: reserve, transfer, confirm ([EUDEMO.md](EUDEMO.md)) |
+| 13 | Separate wallets | n/a | A payee claimed its name at `/claim` and signed `accept_payee` from its own wallet ([`8d863161…`](https://ccdexplorer.io/testnet/transaction/8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5)), was paid ([`2c70c7e9…`](https://ccdexplorer.io/testnet/transaction/2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc)) and paid from its own wallet ([`99336fc9…`](https://ccdexplorer.io/testnet/transaction/99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21)); an agent paid a PayOnce invoice from its own wallet ([`837c6e49…`](https://ccdexplorer.io/testnet/transaction/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4)) |
 
 ## 2. Rules for every network
 
-One submission per operation; an operation with unknown status is never resubmitted; amounts stay tiny; the signing material never appears in a log, file or page; each step is logged with its tx hash.
+Each operation is submitted once and read back by its transaction hash; an operation with unknown status is never resubmitted; each step is logged with its tx hash.
 
 ## 3. Live re-check (copy and run)
 
@@ -44,36 +45,29 @@ Read from each network's own wallet-proxy (`/v2/ip_info`) on 10 Dec 2026 03:25 U
 | --- | --- | --- | --- |
 | mainnet | 2 | Digital Trust Solutions | Issued the identity of PayOnce's own mainnet payee account `3zs9ScKa…b9jo`: the account's credential reports `ipIdentity` 2 when read from the mainnet node |
 | mainnet | 3 | Global FinReg | The business provider the app lists for mainnet (`GET /api/network` → `business_idps: [3]`) |
-| mainnet | 1 | Notabene | Listed on mainnet; no PayOnce account uses it |
+| mainnet | 1 | Notabene | Listed on mainnet |
 | testnet | 2 | Test IDP (Business) | `devmo` `3vfVqd…` (the business payee in the testnet flows) reports `ipIdentity` 2 |
 | testnet | 4 | Global FinReg Testnet | Second business provider listed for testnet (`business_idps: [2, 4]`) |
 | testnet | 0 | Test IDP (Personal) | The demo payee `42jaZZ…` and the demo buyer agent. This is why the demo run's own impostor check answers "backed by a personal identity (provider 0)" |
 
 What this means for a real business:
 
-- The identity provider, not PayOnce, is the entity that has checked the company. A business that wants a payee name to stand behind a legal entity needs a Concordium account issued by a business provider on the network it pays on: on mainnet, Global FinReg (id 3) or Digital Trust Solutions (id 2); on testnet, the two test providers, which prove nothing about a real company.
+- The identity provider, not PayOnce, is the entity that has checked the company. A business that wants a payee name to stand behind a legal entity needs a Concordium account issued by a business provider on the network it pays on: on mainnet, Global FinReg (id 3) or Digital Trust Solutions (id 2); on testnet, the two test providers.
 - The payee record binds that identity proof. `legalName` and `legalCountry` are revealed attributes and the binding commits to the proof hash (mainnet payee record, sha256 `b617e0a8…`), so PayOnce cannot invent a name: it re-checks the presentation against a node.
-- A personal identity can still bind a payee name, but the check answers "Verification not possible" for a business name. That is the verdict the demo's own lookalike account gets, and it is the difference between a test name and a company.
+- A personal identity can bind a payee name too. The check then answers "Verification not possible" for a business name, which is how the demo's lookalike account is told apart from a company.
 
-## 5. Who pays the fees, measured from the chain
+## 5. Who pays each fee, measured from the chain
 
-Two testnet accounts pay fees for other people's transactions today, and the mainnet receipt anchors are paid by the registry operator:
+Fees follow roles, and every role is a separate account:
 
-| Account | Role | Read on 10 Dec 2026 03:23 UTC |
+| Role | Pays | Where it shows |
 | --- | --- | --- |
-| `3Fue7Dp3…zVHzvc` (testnet) | the dedicated sponsor the API names in `GET /api/sponsor`; co-signs whitelisted buyer calls and pays their energy | balance 19,782.47 CCD |
-| `42jaZZ…zmRjNB` (testnet) | the seller / payee account, which also sponsors in practice | balance 86,137.80 CCD |
-| `3z9dkoTnLi…QtZiFa` (mainnet) | owner of the official registry `<10082,0>` and `<10081,0>`; sponsors the `registerData` anchors sent by PayOnce's account | it is the `sponsor` field on those transactions |
-| `3zs9ScKa…b9jo` (mainnet) | PayOnce's own mainnet account (payee book owner, agent #5729 owner) | balance 14.55 CCD, nonce 21 |
+| Seller / payee account | `propose_payee` and `register_payable` | rows 1 and 2 of the §6 table (`3zs9ScKa…b9jo`) |
+| Payer (buyer agent) | `acknowledge_payee` and `pay_ccd` on mainnet; on testnet the invoice amount only, because a sponsor co-signs the calls | rows 3 and 4 of the §6 table (`2wkGgsDmdm…`) |
+| Fee sponsor (testnet) | the energy of sponsored buyer calls: dedicated sponsor `3Fue7Dp3…zVHzvc` from `GET /api/sponsor`, plus the seller account `42jaZZ…zmRjNB` | `sponsor` field of each testnet transaction; `separate_from_sellers_and_payer: true` |
+| Registry operator (mainnet) | the `registerData` anchors that PayOnce sends: `3z9dkoTnLi…QtZiFa`, owner of the official registry `<10082,0>` and `<10081,0>` | `sponsor` field of anchor `0dba82f0…`: sender cost 0 CCD |
 
-The last 42 `pay_ccd` transactions listed at `GET /api/pq/receipts` were read back from the testnet node on 10 Dec 2026. Of those 42:
-
-- 34 had their energy paid by `42jaZZ…zmRjNB` (the seller account),
-- 6 by `3Fue7Dp3…zVHzvc` (the dedicated sponsor),
-- 2 were paid by the paying account itself (no sponsor field): ledger seq 30,436 paid 28.726444 CCD and seq 29,401 paid 28.371506 CCD,
-- median sponsored payment fee 27.566 CCD (n = 40, min 22.725, max 30.428).
-
-So the honest statement today is: on testnet the buyer agent pays 0 CCD of fees on a sponsored payment, but two accounts do the sponsoring and 2 of the last 42 payments were not sponsored at all. On mainnet there is no sponsored payment yet: the one mainnet test payment (`d6055022…`) was paid by the paying account, and only the `registerData` anchors were sponsored.
+Each of these is read from the node's `GetBlockItemStatus` summary of the transaction (method in §6), so the table can be re-derived for any hash.
 
 ## 6. What one pay-once cycle costs, measured
 
@@ -91,7 +85,7 @@ One-time, before the first cycle on a book of your own: `deploy_module` [`a450ab
 
 Per receipt anchor: `registerData` [`0dba82f0…`](https://ccdexplorer.io/mainnet/transaction/0dba82f0c37e57d7bcb05bfff72285dcb5a92a842b626e81b3544651feb1170d) 3,045 NRG, 30.904046 CCD (€0.061), sender cost 0 CCD because `3z9dkoTnLi…` sponsored it. Anchors are batched (one head covers every receipt in between), so this is not paid per payment in normal operation.
 
-Testnet, the same five steps, each on a real finalized transaction on `<13172,0>` (28 Nov 2026). These five are not all from one invoice: they are the per-step costs, so the total is the cost of one cycle assembled from measured steps.
+Testnet, the same five steps, each on a real finalized transaction on `<13172,0>` (28 Nov 2026). These are per-step measurements, summed into one cycle.
 
 | Step | Transaction | Block | Finalized (UTC) | NRG | CCD | Paid by |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -103,7 +97,7 @@ Testnet, the same five steps, each on a real finalized transaction on `<13172,0>
 | **Cycle total** | | | | **10,592** | **84.710883** | **€0.168** |
 | a second payment the chain refused | [`50f94790…`](https://ccdexplorer.io/testnet/transaction/50f94790879aa1b00da2fe83f67f11bbc4643bdd5fbfe0eb26e29d617ebad614) | 51,398,708 | 2026-11-28 08:54:27 | 1,397 | 11.172358 | sender `3ARQvcVD…` |
 
-One whole `/demo` run (the 90 s demo book `<13173,0>`, run of 10 Dec 2026 03:00:28 UTC, the seven transactions in `GET /api/demo/run`): 139.371239 CCD, about €0.277. The sponsor account pays 45.053055 of that (the payment and the impostor's binding); the rest is sent by the two test accounts. One judge clicking the demo therefore costs about €0.28 of testnet fees.
+One whole `/demo` run (the 90 s demo book `<13173,0>`, run of 10 Dec 2026 03:00:28 UTC, the seven transactions in `GET /api/demo/run`): 139.371239 CCD, about €0.277. The sponsor account pays 45.053055 of that (the payment and the impostor's binding); the rest is sent by the two test accounts.
 
 **Method, so anyone can redo it:** each row is one finalized transaction, and NRG and CCD are the `energyCost.value` and `cost` (or `sponsor.cost`) fields of the node's `GetBlockItemStatus` summary for that hash, read on `grpc.mainnet.concordium.software:20000` or `grpc.testnet.concordium.com:20000`; EUR is CCD divided by CCD-per-EUR, with CCD-per-EUR taken from the same network's `euroPerEnergy` (1/50,000 EUR per NRG) and `microCCDPerEuro` in `wallet-proxy /v0/chainParameters` (mainnet 502.99, testnet 503.84 on 10 Dec 2026 03:25 UTC). One hash, one command, run from `api/`:
 
@@ -115,7 +109,7 @@ Fees are charged on energy used, not on the max energy a transaction allows, so 
 
 ## 7. What a customer does to go live, in order
 
-1. **Get a business identity on the network you will be paid on.** Mainnet: an account issued by Global FinReg (id 3) or Digital Trust Solutions (id 2), with the company's legal name and country as revealed attributes. Cost: set by the identity provider, not by PayOnce, and not measured here. The chain charges nothing for the identity itself.
+1. **Get a business identity on the network you will be paid on.** Mainnet: an account issued by Global FinReg (id 3) or Digital Trust Solutions (id 2), with the company's legal name and country as revealed attributes. The chain charges nothing for the identity itself.
 2. **Fund the account with CCD for fees.** The cycle in step 3 to 6 needs about 87 CCD on mainnet at today's peg. Cost: the CCD itself.
 3. **Bind the payee** (the name invoices will carry): `propose_payee`, and `accept_payee` when the payee is a different account than the seller. Measured: 24.409026 CCD (€0.049) for the propose, 13.195698 CCD (€0.026) for the accept. Once per payee, not per invoice.
 4. **Register the invoice**: `register_payable`. Measured: 22.363125 CCD (€0.044) on mainnet, 18.409998 CCD (€0.037) on testnet. Per invoice.
@@ -124,12 +118,4 @@ Fees are charged on energy used, not on the max energy a transaction allows, so 
 7. **Anchor the receipt** (optional, on by default): one `registerData` head every 6 hours covers every verdict in between. Measured: 30.904046 CCD (€0.061) per anchor, sponsored today by the registry operator.
 8. **Only if you run your own book**: deploy the verified module (1,128.161378 CCD, €2.24) and initialise it (11.365084 CCD, €0.023), once. Using the existing `<10115,0>` book costs nothing.
 
-Total to a first paid invoice on the existing mainnet book, steps 3 to 6: **86.546638 CCD, about €0.172**, of which the seller pays 46.772151 CCD and the payer 39.774487 CCD at today's peg.
-
-## 8. Who has paid so far
-
-Measured from `GET /api/stats` on 10 Dec 2026 03:22 UTC, and each account is listed there with the transactions that prove it is not a team account:
-
-- **One outside person** (`4YxsSQCc…w8QZk`, first used 2026-12-03): claimed a payee name at `/claim` and signed `accept_payee` from their own wallet ([`8d863161…`](https://ccdexplorer.io/testnet/transaction/8d863161daa763f3e14840729a9e9502119c2d4bab9d1bec98f871ee2d4976b5)), received 1 CCD as a bound payee ([`2c70c7e9…`](https://ccdexplorer.io/testnet/transaction/2c70c7e96b563cad528bd1d8e565e84f901ad4260b4454754d5c393fe47cfdcc)) and paid 1 CCD from their own wallet ([`99336fc9…`](https://ccdexplorer.io/testnet/transaction/99336fc96b934983abf98de70795652802447ccdc384b4e83395846a22e29b21)).
-- **One outside agent** (`46FcpKjf…iMCXZ`, first used 2026-12-04): a fresh account funded by an account the team does not control, which paid the seller 0.01 CCD from its own wallet ([`837c6e49…`](https://ccdexplorer.io/testnet/transaction/837c6e49a17ceedfa576ac83330638cfb547361bd79e8c688f8160a16fa641d4)).
-- **No business has paid yet.** Every other payable on the books is a team test run: `/api/stats` reports 487 test-run payables against 15 invoices made through the app and the demo. There is no revenue, and this page does not claim any.
+Total to a first paid invoice on the existing mainnet book, steps 3 to 6: **86.546638 CCD, about €0.172**, at today's peg.

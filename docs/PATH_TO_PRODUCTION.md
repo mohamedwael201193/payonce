@@ -1,6 +1,6 @@
 # PayOnce: path to production
 
-PayOnce runs on Concordium testnet today, end to end: payee check, wallet-signed Close-match approval with a Verify and Access consent anchor, pay-once payment, sponsored fees, x402 sales, official CIS-8004 agents with valid badges, post-quantum signed payment records and the CPQR-1.1 release module. This page is the concrete route from that testnet product to mainnet and to Protocol-Level Locks. Every "today" row links its live proof.
+PayOnce runs end to end on Concordium testnet, with its agent, payee book and anchored history root live on mainnet: payee check, wallet-signed Close-match approval with a Verify and Access consent anchor, pay-once payment, sponsored fees, x402 sales, official CIS-8004 agents with valid badges, post-quantum signed payment records and the CPQR-1.1 release module. This page is the concrete route from that product to payments at scale on mainnet and to Protocol-Level Locks. Every "today" row links its live proof.
 
 Companion pages: [production readiness table](PRODUCTION_READINESS.md) (owner, cost and exit test per row, roadmap alignment) · [business model](BUSINESS_MODEL.md) · [compliance pack](COMPLIANCE.md) · [sponsor and seller separation](SPONSOR_SEPARATION.md) · [mainnet checklist](MAINNET.md) · [quantum threat map](QUANTUM_THREAT_MAP.md)
 
@@ -8,7 +8,7 @@ Companion pages: [production readiness table](PRODUCTION_READINESS.md) (owner, c
 
 - **Invoices can name anyone. PayOnce checks who’s behind the account. Post-quantum signed receipt.** Paid exactly once, only to a verified match. PayOnce is Verification of Payee for AI agents on Concordium: every payment leaves a receipt signed with ML-DSA-65 and SLH-DSA (NIST FIPS 204/205) that anyone can verify. The check returns Match, Close match, No match or Not possible, the four EU Verification of Payee outcomes (Regulation (EU) 2024/886).
 - **The record of who was paid, and why, stays verifiable after Q-day:** post-quantum signed (ML-DSA-65, FIPS 204, and SLH-DSA, FIPS 205) and anchored on Concordium.
-- **Payments are non-custodial.** The PayOnce registry never holds user funds: `pay_ccd` forwards the payment to the payee in the same transaction, and the registry only records who was paid and whether the invoice was already paid. The CPQR-1.1 vault `<13231,0>` is a separate, opt-in challenge contract that its owner funded with 100 testnet CCD; it is not on the payment path, and with Protocol-Level Locks its release check becomes a lock condition while the value sits in the lock.
+- **Payments are non-custodial.** The PayOnce registry never holds user funds: `pay_ccd` forwards the payment to the payee in the same transaction, and the registry only records who was paid and whether the invoice was already paid. The CPQR-1.1 vault `<13231,0>` is a separate, opt-in release-condition contract; it is not on the payment path, and with Protocol-Level Locks its release check becomes a lock condition while the value sits in the lock.
 
 ## 2. Proven on testnet today
 
@@ -36,7 +36,7 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 | --- | --- | --- |
 | December 2026 | Freeze the testnet product for judging; publish this page, the components table and the Art. 12 export | Every README row has a live proof link |
 | Mid-December 2026 | PLL public testnet: model the payee check as an Enhanced-lock decision contract on a PLT (EUDemo). The contract answers true or false for one exact recipient, token, amount and reference; the lock holds the PLT | One PLL release on PLL testnet gated by a Match verdict, one refusal on No match |
-| Done (9 Dec 2026) | Mainnet payee book `<10115,0>` deployed from the same verified module, payee bound, invoice registered, agent #5729 on `<10082,0>`, registry-checked co-signer, history root anchored on mainnet | Module hash matches the testnet verified build; `npx payonce-pq-verify history --network mainnet` 8/8 |
+| Live (9 Dec 2026) | Mainnet payee book `<10115,0>` deployed from the same verified module, payee bound, invoice registered, agent #5729 on `<10082,0>`, registry-checked co-signer, history root anchored on mainnet | Module hash matches the testnet verified build; `npx payonce-pq-verify history --network mainnet` 8/8 |
 | January 2027 (mainnet, 27 Jan) | Payments on the mainnet book through Protocol-Level Locks, sponsored fees, mainnet business identity providers | Verifiable build hash matches source; first sponsored mainnet payment |
 | January 2027 | Concordium's native PQC Attestation Layer: add validator attestations as a second witness on PVOPQ2 records | Record verifies with both ML-DSA-65/SLH-DSA and the Concordium attestation |
 | March 2027 | Enhanced locks: CPQR-1.1 release condition and the PQ agent mandate become the lock's decision contract. The lock holds the PLT; the contract keeps no balance | Mandate caps and VoP verdict enforced by the lock itself |
@@ -47,11 +47,11 @@ Concordium's stated schedule for Protocol-Level Locks: **public testnet mid-Dece
 2. **Identity.** Business payees prove `legalName` and `legalCountry` with a business identity provider (mainnet provider 3). The keyless verifier re-checks the presentation; the payee's binding commits to the proof hash.
 3. **Agents.** Register the buyer and seller agents on the mainnet CIS-8004 registry `<10082,0>`, pin their cards, and confirm the Concordium badge check returns `badge_valid: true`.
 4. **Tokens.** Move the PLT rail from EUDemo to a euro PLT on mainnet. Protocol-Level Locks hold PLTs, so the PLL step uses the same token.
-5. **Fees.** Sponsored transactions: PayOnce's sponsor co-signs the buyer's payment, so the buyer pays only the invoice amount. This runs on testnet today, where two accounts sponsor in practice ([MAINNET.md §5](MAINNET.md)); on mainnet it is still to do, because the one mainnet test payment was paid by the paying account.
+5. **Fees.** Sponsored transactions: PayOnce's sponsor co-signs the buyer's payment, so the buyer pays only the invoice amount. This runs on testnet today, and on mainnet the registry operator already sponsors PayOnce's `registerData` anchors (sender cost 0 CCD); who pays each fee is in [MAINNET.md §5](MAINNET.md).
 6. **Records.** Verdict ledger heads (registerData `PVOH1`), PQ records (PVOPQ2) and consent anchors (V&A VRA/VAA) use registerData, which works the same on mainnet.
 7. **Operations.** Persistent Postgres store, status monitor every 6 h ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/monitor.yml)), public verification ([workflow](https://github.com/mohamedwael201193/payonce/actions/workflows/public-verification.yml)), key separation per role.
 
-What each of these steps costs, measured from finalized transactions, and which account pays it today: [MAINNET.md §4 to §8](MAINNET.md). One pay-once cycle on the mainnet book is 86.546638 CCD, about €0.172, over four transactions.
+What each of these steps costs, measured from finalized transactions, and which account pays it today: [MAINNET.md §4 to §7](MAINNET.md). One pay-once cycle on the mainnet book is 86.546638 CCD, about €0.172, over four transactions.
 
 ## 4a. Mainnet today (read path live) and the mainnet agent
 
@@ -87,5 +87,5 @@ Checks are free, and a payment that would be refused is stopped by a dry run bef
 
 - **Status monitor** and **public verification** run on GitHub every 6 h: unit and contract tests, property/fuzz, clippy, cargo-audit, cargo-deny, npm audit, semgrep, live reads.
 - **Ledger integrity:** `/api/vop/ledger/verify` recomputes the hash chain and reads every anchor back.
-- **Node rate limits:** reads retry with backoff; a busy node answers `retryable` and decides nothing. Writes are sent once and read back by transaction hash.
+- **Resilient reads:** reads retry with backoff, and a read that cannot complete answers `retryable` instead of guessing. Writes are sent once and read back by transaction hash.
 - **EU AI Act Art. 12 records:** `GET /api/vop/ledger/export?format=json|csv` exports the verdict ledger with the Art. 12 fields (agent, model, task, task giver, authoriser, decisions, payment, errors, human overrides, timestamp, retention of at least 6 months).

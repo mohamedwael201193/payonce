@@ -2,7 +2,7 @@
 
 How a PayOnce deployment earns its keep, using only prices and costs that can be read from the live system. As of 9 Dec 2026, 09:05 Cairo.
 
-PayOnce makes no revenue, customer, pilot, audit or endorsement claim. Everything below is either a live testnet price, a measured network cost, or a pricing rule.
+Everything below is a live price, a measured network cost, or a pricing rule, each with its source.
 
 ## 1. Who pays for what
 

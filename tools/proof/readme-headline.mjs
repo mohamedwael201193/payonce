@@ -1,6 +1,6 @@
-// Fills the README scoreboard block from the anchored run (verify/attack-run.json, the same file
+// Fills the scoreboard block of docs/PROOF.md from the anchored run (verify/attack-run.json, the same file
 // GET /api/proof/scoreboard serves), so the headline never drifts from the live total.
-//   node tools/proof/readme-headline.mjs          rewrite README.md in place
+//   node tools/proof/readme-headline.mjs          rewrite docs/PROOF.md in place
 //   node tools/proof/readme-headline.mjs --check  exit 1 if the block is stale
 import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url);
@@ -24,9 +24,9 @@ const block = [
   'In the browser: [scoreboard and Run it live](https://payonce-tau.vercel.app/app/proof/break) · [re-derive a receipt from chain](https://payonce-tau.vercel.app/verify/' + receipts.receipts.at(-1).payment_tx + ')',
   '<!-- scoreboard:end -->',
 ].join('\n');
-const p = new URL('README.md', root);
+const p = new URL('docs/PROOF.md', root);
 const md = readFileSync(p, 'utf8');
 const re = /<!-- scoreboard:start[\s\S]*?<!-- scoreboard:end -->/;
 const next = re.test(md) ? md.replace(re, block) : md.replace(/\n## Judge path/, `\n## Proof anyone can re-run\n\n${block}\n\n## Judge path`);
-if (process.argv.includes('--check')) { if (next !== md) { console.error('README scoreboard block is stale'); process.exit(1); } console.log('README scoreboard block is current'); }
-else { writeFileSync(p, next); console.log(`README: ${refused} of ${attacks.length}, ${expectedCode} with the expected code; badge-only stops ${stops}`); }
+if (process.argv.includes('--check')) { if (next !== md) { console.error('docs/PROOF.md scoreboard block is stale'); process.exit(1); } console.log('docs/PROOF.md scoreboard block is current'); }
+else { writeFileSync(p, next); console.log(`docs/PROOF.md: ${refused} of ${attacks.length}, ${expectedCode} with the expected code; badge-only stops ${stops}`); }

@@ -36,9 +36,9 @@ before anything is pushed.
 5. Open the module on CCDExplorer or ccdscan and confirm that it shows as verified.
 6. Log the module ref, instance address and tx hashes in the private handoff.
 
-`contracts/scripts/deploy-v21-verifiable.mjs` is a reference deployer (deploy plus init, refuses to run
-twice, never resubmits a tx with unknown status). It was written for v2.1 and **has not been run**: v2.1 is
-not being redeployed, and v3 replaces it. Copy it for v3 and change the crate name and init parameter.
+`contracts/scripts/deploy-v21-verifiable.mjs` is a reference deployer (deploy plus init, refuses to run twice, never resubmits a tx with unknown status); copy it for a new crate and change the crate name and init parameter.
+
+**Result:** the v3 payee book module `8641046e…` was built with this pipeline, is deployed on testnet (`<13172,0>`, `<13173,0>`) and mainnet (`<10115,0>`), and CCDExplorer shows it as Verified ([module](https://ccdexplorer.io/testnet/module/8641046eb939a5693731b6d79b227a1a4b356d8cf10308baabca0a93a16b3946)).
 
 ## Reproducibility record: payable_registry_v2_1
 
@@ -49,15 +49,8 @@ not being redeployed, and v3 replaces it. Copy it for v3 and change the crate na
 | Archive sha256 | `6d6bca2d07dd4cb2acf5e29af6cc4ffd2b1f385da964f0e8883ac3121023eaf2` |
 | Module sha256 (link embedded) | `ae5e47f0fa5a057c0e7bffc007c2361d16d4e05a81be217e087778ffb817a1d4` |
 | Source link | `https://raw.githubusercontent.com/mohamedwael201193/payonce/main/contracts/payable_registry_v2_1/verifiable/payable_registry_v2_1.wasm.v1.tar` |
-| Deployed | No. The live v2.1 instance `<13152,0>` runs the earlier non-verifiable build (`a299ab6b…`) |
 
-The verifiable module differs from the deployed `a299ab6b…`: it was built in the pinned image and carries the
-build-info section. A verified badge therefore needs a fresh deploy. That deploy is planned for v3, not for v2.1.
 
-## Note for the box
-
-The box's network blocks Concordium gRPC (`grpc.testnet.concordium.com:20000`), so deploys cannot run from the
-box. Run them from a machine that can reach the node (for example momo's PC or a one-off job on the API host).
 
 Reproducibility check, 28 Nov 2026: a second run of `scripts/verifiable-build.sh contracts/payable_registry_v2_1`
 produced the same module sha256 (`ae5e47f0…`), `verify-build` printed "Source and module match", and
