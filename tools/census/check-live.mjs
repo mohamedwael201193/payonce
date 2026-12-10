@@ -8,7 +8,8 @@ const SITE = arg('--site', 'https://payonce-tau.vercel.app');
 const WP = 'https://wallet-proxy.testnet.concordium.com';
 const REG = 'https://agent-registry-mcp.concordium.com';
 const JSON_OUT = process.argv.includes('--json');
-const j = async (u, o) => { const r = await fetch(u, { signal: AbortSignal.timeout(45000), ...o }); const t = await r.text(); let b; try { b = JSON.parse(t); } catch { b = t; } return { status: r.status, body: b }; };
+const GH_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+const j = async (u, o) => { const h = GH_TOKEN && String(u).startsWith('https://api.github.com/') ? { headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' } } : {}; const r = await fetch(u, { signal: AbortSignal.timeout(45000), ...h, ...o }); const t = await r.text(); let b; try { b = JSON.parse(t); } catch { b = t; } return { status: r.status, body: b }; };
 // Upstream 429/5xx answers are retried with backoff like network errors; the last answer is returned as is.
 const busy = (v) => { const st = v?.status; return st === 429 || (st >= 500 && st <= 599); };
 const retry = async (f, n = 4) => { let e; let last; for (let i = 0; i < n; i++) { try { last = await f(); if (!busy(last) || i === n - 1) return last; } catch (x) { e = x; if (i === n - 1) throw e; } await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } if (last !== undefined) return last; throw e; };

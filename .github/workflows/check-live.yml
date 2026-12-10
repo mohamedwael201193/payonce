@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 22
       - id: run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e
           node tools/census/check-live.mjs --json > /tmp/check-live.json
