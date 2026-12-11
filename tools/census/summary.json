@@ -16,23 +16,23 @@
   "distinct_owners": 117,
   "distinct_owners_business_id": 1,
   "owner_idp_breakdown_by_owner": {
-   "Notabene": 30,
    "Digital Trust Solutions": 86,
+   "Notabene": 30,
    "Global FinReg": 1
   },
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2210,
-  "active": 1776,
-  "card_fetch_200": 1475,
-  "card_hash_matches": 1433,
-  "badge_present": 1372,
-  "badge_valid_official": 394,
-  "agent_wallet_set": 2013,
-  "card_mentions_x402": 518,
-  "card_mentions_payment": 316,
-  "valid_badge_and_wallet": 344,
+  "agents_total": 2217,
+  "active": 1777,
+  "card_fetch_200": 1453,
+  "card_hash_matches": 1412,
+  "badge_present": 1349,
+  "badge_valid_official": 389,
+  "agent_wallet_set": 2020,
+  "card_mentions_x402": 494,
+  "card_mentions_payment": 314,
+  "valid_badge_and_wallet": 339,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 1,
@@ -40,11 +40,11 @@
   "distinct_owners_business_id": 17,
   "owner_idp_breakdown_by_owner": {
    "Concordium testnet IP": 597,
-   "Digital Trust Solutions TestNet": 16,
    "Global FinReg Testnet": 11,
+   "Digital Trust Solutions TestNet": 16,
    "Test IDP (Business)": 6
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-11T01:21:59Z"
+ "generated_at_utc": "2026-12-11T07:06:25Z"
 }
