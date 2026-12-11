@@ -1,8 +1,8 @@
 {
  "schema": "payonce-census-verification/v1",
- "verified_at_utc": "2026-12-11T13:36:57.149Z",
+ "verified_at_utc": "2026-12-11T19:36:42.370Z",
  "run_by": "github-actions",
- "census_generated_at_utc": "2026-12-11T13:36:21Z",
+ "census_generated_at_utc": "2026-12-11T19:36:07Z",
  "seed": 20261211,
  "sample_per_network": 25,
  "node": {
@@ -12,7 +12,7 @@
  "all_agree": false,
  "networks": {
   "mainnet": {
-   "accounts_in_census": 118,
+   "accounts_in_census": 119,
    "business_accounts_in_census": 1,
    "business_accounts_checked": 1,
    "sample_size": 26,
@@ -101,6 +101,17 @@
      "result": "agree"
     },
     {
+     "account": "3etZ3G6BDmicgaQEK9i11obfNYEMpvJqhPxbJsyuZNms3dsN5p",
+     "census": [
+      "Digital Trust Solutions"
+     ],
+     "node": [
+      "Digital Trust Solutions"
+     ],
+     "business_in_census": false,
+     "result": "agree"
+    },
+    {
      "account": "3FTqRAhW7c2ADnfKMdxiJB2XTNcMr7DWW7fUGkz3oxq5ibCrLJ",
      "census": [
       "Notabene"
@@ -113,6 +124,17 @@
     },
     {
      "account": "3KUqfWR8EdwRRyMy63Y2kZoMeE1tBN27CoEcmhyV6US1SepWKq",
+     "census": [
+      "Digital Trust Solutions"
+     ],
+     "node": [
+      "Digital Trust Solutions"
+     ],
+     "business_in_census": false,
+     "result": "agree"
+    },
+    {
+     "account": "3MsdECq1fzkvYvu4EMMj4TmdjiYLgLDLwHrYgUokRE8vFwYQoi",
      "census": [
       "Digital Trust Solutions"
      ],
@@ -200,7 +222,7 @@
      "result": "agree"
     },
     {
-     "account": "4e3bvCwKfFY1EFh12DAvkSR7hhhpaQhJc9fst9LQDpfFaEMCds",
+     "account": "4dzCwYnZnz2wKnCSvVGj1t3TW5MyfLnrwNEFD8owz41VxuWWFQ",
      "census": [
       "Digital Trust Solutions"
      ],
@@ -212,17 +234,6 @@
     },
     {
      "account": "4fBwimTHgDEEcmgvQNmEMxoJYb3JLmJVwBeKK2mS3kJYKDwdDD",
-     "census": [
-      "Digital Trust Solutions"
-     ],
-     "node": [
-      "Digital Trust Solutions"
-     ],
-     "business_in_census": false,
-     "result": "agree"
-    },
-    {
-     "account": "4FJHEDokFMivrzSxSYzyPmov4J6KqXXqN94YdmKqsPX9REC8dQ",
      "census": [
       "Digital Trust Solutions"
      ],
@@ -261,17 +272,6 @@
      ],
      "node": [
       "Digital Trust Solutions"
-     ],
-     "business_in_census": false,
-     "result": "agree"
-    },
-    {
-     "account": "4LzFW1mB4NpBH595tHtZaV5C4FFtHiRs1Dx4twFyqbqjhygUdk",
-     "census": [
-      "Notabene"
-     ],
-     "node": [
-      "Notabene"
      ],
      "business_in_census": false,
      "result": "agree"
