@@ -1,23 +1,23 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-11T19:36:42Z",
+ "generated_at_utc": "2026-12-12T02:02:32Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
    "agents_total": 5980,
    "active": 5971,
-   "badge_valid_official": 1669,
+   "badge_valid_official": 1429,
    "agents_that_pass_vop_today": 0,
    "pct_pass_vop_today": 0.0,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1669,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1429,
    "payee_equals_owner_default": 4836,
    "payee_not_set": 1143,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
    "distinct_owners": 118,
    "distinct_owners_with_business_id": 1,
-   "cards_mentioning_x402_text": 326,
+   "cards_mentioning_x402_text": 324,
    "owner_identity_provider_breakdown": {
     "Digital Trust Solutions": 87,
     "Notabene": 30,
@@ -25,19 +25,19 @@
    }
   },
   "testnet": {
-   "agents_total": 2244,
+   "agents_total": 2247,
    "active": 1789,
-   "badge_valid_official": 377,
+   "badge_valid_official": 352,
    "agents_that_pass_vop_today": 1,
    "pct_pass_vop_today": 0.04,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 376,
-   "payee_equals_owner_default": 1829,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 351,
+   "payee_equals_owner_default": 1832,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 630,
    "distinct_owners_with_business_id": 17,
-   "cards_mentioning_x402_text": 503,
+   "cards_mentioning_x402_text": 464,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 597,
     "Global FinReg Testnet": 11,
@@ -201,16 +201,16 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-11T13:36:57Z",
+  "previous_generated_at_utc": "2026-12-11T19:36:42Z",
   "networks": {
    "mainnet": {
-    "new_agents": 1,
+    "new_agents": 0,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 15,
+    "new_agents": 3,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -220,9 +220,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-11T19:36:42.370Z",
+  "verified_at_utc": "2026-12-12T02:02:32.188Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-11T19:36:07Z",
+  "census_generated_at_utc": "2026-12-12T02:01:35Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -252,7 +252,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "All 5,980 agents in the Concordium mainnet registry can still earn a Match: none has published the name proof a Verification-of-Payee check needs yet, and PayOnce's own mainnet seller already has one; on testnet, at most 1 of 2,244 meet the preconditions today.",
+  "headline": "All 5,980 agents in the Concordium mainnet registry can still earn a Match: none has published the name proof a Verification-of-Payee check needs yet, and PayOnce's own mainnet seller already has one; on testnet, at most 1 of 2,247 meet the preconditions today.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
