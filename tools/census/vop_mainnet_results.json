@@ -98,7 +98,7 @@
  {
   "network": "mainnet",
   "payee": "38F4QH75Z2ajJ4e5jPuHRwBDfpreowyWwNnU62fGo7s8jUqUBw",
-  "agents": 435,
+  "agents": 438,
   "invoice_name_used": "Lead Engineer FATHOM-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -422,7 +422,7 @@
  {
   "network": "mainnet",
   "payee": "3g5kKY8etFR94fs2WNSoB9pwLzwfd14K7AYkXr5DAdkg46v644",
-  "agents": 1485,
+  "agents": 1497,
   "invoice_name_used": "Facilitator GAVEL-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -434,7 +434,7 @@
  {
   "network": "mainnet",
   "payee": "3jcmDVwowgmtykJdEfGqRzjhybGecEQQXmr4URYm32Zeqd38Fr",
-  "agents": 1701,
+  "agents": 1713,
   "invoice_name_used": "Ochlos Fetch.ai 001",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -674,14 +674,14 @@
  {
   "network": "mainnet",
   "payee": "41oAiUesa7KKeZyzgC4oVLarXj8vKg1d6irqQo35khLBDz7zaH",
-  "agents": 39,
+  "agents": 41,
   "invoice_name_used": "QA / Test Engineer ASSAY-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "payable": false,
   "source": "node",
   "idps": "Notabene",
-  "evidence_hash": "6134052bba87f7ee298d058c45a04ca08f72b61182067ff25b56798bcaab9ce4"
+  "evidence_hash": "4786c920d141311663ddca48d2d3e4b3a33b0c1cd7f1bcc392bd4889f7dd7b2e"
  },
  {
   "network": "mainnet",
