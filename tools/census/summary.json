@@ -23,28 +23,28 @@
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2253,
-  "active": 1786,
-  "card_fetch_200": 1475,
-  "card_hash_matches": 1430,
-  "badge_present": 1402,
-  "badge_valid_official": 316,
-  "agent_wallet_set": 2056,
-  "card_mentions_x402": 545,
-  "card_mentions_payment": 319,
-  "valid_badge_and_wallet": 285,
+  "agents_total": 2255,
+  "active": 1788,
+  "card_fetch_200": 1343,
+  "card_hash_matches": 1298,
+  "badge_present": 1270,
+  "badge_valid_official": 292,
+  "agent_wallet_set": 2058,
+  "card_mentions_x402": 410,
+  "card_mentions_payment": 315,
+  "valid_badge_and_wallet": 261,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 12,
   "distinct_owners": 632,
   "distinct_owners_business_id": 17,
   "owner_idp_breakdown_by_owner": {
-   "Digital Trust Solutions TestNet": 16,
-   "Global FinReg Testnet": 11,
    "Concordium testnet IP": 599,
-   "Test IDP (Business)": 6
+   "Test IDP (Business)": 6,
+   "Digital Trust Solutions TestNet": 16,
+   "Global FinReg Testnet": 11
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-13T12:53:30Z"
+ "generated_at_utc": "2026-12-13T18:49:35Z"
 }
