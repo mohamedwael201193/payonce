@@ -1,6 +1,6 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-14T02:01:36Z",
+ "generated_at_utc": "2026-12-14T07:53:09Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
@@ -27,17 +27,17 @@
   "testnet": {
    "agents_total": 2255,
    "active": 1788,
-   "badge_valid_official": 320,
+   "badge_valid_official": 334,
    "agents_that_pass_vop_today": 12,
    "pct_pass_vop_today": 0.53,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 308,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 322,
    "payee_equals_owner_default": 1840,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 632,
    "distinct_owners_with_business_id": 17,
-   "cards_mentioning_x402_text": 384,
+   "cards_mentioning_x402_text": 392,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 599,
     "Global FinReg Testnet": 11,
@@ -201,7 +201,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-13T19:30:16Z",
+  "previous_generated_at_utc": "2026-12-14T02:01:36Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -220,9 +220,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-14T02:01:36.720Z",
+  "verified_at_utc": "2026-12-14T07:53:09.819Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-14T02:01:14Z",
+  "census_generated_at_utc": "2026-12-14T07:52:32Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
