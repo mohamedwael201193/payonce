@@ -1,16 +1,16 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-13T19:30:16Z",
+ "generated_at_utc": "2026-12-14T02:01:36Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
    "agents_total": 6038,
    "active": 6029,
-   "badge_valid_official": 1381,
+   "badge_valid_official": 1349,
    "agents_that_pass_vop_today": 0,
    "pct_pass_vop_today": 0.0,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1381,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1349,
    "payee_equals_owner_default": 4890,
    "payee_not_set": 1147,
    "owner_ne_payee": 1,
@@ -27,17 +27,17 @@
   "testnet": {
    "agents_total": 2255,
    "active": 1788,
-   "badge_valid_official": 292,
+   "badge_valid_official": 320,
    "agents_that_pass_vop_today": 12,
    "pct_pass_vop_today": 0.53,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 280,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 308,
    "payee_equals_owner_default": 1840,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 632,
    "distinct_owners_with_business_id": 17,
-   "cards_mentioning_x402_text": 410,
+   "cards_mentioning_x402_text": 384,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 599,
     "Global FinReg Testnet": 11,
@@ -176,7 +176,7 @@
    },
    {
     "network": "mainnet",
-    "amount": "26000000",
+    "amount": "25000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "5120,5695,5696",
     "owner_ne_payTo": false,
@@ -201,7 +201,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-13T13:34:15Z",
+  "previous_generated_at_utc": "2026-12-13T19:30:16Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -210,7 +210,7 @@
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 2,
+    "new_agents": 0,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -220,9 +220,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-13T19:30:16.110Z",
+  "verified_at_utc": "2026-12-14T02:01:36.720Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-13T19:29:47Z",
+  "census_generated_at_utc": "2026-12-14T02:01:14Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
