@@ -1,23 +1,23 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-15T01:59:52Z",
+ "generated_at_utc": "2026-12-15T07:46:25Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
-   "agents_total": 6065,
-   "active": 6056,
+   "agents_total": 6066,
+   "active": 6057,
    "badge_valid_official": 1480,
    "agents_that_pass_vop_today": 0,
    "pct_pass_vop_today": 0.0,
    "valid_badge_but_payee_has_only_personal_identity_or_none": 1480,
-   "payee_equals_owner_default": 4916,
+   "payee_equals_owner_default": 4917,
    "payee_not_set": 1148,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
    "distinct_owners": 118,
    "distinct_owners_with_business_id": 1,
-   "cards_mentioning_x402_text": 324,
+   "cards_mentioning_x402_text": 325,
    "owner_identity_provider_breakdown": {
     "Digital Trust Solutions": 87,
     "Notabene": 30,
@@ -27,17 +27,17 @@
   "testnet": {
    "agents_total": 2259,
    "active": 1792,
-   "badge_valid_official": 305,
+   "badge_valid_official": 336,
    "agents_that_pass_vop_today": 3,
    "pct_pass_vop_today": 0.13,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 302,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 333,
    "payee_equals_owner_default": 1844,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 633,
    "distinct_owners_with_business_id": 17,
-   "cards_mentioning_x402_text": 418,
+   "cards_mentioning_x402_text": 465,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 600,
     "Global FinReg Testnet": 11,
@@ -57,7 +57,7 @@
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
   "accounts_checked": 119,
-  "agents_covered": 6065,
+  "agents_covered": 6066,
   "verdicts": {
    "UNVERIFIED": 119
   },
@@ -201,16 +201,16 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-14T19:37:31Z",
+  "previous_generated_at_utc": "2026-12-15T01:59:52Z",
   "networks": {
    "mainnet": {
-    "new_agents": 0,
+    "new_agents": 1,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 1,
+    "new_agents": 0,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -220,9 +220,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-15T01:59:52.773Z",
+  "verified_at_utc": "2026-12-15T07:46:25.849Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-15T01:59:28Z",
+  "census_generated_at_utc": "2026-12-15T07:46:00Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -252,7 +252,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "All 6,065 agents in the Concordium mainnet registry can still earn a Match: none has published the name proof a Verification-of-Payee check needs yet, and PayOnce's own mainnet seller already has one; on testnet, at most 3 of 2,259 meet the preconditions today.",
+  "headline": "All 6,066 agents in the Concordium mainnet registry can still earn a Match: none has published the name proof a Verification-of-Payee check needs yet, and PayOnce's own mainnet seller already has one; on testnet, at most 3 of 2,259 meet the preconditions today.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
