@@ -782,7 +782,7 @@
  {
   "network": "mainnet",
   "payee": "4DCywKkv7jegSt2oJoYuhwm7nJHJYN4zh4vzRdfcFKHSpFxq3H",
-  "agents": 54,
+  "agents": 55,
   "invoice_name_used": "Boss Agent",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",

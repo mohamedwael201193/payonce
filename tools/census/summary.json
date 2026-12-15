@@ -1,14 +1,14 @@
 {
  "mainnet": {
-  "agents_total": 6066,
-  "active": 6057,
-  "card_fetch_200": 4805,
+  "agents_total": 6067,
+  "active": 6058,
+  "card_fetch_200": 4806,
   "card_hash_matches": 4745,
   "badge_present": 4664,
   "badge_valid_official": 1480,
-  "agent_wallet_set": 4918,
-  "card_mentions_x402": 325,
-  "card_mentions_payment": 856,
+  "agent_wallet_set": 4919,
+  "card_mentions_x402": 326,
+  "card_mentions_payment": 857,
   "valid_badge_and_wallet": 1318,
   "owner_business_id": 6,
   "payee_business_id": 6,
@@ -16,35 +16,35 @@
   "distinct_owners": 118,
   "distinct_owners_business_id": 1,
   "owner_idp_breakdown_by_owner": {
-   "Notabene": 30,
    "Digital Trust Solutions": 87,
+   "Notabene": 30,
    "Global FinReg": 1
   },
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2264,
-  "active": 1794,
-  "card_fetch_200": 1349,
-  "card_hash_matches": 1304,
-  "badge_present": 1276,
-  "badge_valid_official": 321,
-  "agent_wallet_set": 2067,
-  "card_mentions_x402": 419,
-  "card_mentions_payment": 314,
-  "valid_badge_and_wallet": 295,
+  "agents_total": 2277,
+  "active": 1799,
+  "card_fetch_200": 1380,
+  "card_hash_matches": 1335,
+  "badge_present": 1307,
+  "badge_valid_official": 328,
+  "agent_wallet_set": 2080,
+  "card_mentions_x402": 447,
+  "card_mentions_payment": 316,
+  "valid_badge_and_wallet": 302,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 3,
   "distinct_owners": 633,
   "distinct_owners_business_id": 17,
   "owner_idp_breakdown_by_owner": {
-   "Concordium testnet IP": 600,
    "Digital Trust Solutions TestNet": 16,
+   "Concordium testnet IP": 600,
    "Test IDP (Business)": 6,
    "Global FinReg Testnet": 11
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-15T12:57:09Z"
+ "generated_at_utc": "2026-12-15T18:56:01Z"
 }
