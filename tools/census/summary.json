@@ -16,23 +16,23 @@
   "distinct_owners": 118,
   "distinct_owners_business_id": 1,
   "owner_idp_breakdown_by_owner": {
-   "Notabene": 30,
    "Digital Trust Solutions": 87,
+   "Notabene": 30,
    "Global FinReg": 1
   },
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2288,
-  "active": 1799,
-  "card_fetch_200": 1376,
-  "card_hash_matches": 1331,
-  "badge_present": 1303,
-  "badge_valid_official": 395,
-  "agent_wallet_set": 2091,
-  "card_mentions_x402": 443,
-  "card_mentions_payment": 317,
-  "valid_badge_and_wallet": 366,
+  "agents_total": 2289,
+  "active": 1800,
+  "card_fetch_200": 1377,
+  "card_hash_matches": 1332,
+  "badge_present": 1304,
+  "badge_valid_official": 401,
+  "agent_wallet_set": 2092,
+  "card_mentions_x402": 446,
+  "card_mentions_payment": 316,
+  "valid_badge_and_wallet": 372,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 4,
@@ -46,5 +46,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-16T06:55:50Z"
+ "generated_at_utc": "2026-12-16T12:52:18Z"
 }
