@@ -23,16 +23,16 @@
   "idp_unresolved_accounts": 0
  },
  "testnet": {
-  "agents_total": 2289,
-  "active": 1800,
-  "card_fetch_200": 1377,
-  "card_hash_matches": 1332,
-  "badge_present": 1304,
-  "badge_valid_official": 401,
-  "agent_wallet_set": 2092,
-  "card_mentions_x402": 446,
-  "card_mentions_payment": 316,
-  "valid_badge_and_wallet": 372,
+  "agents_total": 2296,
+  "active": 1802,
+  "card_fetch_200": 1405,
+  "card_hash_matches": 1360,
+  "badge_present": 1332,
+  "badge_valid_official": 429,
+  "agent_wallet_set": 2099,
+  "card_mentions_x402": 473,
+  "card_mentions_payment": 315,
+  "valid_badge_and_wallet": 400,
   "owner_business_id": 54,
   "payee_business_id": 36,
   "vop_pass_today": 4,
@@ -46,5 +46,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-16T12:52:18Z"
+ "generated_at_utc": "2026-12-16T18:47:30Z"
 }
