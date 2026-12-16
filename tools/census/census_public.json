@@ -1,23 +1,23 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-16T01:56:19Z",
+ "generated_at_utc": "2026-12-16T07:36:56Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
-   "agents_total": 6067,
-   "active": 6058,
+   "agents_total": 6069,
+   "active": 6060,
    "badge_valid_official": 1642,
    "agents_that_pass_vop_today": 5,
    "pct_pass_vop_today": 0.08,
    "valid_badge_but_payee_has_only_personal_identity_or_none": 1637,
-   "payee_equals_owner_default": 4918,
+   "payee_equals_owner_default": 4920,
    "payee_not_set": 1148,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
    "distinct_owners": 118,
    "distinct_owners_with_business_id": 1,
-   "cards_mentioning_x402_text": 326,
+   "cards_mentioning_x402_text": 328,
    "owner_identity_provider_breakdown": {
     "Digital Trust Solutions": 87,
     "Notabene": 30,
@@ -25,19 +25,19 @@
    }
   },
   "testnet": {
-   "agents_total": 2285,
+   "agents_total": 2288,
    "active": 1799,
-   "badge_valid_official": 379,
+   "badge_valid_official": 395,
    "agents_that_pass_vop_today": 4,
-   "pct_pass_vop_today": 0.18,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 375,
-   "payee_equals_owner_default": 1870,
+   "pct_pass_vop_today": 0.17,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 391,
+   "payee_equals_owner_default": 1873,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 633,
    "distinct_owners_with_business_id": 17,
-   "cards_mentioning_x402_text": 419,
+   "cards_mentioning_x402_text": 443,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 600,
     "Global FinReg Testnet": 11,
@@ -57,7 +57,7 @@
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
   "accounts_checked": 119,
-  "agents_covered": 6067,
+  "agents_covered": 6069,
   "verdicts": {
    "UNVERIFIED": 119
   },
@@ -201,16 +201,16 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-15T19:36:48Z",
+  "previous_generated_at_utc": "2026-12-16T01:56:19Z",
   "networks": {
    "mainnet": {
-    "new_agents": 0,
+    "new_agents": 2,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 8,
+    "new_agents": 3,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -220,9 +220,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-16T01:56:19.838Z",
+  "verified_at_utc": "2026-12-16T07:36:56.475Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-16T01:55:42Z",
+  "census_generated_at_utc": "2026-12-16T07:36:16Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
@@ -252,7 +252,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "At most 5 of 6,067 agents in the Concordium mainnet registry (0.08%) meet the preconditions of a Verification-of-Payee check today; on testnet, 4 of 2,285.",
+  "headline": "At most 5 of 6,069 agents in the Concordium mainnet registry (0.08%) meet the preconditions of a Verification-of-Payee check today; on testnet, 4 of 2,288.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
