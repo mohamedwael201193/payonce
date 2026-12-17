@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-17T12:29:14.053Z",
+ "checked_at": "2026-12-17T18:26:17.016Z",
  "pass": 42,
  "total": 42,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the served agent totals are at most 14 h old and within 3% of a fresh read of the official registry indexer, on both networks",
    "result": "PASS",
-   "detail": "census 2323/6069 vs indexer 2331/6069 (gap 8/0, tolerance 3%), age 4.8 h"
+   "detail": "census 2331/6069 vs indexer 2339/6069 (gap 8/0, tolerance 3%), age 4.8 h"
   },
   {
    "id": "L12",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "63076 entries, 126 anchors"
+   "detail": "64139 entries, 128 anchors"
   },
   {
    "id": "L18",
@@ -247,7 +247,7 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 87652329, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 6aac8f0c, wallet=payTo true"
   },
   {
    "id": "L42",
@@ -256,6 +256,6 @@
    "detail": "payable #2 Paid by 2wkG…; payment tx finalized/success; co-signer refuse, dry run -5"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50052914666",
- "commit": "ada1c84e41b6baca33de9693835b1f98de51c334"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50125855835",
+ "commit": "a9235337c49ecc38d0422b2527df6fda70cc43f4"
 }
