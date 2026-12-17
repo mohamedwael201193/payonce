@@ -1,8 +1,8 @@
 {
  "schema": "payonce-census-verification/v1",
- "verified_at_utc": "2026-12-17T01:52:00.458Z",
+ "verified_at_utc": "2026-12-17T07:35:33.043Z",
  "run_by": "github-actions",
- "census_generated_at_utc": "2026-12-17T01:51:23Z",
+ "census_generated_at_utc": "2026-12-17T07:35:04Z",
  "seed": 20261217,
  "sample_per_network": 25,
  "node": {
@@ -312,7 +312,7 @@
    ]
   },
   "testnet": {
-   "accounts_in_census": 836,
+   "accounts_in_census": 837,
    "business_accounts_in_census": 19,
    "business_accounts_checked": 19,
    "sample_size": 44,
@@ -445,7 +445,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3mAAnEiUz1vGkkH8JGc1RLpAjv6CK9xWPbV2W448tTtquHtbsK",
+     "account": "3mC9tNFNDhTLJNjHHEdrjkqvcCDLDbff1ceA1b9xah9cfxeCKA",
      "census": [
       "Concordium testnet IP"
      ],
@@ -566,7 +566,7 @@
      "result": "mismatch"
     },
     {
-     "account": "3xCvWAu6zwXQZZEEsWqDcbTu9AboYLbSS8Vc8nhVxNjtstzpm7",
+     "account": "3xPbQqY26brzR9sdqV5KaSnxv8eWagKho3unLgTotnntLTv4t2",
      "census": [
       "Concordium testnet IP"
      ],
@@ -610,7 +610,7 @@
      "result": "agree"
     },
     {
-     "account": "46Zu75JEepc4ikMUQpQqKXGjFPb9VtDMAQRr6XripeRDPLMAgG",
+     "account": "46bFSh4MmhWvFern7gnzAeGb24ZEYBp47qFybZmez5NNBLyhGc",
      "census": [
       "Concordium testnet IP"
      ],
@@ -720,7 +720,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4Jf7yc9vrRQkk8CyoeDaMCqiW5CqJ97kPZJbvdXWkTxFgsuvjt",
+     "account": "4JnNAPh8mrS2BF2wcaB9Cdp83JscgvXuboxoUnnxesv39kcrCR",
      "census": [
       "Concordium testnet IP"
      ],
@@ -742,7 +742,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4nh4opMNaeFi93yuUkeigCXw3L8rnjAf9X5th1Y6T6zY3URbzf",
+     "account": "4NcbrDf6LNVubY7YKQwtXANnd62P1otzwhNszQDaJsji3gkgn9",
      "census": [
       "Concordium testnet IP"
      ],
@@ -753,7 +753,7 @@
      "result": "mismatch"
     },
     {
-     "account": "4NYPraeuAejuvbjity17qqccEng2HqNhFXoPdQ7iNpXfjqvUxx",
+     "account": "4nh4opMNaeFi93yuUkeigCXw3L8rnjAf9X5th1Y6T6zY3URbzf",
      "census": [
       "Concordium testnet IP"
      ],
