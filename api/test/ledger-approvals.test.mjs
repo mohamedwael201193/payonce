@@ -209,6 +209,236 @@ test('PVOR1 message and registerData bytes round-trip', () => {
   assert.deepEqual(parseRepairBytes(repairBytesHex(body)), { break_seq: 7714, left_hash: body.left_hash, right_hash: body.right_hash });
 });
 
+// Same predicate as claim L17 in tools/census/check-live.mjs.
+const l17Pass = (body) => body?.ok === true && body.entries > 0 && (body.anchors ?? []).length > 0 && body.anchors.every((a) => a.matches_ledger === true && a.on_chain?.status === 'finalized');
+const anchorKey = (seq) => `anchor:${String(seq).padStart(10, '0')}`;
+const GAP = 6 * 3_600_000 + 60_000;
+
+/** In-memory ledger whose anchor claim can be killed after the put and before send, the same residue a process restart leaves. */
+function crashableLedger(statusFor) {
+  let t = Date.parse('2026-12-01T00:00:00.000Z');
+  const sent = [];
+  const kv = memKv();
+  let armed = false;
+  let fail = null;
+  const realPut = kv.put.bind(kv);
+  kv.put = async (ns, k, v) => {
+    await realPut(ns, k, v);
+    if (armed && ns === 'vop_ledger' && /^anchor:\d{10}$/.test(String(k)) && v?.state === 'claimed' && v.tx_hash == null) {
+      armed = false;
+      throw new Error('process restarted before send');
+    }
+  };
+  const deps = {
+    kv,
+    now: () => t,
+    send: async (hex) => { if (fail) { const e = fail; fail = null; throw e; } sent.push(hex); return { txHash: String(sent.length).padStart(64, '0') }; },
+    status: async (h) => (statusFor ? statusFor(h, sent) : { status: 'finalized', dataHex: sent[Number(h) - 1] }),
+  };
+  return {
+    kv, sent, deps,
+    L: createLedger(deps),
+    arm: () => { armed = true; },
+    failNext: (e) => { fail = e; },
+    advance: (ms = GAP) => { t += ms; },
+    fresh() { return createLedger({ ...deps, send: async () => { throw new Error('verify must not send'); } }); },
+  };
+}
+
+test('ledger: a claimed anchor left by a crash is retired once a later anchor is finalized and equal', async () => {
+  const fx = crashableLedger();
+  const { L, kv } = fx;
+  await L.append({ n: 1 });
+  const first = await L.anchorHead();
+  assert.equal(first.state, 'sent'); assert.equal(first.seq, 1);
+  await L.append({ n: 2 });
+  fx.advance();
+  fx.arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  const stuck = await kv.get('vop_ledger', anchorKey(2));
+  assert.equal(stuck.state, 'claimed');
+  assert.equal(stuck.tx_hash, null);
+  assert.equal(stuck.head, (await L.head()).hash);
+  assert.equal(stuck.data_hex, headBytesHex(2, stuck.head));
+  const lastBefore = await kv.get('vop_ledger', 'anchor:last');
+  assert.equal(lastBefore.seq, 1, 'a crash does not move anchor:last, so the claim is not treated as sent');
+  await L.append({ n: 3 });
+  fx.advance();
+  const later = await L.anchorHead();
+  assert.equal(later.state, 'sent'); assert.equal(later.seq, 3); assert.ok(later.tx_hash);
+  const row1 = await kv.get('vop_ledger', anchorKey(1));
+  const row3 = await kv.get('vop_ledger', anchorKey(3));
+  const last = await kv.get('vop_ledger', 'anchor:last');
+  const v = await L.verify();
+  assert.equal(v.ok, true, v.problems.join('; '));
+  assert.equal(v.entries, 3);
+  assert.deepEqual(v.anchors.map((a) => a.seq), [1, 3]);
+  assert.equal(l17Pass(v), true);
+  assert.equal(v.anchors.every((a) => a.matches_ledger === true && a.on_chain.status === 'finalized'), true);
+  const retired = await kv.get('vop_ledger', anchorKey(2));
+  assert.equal(retired.state, 'superseded');
+  assert.equal(retired.superseded_by, 3);
+  assert.equal(retired.tx_hash, null);
+  assert.equal(retired.head, stuck.head);
+  assert.equal(retired.data_hex, stuck.data_hex);
+  assert.deepEqual(await kv.get('vop_ledger', anchorKey(1)), row1);
+  assert.deepEqual(await kv.get('vop_ledger', anchorKey(3)), row3);
+  assert.deepEqual(await kv.get('vop_ledger', 'anchor:last'), last);
+  const again = await fx.fresh().verify();
+  assert.equal(l17Pass(again), true);
+  assert.deepEqual(again.anchors.map((a) => a.seq), [1, 3]);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, 'superseded');
+});
+
+test('ledger: two crashed claims under one later finalized anchor are both retired', async () => {
+  const { L, kv, arm, advance } = crashableLedger();
+  await L.append({ n: 1 });
+  await L.anchorHead();
+  await L.append({ n: 2 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  await L.append({ n: 3 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  await L.append({ n: 4 });
+  advance();
+  const cover = await L.anchorHead();
+  assert.equal(cover.seq, 4);
+  const v = await L.verify();
+  assert.equal(l17Pass(v), true, v.problems.join('; '));
+  assert.deepEqual(v.anchors.map((a) => a.seq), [1, 4]);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).superseded_by, 4);
+  assert.equal((await kv.get('vop_ledger', anchorKey(3))).superseded_by, 4);
+});
+
+test('ledger: an uncovered claimed anchor still fails L17 and is not rewritten', async () => {
+  const { L, kv, arm, advance } = crashableLedger();
+  await L.append({ n: 1 });
+  await L.anchorHead();
+  await L.append({ n: 2 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  const v = await L.verify();
+  assert.equal(v.ok, true, v.problems.join('; '));
+  assert.equal(v.anchors.map((a) => a.seq).join(','), '1,2');
+  assert.equal(v.anchors[1].state, 'claimed');
+  assert.equal(v.anchors[1].matches_ledger, null);
+  assert.equal(v.anchors[1].on_chain, null);
+  assert.equal(l17Pass(v), false);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, 'claimed');
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).tx_hash, null);
+});
+
+test('ledger: a claimed anchor whose head does not match the ledger is not retired', async () => {
+  const { L, kv, arm, advance } = crashableLedger();
+  await L.append({ n: 1 });
+  await L.anchorHead();
+  await L.append({ n: 2 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  const stuck = await kv.get('vop_ledger', anchorKey(2));
+  stuck.head = 'cd'.repeat(32);
+  stuck.data_hex = headBytesHex(2, stuck.head);
+  await kv.put('vop_ledger', anchorKey(2), stuck);
+  await L.append({ n: 3 });
+  advance();
+  await L.anchorHead();
+  const v = await L.verify();
+  assert.equal(v.ok, false);
+  assert.ok(v.problems.some((p) => p === 'anchor seq 2: unsent claim does not match the ledger'));
+  assert.equal(v.anchors.some((a) => a.seq === 2 && a.state === 'claimed' && a.matches_ledger === null), true);
+  assert.equal(l17Pass(v), false);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, 'claimed');
+  assert.equal(v.anchors.filter((a) => a.seq !== 2).every((a) => a.matches_ledger === true && a.on_chain.status === 'finalized'), true);
+});
+
+test('ledger: unknown and not-sent anchors are not retired by a later finalized anchor', async () => {
+  for (const [label, err] of [['unknown', new Error('socket hang up')], ['failed_not_sent', Object.assign(new Error('node refused'), { notSent: true })]]) {
+    const { L, kv, failNext, advance } = crashableLedger();
+    await L.append({ n: 1 });
+    await L.anchorHead();
+    await L.append({ n: 2 });
+    advance();
+    failNext(err);
+    const mid = await L.anchorHead();
+    assert.equal(mid.state, label);
+    assert.equal(mid.tx_hash, null);
+    await L.append({ n: 3 });
+    advance();
+    const later = await L.anchorHead();
+    assert.equal(later.state, 'sent');
+    const v = await L.verify();
+    assert.equal(v.anchors.some((a) => a.seq === 2 && a.state === label && a.matches_ledger === null && a.tx_hash == null), true, label);
+    assert.equal(l17Pass(v), false, label);
+    assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, label);
+    assert.equal(v.anchors.find((a) => a.seq === 3).on_chain.status, 'finalized');
+  }
+});
+
+test('ledger: a sent anchor that is not finalized still fails L17 and does not retire an earlier claim', async () => {
+  const { L, kv, arm, advance } = crashableLedger((h, sent) => ({
+    status: Number(h) === 1 ? 'finalized' : 'committed',
+    dataHex: sent[Number(h) - 1],
+  }));
+  await L.append({ n: 1 });
+  await L.anchorHead();
+  await L.append({ n: 2 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  await L.append({ n: 3 });
+  advance();
+  const later = await L.anchorHead();
+  assert.equal(later.state, 'sent');
+  const v = await L.verify();
+  assert.equal(v.ok, true, v.problems.join('; '));
+  assert.equal(v.anchors.find((a) => a.seq === 3).on_chain.status, 'committed');
+  assert.equal(v.anchors.find((a) => a.seq === 3).matches_ledger, true);
+  assert.equal(l17Pass(v), false);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, 'claimed');
+  assert.equal(v.anchors.some((a) => a.seq === 2 && a.state === 'claimed'), true);
+});
+
+test('ledger: a finalized anchor whose bytes disagree still fails, and does not cover an earlier claim', async () => {
+  const { L, kv, arm, advance } = crashableLedger((h, sent) => {
+    if (Number(h) === 1) return { status: 'finalized', dataHex: sent[0] };
+    return { status: 'finalized', dataHex: headBytesHex(3, 'ab'.repeat(32)) };
+  });
+  await L.append({ n: 1 });
+  await L.anchorHead();
+  await L.append({ n: 2 });
+  advance(); arm();
+  await assert.rejects(L.anchorHead(), /process restarted before send/);
+  await L.append({ n: 3 });
+  advance();
+  await L.anchorHead();
+  const v = await L.verify();
+  assert.equal(v.ok, false);
+  assert.ok(v.problems.some((p) => p === 'anchor seq 3: chain data does not match the ledger'));
+  assert.equal(v.anchors.find((a) => a.seq === 3).matches_ledger, false);
+  assert.equal(v.anchors.find((a) => a.seq === 3).on_chain.status, 'finalized');
+  assert.equal(l17Pass(v), false);
+  assert.equal((await kv.get('vop_ledger', anchorKey(2))).state, 'claimed');
+  assert.equal(v.anchors.find((a) => a.seq === 1).matches_ledger, true);
+});
+
+test('ledger: a claimed row that already has a tx hash is read back and not retired', async () => {
+  const { L, kv } = crashableLedger();
+  await L.append({ n: 1 });
+  const a = await L.anchorHead();
+  const row = await kv.get('vop_ledger', anchorKey(1));
+  row.state = 'claimed';
+  await kv.put('vop_ledger', anchorKey(1), row);
+  const v = await L.verify();
+  assert.equal(l17Pass(v), true, v.problems.join('; '));
+  assert.equal(v.anchors.length, 1);
+  assert.equal(v.anchors[0].tx_hash, a.tx_hash);
+  assert.equal(v.anchors[0].state, 'claimed');
+  assert.equal(v.anchors[0].matches_ledger, true);
+  assert.equal(v.anchors[0].on_chain.status, 'finalized');
+  assert.equal((await kv.get('vop_ledger', anchorKey(1))).state, 'claimed');
+  assert.equal((await kv.get('vop_ledger', anchorKey(1))).tx_hash, a.tx_hash);
+});
+
 test('ledger: verify reconciles a torn list/head snapshot and still fails a lasting head mismatch', async () => {
   const base = memKv();
   const L = createLedger({ kv: base, send: async () => ({ txHash: 'a'.repeat(64) }), status: async () => ({}) });
