@@ -1,6 +1,6 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-18T07:33:29Z",
+ "generated_at_utc": "2026-12-18T13:34:04Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
@@ -27,10 +27,10 @@
   "testnet": {
    "agents_total": 2342,
    "active": 1821,
-   "badge_valid_official": 313,
+   "badge_valid_official": 312,
    "agents_that_pass_vop_today": 7,
    "pct_pass_vop_today": 0.3,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 306,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 305,
    "payee_equals_owner_default": 1927,
    "payee_not_set": 197,
    "owner_ne_payee": 218,
@@ -190,7 +190,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-18T01:50:50Z",
+  "previous_generated_at_utc": "2026-12-18T07:33:29Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -209,9 +209,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-18T07:33:29.078Z",
+  "verified_at_utc": "2026-12-18T13:34:04.805Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-18T07:32:58Z",
+  "census_generated_at_utc": "2026-12-18T13:33:09Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
