@@ -5998,12 +5998,12 @@
   "network": "testnet",
   "payee": "4Vrg5rkHN7m2STNTgYAqrxHE1jMAhkeZZ3rfifmtattD9PE5dK",
   "agents": 2,
-  "invoice_name_used": "Hermes Skillmark",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Hermes Skillmark\".",
-  "evidence_hash": "ba0a092345bec5e9dc1b0d69b55ba96f14e8748a0f25edd7c5c730611cd19aae"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "1abebb95b870b9fc3c9e49fdea21c7cdbe3dc4a0b3ef3fb209c66ec3e5a2915f"
  },
  {
   "network": "testnet",
@@ -6998,7 +6998,7 @@
  {
   "network": "testnet",
   "payee": "4nbXzJQtZhjs2xmQPY5fpaS12No88VXPa9CrcbipYeQYYWoLpn",
-  "agents": 4,
+  "agents": 5,
   "invoice_name_used": "ETH Trend Pullback",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
