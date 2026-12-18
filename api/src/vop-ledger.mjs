@@ -6,6 +6,9 @@
 // Every check_payee answer the API gives, every signed approval and every dashboard payment outcome is appended. The
 // head is anchored at most every 6 h (sooner, at most every 10 min, after a signed approval), within a daily budget.
 // An anchor is claimed in the store before it is sent and is never resent when its status is unknown.
+// A crash after that claim and before send settles leaves state 'claimed' and tx_hash null. That row was not accepted
+// on chain. verify() retires it only after a later anchor reads back finalized and equal, and only when the claim's
+// own head and PVOH1 bytes match the recomputed chain. Unknown, sent, mismatched, and not-yet-final anchors stay.
 //
 // Append: an in-process queue plus compare-and-set on the persistent store (putIfAbsent on e:<seq>, compareAndSet
 // on the head). Two API instances cannot overwrite the same seq or fork the head.
@@ -50,6 +53,7 @@ export function parseRepairBytes(hex) {
 }
 
 const key = (seq) => `e:${String(seq).padStart(10, '0')}`;
+const anchorKey = (seq) => `anchor:${String(seq).padStart(10, '0')}`;
 const sameHead = (a, b) => a && b && Number(a.seq) === Number(b.seq) && String(a.hash) === String(b.hash);
 
 /**
@@ -121,19 +125,21 @@ export function createLedger(deps) {
       const used = (await deps.kv.get(LEDGER_NS, day))?.n ?? 0;
       if (used >= perDay) return { skipped: 'daily budget used', last };
       const dataHex = headBytesHex(h.seq, h.hash);
+      // Claim before send so a lost answer is not double-sent. A process death between this put and send
+      // leaves state 'claimed' with no tx hash; verify() retires that row only under a later finalized anchor.
       const rec = { seq: h.seq, head: h.hash, data_hex: dataHex, at: new Date(now()).toISOString(), state: 'claimed', tx_hash: null };
-      await deps.kv.put(LEDGER_NS, `anchor:${String(h.seq).padStart(10, '0')}`, rec);
+      await deps.kv.put(LEDGER_NS, anchorKey(h.seq), rec);
       await deps.kv.put(LEDGER_NS, day, { n: used + 1 });
       let sent;
       try { sent = await deps.send(dataHex); } catch (e) {
         const st = e?.notSent === true ? 'failed_not_sent' : 'unknown';
         const r2 = { ...rec, state: st, note: st === 'unknown' ? 'No answer from the node: status unknown, NOT resent.' : String(e?.message ?? e).slice(0, 160) };
-        await deps.kv.put(LEDGER_NS, `anchor:${String(h.seq).padStart(10, '0')}`, r2);
+        await deps.kv.put(LEDGER_NS, anchorKey(h.seq), r2);
         if (st === 'unknown') await deps.kv.put(LEDGER_NS, 'anchor:last', r2);
         return r2;
       }
       const done = { ...rec, state: 'sent', tx_hash: sent.txHash };
-      await deps.kv.put(LEDGER_NS, `anchor:${String(h.seq).padStart(10, '0')}`, done);
+      await deps.kv.put(LEDGER_NS, anchorKey(h.seq), done);
       await deps.kv.put(LEDGER_NS, 'anchor:last', done);
       return done;
     });
@@ -223,8 +229,9 @@ export function createLedger(deps) {
       prev = r.hash; bySeq.set(r.seq, r.hash);
     });
     if (rows.length && !headMatches) problems.push('stored head is not the last entry');
-    const anchors = [];
-    for (const a of all.filter((r) => /^anchor:\d{10}$/.test(r.key)).map((r) => r.value).sort((x, y) => x.seq - y.seq)) {
+    const anchorRows = all.filter((r) => /^anchor:\d{10}$/.test(r.key)).map((r) => r.value).sort((x, y) => x.seq - y.seq);
+    const evaluated = [];
+    for (const a of anchorRows) {
       let onChain = null;
       if (a.tx_hash) {
         // A finalized anchor never changes, so it is read once and kept. A node read that fails (rate limit, dropped
@@ -241,6 +248,31 @@ export function createLedger(deps) {
       }
       const matches = onChain?.seq === a.seq && onChain?.head === bySeq.get(a.seq);
       if (onChain?.status === 'finalized' && !matches) problems.push(`anchor seq ${a.seq}: chain data does not match the ledger`);
+      evaluated.push({ a, onChain, matches });
+    }
+    // Highest seq whose registerData is finalized and equal to the recomputed ledger. Only that prefix may retire
+    // an unsent claim. A sent tx that is not finalized, or finalized bytes that disagree, is not a cover.
+    const coverSeq = evaluated.reduce((max, e) => (
+      e.a.tx_hash && e.onChain?.status === 'finalized' && e.matches ? Math.max(max, Number(e.a.seq)) : max
+    ), 0);
+    const anchors = [];
+    for (const { a, onChain, matches } of evaluated) {
+      if (a.state === 'superseded' && !a.tx_hash) continue;
+      if (a.state === 'claimed' && !a.tx_hash && Number(a.seq) < coverSeq) {
+        const ledgerHead = bySeq.get(Number(a.seq));
+        const parsed = parseHeadBytes(a.data_hex);
+        const intact = Boolean(ledgerHead && a.head === ledgerHead && parsed?.seq === Number(a.seq) && parsed.head === a.head);
+        if (intact) {
+          await deps.kv.put(LEDGER_NS, anchorKey(a.seq), {
+            ...a,
+            state: 'superseded',
+            superseded_by: coverSeq,
+            note: 'No transaction was recorded (the process ended after the claim and before send settled). A later finalized anchor covers this head, so this unsent claim is not an on-chain anchor.',
+          });
+          continue;
+        }
+        problems.push(`anchor seq ${a.seq}: unsent claim does not match the ledger`);
+      }
       anchors.push({ seq: a.seq, head: a.head, tx_hash: a.tx_hash, state: a.state, on_chain: onChain, matches_ledger: a.tx_hash ? matches : null });
     }
 
