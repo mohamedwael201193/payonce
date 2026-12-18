@@ -1,6 +1,6 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-18T01:50:50Z",
+ "generated_at_utc": "2026-12-18T07:33:29Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
@@ -37,7 +37,7 @@
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 639,
    "distinct_owners_with_business_id": 18,
-   "cards_mentioning_x402_text": 504,
+   "cards_mentioning_x402_text": 424,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 605,
     "Global FinReg Testnet": 12,
@@ -73,7 +73,7 @@
   "note": "mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. These 117 accounts are the 116 distinct owner accounts of the registered mainnet agents plus 1 agent wallet that is not an owner. The mainnet payee book <10115,0> is live: PayOnce's payee is bound there by its identity name proof and payable #2 has been paid by a test payment from a separate account, so PayOnce's own payee checks as a Match; the registry accounts have no name binding in that book and answer Not possible from their identity provider."
  },
  "x402_sellers": {
-  "concordium_endpoints_checked": 10,
+  "concordium_endpoints_checked": 9,
   "rows": [
    {
     "network": "testnet",
@@ -143,10 +143,10 @@
    },
    {
     "network": "testnet",
-    "amount": "50000",
+    "amount": "1000000",
     "asset": "CCD",
-    "registry_agents_for_payTo": "1843",
-    "owner_ne_payTo": false,
+    "registry_agents_for_payTo": "1313,1545",
+    "owner_ne_payTo": true,
     "payTo_idp": "Concordium testnet IP",
     "payTo_business_id": false,
     "check_payee_verdict": "UNVERIFIED",
@@ -164,17 +164,6 @@
     "endpoint": "https://service-H.example.invalid/"
    },
    {
-    "network": "testnet",
-    "amount": "1000000",
-    "asset": "CCD",
-    "registry_agents_for_payTo": "1313,1545",
-    "owner_ne_payTo": true,
-    "payTo_idp": "Concordium testnet IP",
-    "payTo_business_id": false,
-    "check_payee_verdict": "UNVERIFIED",
-    "endpoint": "https://service-I.example.invalid/"
-   },
-   {
     "network": "mainnet",
     "amount": "30000000",
     "asset": "CCD",
@@ -183,14 +172,14 @@
     "payTo_idp": "Notabene",
     "payTo_business_id": false,
     "check_payee_verdict": "UNVERIFIED",
-    "endpoint": "https://service-J.example.invalid/"
+    "endpoint": "https://service-I.example.invalid/"
    }
   ],
   "unverified_means": "no published name proof for this payTo account. It is not a statement about the seller's honesty, and every Concordium seller we found is in the same position.",
   "payTo_not_in_registry": 1,
   "payTo_with_business_identity": 0,
-  "endpoints_probed": 29,
-  "answering_402": 12,
+  "endpoints_probed": 28,
+  "answering_402": 11,
   "non_concordium_402_networks": {
    "eip155": 38,
    "solana": 4,
@@ -201,7 +190,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-17T19:30:24Z",
+  "previous_generated_at_utc": "2026-12-18T01:50:50Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -210,7 +199,7 @@
     "payee_changed_examples": []
    },
    "testnet": {
-    "new_agents": 3,
+    "new_agents": 0,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -220,9 +209,9 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-18T01:50:50.412Z",
+  "verified_at_utc": "2026-12-18T07:33:29.078Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-18T01:50:18Z",
+  "census_generated_at_utc": "2026-12-18T07:32:58Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {

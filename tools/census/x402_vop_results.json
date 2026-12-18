@@ -96,22 +96,6 @@
   "evidence_hash": "2f8036daaf719559d232f0a789077c04abf35bd640d6cc61c61c9d5d3afef6d8"
  },
  {
-  "endpoint": "https://paid-service-17.example.invalid/ask",
-  "network": "testnet",
-  "payTo": "2z8naD6nBRhyKWaXTvk1xS68EbjEUyhgFWbkDFbWWjCmUKQH2U",
-  "amount": "50000",
-  "asset": "CCD",
-  "registry_agents_for_payTo": "1843",
-  "payTo_is_registry_owner_or_wallet": true,
-  "owner_ne_payTo": false,
-  "payTo_idp": "Concordium testnet IP",
-  "payTo_business_id": false,
-  "invoice_name_used": "Paid service 17",
-  "check_payee_verdict": "UNVERIFIED",
-  "check_payee_reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Paid service 17\".",
-  "evidence_hash": "67ab3927f23551c69ea778c2f064af0cb7855159e1b1f905e0cffcf967757d48"
- },
- {
   "endpoint": "https://paid-service-1.example.invalid/signal/BTC",
   "network": "testnet",
   "payTo": "3WSAJwTZqVRypnGMkUjW28QDES8h1FUBoCwrzQ1rdN35NGavf8",
