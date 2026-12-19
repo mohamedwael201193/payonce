@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-18T18:27:44.683Z",
- "pass": 41,
+ "checked_at": "2026-12-19T00:39:02.059Z",
+ "pass": 42,
  "total": 42,
  "claims": [
   {
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the served agent totals are at most 14 h old and within 3% of a fresh read of the official registry indexer, on both networks",
    "result": "PASS",
-   "detail": "census 2342/6069 vs indexer 2343/6069 (gap 1/0, tolerance 3%), age 4.8 h"
+   "detail": "census 2343/6069 vs indexer 2343/6069 (gap 0/0, tolerance 3%), age 5.1 h"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.8 h"
+   "detail": "HTTP 200 source github age 5.1 h"
   },
   {
    "id": "L14",
@@ -102,8 +102,8 @@
   {
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
-   "result": "FAIL",
-   "detail": "68440 entries, 138 anchors"
+   "result": "PASS",
+   "detail": "69560 entries, 140 anchors"
   },
   {
    "id": "L18",
@@ -181,7 +181,7 @@
    "id": "L30",
    "claim": "CI publishes one test-count number derived from the runners (status/tests.json), none failing",
    "result": "PASS",
-   "detail": "1422 passing, 8 skipped of 1430 at cd9f109f"
+   "detail": "1430 passing, 8 skipped of 1438 at 1a0e5a3a"
   },
   {
    "id": "L31",
@@ -247,7 +247,7 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 53f12165, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 369b72d0, wallet=payTo true"
   },
   {
    "id": "L42",
@@ -256,6 +256,6 @@
    "detail": "payable #2 Paid by 2wkG…; payment tx finalized/success; co-signer refuse, dry run -5"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50360574101",
- "commit": "07d8ccfdf8166c1d75bb0aaaed03142d0939d181"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50419522568",
+ "commit": "625e0514f7f453623de3dcc3b382106f87b648f6"
 }
