@@ -625,6 +625,18 @@
  },
  {
   "network": "mainnet",
+  "payee": "3yX2ddvHxepbkFsAeQLGgcgTZQpNWgxcB7Y6aoqWG38GtjWUKJ",
+  "agents": 1,
+  "invoice_name_used": "ODAL Witness",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "business",
+  "payable": false,
+  "source": "node",
+  "idps": "Global FinReg",
+  "evidence_hash": "3d3564b5c5319a73781665a6445851b47938a76e3eba2b88f3212179b98639d2"
+ },
+ {
+  "network": "mainnet",
   "payee": "3yhsVb1gkDNr1souvty573pqDLk9vybCWpG4bLoHJL7X9wtEEp",
   "agents": 1,
   "invoice_name_used": "",

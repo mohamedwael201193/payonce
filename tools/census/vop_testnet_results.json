@@ -5140,12 +5140,12 @@
   "network": "testnet",
   "payee": "4FwqK6gPxAT7D9mkCJpYNzjETgMsNbWWzhwyoa1sUdpRCzADJW",
   "agents": 1,
-  "invoice_name_used": "BotHire Verified Buyer (Concordium demo)",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Verified Buyer (Concordium demo)\".",
-  "evidence_hash": "e1213e0486bea163a91c9acad46715e278014cfa5f911f4f9b27e19cee183c22"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "97c4926cc4053bd912da07790f8a6a358ae71917823e3400b1ada17278d5e6e4"
  },
  {
   "network": "testnet",
@@ -5602,12 +5602,12 @@
   "network": "testnet",
   "payee": "4PaYSPERpTeYjQ1yQ6fZCakVoxv8YTKhp7cSVo2mtEGgcG3fR2",
   "agents": 7,
-  "invoice_name_used": "Research Assistant",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Research Assistant\".",
-  "evidence_hash": "05527e0101cf7f5c0e06f9ca036c19f81477ee7af4419c7f1687a0b449e5876e"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "4914c8fcf532f5b16bfca521dae47d43089cd170393dd2dbf2d8b0d2ba3f1b50"
  },
  {
   "network": "testnet",
@@ -5778,12 +5778,12 @@
   "network": "testnet",
   "payee": "4S7RXbasNuAixd7CDtJD314tWGYdmdHp3vNVhfyqi9oWcUNQMC",
   "agents": 1,
-  "invoice_name_used": "Accountable Evidence Miner",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Accountable Evidence Miner\".",
-  "evidence_hash": "eb8d9ef0947d878ad436e599e29872fce0c3790ede30b1e9a0f5d4f140ee686f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "4fd02506e369a5a1103e42bc0fe381483f9f3f5524abef54a28b879a266ef453"
  },
  {
   "network": "testnet",
