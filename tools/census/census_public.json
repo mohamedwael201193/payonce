@@ -1,6 +1,6 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-19T01:51:01Z",
+ "generated_at_utc": "2026-12-19T07:35:04Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
@@ -27,10 +27,10 @@
   "testnet": {
    "agents_total": 2343,
    "active": 1822,
-   "badge_valid_official": 375,
+   "badge_valid_official": 376,
    "agents_that_pass_vop_today": 8,
    "pct_pass_vop_today": 0.34,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 367,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 368,
    "payee_equals_owner_default": 1926,
    "payee_not_set": 199,
    "owner_ne_payee": 218,
@@ -143,7 +143,7 @@
    },
    {
     "network": "mainnet",
-    "amount": "30000000",
+    "amount": "32000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "5120,5695,5696",
     "owner_ne_payTo": false,
@@ -168,7 +168,7 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-18T19:27:35Z",
+  "previous_generated_at_utc": "2026-12-19T01:51:01Z",
   "networks": {
    "mainnet": {
     "new_agents": 0,
@@ -179,24 +179,17 @@
    "testnet": {
     "new_agents": 0,
     "removed_agents": 0,
-    "payee_changed": 1,
-    "payee_changed_examples": [
-     {
-      "token_id": 2290,
-      "from": "3mC9tNFNDhTLJNjHHEdrjkqvcCDLDbff1ceA1b9xah9cfxeCKA",
-      "to": "3CFmyxTJKajhHa5YP7b7Aj9dLkKzKWXQ9cfNrVHb3Zaohw9G41",
-      "owner_unchanged": false
-     }
-    ]
+    "payee_changed": 0,
+    "payee_changed_examples": []
    }
   },
   "meaning": "payee = agentWallet, or the owner when unset. A changed payee on an existing token is the on-chain form of 'our bank details changed'."
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-19T01:51:01.810Z",
+  "verified_at_utc": "2026-12-19T07:35:04.818Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-19T01:50:17Z",
+  "census_generated_at_utc": "2026-12-19T07:34:31Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {

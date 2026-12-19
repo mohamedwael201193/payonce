@@ -25,14 +25,14 @@
  "testnet": {
   "agents_total": 2343,
   "active": 1822,
-  "card_fetch_200": 1362,
-  "card_hash_matches": 1317,
-  "badge_present": 1289,
-  "badge_valid_official": 375,
+  "card_fetch_200": 1363,
+  "card_hash_matches": 1318,
+  "badge_present": 1290,
+  "badge_valid_official": 376,
   "agent_wallet_set": 2144,
   "card_mentions_x402": 423,
   "card_mentions_payment": 320,
-  "valid_badge_and_wallet": 346,
+  "valid_badge_and_wallet": 347,
   "owner_business_id": 55,
   "payee_business_id": 37,
   "vop_pass_today": 8,
@@ -46,5 +46,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-19T01:09:45Z"
+ "generated_at_utc": "2026-12-19T06:53:58Z"
 }
