@@ -936,6 +936,17 @@
  },
  {
   "network": "testnet",
+  "payee": "3CFmyxTJKajhHa5YP7b7Aj9dLkKzKWXQ9cfNrVHb3Zaohw9G41",
+  "agents": 1,
+  "invoice_name_used": "Number One (testnet)",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "book_status": "NotBound",
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Number One (testnet)\".",
+  "evidence_hash": "9bfa3fe73e0517d80fe5f46a909c9a5710b2d290e889c63566d1ef2004f78eed"
+ },
+ {
+  "network": "testnet",
   "payee": "3CLnYEjDTqYg17jYYRgVTdKipkeWjCDZ21seN74JwMMSN1NuSC",
   "agents": 1,
   "invoice_name_used": "",
@@ -2961,7 +2972,7 @@
  {
   "network": "testnet",
   "payee": "3mC9tNFNDhTLJNjHHEdrjkqvcCDLDbff1ceA1b9xah9cfxeCKA",
-  "agents": 189,
+  "agents": 188,
   "invoice_name_used": "Number One",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
