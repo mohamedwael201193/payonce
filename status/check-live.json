@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-21T06:42:35.972Z",
+ "checked_at": "2026-12-21T12:30:15.489Z",
  "pass": 42,
  "total": 42,
  "claims": [
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "79156 entries, 153 anchors"
+   "detail": "80216 entries, 154 anchors"
   },
   {
    "id": "L18",
@@ -247,7 +247,7 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized f5d0798b, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized abd51180, wallet=payTo true"
   },
   {
    "id": "L42",
@@ -256,6 +256,6 @@
    "detail": "payable #2 Paid by 2wkG…; payment tx finalized/success; co-signer refuse, dry run -5"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50745037139",
- "commit": "6e467c8f0b68803c97e447520fc3b1bff6404197"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50800893373",
+ "commit": "d84fc8b941ce22cb2fb2fcd1485813b0e707fdcf"
 }
