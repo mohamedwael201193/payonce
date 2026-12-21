@@ -487,12 +487,12 @@
   "network": "testnet",
   "payee": "34osA6yCUSBACYc2kE1Th3xSrTVVxA9TF76Y9S1gQ37U43Hm7H",
   "agents": 1,
-  "invoice_name_used": "MindAxis Trusted Agent Demo",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"MindAxis Trusted Agent Demo\".",
-  "evidence_hash": "bf240f20131731fa4b067cd635176fc980c42a5dda5b2f036ace7eec05dba47f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "be3e2f5e551f00ee40c03ea662afec76d7e8200d71bef306d6874b3afe9533b5"
  },
  {
   "network": "testnet",
@@ -2731,12 +2731,12 @@
   "network": "testnet",
   "payee": "3h1jzjv3RZTfyhhMGCtNdPpFV4nV9kHg9MPGmYDKcNgAs5SeST",
   "agents": 1,
-  "invoice_name_used": "BotHire Meme Desk",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Meme Desk\".",
-  "evidence_hash": "d451ca7295b2b01a63d9dc5825793c76d23f2e30c7b6adb3399b4c82e501beb8"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "82f05bd907251c67984b9d75ffcae785a7fd2ffcadc7c15c051f59fa2fe2d060"
  },
  {
   "network": "testnet",
@@ -4832,12 +4832,12 @@
   "network": "testnet",
   "payee": "4Bbiw5dh6rKkPrTujo98E52kXxf1XEU2JupFfrsnnZ4xrgHYu4",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Ayon Deal Room \u2014 Buyer Agent",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "051f9e1938300ef8c19d3e575788f45c3c42bfb54c3172e4bf6cc3ddcd432f4e"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Ayon Deal Room \u2014 Buyer Agent\".",
+  "evidence_hash": "d5368a4870398f681b46ee143ea8548fb2f69ddae178ee7fdb464b8fba0a3f8f"
  },
  {
   "network": "testnet",
@@ -5184,12 +5184,12 @@
   "network": "testnet",
   "payee": "4FwqK6gPxAT7D9mkCJpYNzjETgMsNbWWzhwyoa1sUdpRCzADJW",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "BotHire Verified Buyer (Concordium demo)",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "97c4926cc4053bd912da07790f8a6a358ae71917823e3400b1ada17278d5e6e4"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Verified Buyer (Concordium demo)\".",
+  "evidence_hash": "e1213e0486bea163a91c9acad46715e278014cfa5f911f4f9b27e19cee183c22"
  },
  {
   "network": "testnet",
@@ -5679,12 +5679,12 @@
   "network": "testnet",
   "payee": "4PrHYANQoqNYtMAgnh8Jev6vhqaJ7Rjnmfe2SaTB91acFEKChZ",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Ayon Deal Room \u2014 Seller Agent",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "752576e4e652034ea8aeda17ec0756cf03ea7ee7035f81560c101c2a2fe457c7"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Ayon Deal Room \u2014 Seller Agent\".",
+  "evidence_hash": "d85917273c136521f17abceee90e6c800f15b7dbf0aa1cc4caf77f75630f92d3"
  },
  {
   "network": "testnet",
