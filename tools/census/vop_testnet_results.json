@@ -6460,12 +6460,12 @@
   "network": "testnet",
   "payee": "4dWn8miA4PB7qE7mQpAPtG71JNWz5BBsNJPuq98znRF5evZg4d",
   "agents": 2,
-  "invoice_name_used": "AgentTrust Gateway",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"AgentTrust Gateway\".",
-  "evidence_hash": "107eefb8056468a2a2dc03507ce97c77df58be9f5dd97cc28447fb867d6759ff"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "d74753eb650f9c4e73c7cd28f3ae954b877e86955fde73cd98e69f1217045658"
  },
  {
   "network": "testnet",
