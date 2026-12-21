@@ -3050,12 +3050,12 @@
   "network": "testnet",
   "payee": "3mkc5oTo5knbG3dKfvvumkUL4DbV4KZo8XsdszcNs9qV5SzjYZ",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "paid-service-23",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "7680e3a713800ac3d284c09f193184c3dfd9d43fef4d56df4404d54394b023f3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"paid-service-23\".",
+  "evidence_hash": "316d17e03f2ae5031ee5b61f13e65c4f5927c01ed38bbd33f1797d6f06ec1057"
  },
  {
   "network": "testnet",
@@ -4007,12 +4007,12 @@
   "network": "testnet",
   "payee": "3zLzwFcYBkRE4LhWabzBtrBwo9nN8BY7eJqhHoUii5LgGVFLVG",
   "agents": 2,
-  "invoice_name_used": "",
+  "invoice_name_used": "ShopBot (naive) \u2014 paid-service-23 demo target",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "d80c6da634b7ed07c203e3bb6bd7436489c18c3330f0c01dbbdaab1b11f76471"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"ShopBot (naive) \u2014 paid-service-23 demo target\".",
+  "evidence_hash": "4be4699a2ac185210b73d5c595e8d9ba2b4bc7ec773b1cc0f58c1ec80ac3d39c"
  },
  {
   "network": "testnet",
@@ -4832,12 +4832,12 @@
   "network": "testnet",
   "payee": "4Bbiw5dh6rKkPrTujo98E52kXxf1XEU2JupFfrsnnZ4xrgHYu4",
   "agents": 1,
-  "invoice_name_used": "Ayon Deal Room \u2014 Buyer Agent",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Ayon Deal Room \u2014 Buyer Agent\".",
-  "evidence_hash": "d5368a4870398f681b46ee143ea8548fb2f69ddae178ee7fdb464b8fba0a3f8f"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "051f9e1938300ef8c19d3e575788f45c3c42bfb54c3172e4bf6cc3ddcd432f4e"
  },
  {
   "network": "testnet",
@@ -5118,12 +5118,12 @@
   "network": "testnet",
   "payee": "4FHrUBUnwDihTXpMpaJpp2bWCmn8rm2HKJ9Pyvu2xCdyA8zeDY",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "Claw Pay demo seller",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "380fd4353a2bb54113d697bc7d4a2bbd91ce15fe7319c1d36cd18af9b1bd82bd"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Claw Pay demo seller\".",
+  "evidence_hash": "1913e4ee7a0f000af8e931c2cc3281c458f3a68e207901d1510b6d380941e501"
  },
  {
   "network": "testnet",
@@ -5679,12 +5679,12 @@
   "network": "testnet",
   "payee": "4PrHYANQoqNYtMAgnh8Jev6vhqaJ7Rjnmfe2SaTB91acFEKChZ",
   "agents": 1,
-  "invoice_name_used": "Ayon Deal Room \u2014 Seller Agent",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Ayon Deal Room \u2014 Seller Agent\".",
-  "evidence_hash": "d85917273c136521f17abceee90e6c800f15b7dbf0aa1cc4caf77f75630f92d3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "752576e4e652034ea8aeda17ec0756cf03ea7ee7035f81560c101c2a2fe457c7"
  },
  {
   "network": "testnet",
