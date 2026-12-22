@@ -1,23 +1,23 @@
 {
  "mainnet": {
-  "agents_total": 6071,
-  "active": 6062,
-  "card_fetch_200": 4810,
-  "card_hash_matches": 4749,
-  "badge_present": 4666,
-  "badge_valid_official": 1408,
-  "agent_wallet_set": 4923,
-  "card_mentions_x402": 330,
-  "card_mentions_payment": 860,
-  "valid_badge_and_wallet": 1192,
+  "agents_total": 6132,
+  "active": 6123,
+  "card_fetch_200": 4850,
+  "card_hash_matches": 4789,
+  "badge_present": 4705,
+  "badge_valid_official": 1447,
+  "agent_wallet_set": 4979,
+  "card_mentions_x402": 331,
+  "card_mentions_payment": 871,
+  "valid_badge_and_wallet": 1226,
   "owner_business_id": 7,
   "payee_business_id": 7,
   "vop_pass_today": 4,
-  "distinct_owners": 120,
+  "distinct_owners": 121,
   "distinct_owners_business_id": 2,
   "owner_idp_breakdown_by_owner": {
+   "Notabene": 31,
    "Digital Trust Solutions": 88,
-   "Notabene": 30,
    "Global FinReg": 2
   },
   "idp_unresolved_accounts": 0
@@ -25,12 +25,12 @@
  "testnet": {
   "agents_total": 2350,
   "active": 1829,
-  "card_fetch_200": 1281,
-  "card_hash_matches": 1239,
-  "badge_present": 1205,
+  "card_fetch_200": 1280,
+  "card_hash_matches": 1238,
+  "badge_present": 1204,
   "badge_valid_official": 357,
   "agent_wallet_set": 2151,
-  "card_mentions_x402": 349,
+  "card_mentions_x402": 348,
   "card_mentions_payment": 311,
   "valid_badge_and_wallet": 328,
   "owner_business_id": 55,
@@ -46,5 +46,5 @@
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-22T06:57:59Z"
+ "generated_at_utc": "2026-12-22T12:50:18Z"
 }

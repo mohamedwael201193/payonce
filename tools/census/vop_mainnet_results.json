@@ -98,7 +98,7 @@
  {
   "network": "mainnet",
   "payee": "38F4QH75Z2ajJ4e5jPuHRwBDfpreowyWwNnU62fGo7s8jUqUBw",
-  "agents": 444,
+  "agents": 454,
   "invoice_name_used": "Lead Engineer FATHOM-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -182,14 +182,14 @@
  {
   "network": "mainnet",
   "payee": "3G3U7uZfnxgnBuSbnXPmqMCMM59vo8JWce3d5i3317dGPssoqR",
-  "agents": 27,
+  "agents": 32,
   "invoice_name_used": "DevOps / Deploy Engineer LAUNCH-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "payable": false,
   "source": "node",
   "idps": "Notabene",
-  "evidence_hash": "ede2242f3829678bbbdf606a8b2fb46cc75371701530574f43f7789ffc179312"
+  "evidence_hash": "01f2603a5fef52656441dbf2a5b277c81a7bfdb33fe15d7e1a1728de0ed6e69c"
  },
  {
   "network": "mainnet",
@@ -422,7 +422,7 @@
  {
   "network": "mainnet",
   "payee": "3g5kKY8etFR94fs2WNSoB9pwLzwfd14K7AYkXr5DAdkg46v644",
-  "agents": 1522,
+  "agents": 1543,
   "invoice_name_used": "Facilitator GAVEL-01",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -434,7 +434,7 @@
  {
   "network": "mainnet",
   "payee": "3jcmDVwowgmtykJdEfGqRzjhybGecEQQXmr4URYm32Zeqd38Fr",
-  "agents": 1735,
+  "agents": 1759,
   "invoice_name_used": "Ochlos Fetch.ai 001",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
@@ -466,6 +466,18 @@
   "source": "node",
   "idps": "Digital Trust Solutions",
   "evidence_hash": "38546d4516b74f7985fc8424c66248bffa73caf944d06ee31920c3aec7db7651"
+ },
+ {
+  "network": "mainnet",
+  "payee": "3nKyNmXSgUjft3pRjSEhCYcq4V2oMhTPAyWUuvCjKfpZW4vA5V",
+  "agents": 1,
+  "invoice_name_used": "Concordium",
+  "verdict": "UNVERIFIED",
+  "identity_kind": "person",
+  "payable": false,
+  "source": "node",
+  "idps": "Notabene",
+  "evidence_hash": "00043714232af70ec51333b0621142cc8f85426ef9b7c8adc4a15cf1d9cbaed3"
  },
  {
   "network": "mainnet",

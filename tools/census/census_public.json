@@ -1,26 +1,26 @@
 {
  "schema": "payonce-vop-census/v1",
- "generated_at_utc": "2026-12-22T07:39:33Z",
+ "generated_at_utc": "2026-12-22T13:31:43Z",
  "method": "tools/census/METHOD.md",
  "vop_rule": "badge valid (official check) AND agentWallet set AND payee account holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)",
  "networks": {
   "mainnet": {
-   "agents_total": 6071,
-   "active": 6062,
-   "badge_valid_official": 1408,
+   "agents_total": 6132,
+   "active": 6123,
+   "badge_valid_official": 1447,
    "agents_that_pass_vop_today": 4,
    "pct_pass_vop_today": 0.07,
-   "valid_badge_but_payee_has_only_personal_identity_or_none": 1404,
-   "payee_equals_owner_default": 4922,
-   "payee_not_set": 1148,
+   "valid_badge_but_payee_has_only_personal_identity_or_none": 1443,
+   "payee_equals_owner_default": 4978,
+   "payee_not_set": 1153,
    "owner_ne_payee": 1,
    "owner_business_but_payee_personal": 0,
-   "distinct_owners": 120,
+   "distinct_owners": 121,
    "distinct_owners_with_business_id": 2,
-   "cards_mentioning_x402_text": 330,
+   "cards_mentioning_x402_text": 331,
    "owner_identity_provider_breakdown": {
     "Digital Trust Solutions": 88,
-    "Notabene": 30,
+    "Notabene": 31,
     "Global FinReg": 2
    }
   },
@@ -37,7 +37,7 @@
    "owner_business_but_payee_personal": 3,
    "distinct_owners": 643,
    "distinct_owners_with_business_id": 18,
-   "cards_mentioning_x402_text": 349,
+   "cards_mentioning_x402_text": 348,
    "owner_identity_provider_breakdown": {
     "Concordium testnet IP": 609,
     "Global FinReg Testnet": 12,
@@ -56,19 +56,19 @@
  },
  "check_payee_live_on_mainnet_payees": {
   "mode": "identity_only",
-  "accounts_checked": 121,
-  "agents_covered": 6071,
+  "accounts_checked": 122,
+  "agents_covered": 6132,
   "verdicts": {
-   "UNVERIFIED": 121
+   "UNVERIFIED": 122
   },
   "identity_kind": {
-   "person": 119,
+   "person": 120,
    "business": 2
   },
   "accounts_with_business_identity": 2,
   "payable": 0,
   "answered_from": {
-   "node": 121
+   "node": 122
   },
   "note": "mainnet check_payee reads each account's identity provider and registry agents live from a mainnet node. These 117 accounts are the 116 distinct owner accounts of the registered mainnet agents plus 1 agent wallet that is not an owner. The mainnet payee book <10115,0> is live: PayOnce's payee is bound there by its identity name proof and payable #2 has been paid by a test payment from a separate account, so PayOnce's own payee checks as a Match; the registry accounts have no name binding in that book and answer Not possible from their identity provider."
  },
@@ -143,7 +143,7 @@
    },
    {
     "network": "mainnet",
-    "amount": "32000000",
+    "amount": "31000000",
     "asset": "CCD",
     "registry_agents_for_payTo": "5120,5695,5696",
     "owner_ne_payTo": false,
@@ -168,10 +168,10 @@
   }
  },
  "changes_since_previous_run": {
-  "previous_generated_at_utc": "2026-12-22T01:50:52Z",
+  "previous_generated_at_utc": "2026-12-22T07:39:33Z",
   "networks": {
    "mainnet": {
-    "new_agents": 0,
+    "new_agents": 61,
     "removed_agents": 0,
     "payee_changed": 0,
     "payee_changed_examples": []
@@ -187,14 +187,14 @@
  },
  "verification": {
   "schema": "payonce-census-verification/v1",
-  "verified_at_utc": "2026-12-22T07:39:33.522Z",
+  "verified_at_utc": "2026-12-22T13:31:43.854Z",
   "run_by": "github-actions",
-  "census_generated_at_utc": "2026-12-22T07:39:01Z",
+  "census_generated_at_utc": "2026-12-22T13:31:06Z",
   "all_agree": false,
   "scope": "Identity-provider attribution only, for every business-identity account plus a seeded random sample of the other accounts. It does not verify badges, cards or the full census.",
   "networks": {
    "mainnet": {
-    "accounts_in_census": 121,
+    "accounts_in_census": 122,
     "business_accounts_in_census": 2,
     "business_accounts_checked": 2,
     "sample_size": 27,
@@ -219,7 +219,7 @@
   "file": "tools/census/census_verification.json"
  },
  "wording": {
-  "headline": "At most 4 of 6,071 agents in the Concordium mainnet registry (0.07%) meet the preconditions of a Verification-of-Payee check today; on testnet, 12 of 2,350.",
+  "headline": "At most 4 of 6,132 agents in the Concordium mainnet registry (0.07%) meet the preconditions of a Verification-of-Payee check today; on testnet, 12 of 2,350.",
   "upper_bound": "These are upper bounds. 'Pass' only means the technical preconditions hold (valid Verified-by-Concordium badge, an agentWallet is set, and the account receiving payment holds a business identity (testnet: Test IDP (Business); mainnet: Global FinReg)). It does not prove the legal name matches an invoice: that needs a payee-signed name binding (PayOnce v3, testnet) or a zero-knowledge name proof.",
   "definitions": {
    "agents_total": "Tokens returned by the registry's list_agents for the network, at generated_at_utc.",
