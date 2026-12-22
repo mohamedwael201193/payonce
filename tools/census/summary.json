@@ -25,12 +25,12 @@
  "testnet": {
   "agents_total": 2350,
   "active": 1829,
-  "card_fetch_200": 1280,
-  "card_hash_matches": 1238,
-  "badge_present": 1204,
+  "card_fetch_200": 1281,
+  "card_hash_matches": 1239,
+  "badge_present": 1205,
   "badge_valid_official": 357,
   "agent_wallet_set": 2151,
-  "card_mentions_x402": 348,
+  "card_mentions_x402": 349,
   "card_mentions_payment": 311,
   "valid_badge_and_wallet": 328,
   "owner_business_id": 55,
@@ -40,11 +40,11 @@
   "distinct_owners_business_id": 18,
   "owner_idp_breakdown_by_owner": {
    "Concordium testnet IP": 609,
+   "Global FinReg Testnet": 12,
    "Digital Trust Solutions TestNet": 16,
-   "Test IDP (Business)": 6,
-   "Global FinReg Testnet": 12
+   "Test IDP (Business)": 6
   },
   "idp_unresolved_accounts": 0
  },
- "generated_at_utc": "2026-12-22T01:09:33Z"
+ "generated_at_utc": "2026-12-22T06:57:59Z"
 }
