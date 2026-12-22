@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-22T06:34:02.858Z",
+ "checked_at": "2026-12-22T12:30:42.847Z",
  "pass": 42,
  "total": 42,
  "claims": [
@@ -67,7 +67,7 @@
    "id": "L11",
    "claim": "Census: the served agent totals are at most 14 h old and within 3% of a fresh read of the official registry indexer, on both networks",
    "result": "PASS",
-   "detail": "census 2350/6071 vs indexer 2350/6071 (gap 0/0, tolerance 3%), age 4.6 h"
+   "detail": "census 2350/6071 vs indexer 2350/6132 (gap 0/61, tolerance 3%), age 4.8 h"
   },
   {
    "id": "L12",
@@ -79,7 +79,7 @@
    "id": "L13",
    "claim": "GET /api/census serves the census and it is fresh (refreshed within 14 h)",
    "result": "PASS",
-   "detail": "HTTP 200 source github age 4.6 h"
+   "detail": "HTTP 200 source github age 4.8 h"
   },
   {
    "id": "L14",
@@ -103,7 +103,7 @@
    "id": "L17",
    "claim": "The verdict receipt ledger recomputes (hash chain) and every anchor reads back finalized and equal",
    "result": "PASS",
-   "detail": "83457 entries, 160 anchors"
+   "detail": "84522 entries, 161 anchors"
   },
   {
    "id": "L18",
@@ -247,7 +247,7 @@
    "id": "L41",
    "claim": "Hosted /mcp offers check_agent_badge and verify_agent_card; agent-to-agent check reads finalized registry state and compares agentWallet with payTo",
    "result": "PASS",
-   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized ee98548a, wallet=payTo true"
+   "detail": "tools 15; badge tool=true card tool=true; 1488 verdict pass, finalized 0694c759, wallet=payTo true"
   },
   {
    "id": "L42",
@@ -256,6 +256,6 @@
    "detail": "payable #2 Paid by 2wkG…; payment tx finalized/success; co-signer refuse, dry run -5"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/50991382048",
- "commit": "945f2fc8d6d3252bcdc46cfff6798c658aadbd15"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/51057805846",
+ "commit": "8317e06d91088c943b5ac8299788a57d6b727abb"
 }
