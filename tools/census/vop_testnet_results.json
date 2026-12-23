@@ -1191,12 +1191,12 @@
   "network": "testnet",
   "payee": "3HNiUGKvauG2NZXSabcsQ5eaYRbtqWYfYVUkGtzxJ37kfj64ji",
   "agents": 3,
-  "invoice_name_used": "The Bottle Shop",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"The Bottle Shop\".",
-  "evidence_hash": "d906b1b94491f5a7580a060ee1b7da659b0da2b50211cfb5ad510ed3368bfb59"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "bf622d4cf5e46b104eefe64f9c033604609de2ac82f15ce8267556a6eb3e31b0"
  },
  {
   "network": "testnet",
@@ -1268,12 +1268,12 @@
   "network": "testnet",
   "payee": "3J3EkuncTnNJeFZzcyCvuPZhS2QH1dCvDpA3b3P5Su381Eay9Y",
   "agents": 1,
-  "invoice_name_used": "TrustMesh Nairobi Market Location",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"TrustMesh Nairobi Market Location\".",
-  "evidence_hash": "38b5bf7473f765ffba7ad80eb6422a940bafb3ff47be1c080da1c9377da12233"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 3) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "04dd633b3b097c1f49667250b479cfc7be7fa33029a06f4477b800d14c809403"
  },
  {
   "network": "testnet",
@@ -2390,12 +2390,12 @@
   "network": "testnet",
   "payee": "3bV1C2T7j8oNGPfZsMSP51KCgdzuTuUMjDcHFak3rHM43i46zX",
   "agents": 1,
-  "invoice_name_used": "The Bottle Shop",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"The Bottle Shop\".",
-  "evidence_hash": "a369cc523bc76fee50be32802742bb721988c0d8a54b684bdc3d455b41ba41d3"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "c196d5ce0214eef91aa627f8cac22954243c18decb8dfc75ad499a5382aaa3c2"
  },
  {
   "network": "testnet",
@@ -3171,12 +3171,12 @@
   "network": "testnet",
   "payee": "3oVHGTC3r3yFiRprS1t6YZiMnarV96CVbGw6xDPg2FisWav27M",
   "agents": 1,
-  "invoice_name_used": "Celo Transaction Trace Agent Wrapper (prototype)",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Celo Transaction Trace Agent Wrapper (prototype)\".",
-  "evidence_hash": "2aab3a7e4fe541c6cc75a5b20bb8c369b543e25c434b89a3864abf912db75f8a"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "4d82d0f6e576a75d412755683f3e28cad8b884562b0b946375003123bd6ab840"
  },
  {
   "network": "testnet",
@@ -3501,12 +3501,12 @@
   "network": "testnet",
   "payee": "3sMinES7P6Vh87WbaaM3UgWVuMgQpiLTPyb1ntcF8nUfvPeBzy",
   "agents": 1,
-  "invoice_name_used": "CG Research Evidence Agent",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"CG Research Evidence Agent\".",
-  "evidence_hash": "ad9c8d4ca5a4d6b1eb6b7490b4b592897490130225b36eca2f7c55011f92d2d6"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "371d970241a48cd86f6715fbdb4bdc43321a68a4a55bf3051dd343991755447d"
  },
  {
   "network": "testnet",

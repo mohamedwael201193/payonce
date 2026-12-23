@@ -1,8 +1,8 @@
 {
  "schema": "payonce-census-verification/v1",
- "verified_at_utc": "2026-12-23T13:32:42.741Z",
+ "verified_at_utc": "2026-12-23T19:32:14.209Z",
  "run_by": "github-actions",
- "census_generated_at_utc": "2026-12-23T13:31:54Z",
+ "census_generated_at_utc": "2026-12-23T19:31:35Z",
  "seed": 20261223,
  "sample_per_network": 25,
  "node": {
