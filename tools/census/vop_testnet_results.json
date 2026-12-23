@@ -2665,12 +2665,12 @@
   "network": "testnet",
   "payee": "3gHvL9aScRwDAQyj27mBdQESDdyrMj5Qv8LdUwmsqtiS9V4Y3N",
   "agents": 1,
-  "invoice_name_used": "GovMind",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"GovMind\".",
-  "evidence_hash": "88b1aecbb819bd1f00d35bc2cac0dae523f13ed8de71cbab02a33258ef33cee7"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "61203b96d7a6b1533efd845357c4e4601f09f93f1d68bc904b4c7718910b52db"
  },
  {
   "network": "testnet",
@@ -4546,12 +4546,12 @@
   "network": "testnet",
   "payee": "478a1QXRis8i7J7uSV9TPjMPM47oUGgPC6bw5GPCRJf4DWwS1P",
   "agents": 1,
-  "invoice_name_used": "CipherHouse Trusted x402 Agent",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"CipherHouse Trusted x402 Agent\".",
-  "evidence_hash": "971776b11f37808489ca5d1c13d45d41241ef006047809e386641545b07e8d13"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "872b8ff715b21fcc9434b15744de3c564fc5127002a5d059571895114a929bb1"
  },
  {
   "network": "testnet",
