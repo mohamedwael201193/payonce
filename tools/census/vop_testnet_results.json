@@ -2731,12 +2731,12 @@
   "network": "testnet",
   "payee": "3h1jzjv3RZTfyhhMGCtNdPpFV4nV9kHg9MPGmYDKcNgAs5SeST",
   "agents": 1,
-  "invoice_name_used": "BotHire Meme Desk",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Meme Desk\".",
-  "evidence_hash": "d451ca7295b2b01a63d9dc5825793c76d23f2e30c7b6adb3399b4c82e501beb8"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "82f05bd907251c67984b9d75ffcae785a7fd2ffcadc7c15c051f59fa2fe2d060"
  },
  {
   "network": "testnet",
@@ -3402,12 +3402,12 @@
   "network": "testnet",
   "payee": "3qvvq1WRGdUMmpSG1tPgQi9nQwVEoGj67crdjRaHfsqkUDxZWN",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "VERA Agente Ambiental Verificable",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "544bc99c485d8d6fc3cfc578b7e0e805a9fcc70e7e21d0cfd4d0beffbb3ccca8"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VERA Agente Ambiental Verificable\".",
+  "evidence_hash": "ee2d493da6756b3ecfcfe61b2d6a585246e0cf876e7996e771a44c3a0551fa4b"
  },
  {
   "network": "testnet",
@@ -5184,12 +5184,12 @@
   "network": "testnet",
   "payee": "4FwqK6gPxAT7D9mkCJpYNzjETgMsNbWWzhwyoa1sUdpRCzADJW",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "BotHire Verified Buyer (Concordium demo)",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "97c4926cc4053bd912da07790f8a6a358ae71917823e3400b1ada17278d5e6e4"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Verified Buyer (Concordium demo)\".",
+  "evidence_hash": "e1213e0486bea163a91c9acad46715e278014cfa5f911f4f9b27e19cee183c22"
  },
  {
   "network": "testnet",
