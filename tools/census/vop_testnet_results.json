@@ -1345,12 +1345,12 @@
   "network": "testnet",
   "payee": "3KXsCtx2BeDgox9toTqGZc46NZ5ks4nRc3Apmgp8nBZshPCqBw",
   "agents": 1,
-  "invoice_name_used": "DID.is Institutional FX Counterparty Agent",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"DID.is Institutional FX Counterparty Agent\".",
-  "evidence_hash": "68916fa0172c0cc90756b949f9a782f0a4f3b2b0ea64f0aabf25bc100020dc63"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "d064cab0a3ded69612d3677ff90f8a72f535be1c5092f726e3b6a4a62fc8018a"
  },
  {
   "network": "testnet",
@@ -3402,12 +3402,12 @@
   "network": "testnet",
   "payee": "3qvvq1WRGdUMmpSG1tPgQi9nQwVEoGj67crdjRaHfsqkUDxZWN",
   "agents": 1,
-  "invoice_name_used": "VERA Agente Ambiental Verificable",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"VERA Agente Ambiental Verificable\".",
-  "evidence_hash": "ee2d493da6756b3ecfcfe61b2d6a585246e0cf876e7996e771a44c3a0551fa4b"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "544bc99c485d8d6fc3cfc578b7e0e805a9fcc70e7e21d0cfd4d0beffbb3ccca8"
  },
  {
   "network": "testnet",
