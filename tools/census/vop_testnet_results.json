@@ -2731,12 +2731,12 @@
   "network": "testnet",
   "payee": "3h1jzjv3RZTfyhhMGCtNdPpFV4nV9kHg9MPGmYDKcNgAs5SeST",
   "agents": 1,
-  "invoice_name_used": "",
+  "invoice_name_used": "BotHire Meme Desk",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
-  "evidence_hash": "82f05bd907251c67984b9d75ffcae785a7fd2ffcadc7c15c051f59fa2fe2d060"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Meme Desk\".",
+  "evidence_hash": "d451ca7295b2b01a63d9dc5825793c76d23f2e30c7b6adb3399b4c82e501beb8"
  },
  {
   "network": "testnet",
@@ -5184,12 +5184,12 @@
   "network": "testnet",
   "payee": "4FwqK6gPxAT7D9mkCJpYNzjETgMsNbWWzhwyoa1sUdpRCzADJW",
   "agents": 1,
-  "invoice_name_used": "BotHire Verified Buyer (Concordium demo)",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"BotHire Verified Buyer (Concordium demo)\".",
-  "evidence_hash": "e1213e0486bea163a91c9acad46715e278014cfa5f911f4f9b27e19cee183c22"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "97c4926cc4053bd912da07790f8a6a358ae71917823e3400b1ada17278d5e6e4"
  },
  {
   "network": "testnet",
@@ -7032,12 +7032,12 @@
   "network": "testnet",
   "payee": "4mzwHEZNgsjkcjgxDunoXj4yZCeQsqepFt1Nzr3Au9G5Mr59XK",
   "agents": 1,
-  "invoice_name_used": "Signet \u2014 Concordium Trusted Agent Gateway",
+  "invoice_name_used": "",
   "verdict": "UNVERIFIED",
   "identity_kind": "person",
   "book_status": "NotBound",
-  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"Signet \u2014 Concordium Trusted Agent Gateway\".",
-  "evidence_hash": "847fd83d548abec004557ff2e66c0692e4388293c53fb3eecc8f9150ffc47b90"
+  "reason": "Verification not possible: the payee account is backed by a personal identity (provider 0) and has presented no name proof, so nothing stands behind \"unknown\".",
+  "evidence_hash": "1005b937450fbe33d8b9cca32e9bb06b377732661d91efe8fbdd4c6fd60c6a48"
  },
  {
   "network": "testnet",
