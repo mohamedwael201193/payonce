@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-25T06:40:49.650Z",
+ "checked_at": "2026-12-25T12:36:08.352Z",
  "pass": 11,
  "total": 42,
  "claims": [
@@ -256,6 +256,6 @@
    "detail": "payable #2 undefined by …; payment tx undefined/undefined; co-signer undefined, dry run undefined"
   }
  ],
- "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/51740416352",
- "commit": "61212be41beba27f0c3acd5576dcbbc3a1be5123"
+ "run_url": "https://github.com/mohamedwael201193/payonce/actions/runs/51785184605",
+ "commit": "d0ab579d552908db462a4ea4a64a641f355d146a"
 }
